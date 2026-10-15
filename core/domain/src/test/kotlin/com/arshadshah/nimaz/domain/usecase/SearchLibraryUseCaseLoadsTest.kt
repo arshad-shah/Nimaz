@@ -70,17 +70,17 @@ class SearchLibraryUseCaseLoadsTest {
         every { asmaRepo.getAllNames() } returns flowOf(listOf(rahman))
         every { nabiRepo.getAllNames() } returns flowOf(emptyList<AsmaUnNabi>())
         every { prophetRepo.getAllProphets() } returns flowOf(emptyList<Prophet>())
-        every { quranUseCases.searchQuran(any(), any()) } returns flowOf(emptyList())
-        every { quranUseCases.getSurahList.search(any()) } returns flowOf(emptyList())
-        every { hadithUseCases.searchHadiths(any()) } returns flowOf(emptyList())
-        every { duaUseCases.searchDuas(any()) } returns flowOf(emptyList())
+        every { quranUseCases.searchQuran(any(), any(), any()) } returns flowOf(emptyList())
+        every { quranUseCases.getSurahList.search(any(), any()) } returns flowOf(emptyList())
+        every { hadithUseCases.searchHadiths(any(), any()) } returns flowOf(emptyList())
+        every { duaUseCases.searchDuas(any(), any()) } returns flowOf(emptyList())
 
         val useCase = SearchLibraryUseCase(
             quranUseCases, hadithUseCases, duaUseCases, searchNames(),
             ObserveSearchPreferencesUseCase(FakeSearchSettings(strictness = MatchStrictness.BROAD.name)),
         )
 
-        // The phrase plus four words: five passes.
+        // The phrase, every word at once, and four words: six passes.
         val results = useCase("mercy patience gratitude forgiveness")
 
         verify(exactly = 1) { asmaRepo.getAllNames() }
@@ -95,20 +95,21 @@ class SearchLibraryUseCaseLoadsTest {
         every { asmaRepo.getAllNames() } returns flowOf(emptyList<AsmaUlHusna>())
         every { nabiRepo.getAllNames() } returns flowOf(emptyList<AsmaUnNabi>())
         every { prophetRepo.getAllProphets() } returns flowOf(emptyList<Prophet>())
-        // Each Qur'an read waits until all three passes have started theirs. Run in series, the
+        // Each Qur'an read waits until all four passes (the phrase, every word, and each word)
+        // have started theirs. Run in series, the
         // first would wait forever and the timeout below would fire.
         var started = 0
         val allStarted = CompletableDeferred<Unit>()
-        every { quranUseCases.searchQuran(any(), any()) } answers {
+        every { quranUseCases.searchQuran(any(), any(), any()) } answers {
             flow {
-                if (++started == 3) allStarted.complete(Unit)
+                if (++started == 4) allStarted.complete(Unit)
                 allStarted.await()
                 emit(emptyList())
             }
         }
-        every { quranUseCases.getSurahList.search(any()) } returns flowOf(emptyList())
-        every { hadithUseCases.searchHadiths(any()) } returns flowOf(emptyList())
-        every { duaUseCases.searchDuas(any()) } returns flowOf(emptyList())
+        every { quranUseCases.getSurahList.search(any(), any()) } returns flowOf(emptyList())
+        every { hadithUseCases.searchHadiths(any(), any()) } returns flowOf(emptyList())
+        every { duaUseCases.searchDuas(any(), any()) } returns flowOf(emptyList())
         val useCase = SearchLibraryUseCase(
             quranUseCases, hadithUseCases, duaUseCases, searchNames(),
             ObserveSearchPreferencesUseCase(FakeSearchSettings(strictness = MatchStrictness.BROAD.name)),
@@ -116,7 +117,7 @@ class SearchLibraryUseCaseLoadsTest {
 
         withTimeout(5_000) { useCase("patience hardship") }
 
-        assertThat(started).isEqualTo(3)
+        assertThat(started).isEqualTo(4)
     }
 
     @Test
