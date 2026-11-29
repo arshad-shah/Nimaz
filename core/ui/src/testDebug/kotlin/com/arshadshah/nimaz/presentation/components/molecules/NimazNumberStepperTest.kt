@@ -118,8 +118,8 @@ class NimazNumberStepperTest {
         increase.performClick()
         increase.performClick()
 
-        // 5 -> 8 (INLINE shows the "+" prefix for positives)
-        composeRule.onNodeWithText("+8").assertExists()
+        // 5 -> 8 (unsigned: 0..100 is a count, so there is no "+" prefix)
+        composeRule.onNodeWithText("8").assertExists()
     }
 
     @Test

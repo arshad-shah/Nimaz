@@ -8,14 +8,12 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -45,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +52,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
@@ -181,11 +182,23 @@ fun NimazNumberStepper(
     val increment = { onValueChange((value + step).coerceIn(minValue, maxValue)) }
     val commit = { entered: Int -> onValueChange(entered.coerceIn(minValue, maxValue)) }
 
-    val defaultText = when (variant) {
-        NimazNumberStepperVariant.INLINE -> if (value > 0) "+$value" else "$value"
-        NimazNumberStepperVariant.SPREAD -> "$value"
+    // A "+" only means something on a signed range — an offset that can also go negative,
+    // like the Hijri adjustment. On a count ("results per source", "repeat 3 times") it reads
+    // as an increment rather than a quantity.
+    val signed = variant == NimazNumberStepperVariant.INLINE && minValue < 0
+    val format: (Int) -> String = formatValue ?: { v -> if (signed && v > 0) "+$v" else "$v" }
+    val displayText = format(value)
+    // The field is sized to the widest thing it can show, so it never clips its value and does
+    // not jump in width as the number changes. Bounds left at Int's extremes are not real
+    // values, so only the bounds a caller actually set are sampled.
+    val widthSamples = remember(displayText, value, minValue, maxValue, formatValue, signed) {
+        buildList {
+            add(displayText)
+            add(value.toString())
+            if (minValue != Int.MIN_VALUE) add(format(minValue))
+            if (maxValue != Int.MAX_VALUE) add(format(maxValue))
+        }
     }
-    val displayText = formatValue?.invoke(value) ?: defaultText
 
     val field: @Composable () -> Unit = {
         EditableValue(
@@ -198,6 +211,7 @@ fun NimazNumberStepper(
             maxValue = maxValue,
             minFieldWidth = size.minFieldWidth,
             maxFieldWidth = size.maxFieldWidth,
+            widthSamples = widthSamples,
             onCommit = commit,
         )
     }
@@ -206,7 +220,9 @@ fun NimazNumberStepper(
         NimazNumberStepperVariant.INLINE -> Row(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp, vertical = 12.dp),
+                // 16dp, the same inset as NimazSettingsItem / NimazMenuItem, so a stepper row
+                // lines up with the rows above and below it in a NimazMenuGroup.
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -301,16 +317,29 @@ private fun EditableValue(
     maxValue: Int,
     minFieldWidth: Dp,
     maxFieldWidth: Dp,
+    widthSamples: List<String>,
     onCommit: (Int) -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Measured rather than left to intrinsic sizing: a text field's intrinsic width leaves out
+    // its decoration's padding, which clipped "+200" to "+2".
+    val fieldWidth = remember(widthSamples, valueStyle, density) {
+        val widestPx = widthSamples.maxOf { sample ->
+            measurer.measure(
+                text = sample,
+                style = valueStyle.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+            ).size.width
+        }
+        with(density) { widestPx.toDp() } + FieldHorizontalPadding * 2 + 4.dp
+    }.coerceIn(minFieldWidth, maxFieldWidth)
 
     if (!editable) {
         // Nested inside a settings row / SPREAD card, so: outlined and flat.
         NimazCard(
-            modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .widthIn(min = minFieldWidth, max = maxFieldWidth),
+            modifier = Modifier.width(fieldWidth),
             style = NimazCardStyle.OUTLINED,
             shape = shape,
             elevation = 0.dp
@@ -318,7 +347,7 @@ private fun EditableValue(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = FieldHorizontalPadding, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -383,10 +412,9 @@ private fun EditableValue(
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         // A text field takes every pixel it is offered, which in a row meant the value box
-        // swallowed the label's space. Size it to its content within the preset's bounds.
+        // swallowed the label's space. A fixed, measured width keeps it to its content.
         modifier = Modifier
-            .width(IntrinsicSize.Max)
-            .widthIn(min = minFieldWidth, max = maxFieldWidth)
+            .width(fieldWidth)
             .focusRequester(focusRequester)
             .onFocusChanged { state ->
                 if (state.isFocused && !focused) {
@@ -423,13 +451,18 @@ private fun EditableValue(
                 elevation = 0.dp
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FieldHorizontalPadding, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) { inner() }
             }
         }
     )
 }
+
+/** Inner side padding of the value field; part of its measured width. */
+private val FieldHorizontalPadding = 14.dp
 
 /**
  * A circular +/- button that fires once on tap and **auto-repeats while held**

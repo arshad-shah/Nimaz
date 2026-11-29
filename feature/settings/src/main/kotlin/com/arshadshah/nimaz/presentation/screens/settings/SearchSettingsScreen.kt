@@ -105,7 +105,8 @@ fun SearchSettingsScreen(
                             minValue = SearchPreferences.MIN_RESULTS_PER_SOURCE,
                             maxValue = SearchPreferences.MAX_RESULTS_PER_SOURCE,
                             step = 10,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            // The stepper carries the row's own 16dp inset; adding another here
+                            // pushed its label in past every other row in the card.
                         )
                         Text(
                             text = stringResource(

@@ -1240,9 +1240,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `labelContent` replaces the text label with composed content (a name over a supporting line)
       that takes the width the controls leave — wrapping an `INLINE` stepper in your own `Row`
       squeezes the label to nothing, because the stepper fills its width. A plain `label` takes
-      that same leftover width (and wraps in it), and the value field is sized to its content
-      between the size preset's `minFieldWidth` and `maxFieldWidth` — a text field otherwise takes
-      every pixel a row offers, which pushed the label hard against the minus button.
+      that same leftover width (and wraps in it). The value field is **measured** to the widest
+      value it can show (the current value and the formatted `minValue`/`maxValue`), within the
+      size preset's `minFieldWidth`..`maxFieldWidth` — a text field otherwise takes every pixel a
+      row offers, and its intrinsic width leaves out the decoration's padding, which clipped
+      "+200" to "+2". The default formatter signs positives (`+3`) **only on a signed range**
+      (`minValue < 0`, e.g. the Hijri offset or a prayer adjustment); a count reads `200`. An
+      `INLINE` stepper already carries the row's 16dp inset — do not add another round it.
       `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It absorbed the old tasbih
       `TargetStepper`/`TargetCountStepper`.
     - a boolean check-toggle is `NimazCheckbox(checked, onCheckedChange, variant = …, size = …,
