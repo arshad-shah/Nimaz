@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -13,23 +15,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -113,10 +113,12 @@ fun MushafLineLayout(
     followHighlight: Boolean = false,
     selectedAyahId: Int? = null,
     textColor: Color = QuranSurfaceColors.ayahInk,
-    highlightFill: Color = QuranSurfaceColors.ayahHighlightFill,
-    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
-    selectedFill: Color = QuranSurfaceColors.ayahSelectedFill,
-    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
+    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+    // The same highlight as ever, with an outline in the theme's accent so the verse being
+    // recited stands out on the dark paper, where primaryContainer alone barely showed.
+    highlightBorder: Color = MaterialTheme.colorScheme.primary,
+    selectedBorder: Color = MaterialTheme.colorScheme.tertiary,
     basmalahColor: Color = QuranSurfaceColors.frameGold,
     divisionMarkerColor: Color = QuranSurfaceColors.frameGold,
     // Resolved by the host, which already holds the page's ayahs — this renderer has no
@@ -236,8 +238,10 @@ fun MushafLineLayout(
                             arabicFontSize = lineFontSize,
                             arabicFontFamily = arabicFontFamily,
                             textColor = textColor,
-                            highlightStyle = MushafAyahHighlightStyle(highlightFill, highlightBorder),
-                            selectedStyle = MushafAyahHighlightStyle(selectedFill, selectedBorder),
+                            highlightColor = highlightColor,
+                            selectedColor = selectedColor,
+                            highlightBorder = highlightBorder,
+                            selectedBorder = selectedBorder,
                             highlightedAyahId = highlightedAyahId,
                             selectedAyahId = selectedAyahId,
                             bringIntoView = followHighlight && index == followLineIndex,
@@ -353,8 +357,10 @@ private fun MushafAyahLine(
     arabicFontSize: Float,
     arabicFontFamily: FontFamily,
     textColor: Color,
-    highlightStyle: MushafAyahHighlightStyle,
-    selectedStyle: MushafAyahHighlightStyle,
+    highlightColor: Color,
+    selectedColor: Color,
+    highlightBorder: Color,
+    selectedBorder: Color,
     highlightedAyahId: Int?,
     selectedAyahId: Int?,
     bringIntoView: Boolean,
@@ -366,9 +372,6 @@ private fun MushafAyahLine(
 
     // Window Y of this line's centre, captured on layout, reported on tap for tooltip anchoring.
     var lineCenterWindowY by remember { mutableFloatStateOf(0f) }
-    // Each word's box within the row, so a verse can be outlined as one shape across all of
-    // its words on this line rather than boxed word by word.
-    val wordBounds = remember(words) { mutableStateMapOf<Int, Rect>() }
     val intoView = remember { BringIntoViewRequester() }
     var lineHeightPx by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(bringIntoView, highlightedAyahId, lineHeightPx) {
@@ -388,20 +391,7 @@ private fun MushafAyahLine(
                     lineCenterWindowY = coords.positionInWindow().y + coords.size.height / 2f
                     lineHeightPx = coords.size.height.toFloat()
                 }
-                // Padding first, so this draws in the same space the words report bounds in.
-                .padding(vertical = 2.dp)
-                .drawBehind {
-                    // The tooltip's verse first, so the recited verse's border is drawn on top
-                    // when both fall on the same line.
-                    if (selectedAyahId != null && selectedAyahId != highlightedAyahId) {
-                        verseExtent(words, wordBounds, selectedAyahId)
-                            ?.let { drawMushafAyahHighlight(it, selectedStyle) }
-                    }
-                    if (highlightedAyahId != null) {
-                        verseExtent(words, wordBounds, highlightedAyahId)
-                            ?.let { drawMushafAyahHighlight(it, highlightStyle) }
-                    }
-                },
+                .padding(vertical = 2.dp),
             horizontalArrangement = if (justify && words.size > 1) {
                 Arrangement.SpaceBetween
             } else {
@@ -409,7 +399,12 @@ private fun MushafAyahLine(
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            words.forEachIndexed { wordIndex, word ->
+            words.forEach { word ->
+                val (background, outline) = when (word.ayahId) {
+                    highlightedAyahId -> highlightColor to highlightBorder
+                    selectedAyahId -> selectedColor to selectedBorder
+                    else -> Color.Transparent to Color.Transparent
+                }
                 val marks = divisionMarks(word.ayahId)
 
                 // ۞ opens a hizb quarter, so it precedes the verse's first word.
@@ -432,7 +427,8 @@ private fun MushafAyahLine(
                         textAlign = TextAlign.Center,
                     ),
                     modifier = Modifier
-                        .onPlaced { wordBounds[wordIndex] = it.boundsInParent() }
+                        .background(background, RoundedCornerShape(4.dp))
+                        .border(1.dp, outline, RoundedCornerShape(4.dp))
                         .clickable { onAyahClick(word.ayahId, lineCenterWindowY) }
                         .padding(horizontal = 1.dp, vertical = 2.dp),
                 )
@@ -462,18 +458,6 @@ private fun MushafAyahLine(
             }
         }
     }
-}
-
-/** The box round every word of [ayahId] on one line, or null when the verse is not on it. */
-private fun verseExtent(words: List<MushafWord>, bounds: Map<Int, Rect>, ayahId: Int): Rect? {
-    val rects = words.indices.filter { words[it].ayahId == ayahId }.mapNotNull { bounds[it] }
-    if (rects.isEmpty()) return null
-    return Rect(
-        left = rects.minOf { it.left },
-        top = rects.minOf { it.top },
-        right = rects.maxOf { it.right },
-        bottom = rects.maxOf { it.bottom },
-    )
 }
 
 // ==================== PREVIEWS ====================
