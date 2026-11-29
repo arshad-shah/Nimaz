@@ -1766,10 +1766,12 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   cooler language; reusing `surface` there would make the page indistinguishable from an ordinary
   card. Light is a warm cream with a soft brown rule; dark keeps the app's existing deep teal
   ground so the page doesn't glare at night.
-  The verse highlight is **not** in it: both mushaf renderers keep the `primaryContainer`
-  (recited) / `tertiaryContainer` (tooltip) background they always had, per word in the 16-line
-  layout and as a span in the flowing one, and add a 1dp outline in `primary` / `tertiary` round
-  it so the recited verse is findable on the dark paper.
+  It also carries the **verse highlight** for both mushaf renderers: `ayahHighlightFill` /
+  `ayahHighlightBorder` (the recited verse — a light `primary` wash with a solid `primary`
+  outline) and `ayahSelectedFill` / `ayahSelectedBorder` (the verse whose tooltip is open, in
+  `tertiary`). They are painted per word in the 16-line layout and as a span background (outline
+  traced from the same range) in the flowing one. The old flat `primaryContainer` barely showed
+  on the dark paper.
 
 ---
 

@@ -45,6 +45,7 @@ import com.arshadshah.nimaz.presentation.foundation.text.hasLeadingBismillah
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 
 private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
 
@@ -53,8 +54,8 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
  * Reports the tap Y position for tooltip anchoring.
  *
  * Two highlight modes:
- * - [highlightedAyahId]: Audio playback highlight (primaryContainer, primary outline)
- * - [selectedAyahId]: Tooltip selection highlight (tertiaryContainer, tertiary outline)
+ * - [highlightedAyahId]: Audio playback highlight (primary wash, primary outline)
+ * - [selectedAyahId]: Tooltip selection highlight (tertiary wash, tertiary outline)
  *
  * @param ayahs List of ayahs to render
  * @param onAyahClick Callback with tapped ayah and tap Y coordinate within this component
@@ -77,10 +78,10 @@ fun MushafContinuousText(
     arabicFontFamily: FontFamily = AmiriFontFamily,
     showRuledLines: Boolean = true,
     lineColor: Color = MushafLineColor,
-    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 1f),
-    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-    highlightBorder: Color = MaterialTheme.colorScheme.primary,
-    selectedBorder: Color = MaterialTheme.colorScheme.tertiary,
+    highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
+    selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
+    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
+    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -253,10 +254,10 @@ fun MushafContinuousText(
     arabicFontFamily: FontFamily = AmiriFontFamily,
     showRuledLines: Boolean = true,
     lineColor: Color = MushafLineColor,
-    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 1f),
-    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-    highlightBorder: Color = MaterialTheme.colorScheme.primary,
-    selectedBorder: Color = MaterialTheme.colorScheme.tertiary,
+    highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
+    selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
+    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
+    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,

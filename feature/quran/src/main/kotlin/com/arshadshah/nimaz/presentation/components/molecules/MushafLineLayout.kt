@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -113,12 +112,10 @@ fun MushafLineLayout(
     followHighlight: Boolean = false,
     selectedAyahId: Int? = null,
     textColor: Color = QuranSurfaceColors.ayahInk,
-    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-    // The same highlight as ever, with an outline in the theme's accent so the verse being
-    // recited stands out on the dark paper, where primaryContainer alone barely showed.
-    highlightBorder: Color = MaterialTheme.colorScheme.primary,
-    selectedBorder: Color = MaterialTheme.colorScheme.tertiary,
+    highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
+    selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
+    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
+    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     basmalahColor: Color = QuranSurfaceColors.frameGold,
     divisionMarkerColor: Color = QuranSurfaceColors.frameGold,
     // Resolved by the host, which already holds the page's ayahs — this renderer has no
