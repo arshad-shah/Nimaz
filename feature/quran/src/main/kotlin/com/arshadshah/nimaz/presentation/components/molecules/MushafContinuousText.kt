@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
@@ -54,8 +53,8 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
  * Reports the tap Y position for tooltip anchoring.
  *
  * Two highlight modes:
- * - [highlightedAyahId]: Audio playback highlight (primary wash, primary outline)
- * - [selectedAyahId]: Tooltip selection highlight (tertiary wash, tertiary outline)
+ * - [highlightedAyahId]: Audio playback highlight (a wash of the theme's primary)
+ * - [selectedAyahId]: Tooltip selection highlight (a wash of the theme's tertiary)
  *
  * @param ayahs List of ayahs to render
  * @param onAyahClick Callback with tapped ayah and tap Y coordinate within this component
@@ -80,8 +79,6 @@ fun MushafContinuousText(
     lineColor: Color = MushafLineColor,
     highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
     selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
-    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
-    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -215,26 +212,6 @@ fun MushafContinuousText(
                             }
                         } else Modifier
                     )
-                    // An outline round the span background above, traced from the same
-                    // range so it sits exactly on the highlight's edge.
-                    .drawBehind {
-                        val layout = textLayoutResult ?: return@drawBehind
-                        // Same precedence as the background: the recited verse wins if it is
-                        // also the selected one; otherwise each outlines its own verse.
-                        listOfNotNull(
-                            selectedAyahId?.takeIf { it != highlightedAyahId }?.let { it to selectedBorder },
-                            highlightedAyahId?.let { it to highlightBorder },
-                        ).forEach { (ayahId, color) ->
-                            val range = ayahRange(annotatedText, ayahId)
-                            if (range != null && !range.isEmpty()) {
-                                drawPath(
-                                    path = layout.getPathForRange(range.first, range.last + 1),
-                                    color = color,
-                                    style = Stroke(width = 1.dp.toPx()),
-                                )
-                            }
-                        }
-                    }
             )
         }
     }
@@ -256,8 +233,6 @@ fun MushafContinuousText(
     lineColor: Color = MushafLineColor,
     highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
     selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
-    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
-    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -275,8 +250,6 @@ fun MushafContinuousText(
         lineColor = lineColor,
         highlightColor = highlightColor,
         selectedColor = selectedColor,
-        highlightBorder = highlightBorder,
-        selectedBorder = selectedBorder,
         textColor = textColor,
         showTajweed = showTajweed,
         tajweedUnderline = tajweedUnderline,

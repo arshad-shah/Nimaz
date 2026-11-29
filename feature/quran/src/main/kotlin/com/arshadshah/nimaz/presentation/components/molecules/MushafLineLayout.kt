@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -114,8 +113,6 @@ fun MushafLineLayout(
     textColor: Color = QuranSurfaceColors.ayahInk,
     highlightColor: Color = QuranSurfaceColors.ayahHighlightFill,
     selectedColor: Color = QuranSurfaceColors.ayahSelectedFill,
-    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
-    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     basmalahColor: Color = QuranSurfaceColors.frameGold,
     divisionMarkerColor: Color = QuranSurfaceColors.frameGold,
     // Resolved by the host, which already holds the page's ayahs — this renderer has no
@@ -237,8 +234,6 @@ fun MushafLineLayout(
                             textColor = textColor,
                             highlightColor = highlightColor,
                             selectedColor = selectedColor,
-                            highlightBorder = highlightBorder,
-                            selectedBorder = selectedBorder,
                             highlightedAyahId = highlightedAyahId,
                             selectedAyahId = selectedAyahId,
                             bringIntoView = followHighlight && index == followLineIndex,
@@ -356,8 +351,6 @@ private fun MushafAyahLine(
     textColor: Color,
     highlightColor: Color,
     selectedColor: Color,
-    highlightBorder: Color,
-    selectedBorder: Color,
     highlightedAyahId: Int?,
     selectedAyahId: Int?,
     bringIntoView: Boolean,
@@ -397,10 +390,10 @@ private fun MushafAyahLine(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             words.forEach { word ->
-                val (background, outline) = when (word.ayahId) {
-                    highlightedAyahId -> highlightColor to highlightBorder
-                    selectedAyahId -> selectedColor to selectedBorder
-                    else -> Color.Transparent to Color.Transparent
+                val background = when (word.ayahId) {
+                    highlightedAyahId -> highlightColor
+                    selectedAyahId -> selectedColor
+                    else -> Color.Transparent
                 }
                 val marks = divisionMarks(word.ayahId)
 
@@ -425,7 +418,6 @@ private fun MushafAyahLine(
                     ),
                     modifier = Modifier
                         .background(background, RoundedCornerShape(4.dp))
-                        .border(1.dp, outline, RoundedCornerShape(4.dp))
                         .clickable { onAyahClick(word.ayahId, lineCenterWindowY) }
                         .padding(horizontal = 1.dp, vertical = 2.dp),
                 )
