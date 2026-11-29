@@ -1018,7 +1018,6 @@
     <string name="hijri_day_offset_label">Sesuaikan tanggal Hijriah</string>
     <string name="select_reciter_title">Pilih Qari</string>
     <string name="select_reciter_search_hint">Cari qari…</string>
-    <string name="select_reciter_currently_selected">SAAT INI DIPILIH</string>
     <string name="select_translation_currently_selected">SAAT INI DIPILIH</string>
     <string name="select_translation_search_hint">Cari terjemahan atau bahasa</string>
     <string name="select_translation_all">Semua terjemahan</string>

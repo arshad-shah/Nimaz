@@ -8,10 +8,13 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,13 +97,14 @@ enum class NimazNumberStepperSize(
     val buttonSize: Dp,
     val iconSize: Dp,
     val minFieldWidth: Dp,
+    val maxFieldWidth: Dp,
     val corner: Dp,
     val horizontalPadding: Dp,
     val verticalPadding: Dp
 ) {
-    SMALL(32.dp, 18.dp, 46.dp, 8.dp, 8.dp, 6.dp),
-    MEDIUM(40.dp, 24.dp, 60.dp, 14.dp, 8.dp, 6.dp),
-    LARGE(48.dp, 28.dp, 84.dp, 14.dp, 12.dp, 8.dp)
+    SMALL(32.dp, 18.dp, 46.dp, 96.dp, 8.dp, 8.dp, 6.dp),
+    MEDIUM(40.dp, 24.dp, 60.dp, 128.dp, 14.dp, 8.dp, 6.dp),
+    LARGE(48.dp, 28.dp, 84.dp, 168.dp, 14.dp, 12.dp, 8.dp)
 }
 
 /**
@@ -193,6 +197,7 @@ fun NimazNumberStepper(
             minValue = minValue,
             maxValue = maxValue,
             minFieldWidth = size.minFieldWidth,
+            maxFieldWidth = size.maxFieldWidth,
             onCommit = commit,
         )
     }
@@ -202,18 +207,23 @@ fun NimazNumberStepper(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 15.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // The label always takes the width the controls leave (and wraps inside it), so
+            // it can never be pushed into the minus button. The controls keep their natural
+            // width at the end of the row.
             if (labelContent != null) {
-                // Takes the space the controls leave, so a two-line label never gets squeezed.
                 Box(Modifier.weight(1f)) { labelContent() }
             } else if (label != null) {
                 Text(
                     text = label,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+            } else {
+                Spacer(Modifier.weight(1f))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -290,6 +300,7 @@ private fun EditableValue(
     minValue: Int,
     maxValue: Int,
     minFieldWidth: Dp,
+    maxFieldWidth: Dp,
     onCommit: (Int) -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -297,7 +308,9 @@ private fun EditableValue(
     if (!editable) {
         // Nested inside a settings row / SPREAD card, so: outlined and flat.
         NimazCard(
-            modifier = Modifier.widthIn(min = minFieldWidth),
+            modifier = Modifier
+                .width(IntrinsicSize.Max)
+                .widthIn(min = minFieldWidth, max = maxFieldWidth),
             style = NimazCardStyle.OUTLINED,
             shape = shape,
             elevation = 0.dp
@@ -369,8 +382,11 @@ private fun EditableValue(
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        // A text field takes every pixel it is offered, which in a row meant the value box
+        // swallowed the label's space. Size it to its content within the preset's bounds.
         modifier = Modifier
-            .widthIn(min = minFieldWidth)
+            .width(IntrinsicSize.Max)
+            .widthIn(min = minFieldWidth, max = maxFieldWidth)
             .focusRequester(focusRequester)
             .onFocusChanged { state ->
                 if (state.isFocused && !focused) {

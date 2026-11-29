@@ -57,6 +57,8 @@ fun MushafPage(
     arabicFontSize: Float = 28f,
     arabicFontFamily: FontFamily = AmiriFontFamily,
     highlightedAyahId: Int? = null,
+    /** Scroll the page so [highlightedAyahId] stays in view — the reader's follow-along. */
+    followHighlight: Boolean = false,
     favoriteAyahIds: Set<Int> = emptySet(),
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -147,6 +149,7 @@ fun MushafPage(
                                 actions.show(ayah, (textWindowY - parentWindowY) + localTapY)
                             },
                             highlightedAyahId = highlightedAyahId,
+                            followHighlight = followHighlight,
                             selectedAyahId = actions.tooltipAyah?.id,
                             arabicFontSize = arabicFontSize,
                             arabicFontFamily = arabicFontFamily,

@@ -63,6 +63,8 @@ fun MushafLinePage(
     arabicFontSize: Float = 24f,
     arabicFontFamily: FontFamily = IndoPakFontFamily,
     highlightedAyahId: Int? = null,
+    /** Scroll the page so [highlightedAyahId] stays in view — the reader's follow-along. */
+    followHighlight: Boolean = false,
     favoriteAyahIds: Set<Int> = emptySet(),
     showTranslation: Boolean = true,
     showTransliteration: Boolean = false,
@@ -159,6 +161,7 @@ fun MushafLinePage(
                     textColor = QuranSurfaceColors.paperInk,
                     arabicFontFamily = arabicFontFamily,
                     highlightedAyahId = highlightedAyahId,
+                    followHighlight = followHighlight,
                     selectedAyahId = actions.tooltipAyah?.id,
                     divisionMarks = { divisionMarks[it] ?: MushafDivisionMarks.NONE },
                     onAyahClick = { ayahId, tapWindowY ->

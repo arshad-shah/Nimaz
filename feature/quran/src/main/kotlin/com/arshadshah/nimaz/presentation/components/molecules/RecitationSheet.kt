@@ -2,16 +2,12 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -21,7 +17,6 @@ import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 
 /**
@@ -67,118 +62,117 @@ fun RecitationSheet(
             )
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            NimazMenuItem(
-                title = reciterName,
-                subtitle = stringResource(R.string.reciter),
-                icon = Icons.Default.RecordVoiceOver,
-                onClick = onOpenReciters,
-            )
+        // Layered cards, as every settings surface in the app: a section label on the sheet,
+        // its controls in a raised group beneath it. The trailing spacer keeps the last group
+        // off the footer's divider.
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            NimazMenuGroup {
+                NimazMenuItem(
+                    title = reciterName,
+                    subtitle = stringResource(R.string.reciter),
+                    icon = Icons.Default.RecordVoiceOver,
+                    onClick = onOpenReciters,
+                )
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NimazSheetSectionLabel(text = stringResource(R.string.recitation_repeat))
-                NimazSegmentedControl(
-                    options = listOf(
-                        stringResource(R.string.recitation_repeat_off),
-                        stringResource(R.string.recitation_repeat_ayah),
-                        stringResource(R.string.recitation_repeat_range),
-                        stringResource(R.string.recitation_repeat_surah),
-                    ).asSegments(),
-                    selectedIndex = repeat.selectedIndex(),
-                    onSelect = { index ->
-                        onRepeatChange(repeat.forIndex(index, ayahCount))
-                    },
-                    size = NimazSegmentedSize.SMALL,
-                    purpose = NimazSegmentedPurpose.VALUE,
-                )
-
-                // The count and the range only exist for the mode that has them. Showing a
-                // greyed stepper under "Off" would advertise a control that does nothing.
-                when (repeat) {
-                    is RecitationRepeat.Ayah -> NimazNumberStepper(
-                        label = stringResource(R.string.recitation_repeat_times),
-                        value = repeat.times,
-                        onValueChange = { onRepeatChange(RecitationRepeat.ayahClamped(it)) },
-                        // The domain type floors at 2 — one play is not a repeat — so the
-                        // stepper floors there too rather than letting the guard throw.
-                        minValue = RecitationRepeat.MIN_TIMES,
-                        maxValue = MAX_TIMES,
+                NimazMenuGroup {
+                    NimazSegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.recitation_repeat_off),
+                            stringResource(R.string.recitation_repeat_ayah),
+                            stringResource(R.string.recitation_repeat_range),
+                            stringResource(R.string.recitation_repeat_surah),
+                        ).asSegments(),
+                        selectedIndex = repeat.selectedIndex(),
+                        onSelect = { index ->
+                            onRepeatChange(repeat.forIndex(index, ayahCount))
+                        },
+                        size = NimazSegmentedSize.SMALL,
+                        purpose = NimazSegmentedPurpose.VALUE,
+                        modifier = Modifier.padding(12.dp),
                     )
 
-                    // Stacked, not side by side. Two steppers sharing a phone's width leaves
-                    // each about 160dp for a label, a minus, a number and a plus — the label
-                    // ellipsises and the buttons crowd the value. A row each costs one line of
-                    // sheet and gives both their full width.
-                    is RecitationRepeat.Range -> Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        NimazNumberStepper(
-                            label = stringResource(R.string.recitation_repeat_from),
-                            value = repeat.fromAyah,
-                            onValueChange = {
-                                onRepeatChange(
-                                    RecitationRepeat.Range(
-                                        fromAyah = it,
-                                        toAyah = maxOf(it, repeat.toAyah),
-                                    )
-                                )
-                            },
-                            minValue = 1,
-                            maxValue = maxOf(1, ayahCount),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        NimazNumberStepper(
-                            label = stringResource(R.string.recitation_repeat_to),
-                            value = repeat.toAyah,
-                            onValueChange = {
-                                onRepeatChange(
-                                    RecitationRepeat.Range(
-                                        fromAyah = minOf(repeat.fromAyah, it),
-                                        toAyah = it,
-                                    )
-                                )
-                            },
-                            minValue = 1,
-                            maxValue = maxOf(1, ayahCount),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    // The count and the range only exist for the mode that has them. Showing a
+                    // greyed stepper under "Off" would advertise a control that does nothing.
+                    when (repeat) {
+                        is RecitationRepeat.Ayah -> {
+                            NimazMenuDivider(inset = false)
+                            NimazNumberStepper(
+                                label = stringResource(R.string.recitation_repeat_times),
+                                value = repeat.times,
+                                onValueChange = { onRepeatChange(RecitationRepeat.ayahClamped(it)) },
+                                // The domain type floors at 2 — one play is not a repeat — so the
+                                // stepper floors there too rather than letting the guard throw.
+                                minValue = RecitationRepeat.MIN_TIMES,
+                                maxValue = MAX_TIMES,
+                            )
+                        }
 
-                    RecitationRepeat.Off, RecitationRepeat.Surah -> Unit
+                        // Stacked, not side by side: two steppers sharing a phone's width crowd
+                        // both labels. A row each gives both their full width.
+                        is RecitationRepeat.Range -> {
+                            NimazMenuDivider(inset = false)
+                            NimazNumberStepper(
+                                label = stringResource(R.string.recitation_repeat_from),
+                                value = repeat.fromAyah,
+                                onValueChange = {
+                                    onRepeatChange(
+                                        RecitationRepeat.Range(
+                                            fromAyah = it,
+                                            toAyah = maxOf(it, repeat.toAyah),
+                                        )
+                                    )
+                                },
+                                minValue = 1,
+                                maxValue = maxOf(1, ayahCount),
+                            )
+                            NimazMenuDivider(inset = false)
+                            NimazNumberStepper(
+                                label = stringResource(R.string.recitation_repeat_to),
+                                value = repeat.toAyah,
+                                onValueChange = {
+                                    onRepeatChange(
+                                        RecitationRepeat.Range(
+                                            fromAyah = minOf(repeat.fromAyah, it),
+                                            toAyah = it,
+                                        )
+                                    )
+                                },
+                                minValue = 1,
+                                maxValue = maxOf(1, ayahCount),
+                            )
+                        }
+
+                        RecitationRepeat.Off, RecitationRepeat.Surah -> Unit
+                    }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NimazSheetSectionLabel(text = stringResource(R.string.recitation_speed))
-                NimazSegmentedControl(
-                    options = RecitationSpeed.entries
-                        .map { stringResource(R.string.recitation_speed_label, it.label()) }
-                        .asSegments(),
-                    selectedIndex = RecitationSpeed.entries.indexOf(speed),
-                    onSelect = { onSpeedChange(RecitationSpeed.entries[it]) },
-                    size = NimazSegmentedSize.SMALL,
-                    purpose = NimazSegmentedPurpose.VALUE,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.recitation_follow_along),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(R.string.recitation_follow_along_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                NimazMenuGroup {
+                    NimazSegmentedControl(
+                        options = RecitationSpeed.entries
+                            .map { stringResource(R.string.recitation_speed_label, it.label()) }
+                            .asSegments(),
+                        selectedIndex = RecitationSpeed.entries.indexOf(speed),
+                        onSelect = { onSpeedChange(RecitationSpeed.entries[it]) },
+                        size = NimazSegmentedSize.SMALL,
+                        purpose = NimazSegmentedPurpose.VALUE,
+                        modifier = Modifier.padding(12.dp),
                     )
                 }
-                NimazSwitch(checked = followAlong, onCheckedChange = onFollowAlongChange)
+            }
+
+            NimazMenuGroup {
+                NimazSettingsItem(
+                    title = stringResource(R.string.recitation_follow_along),
+                    subtitle = stringResource(R.string.recitation_follow_along_hint),
+                    checked = followAlong,
+                    onCheckedChange = onFollowAlongChange,
+                )
             }
         }
     }

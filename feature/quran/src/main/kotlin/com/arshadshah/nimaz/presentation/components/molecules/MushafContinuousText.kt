@@ -4,10 +4,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,6 +43,7 @@ import com.arshadshah.nimaz.presentation.foundation.text.hasLeadingBismillah
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 
 private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
 
@@ -47,8 +52,8 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
  * Reports the tap Y position for tooltip anchoring.
  *
  * Two highlight modes:
- * - [highlightedAyahId]: Audio playback highlight (primaryContainer)
- * - [selectedAyahId]: Tooltip selection highlight (tertiaryContainer)
+ * - [highlightedAyahId]: Audio playback highlight — a primary wash with a primary border
+ * - [selectedAyahId]: Tooltip selection highlight — the same in tertiary
  *
  * @param ayahs List of ayahs to render
  * @param onAyahClick Callback with tapped ayah and tap Y coordinate within this component
@@ -64,13 +69,17 @@ fun MushafContinuousText(
     onAyahClick: (Ayah, Float) -> Unit,
     modifier: Modifier = Modifier,
     highlightedAyahId: Int? = null,
+    /** Scroll the host so the recited verse is in view — the reader's follow-along. */
+    followHighlight: Boolean = false,
     selectedAyahId: Int? = null,
     arabicFontSize: Float = 28f,
     arabicFontFamily: FontFamily = AmiriFontFamily,
     showRuledLines: Boolean = true,
     lineColor: Color = MushafLineColor,
-    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 1f),
-    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+    highlightFill: Color = QuranSurfaceColors.ayahHighlightFill,
+    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
+    selectedFill: Color = QuranSurfaceColors.ayahSelectedFill,
+    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -111,17 +120,11 @@ fun MushafContinuousText(
     }
 
     val annotatedText = remember(
-        ayahs, tajweedByAyahId, highlightedAyahId, selectedAyahId,
-        highlightColor, selectedColor, markerBracketColor, markerNumberColor,
-        divisionMarkerColor
+        ayahs, tajweedByAyahId, markerBracketColor, markerNumberColor, divisionMarkerColor
     ) {
         buildMushafAnnotatedString(
             ayahs = ayahs,
             tajweedByAyahId = tajweedByAyahId,
-            highlightedAyahId = highlightedAyahId,
-            selectedAyahId = selectedAyahId,
-            highlightColor = highlightColor,
-            selectedColor = selectedColor,
             markerBracketColor = markerBracketColor,
             markerNumberColor = markerNumberColor,
             divisionMarkerColor = divisionMarkerColor
@@ -129,6 +132,21 @@ fun MushafContinuousText(
     }
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    val intoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(followHighlight, highlightedAyahId, textLayoutResult) {
+        val layout = textLayoutResult ?: return@LaunchedEffect
+        if (!followHighlight || highlightedAyahId == null) return@LaunchedEffect
+        val range = ayahRange(annotatedText, highlightedAyahId) ?: return@LaunchedEffect
+        val boxes = ayahLineBoxes(layout, range)
+        val first = boxes.firstOrNull() ?: return@LaunchedEffect
+        // The verse's first line with a line's height of context either side. A long verse
+        // may not fit; its opening is what the reciter is on, so that is what is kept.
+        val lineHeight = first.height
+        intoView.bringIntoView(
+            Rect(0f, first.top - lineHeight, 1f, first.bottom + lineHeight * 2)
+        )
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(modifier = modifier.fillMaxWidth()) {
@@ -145,6 +163,7 @@ fun MushafContinuousText(
                 onTextLayout = { result -> textLayoutResult = result },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .bringIntoViewRequester(intoView)
                     .pointerInput(annotatedText, ayahs) {
                         detectTapGestures { position ->
                             val layout = textLayoutResult ?: return@detectTapGestures
@@ -188,6 +207,26 @@ fun MushafContinuousText(
                             }
                         } else Modifier
                     )
+                    // The recited / selected verse: a bordered box per line it runs across,
+                    // drawn rather than set as a span background, because a span can fill but
+                    // cannot carry a border. Recitation is drawn last so it sits on top.
+                    .drawBehind {
+                        val layout = textLayoutResult ?: return@drawBehind
+                        if (selectedAyahId != null && selectedAyahId != highlightedAyahId) {
+                            ayahRange(annotatedText, selectedAyahId)?.let { range ->
+                                ayahLineBoxes(layout, range).forEach {
+                                    drawMushafAyahHighlight(it, MushafAyahHighlightStyle(selectedFill, selectedBorder))
+                                }
+                            }
+                        }
+                        if (highlightedAyahId != null) {
+                            ayahRange(annotatedText, highlightedAyahId)?.let { range ->
+                                ayahLineBoxes(layout, range).forEach {
+                                    drawMushafAyahHighlight(it, MushafAyahHighlightStyle(highlightFill, highlightBorder))
+                                }
+                            }
+                        }
+                    }
             )
         }
     }
@@ -207,8 +246,10 @@ fun MushafContinuousText(
     arabicFontFamily: FontFamily = AmiriFontFamily,
     showRuledLines: Boolean = true,
     lineColor: Color = MushafLineColor,
-    highlightColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 1f),
-    selectedColor: Color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+    highlightFill: Color = QuranSurfaceColors.ayahHighlightFill,
+    highlightBorder: Color = QuranSurfaceColors.ayahHighlightBorder,
+    selectedFill: Color = QuranSurfaceColors.ayahSelectedFill,
+    selectedBorder: Color = QuranSurfaceColors.ayahSelectedBorder,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
@@ -224,8 +265,10 @@ fun MushafContinuousText(
         arabicFontFamily = arabicFontFamily,
         showRuledLines = showRuledLines,
         lineColor = lineColor,
-        highlightColor = highlightColor,
-        selectedColor = selectedColor,
+        highlightFill = highlightFill,
+        highlightBorder = highlightBorder,
+        selectedFill = selectedFill,
+        selectedBorder = selectedBorder,
         textColor = textColor,
         showTajweed = showTajweed,
         tajweedUnderline = tajweedUnderline,
@@ -247,6 +290,34 @@ private const val RUB_EL_HIZB = "۞"  // ۞ — opens a hizb quarter
 private const val SAJDA_SIGN = "۩"   // ۩ — a verse of prostration
 private const val RUKU_SIGN = "ع"    // ع — closes a rukūʿ
 
+/** Where [ayahId]'s text sits in [text], from its [AYAH_TAG] annotation. */
+private fun ayahRange(text: AnnotatedString, ayahId: Int): IntRange? =
+    text.getStringAnnotations(AYAH_TAG, 0, text.length)
+        .firstOrNull { it.item == ayahId.toString() }
+        ?.let { it.start until it.end }
+
+/**
+ * One box per line the verse occupies: the horizontal extent of its glyphs on that line, and a
+ * band of the line's height trimmed of the generous leading this page uses, so the box hugs the
+ * text rather than meeting the ruled line.
+ */
+private fun ayahLineBoxes(layout: TextLayoutResult, range: IntRange): List<Rect> {
+    if (range.isEmpty()) return emptyList()
+    val firstLine = layout.getLineForOffset(range.first)
+    val lastLine = layout.getLineForOffset(range.last)
+    return (firstLine..lastLine).mapNotNull { line ->
+        val start = maxOf(range.first, layout.getLineStart(line))
+        val end = minOf(range.last + 1, layout.getLineEnd(line, visibleEnd = true))
+        if (start >= end) return@mapNotNull null
+        val bounds = layout.getPathForRange(start, end).getBounds()
+        if (bounds.isEmpty) return@mapNotNull null
+        val top = layout.getLineTop(line)
+        val bottom = layout.getLineBottom(line)
+        val trim = (bottom - top) * 0.18f
+        Rect(bounds.left, top + trim, bounds.right, bottom - trim)
+    }
+}
+
 /** Appends one structural sign, tinted so it reads as apparatus rather than as text. */
 private fun AnnotatedString.Builder.appendDivisionMarker(sign: String, color: Color) {
     withStyle(SpanStyle(color = color)) { append(sign) }
@@ -255,10 +326,6 @@ private fun AnnotatedString.Builder.appendDivisionMarker(sign: String, color: Co
 private fun buildMushafAnnotatedString(
     ayahs: List<Ayah>,
     tajweedByAyahId: Map<Int, AnnotatedString>,
-    highlightedAyahId: Int?,
-    selectedAyahId: Int?,
-    highlightColor: Color,
-    selectedColor: Color,
     markerBracketColor: Color,
     markerNumberColor: Color,
     divisionMarkerColor: Color
@@ -305,22 +372,6 @@ private fun buildMushafAnnotatedString(
                 start = start,
                 end = end
             )
-
-            // Audio highlight takes priority
-            if (ayah.id == highlightedAyahId) {
-                addStyle(
-                    style = SpanStyle(background = highlightColor),
-                    start = start,
-                    end = end
-                )
-            } else if (ayah.id == selectedAyahId) {
-                // Selection highlight (tooltip active)
-                addStyle(
-                    style = SpanStyle(background = selectedColor),
-                    start = start,
-                    end = end
-                )
-            }
 
             if (index < ayahs.size - 1) {
                 append(" ")

@@ -100,4 +100,33 @@ object QuranSurfaceColors {
     val medallionInk: Color
         @Composable @ReadOnlyComposable
         get() = if (isDark) NimazPalette.Gold500 else NimazPalette.Amber700
+
+    /**
+     * The verse being **recited**, on the mushaf page: a wash of the theme's primary with a
+     * solid primary border around it.
+     *
+     * It used to be a flat `primaryContainer` behind each word on its own. On the dark paper that
+     * container is a teal only a few steps off the page, so the verse being read barely showed,
+     * and with every word boxed separately the highlight read as a row of chips rather than as
+     * one verse. The border is what makes it findable at a glance; the wash is kept light so the
+     * ink on top keeps its contrast.
+     */
+    val ayahHighlightFill: Color
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f)
+
+    /** Border of [ayahHighlightFill]. */
+    val ayahHighlightBorder: Color
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.primary
+
+    /** The verse whose action tooltip is open — the theme's tertiary, so it never reads as playback. */
+    val ayahSelectedFill: Color
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.18f else 0.12f)
+
+    /** Border of [ayahSelectedFill]. */
+    val ayahSelectedBorder: Color
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.tertiary
 }

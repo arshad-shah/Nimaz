@@ -64,6 +64,7 @@ import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.AyahReference
 import com.arshadshah.nimaz.domain.model.MushafLineType
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
+import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
@@ -333,24 +334,47 @@ fun QuranReaderScreen(
     // who started audio and then went to read something else is the reader arguing with them;
     // the highlight alone still says where the recitation is. In mushaf mode this turns the
     // page, which the list-only version could not do at all.
-    LaunchedEffect(audioState.currentAyahId, audioState.followAlong) {
-        if (audioState.currentAyahId <= 0 || !audioState.followAlong) return@LaunchedEffect
-        val recitedAyahs = when (state.readingMode) {
-            ReadingMode.SURAH -> state.surahWithAyahs?.ayahs ?: emptyList()
-            ReadingMode.JUZ, ReadingMode.PAGE -> state.ayahs
+    //
+    // Keyed on what the target is *resolved from* as well, not only on the verse: when playback
+    // starts before the page ranges or the verse list have loaded, the first run finds nothing,
+    // and without these keys it never ran again until the next verse.
+    val followPagination = state.pagination
+    LaunchedEffect(
+        audioState.currentAyahId,
+        audioState.followAlong,
+        audioState.isActive,
+        followPagination,
+        displayAyahs,
+        pagerState,
+        isDualPageMode,
+    ) {
+        if (!audioState.isActive || audioState.currentAyahId <= 0 || !audioState.followAlong) {
+            return@LaunchedEffect
         }
-        val recited = recitedAyahs.firstOrNull { it.id == audioState.currentAyahId }
         if (usePageView || state.readingMode == ReadingMode.PAGE) {
-            // Mushaf mode: turn to the page the verse is printed on.
-            val targetPage = recited?.page ?: return@LaunchedEffect
+            // Mushaf mode: turn to the page the verse is printed on *in the edition on screen*.
+            // `Ayah.page` is the Madani page; in the 16-line edition the same verse sits on a
+            // different page, so turning by it landed on the wrong page and the highlight was
+            // nowhere to be seen. The active pagination knows the right one; `Ayah.page` is only
+            // the fallback for an edition whose ranges have not loaded.
+            val ayahId = audioState.currentAyahId
+            val targetPage = followPagination.pageForAyah(ayahId)
+                ?: (ayahById[ayahId] ?: displayAyahs.firstOrNull { it.id == ayahId })
+                    ?.page
+                    ?.takeIf { state.mushafScript == MushafScript.MADANI }
+                ?: return@LaunchedEffect
             pagerState?.let { ps ->
                 val targetIndex =
                     if (isDualPageMode) (targetPage - 1) / 2 else targetPage - 1
                 if (ps.currentPage != targetIndex) ps.animateScrollToPage(targetIndex)
             }
         } else {
-            val idx = recitedAyahs.indexOfFirst { it.id == audioState.currentAyahId }
-            if (idx >= 0) listState.animateScrollToItem(idx + 1)
+            val idx = displayAyahs.indexOfFirst { it.id == audioState.currentAyahId }
+            // The banner is item 0 in surah mode only; juz mode has none, so "+1" there put
+            // the verse *after* the recited one at the top of the screen.
+            val bannerOffset =
+                if (state.readingMode == ReadingMode.SURAH && state.surahWithAyahs != null) 1 else 0
+            if (idx >= 0) listState.animateScrollToItem(idx + bannerOffset)
         }
     }
 
@@ -806,6 +830,13 @@ fun QuranReaderScreen(
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 val highlightedAyahId =
                                     if (audioState.isActive) audioState.currentAyahId else null
+                                // Scroll inside the page to the recited verse — only on the page
+                                // the reader is looking at. A neighbour the pager keeps composed
+                                // must not ask to be brought into view, or it would drag the
+                                // pager off the page being read.
+                                val followHighlight = audioState.followAlong &&
+                                    audioState.isActive &&
+                                    pageIndex == pagerState.currentPage
 
                                 if (isDualPageMode) {
                                     // Dual-page spread: right page (lower number) + left page (higher number)
@@ -827,6 +858,7 @@ fun QuranReaderScreen(
                                                 surahMap = surahMap,
                                                 state = state,
                                                 highlightedAyahId = highlightedAyahId,
+                                                followHighlight = followHighlight,
                                                 favoriteAyahIds = favoriteAyahIds,
                                                 ayahById = ayahById,
                                                 onEvent = viewModel::onEvent,
@@ -852,6 +884,7 @@ fun QuranReaderScreen(
                                             surahMap = surahMap,
                                             state = state,
                                             highlightedAyahId = highlightedAyahId,
+                                            followHighlight = followHighlight,
                                             favoriteAyahIds = favoriteAyahIds,
                                             ayahById = ayahById,
                                             onEvent = viewModel::onEvent,
@@ -877,6 +910,7 @@ fun QuranReaderScreen(
                                         surahMap = surahMap,
                                         state = state,
                                         highlightedAyahId = highlightedAyahId,
+                                        followHighlight = followHighlight,
                                         favoriteAyahIds = favoriteAyahIds,
                                         ayahById = ayahById,
                                         onEvent = viewModel::onEvent,
@@ -1210,6 +1244,7 @@ private fun ReaderMushafPage(
     onEvent: (QuranEvent) -> Unit,
     onNavigateToTafseer: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
+    followHighlight: Boolean = false,
 ) {
     if (state.useLineAccurateLayout) {
         val layout = state.mushafPageLayoutCache[pageNumber]
@@ -1230,6 +1265,7 @@ private fun ReaderMushafPage(
                 surahMap = surahMap,
                 arabicFontSize = state.arabicFontSize,
                 highlightedAyahId = highlightedAyahId,
+                followHighlight = followHighlight,
                 favoriteAyahIds = favoriteAyahIds,
                 showTranslation = state.showTranslation,
                 showTransliteration = state.showTransliteration,
@@ -1281,6 +1317,7 @@ private fun ReaderMushafPage(
                 arabicFontSize = state.arabicFontSize,
                 arabicFontFamily = state.arabicFontFamily,
                 highlightedAyahId = highlightedAyahId,
+                followHighlight = followHighlight,
                 favoriteAyahIds = favoriteAyahIds,
                 showTajweed = state.showTajweed,
                 tajweedUnderline = state.tajweedUnderline,

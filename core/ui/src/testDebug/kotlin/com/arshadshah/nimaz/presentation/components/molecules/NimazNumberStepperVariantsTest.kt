@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,6 +52,31 @@ class NimazNumberStepperVariantsTest {
         }
 
         composeRule.onNodeWithText("L00").assertExists()
+    }
+
+    @Test
+    fun `an inline label keeps the room the controls leave, and the value box stays small`() {
+        // The value field is a text field, and a text field takes every pixel a row offers. In
+        // "Adjust Hijri date" that left the label jammed against the minus button while a "0"
+        // sat centred in a box half the width of the screen.
+        composeRule.setThemedContent {
+            NimazNumberStepper(
+                value = 0,
+                onValueChange = {},
+                label = "Adjust Hijri date",
+                minValue = -2,
+                maxValue = 2,
+            )
+        }
+
+        val label = composeRule.onNodeWithText("Adjust Hijri date").getUnclippedBoundsInRoot()
+        val minus = composeRule.onNodeWithContentDescription("Decrease").getUnclippedBoundsInRoot()
+        val plus = composeRule.onNodeWithContentDescription("Increase").getUnclippedBoundsInRoot()
+        val gap = minus.left - label.right
+        val controls = plus.right - minus.left
+        assertThat(gap.value).isAtLeast(8f)
+        // Two 32dp buttons, two 10dp gaps and a value box no wider than SMALL's 96dp.
+        assertThat(controls.value).isAtMost(32f * 2 + 10f * 2 + NimazNumberStepperSize.SMALL.maxFieldWidth.value + 1f)
     }
 
     @Test

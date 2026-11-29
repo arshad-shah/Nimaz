@@ -1239,7 +1239,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` = `NimazColors.TasbihColors.Milestone`).
       `labelContent` replaces the text label with composed content (a name over a supporting line)
       that takes the width the controls leave — wrapping an `INLINE` stepper in your own `Row`
-      squeezes the label to nothing, because the stepper fills its width.
+      squeezes the label to nothing, because the stepper fills its width. A plain `label` takes
+      that same leftover width (and wraps in it), and the value field is sized to its content
+      between the size preset's `minFieldWidth` and `maxFieldWidth` — a text field otherwise takes
+      every pixel a row offers, which pushed the label hard against the minus button.
       `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It absorbed the old tasbih
       `TargetStepper`/`TargetCountStepper`.
     - a boolean check-toggle is `NimazCheckbox(checked, onCheckedChange, variant = …, size = …,
@@ -1763,6 +1766,12 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   cooler language; reusing `surface` there would make the page indistinguishable from an ordinary
   card. Light is a warm cream with a soft brown rule; dark keeps the app's existing deep teal
   ground so the page doesn't glare at night.
+  It also carries the **verse highlight** pair for both mushaf renderers: `ayahHighlightFill` /
+  `ayahHighlightBorder` (the recited verse — a light `primary` wash with a solid `primary` border)
+  and `ayahSelectedFill` / `ayahSelectedBorder` (the verse whose tooltip is open, in `tertiary`).
+  They are drawn as **one rounded box per line the verse occupies** (`drawMushafAyahHighlight`),
+  never as a per-word or span background: a flat `primaryContainer` behind each word barely
+  showed on the dark paper and read as a row of chips rather than as one verse.
 
 ---
 
