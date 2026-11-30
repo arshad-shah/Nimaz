@@ -1296,7 +1296,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       48dp** — they are the control's touch targets, so `SMALL` no longer means small buttons.
       `variant` is the layout: `INLINE` (a `label` on the left, the pill on the right — the
       settings-row look) or `SPREAD` (the pill at full width — the tasbih target-dial look; `label`
-      is not drawn there). `size` (`SMALL`/`MEDIUM`/`LARGE`) picks the button
+      is not drawn there, but a `unit` is, small under the value — the khatam form's daily target
+      reads "Ayahs per day" there, where the unit used to appear nowhere). `size` (`SMALL`/`MEDIUM`/`LARGE`) picks the button
       (`NimazIconButtonSize.LARGE`, `LARGE`, `EXTRA_LARGE`) and the value typography (`titleMedium`,
       `titleLarge`, `headlineSmall`); `type` (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` =
       `NimazColors.TasbihColors.Milestone`). `presets` draws a row of `NimazFilterChip`s under the

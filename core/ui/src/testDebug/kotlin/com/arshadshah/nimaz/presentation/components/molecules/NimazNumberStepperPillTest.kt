@@ -348,4 +348,42 @@ class NimazNumberStepperPillTest {
             assertThat((hi + 0.05f) / (lo + 0.05f)).isAtLeast(4.5f)
         }
     }
+
+    /**
+     * The khatam form's daily target passed "Ayahs per day" as its label, and SPREAD never draws
+     * a label — the unit was nowhere on the screen. A `unit` is drawn under the value, inside the
+     * pill and between the buttons.
+     */
+    @Test
+    fun `a full-width stepper shows its unit under the value`() {
+        composeRule.setThemedContent {
+            NimazNumberStepper(
+                value = 20, onValueChange = {}, variant = NimazNumberStepperVariant.SPREAD,
+                label = "Ayahs per day", unit = "Ayahs per day", minValue = 1, maxValue = 1000,
+            )
+        }
+
+        val unit = composeRule.onNodeWithText("Ayahs per day").getUnclippedBoundsInRoot()
+        val value = composeRule.onNode(hasText("20") and hasSetTextAction()).getUnclippedBoundsInRoot()
+        val minus = composeRule.onNodeWithContentDescription("Decrease Ayahs per day").getUnclippedBoundsInRoot()
+        val plus = composeRule.onNodeWithContentDescription("Increase Ayahs per day").getUnclippedBoundsInRoot()
+        assertThat(unit.top.value).isAtLeast(value.bottom.value - 0.5f)
+        assertThat(((unit.left + unit.right) / 2).value).isWithin(1f).of(((value.left + value.right) / 2).value)
+        assertThat(unit.left.value).isAtLeast(minus.right.value)
+        assertThat(unit.right.value).isAtMost(plus.left.value)
+    }
+
+    /** The other SPREAD callers pass a label only to name the buttons; it stays undrawn. */
+    @Test
+    fun `a full-width stepper with only a label draws no text for it`() {
+        composeRule.setThemedContent {
+            NimazNumberStepper(
+                value = 33, onValueChange = {}, variant = NimazNumberStepperVariant.SPREAD,
+                label = "Target Count", minValue = 1,
+            )
+        }
+
+        composeRule.onNodeWithText("Target Count").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Increase Target Count").assertExists()
+    }
 }

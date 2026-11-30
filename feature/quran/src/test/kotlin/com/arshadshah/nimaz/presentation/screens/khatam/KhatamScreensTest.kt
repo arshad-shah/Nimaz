@@ -327,6 +327,16 @@ class KhatamScreensTest {
         composeRule.onNodeWithText(str(R.string.khatam_edit_title)).assertIsDisplayed()
     }
 
+    /** The daily target is a number of ayahs, and the form says so beside the number. */
+    @Test
+    fun `the daily target shows its unit`() {
+        formState.value = KhatamFormUiState(mode = KhatamFormMode.Create)
+
+        renderForm()
+
+        composeRule.onNodeWithText(str(R.string.khatam_ayahs_per_day_label)).assertIsDisplayed()
+    }
+
     @Test
     fun `naming the khatam hands the name up`() {
         formState.value = KhatamFormUiState(mode = KhatamFormMode.Create)

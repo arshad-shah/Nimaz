@@ -164,7 +164,8 @@ object NimazNumberStepperDefaults {
  * - [NimazNumberStepperVariant.INLINE] — a [label] on the left and the pill on the right
  *   (settings rows).
  * - [NimazNumberStepperVariant.SPREAD] — the pill at full width with a large centred value
- *   (target dials). [label] is not drawn in this variant; it still names the buttons.
+ *   (target dials). [label] is not drawn in this variant (a heading above usually says it); it
+ *   still names the buttons. A [unit] is drawn under the value.
  *
  * @param value Current integer value
  * @param onValueChange Callback when value changes (already clamped to [minValue]..[maxValue])
@@ -185,6 +186,10 @@ object NimazNumberStepperDefaults {
  * @param step Amount to increment/decrement per click / hold-tick
  * @param presets Values offered as chips under the pill; the chip equal to [value] is selected,
  *   and tapping one sets the value (clamped). Empty draws no chips.
+ * @param unit What the value counts ("Ayahs per day"), drawn small under the value in
+ *   [NimazNumberStepperVariant.SPREAD]. Kept out of the value itself, so the field still parses as
+ *   a number and opens the number keyboard. Null draws nothing; INLINE ignores it (its label
+ *   says it).
  * @param rowPadding The INLINE row's inset. The default is a menu row's 16dp sides; a host that
  *   already insets its content (a [NimazAccordion] body) passes no horizontal padding, or the
  *   label sits 16dp in from everything else in the card and loses that width.
@@ -207,6 +212,7 @@ fun NimazNumberStepper(
     maxValue: Int = Int.MAX_VALUE,
     step: Int = 1,
     presets: List<Int> = emptyList(),
+    unit: String? = null,
     rowPadding: PaddingValues = NimazNumberStepperDefaults.InlineRowPadding,
 ) {
     val valueColor = when (type) {
@@ -267,19 +273,40 @@ fun NimazNumberStepper(
                 size = size,
                 onStep = decrement,
             )
-            EditableValue(
-                value = value,
-                displayText = displayText,
-                editable = editable,
-                valueStyle = valueStyle,
-                valueColor = valueColor,
-                minValue = minValue,
-                maxValue = maxValue,
-                minFieldWidth = size.minFieldWidth,
-                maxFieldWidth = size.maxFieldWidth,
-                widthSamples = widthSamples,
-                onCommit = commit,
-            )
+            val valueField: @Composable () -> Unit = {
+                EditableValue(
+                    value = value,
+                    displayText = displayText,
+                    editable = editable,
+                    valueStyle = valueStyle,
+                    valueColor = valueColor,
+                    minValue = minValue,
+                    maxValue = maxValue,
+                    minFieldWidth = size.minFieldWidth,
+                    maxFieldWidth = size.maxFieldWidth,
+                    widthSamples = widthSamples,
+                    onCommit = commit,
+                )
+            }
+            if (spread && unit != null) {
+                // The unit under the number, centred with it: "20 / Ayahs per day". It takes
+                // the room between the buttons and wraps there rather than pushing them out.
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    valueField()
+                    Text(
+                        text = unit,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            } else {
+                valueField()
+            }
             StepperButton(
                 icon = Icons.Default.Add,
                 contentDescription = increaseLabel,

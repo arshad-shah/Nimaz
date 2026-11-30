@@ -347,14 +347,16 @@ private fun KhatamFormContent(
                 Spacer(Modifier.height(NimazSpacing.Small))
                 // No formatValue on purpose: the stepper's editable field parses its own
                 // display text back to an Int, so a formatted "208 ayahs / day" made direct
-                // entry impossible. The unit lives in the label and the field stays numeric,
-                // which is also what gets the number keyboard on tap.
+                // entry impossible. The unit is drawn under the number (`unit`) and the field
+                // stays numeric, which is also what gets the number keyboard on tap; `label`
+                // names the buttons for TalkBack.
                 NimazNumberStepper(
                     value = state.dailyTarget,
                     onValueChange = { onEvent(KhatamEvent.UpdateDailyTarget(it)) },
                     modifier = Modifier.fillMaxWidth(),
                     variant = NimazNumberStepperVariant.SPREAD,
                     label = stringResource(R.string.khatam_ayahs_per_day_label),
+                    unit = stringResource(R.string.khatam_ayahs_per_day_label),
                     minValue = 1,
                     maxValue = 1000,
                 )
