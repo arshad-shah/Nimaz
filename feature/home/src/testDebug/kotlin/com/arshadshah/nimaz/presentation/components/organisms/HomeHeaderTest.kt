@@ -5,6 +5,7 @@ import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.domain.model.PrayerType
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +17,30 @@ class HomeHeaderTest {
 
     @get:Rule
     val composeRule = createComponentComposeRule()
+
+    /** P15: the tablet header's settings button had no label, so TalkBack said only "button". */
+    @Test
+    fun `the settings button is labelled and opens settings`() {
+        var opened = 0
+        composeRule.setThemedContent {
+            HomeHeader(
+                locationName = "Dublin, Ireland",
+                hijriDate = "7 Rajab 1446",
+                gregorianDate = "Friday, January 31, 2026",
+                nextPrayer = PrayerType.ASR,
+                nextPrayerAt = testInstant(16, 30),
+                onSettingsClick = { opened++ }
+            )
+        }
+
+        val label = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.content.Context>().getString(R.string.settings)
+        composeRule.onNode(
+            androidx.compose.ui.test.hasContentDescription(label) and
+                androidx.compose.ui.test.hasClickAction()
+        ).performClick()
+        org.junit.Assert.assertEquals(1, opened)
+    }
 
     @Test
     fun `renders location name`() {
