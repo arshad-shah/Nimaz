@@ -101,6 +101,7 @@ class QaidaReaderJourneyTest {
             getCourseProgress = getCourseProgress,
             resetProgress = resetProgress,
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
+            observeLessonReview = mockk<com.arshadshah.nimaz.domain.usecase.ObserveLessonReviewUseCase>(relaxed = true),
         )
         every { getLessonContent.invoke(1) } returns flowOf(content)
         every { getLessonContent.invoke(2) } returns flowOf(qaidaLessonContent(lessonId = 2))
@@ -174,55 +175,21 @@ class QaidaReaderJourneyTest {
     // ── Review history ───────────────────────────────────────────────────────
 
     @Test
-    fun `due lessons and today's count follow the journey's revision`() = runTest {
-        val due = MutableStateFlow(emptySet<Int>())
-        val today = MutableStateFlow(0)
-        every { journey.dueLessonIds(any()) } answers { due.value }
-        every { journey.todayCount(any()) } answers { today.value }
-        val vm = withStores()
-        backgroundScope.launch { vm.dueLessons.collect {} }
-        backgroundScope.launch { vm.todayCount.collect {} }
-        advanceUntilIdle()
-        assertThat(vm.dueLessons.value).isEmpty()
-        assertThat(vm.todayCount.value).isEqualTo(0)
-
-        // The store changing underneath is not enough: the ViewModel re-reads on a revision.
-        due.value = setOf(3)
-        today.value = 4
-        advanceUntilIdle()
-        assertThat(vm.dueLessons.value).isEmpty()
-
-        journeyRevision.value = 1
-        advanceUntilIdle()
-        assertThat(vm.dueLessons.value).containsExactly(3)
-        assertThat(vm.todayCount.value).isEqualTo(4)
-    }
-
-    @Test
-    fun `without a journey nothing is due, nothing is counted and nothing is resumed`() = runTest {
+    fun `without a journey nothing is resumed and saving a position is a safe no-op`() = runTest {
         val vm = withoutStores()
 
-        vm.dueLessons.test { assertThat(awaitItem()).isEmpty() }
-        vm.todayCount.test { assertThat(awaitItem()).isEqualTo(0) }
-        assertThat(vm.dueCells(1)).isEmpty()
         assertThat(vm.resumeCell(1)).isNull()
-        // No store to talk to: these must be safe no-ops, not crashes.
-        vm.refreshReview()
         vm.savePosition(alif)
         vm.onEvent(QaidaReaderEvent.CellTapped(alif))
         verify { audioManager.play(alif.audioKey) }
     }
 
     @Test
-    fun `due cells, resume and refresh are answered by the journey`() = runTest {
-        every { journey.dueCellIds(1, any()) } returns setOf(1, 2)
+    fun `resume is answered by the journey`() = runTest {
         every { journey.resumeCell(1) } returns 2
         val vm = withStores()
 
-        assertThat(vm.dueCells(1)).containsExactly(1, 2)
         assertThat(vm.resumeCell(1)).isEqualTo(2)
-        vm.refreshReview()
-        verify { journey.refresh() }
     }
 
     @Test

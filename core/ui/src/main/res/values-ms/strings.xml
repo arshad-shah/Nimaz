@@ -2273,4 +2273,6 @@
     <string name="tasbih_mine_empty_title">Belum ada zikir anda sendiri</string>
     <string name="tasbih_mine_empty_hint">Buat satu dengan Tasbih baharu di bawah.</string>
     <string name="tasbih_tab_empty_title">Belum ada apa-apa di sini</string>
+    <string name="qaida_path_unlock_hint">Habiskan pelajaran %1$d</string>
+    <string name="qaida_path_you_are_here">Anda di sini</string>
 </resources>

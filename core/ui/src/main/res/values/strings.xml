@@ -2515,4 +2515,7 @@
     <string name="tasbih_mine_empty_title">No dhikr of your own yet</string>
     <string name="tasbih_mine_empty_hint">Make one with New tasbih below.</string>
     <string name="tasbih_tab_empty_title">Nothing here yet</string>
+    <string name="qaida_path_unlock_hint">Finish lesson %1$d</string>
+    <string name="qaida_path_you_are_here">You are here</string>
+    <string name="qaida_path_lesson_title" translatable="false">%1$d · %2$s</string>
 </resources>

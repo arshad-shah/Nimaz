@@ -66,6 +66,12 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         QaidaReaderScreen(
             lessonId = args.lessonId,
             onNavigateBack = { navController.popBackStack() },
+            // The next lesson replaces this one, so back still returns to the journey.
+            onOpenLesson = { next ->
+                navController.navigate(Route.QaidaReader(next)) {
+                    popUpTo<Route.QaidaReader> { inclusive = true }
+                }
+            },
         )
     }
 

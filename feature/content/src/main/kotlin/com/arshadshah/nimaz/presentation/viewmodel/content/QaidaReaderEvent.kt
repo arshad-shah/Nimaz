@@ -21,4 +21,5 @@ sealed interface QaidaReaderEvent {
     data object StopAudio : QaidaReaderEvent
     data object ClearAudio : QaidaReaderEvent
     data object ResetJourney : QaidaReaderEvent
+    data object DismissCelebration : QaidaReaderEvent
 }

@@ -174,6 +174,7 @@ import com.arshadshah.nimaz.domain.usecase.ObserveAbandonedKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveActiveKhatamUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveAllKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedCellsUseCase
+import com.arshadshah.nimaz.domain.usecase.ObserveLessonReviewUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveDailyLogsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveInProgressKhatamsUseCase
@@ -406,7 +407,8 @@ object UseCaseModule {
             getLessonProgress = GetLessonProgressUseCase(repository),
             getCourseProgress = GetCourseProgressUseCase(repository),
             resetProgress = ResetQaidaProgressUseCase(repository),
-            observeCompletedCells = ObserveCompletedCellsUseCase(repository)
+            observeCompletedCells = ObserveCompletedCellsUseCase(repository),
+            observeLessonReview = ObserveLessonReviewUseCase(repository),
         )
     }
 

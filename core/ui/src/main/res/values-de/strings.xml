@@ -2313,4 +2313,6 @@
     <string name="tasbih_mine_empty_title">Noch kein eigener Dhikr</string>
     <string name="tasbih_mine_empty_hint">Erstelle einen mit „Neues Tasbih“ unten.</string>
     <string name="tasbih_tab_empty_title">Hier ist noch nichts</string>
+    <string name="qaida_path_unlock_hint">Schließe Lektion %1$d ab</string>
+    <string name="qaida_path_you_are_here">Hier bist du</string>
 </resources>

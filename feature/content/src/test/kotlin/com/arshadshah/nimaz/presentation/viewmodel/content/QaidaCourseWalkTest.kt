@@ -101,6 +101,7 @@ class QaidaCourseWalkTest {
             getCourseProgress = getCourseProgress,
             resetProgress = mockk<ResetQaidaProgressUseCase>(relaxed = true),
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
+            observeLessonReview = mockk<com.arshadshah.nimaz.domain.usecase.ObserveLessonReviewUseCase>(relaxed = true),
         )
 
         audioManager = mockk(relaxed = true)

@@ -53,8 +53,7 @@ fun QaidaLettersScreen(
 
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     if (settingsOpen) {
-        QaidaSettingsScreen(onNavigateBack = { settingsOpen = false }, viewModel = viewModel)
-        return
+        QaidaSettingsSheet(onDismiss = { settingsOpen = false }, viewModel = viewModel)
     }
     NimazScreenScaffold(
         topBar = {

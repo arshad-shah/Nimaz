@@ -1870,7 +1870,34 @@ own.** Declaring the same file once per weight registers entries that all resolv
 ### 8.4 The Qaida (children's reader)
 
 The Qaida is built for children, around the shape of the data: 17 lessons, each a list of lines,
-each line a row of cells, plus the 29 letters.
+each line a row of cells, plus the 29 letters. The approved design is
+`Nimaz-qaida-rebuild.png`; [`specs/qaida-journey/DESIGN.md`](specs/qaida-journey/DESIGN.md)
+describes every screen.
+
+- **Journey** (`QaidaHomeScreen`): a "Keep going" card (`keepGoingTarget`: the first unfinished
+  lesson, else one whose third-star review is open today, else the last) and the course map,
+  `QaidaCoursePath` (`:core:ui`) — every lesson a 72dp medallion with its title and stars; the
+  current one says "You are here", a locked one "Finish lesson N". At **840dp and up** it is
+  list-detail (`NavigableListDetailPaneScaffold`): the journey on the left, the open lesson on the
+  right, one shared `QaidaReaderViewModel`.
+- **Lesson** (`QaidaReaderScreen`): lines like a printed page (`qaidaLessonLines` /
+  `QaidaLineCard`), cells in equal right-to-left columns sized by `qaidaLineColumns` from the width,
+  the longest word and the font scale. The colour key sits at the top (`QaidaColourKey`).
+- **A cell** opens `QaidaCellSheet` in a `NimazBottomSheet`: the sound huge, its letter (a button
+  to the letter card, `QaidaLetterDetailSheet`) and where it is said, previous / next, and
+  **"I read it"**, which counts the cell (`PractisedCell`). The speaker and "play line" appear only
+  when the lesson's recordings are ready (`QaidaDownloadState.ready`) — **no recordings exist, and
+  the whole flow works without them**; when they are published the same controls play them and a
+  clip played to its end counts the cell (§1 of `SUBSYSTEMS.md`).
+- **Stars and the finished lesson**: one star for half a lesson, two for all of it, three for
+  reading half of it again on a later day (`QaidaProgressRules`, stored as in `SUBSYSTEMS.md` §5).
+  The read that earns the second or third star sets `QaidaReaderViewModel.celebration`, which shows
+  `QaidaCelebrationOverlay` once.
+- **Settings** are a sheet (`QaidaSettingsSheet`) over whichever Qaida screen opened them.
+- **Words**: lesson titles and line instructions are English-only in the content, so the app
+  carries them in `feature/content/src/main/res/values*/qaida_journey.xml`, keyed by the content's
+  stable lesson and line ids (`QaidaCopy`, `qaidaLessonTitle`, `qaidaLineInstruction`); an id this
+  build does not know falls back to the data's English.
 
 **One colour, one meaning — and only the mark a lesson teaches.** A cell's `highlight_group`
 names what it teaches; `QaidaMarks` (`:core:domain`, pure) turns it into a `QaidaMark` and finds
@@ -1983,7 +2010,7 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 | 12 | Quran / 16-line Mushaf | **A raw page number is not equivalent across Mushaf editions.** A page `Int` means a different slice of the Quran in the 604-page Madani scheme vs. the 548-page IndoPak-16 scheme (unrelated pagination). In-app navigation is safe as of #325: "Continue reading" resolves by surah/ayah (`ContinueReadingCard.onClick` → `onNavigateToQuranAyah(lastSurah, lastAyah)`, `lastReadPage` is display-only), and every in-app page surface — the Page tab grid, its juz sections, the surah page ranges, the jump-to-page field and the reader's page content — now resolves through the active edition's `MushafPagination` rather than the Madani tables. The one real gap is `AnnouncementRoutes.parameterisedAnnouncementRoute`'s `quran/page/N` deep link: it validates against `MushafScript.MAX_TOTAL_PAGES` (now 847, the largest edition) and the reader then clamps to the active edition's count, so it can't crash, but a server-sent page deep link can land the reader on unrelated content if the user's active script differs from the one the link was authored against. Accepted as v1 scope — announcement payloads are first-party/curated, not user input. | If this becomes user-facing (e.g. shared deep links), anchor `quran/page/N` by surah/ayah instead of raw page, or tag the page number with its edition in the route. |
 
 | 13 | Quran / search | **An install made before the index shipped never gets one.** `createFromAsset` copies the artifact exactly once, and neither a Room migration nor a content patch can add a table — so the folded search index reaches fresh installs only. Those installs fall back to the `LIKE` queries, which is the search they already had: working for Latin scripts, empty for Arabic. The repositories ask `ContentSearchIndex.isAvailable()` rather than assuming, so nothing crashes and nothing lies. | Either build the index once in a background `WorkManager` job when it is missing (the folding is already in Kotlin; the cost is ~150k documents written off the critical path, and the reason the *previous* attempt failed was doing it synchronously at first launch), or accept that it lands with the next reinstall. Needs a decision, not just code. |
-| 14 | Design system | **Five files still hand-roll `LinearProgressIndicator`** — `QaidaCourseHeader`, `QuranSurahInfoComponents`, `search/AskComponents`, `settings/SyncScreen`, `settings/WidgetsScreen`. `QuranSurahListItem` and `QuranAudioBottomBar` moved onto the atom with the Qur'an redesign, which was already rewriting both — each with its own height, shape and colours. `NimazProgressTrack` (§8) now exists and coerces its input; these predate it. `RamadanCards` was the eighth and moved onto the atom with the fasting redesign, which is what proved the atom's `fillColor` escape hatch was needed at all. The rest were deliberately left so an app-wide sweep did not ride along inside one screen's change. | Convert each to `NimazProgressTrack(progress, tone = …, size = …)`, dropping the local height/shape/colour constants; verify under visual review since several sit on tinted surfaces. |
+| 14 | Design system | **Four files still hand-roll `LinearProgressIndicator`** — `QuranSurahInfoComponents`, `search/AskComponents`, `settings/SyncScreen`, `settings/WidgetsScreen`. `QuranSurahListItem` and `QuranAudioBottomBar` moved onto the atom with the Qur'an redesign, which was already rewriting both — each with its own height, shape and colours. `NimazProgressTrack` (§8) now exists and coerces its input; these predate it. `RamadanCards` was the eighth and moved onto the atom with the fasting redesign, which is what proved the atom's `fillColor` escape hatch was needed at all. The rest were deliberately left so an app-wide sweep did not ride along inside one screen's change. | Convert each to `NimazProgressTrack(progress, tone = …, size = …)`, dropping the local height/shape/colour constants; verify under visual review since several sit on tinted surfaces. |
 | 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | Decide which side is canonical and converge, most likely by pointing `NimazBadgeDefaults` at `NimazToneColors` and deleting its private copies. Needs visual review of every badge, so it is not a mechanical change. |
 
 > **Accepted patterns (NOT deviations):**

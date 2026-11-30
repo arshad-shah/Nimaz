@@ -5,6 +5,9 @@ import com.arshadshah.nimaz.domain.model.QaidaProgressRules.MAX_STARS
 import com.arshadshah.nimaz.domain.model.QaidaProgressRules.MIN_STARS
 import com.arshadshah.nimaz.domain.model.QaidaProgressRules.deriveCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaProgressRules.unlocksNext
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.ceil
 
 
 /**
@@ -34,6 +37,12 @@ object QaidaProgressRules {
     const val TWO_STAR_THRESHOLD: Float = 1.0f
 
     /**
+     * Fraction of a completed lesson's cells to read again, on a later calendar day than the one
+     * it was completed on, for the third star ("come back and review it").
+     */
+    const val REVIEW_THRESHOLD: Float = 0.5f
+
+    /**
      * Alternative, star-based unlock gate: a previous lesson with at least this
      * many stars also unlocks the next one (see [unlocksNext]). Defaults to the
      * "all cells heard" tier so the cell-fraction and star gates agree.
@@ -54,22 +63,51 @@ object QaidaProgressRules {
         completionFraction(completedCells, totalCells) >= COMPLETION_THRESHOLD
 
     /**
-     * Stars earned for a lesson. The third star requires the optional
-     * practice/quiz pass on top of having heard every cell.
+     * Stars earned for a lesson: one for reading half of it, two for all of it, three for
+     * reviewing it again on a later day ([reviewedOnLaterDay], see [reviewEarned]).
      */
     fun starsFor(
         completedCells: Int,
         totalCells: Int,
-        practicePassed: Boolean = false
+        reviewedOnLaterDay: Boolean = false
     ): Int {
         val fraction = completionFraction(completedCells, totalCells)
         return when {
-            fraction >= TWO_STAR_THRESHOLD && practicePassed -> MAX_STARS
+            fraction >= TWO_STAR_THRESHOLD && reviewedOnLaterDay -> MAX_STARS
             fraction >= TWO_STAR_THRESHOLD -> 2
             fraction >= ONE_STAR_THRESHOLD -> MIN_STARS
             else -> 0
         }
     }
+
+    /** The calendar day [millis] falls on in [zone]. */
+    fun dayOf(millis: Long, zone: ZoneId): Long =
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay()
+
+    /** How many cells must be read again for the third star. At least one. */
+    fun reviewCellsNeeded(totalCells: Int): Int =
+        ceil(totalCells * REVIEW_THRESHOLD).toInt().coerceAtLeast(1)
+
+    /**
+     * Cells of a completed lesson read again on a later calendar day than [completedAt].
+     * A cell's `lastPracticedAt` moves every time it is read, so a cell read on completion day
+     * and again today counts; one last read on completion day does not.
+     */
+    fun reviewedCells(cells: List<QaidaCellProgress>, completedAt: Long, zone: ZoneId): Int {
+        val completedDay = dayOf(completedAt, zone)
+        return cells.count { it.isCompleted && dayOf(it.lastPracticedAt, zone) > completedDay }
+    }
+
+    /** Whether the review has earned the third star. */
+    fun reviewEarned(reviewedCells: Int, totalCells: Int): Boolean =
+        totalCells > 0 && reviewedCells >= reviewCellsNeeded(totalCells)
+
+    /**
+     * Whether a completed lesson can be reviewed for its third star *today*: it has two stars
+     * and was completed on an earlier day. False on completion day — "come back tomorrow".
+     */
+    fun reviewOpen(stars: Int, completedAt: Long?, now: Long, zone: ZoneId): Boolean =
+        stars == MAX_STARS - 1 && completedAt != null && dayOf(now, zone) > dayOf(completedAt, zone)
 
     /**
      * Derived status for a lesson given its raw progress and whether its unlock
@@ -147,7 +185,8 @@ object QaidaProgressRules {
                 completedCells = completedCells,
                 totalCells = totalCells,
                 completionFraction = completionFraction(completedCells, totalCells),
-                lastCellId = progress?.lastCellId
+                lastCellId = progress?.lastCellId,
+                completedAt = progress?.completedAt,
             )
         }
 

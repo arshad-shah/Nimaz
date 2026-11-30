@@ -2,7 +2,11 @@ package com.arshadshah.nimaz.presentation.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.onRoot
+import com.arshadshah.nimaz.domain.model.QaidaMarkFamily
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -43,5 +47,31 @@ class QaidaThemeTest {
         assertThat(palette.current).isEqualTo(c.primary)
         assertThat(palette.locked).isEqualTo(c.surfaceVariant)
         assertThat(palette.trailLocked).isEqualTo(c.outline)
+    }
+
+    @Test
+    fun `each mark family has its own colour, a step lighter in dark theme`() {
+        val light = mutableMapOf<QaidaMarkFamily, Color>()
+        val dark = mutableMapOf<QaidaMarkFamily, Color>()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalIsDarkTheme provides false) {
+                QaidaMarkFamily.entries.forEach { light[it] = QaidaMarkColors.of(it) }
+            }
+            CompositionLocalProvider(LocalIsDarkTheme provides true) {
+                QaidaMarkFamily.entries.forEach { dark[it] = QaidaMarkColors.of(it) }
+            }
+        }
+        composeRule.waitForIdle()
+
+        // One colour, one meaning: six families, six colours, in both themes.
+        assertThat(light.values.toSet()).hasSize(QaidaMarkFamily.entries.size)
+        assertThat(dark.values.toSet()).hasSize(QaidaMarkFamily.entries.size)
+        // Red says "a", blue "i", green "u".
+        assertThat(light.getValue(QaidaMarkFamily.A)).isEqualTo(NimazPalette.Red600)
+        assertThat(light.getValue(QaidaMarkFamily.I)).isEqualTo(NimazPalette.Blue600)
+        assertThat(light.getValue(QaidaMarkFamily.U)).isEqualTo(NimazPalette.Green600)
+        QaidaMarkFamily.entries.forEach { family ->
+            assertThat(dark.getValue(family).luminance()).isGreaterThan(light.getValue(family).luminance())
+        }
     }
 }

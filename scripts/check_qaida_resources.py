@@ -6,7 +6,9 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1] / 'feature/content/src/main/res'
 
 def strings(locale):
-    entries = list(ET.parse(root / locale / 'qaida_journey.xml').getroot())
+    # `translatable="false"` strings (the vowel sounds of the colour key) live only in `values`.
+    entries = [e for e in ET.parse(root / locale / 'qaida_journey.xml').getroot()
+               if e.attrib.get('translatable') != 'false']
     result = {e.attrib['name']: ''.join(e.itertext()) for e in entries}
     assert len(entries) == len(result), f'Duplicate keys: {locale}'
     return result

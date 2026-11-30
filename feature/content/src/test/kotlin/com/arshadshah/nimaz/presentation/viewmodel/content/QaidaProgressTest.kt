@@ -12,6 +12,7 @@ import com.arshadshah.nimaz.domain.model.TokenType
 import com.arshadshah.nimaz.domain.usecase.QaidaUseCases
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import com.arshadshah.nimaz.domain.usecase.QaidaCellRecord
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -82,10 +83,11 @@ class QaidaProgressTest {
         every { useCases.getLetters() } returns flowOf(emptyList())
         every { useCases.getLessonProgress(any()) } returns flowOf(mockk(relaxed = true))
         every { useCases.observeCompletedCells(any()) } returns flowOf(emptySet())
-        // Three matchers, not two: `MarkCellHeardUseCase.invoke` has a defaulted `now`, so the
-        // call site compiles to the synthetic three-arg bridge and a two-arg stub never matches.
-        coEvery { useCases.markCellHeard(any(), any(), any()) } answers {
+        // Four matchers, not two: `MarkCellHeardUseCase.invoke` has a defaulted `now` and `zone`,
+        // so the call site compiles to the full four-arg call and a two-arg stub never matches.
+        coEvery { useCases.markCellHeard(any(), any(), any(), any()) } answers {
             marked += secondArg<Int>()
+            QaidaCellRecord(firstArg(), 0, 0, null)
         }
     }
 

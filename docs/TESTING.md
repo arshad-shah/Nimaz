@@ -1179,7 +1179,9 @@ nothing".
 | A favourites section that is empty rendering nothing | `FavouritesScreenTest` | the check lives in `favouriteSection`, so a fourth kind of favourite cannot forget it. The whole-screen empty state is the screen's, not a section's: a reader with two starred prophets and no starred names must see the prophets |
 | The Qaida course walk, and its guards | `QaidaCourseWalkTest` | next refuses a **locked** lesson — the gate the whole progression rests on, duplicated from the screen where it is only cosmetic — previous stops at the start, and resume falls back to lesson 1 once `nextLessonId` is null. Re-selecting the open lesson is a no-op because `selectLesson` stops audio, and a `LaunchedEffect` re-fires on every recomposition |
 | Which cell is highlighted | same | resolved from the audio key against the **open** lesson's cells. Audio outlives the screen, so a clip still sounding after a lesson change must light nothing rather than a foreign tile |
-| A lesson finished during this visit, once | `QaidaReaderScreenTest` | `openedComplete` is captured from the first non-null status, so re-opening a finished lesson to practise does not put confetti in front of it — and finishing one while reading still celebrates |
+| A lesson finished during this visit, once | `QaidaCelebrationTest`, `QaidaReaderScreenTest` | the celebration is set by the **read that earned** the second or third star (`QaidaCellRecord.celebrate`), never by opening a lesson already finished; reading on does not celebrate again, and a celebration for another lesson is not shown |
+| Three stars a child can earn | `QaidaStarsTest` | half a lesson is one, all of it two, and the third needs half of it read again on a **later calendar day** than the one it was finished on — walked over days against stored rows, including a row written before the rule existed |
+| Only the taught mark is coloured | `QaidaMarksTest`, `HarakatColouringTest` | the rule runs over all 525 cells of data-v11; damma used to share fatha's colour and lesson 5's tanween groups matched nothing |
 | Where a letter is made | `QaidaLettersScreenTest` | `makhrajLabel` and `makhrajEmoji` are two `when`s over the same five-value enum, and the sheet is the only place either runs. This line is the whole of what the sheet teaches |
 | A clip resolving to the right file | `QaidaAudioManagerTest` | a drop-in under `filesDir/qaida_audio/` beats the bundled asset — the entire on-demand delivery mode, one `if`, reachable through no setting. A **truncated** download is a zero-length file that exists, and trusting `exists()` alone plays silence forever with nothing on screen to say why |
 | A tap that should do nothing | same | a cell whose `audio_key` the artifact does not carry is refused rather than queued: queuing `""` asks for `qaida/audio/.mp3`, which fails asynchronously and surfaces as a *playback error* on a tap that should simply have been ignored. A line filters the same way, and one that filters down to a single clip is played as a tap |
@@ -1200,9 +1202,9 @@ Robolectric has no media pipeline, so the player never leaves `STATE_IDLE` and n
 reaching them would mean reflecting into ExoPlayer's private listener set, and its *consumer* is
 covered instead); `DuaViewModel.filterAndSortCategories`'s search arms (10 — **genuinely dead**,
 because `searchQuery` is only ever written as `""` and the collection's search action navigates to
-`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — behind
-`QAIDA_AUDIO_UI_ENABLED`, `false` while the recordings are regenerated, with the *absence* of the
-control asserted so the test is inverted rather than deleted when the flag flips). Sharing the
+`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — it was behind
+`QAIDA_AUDIO_UI_ENABLED`; the flag is gone, and the button now appears whenever a lesson's
+recordings are ready, which `QaidaLessonLinesTest` drives). Sharing the
 hadith of the day is also uncovered: `shareBranded` hops to `Dispatchers.Default` to render a card
 before it shares anything, and that hop does not complete under the Compose test clock.
 **No `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked

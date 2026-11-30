@@ -787,6 +787,20 @@ Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt` (which stay
   `zakat_history` without `currency` still copies; a missing column without a default still fails
   the copy loudly, as before.
 
+**Qaida stars: the third is for coming back.** Qaida progress is two kinds of row in the user
+database's `progress` table, unchanged: `QAIDA_LESSON` (`state` = status, `score` = stars,
+`resume_id` = last cell) and `QAIDA_CELL` (`context_id` = its lesson, `updated_at` = last read).
+One star for reading half a lesson, two for all of it, three for reading at least half of it again
+on a **later calendar day** than the one it was finished on (`QaidaProgressRules.reviewEarned`).
+That needs the day it was finished, and it lives in the lesson row's **`created_at`**, which no
+lesson row used for anything (it was always written equal to `updated_at`): `QaidaRepositoryImpl`
+writes the completion moment there once the lesson is complete and reads it back as
+`QaidaLessonProgress.completedAt`. **No schema change, no new preference key, and the sync payload
+is unchanged** — stars travel in `stars` as before. A row imported by sync, or written by an older
+version, carries its last update in `created_at`; that only ever moves the review day *later*,
+never earlier, and a completed row with no date is stamped on its next read. Cells re-read count
+through their own `updated_at`. `QaidaStarsTest` walks the rule over days against stored rows.
+
 **One current location, and it is the newest.** `locations` lives in the *user* database, and
 `LocationDao.saveCurrentLocation` is the only supported way to record a chosen place. It clears
 `isCurrentLocation` everywhere, then inserts — or refreshes the row already within ~100 m
