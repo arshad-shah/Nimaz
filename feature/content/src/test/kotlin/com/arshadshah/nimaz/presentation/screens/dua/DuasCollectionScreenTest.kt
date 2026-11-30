@@ -372,4 +372,70 @@ class DuasCollectionScreenTest {
         composeRule.onNodeWithContentDescription(string(R.string.cd_more_options)).performClick()
         composeRule.waitForIdle()
     }
+
+    // ---- U18: the grid at large text ----
+
+    private fun setContentAtFontScale(scale: Float) {
+        composeRule.setThemedContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides
+                    androidx.compose.ui.unit.Density(density.density, fontScale = scale),
+            ) {
+                DuasCollectionScreen(
+                    onNavigateBack = {},
+                    onNavigateToCategory = { opened += "category:$it" },
+                    onNavigateToBookmarks = {},
+                    onNavigateToSearch = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h2200dp")
+    fun `at double-size text every grid card shows its whole count above the next section (U18)`() {
+        loaded(*categories(6))
+        setContentAtFontScale(2f)
+
+        val nextSection = composeRule.onNodeWithText(string(R.string.situational_duas))
+            .fetchSemanticsNode().boundsInRoot
+        (0 until 4).forEach { i ->
+            val count = composeRule.onNodeWithText(
+                context.resources.getQuantityString(R.plurals.duas_count_format, i + 1, i + 1)
+            ).fetchSemanticsNode()
+            // Unclipped: where the text really ends, not where the grid's viewport cut it off.
+            // The fixed 160dp rows clipped the count, then the title, and the second row's
+            // cards ran on under the "Situational duas" header.
+            val bottom = count.positionInRoot.y + count.size.height
+            assertThat(bottom).isAtMost(nextSection.top)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h2200dp")
+    fun `a grid card still opens its category at large text`() {
+        loaded(*categories(4))
+        setContentAtFontScale(2f)
+
+        composeRule.onNodeWithText("Category 3").performClick()
+
+        assertThat(opened).contains("category:c3")
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a wide screen the daily cards sit in one row instead of growing huge`() {
+        loaded(*categories(3))
+        setContent()
+
+        val tops = (0 until 3).map {
+            composeRule.onNodeWithText("Category $it").fetchSemanticsNode().positionInRoot.y
+        }
+        assertThat(tops.toSet()).hasSize(1)
+        // ...each no wider than a phone tile's ceiling, with the empty fourth slot kept.
+        val width = composeRule.onNodeWithText("Category 0").fetchSemanticsNode().size.width
+        assertThat(width.toFloat()).isLessThan(context.resources.displayMetrics.density * 240)
+    }
 }

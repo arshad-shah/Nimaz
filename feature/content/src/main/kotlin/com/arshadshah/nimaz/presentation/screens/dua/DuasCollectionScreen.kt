@@ -6,6 +6,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
 import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -218,7 +218,7 @@ fun DuasCollectionScreen(
                             AdhkarListItem(
                                 category = category,
                                 onClick = { onNavigateToCategory(category.id) },
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 5.dp)
                             )
                         }
                     } else {
@@ -232,29 +232,11 @@ fun DuasCollectionScreen(
 
                         // Category grid (first 4 categories as grid cards)
                         item {
-                            val gridCategories = state.filteredCategories.take(4)
-                            val gridHeight = if (gridCategories.size <= 2) 160.dp else 320.dp
-
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(gridHeight)
-                                    .padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                userScrollEnabled = false
-                            ) {
-                                items(
-                                    items = gridCategories,
-                                    key = { it.id }
-                                ) { category ->
-                                    CategoryGridCard(
-                                        category = category,
-                                        onClick = { onNavigateToCategory(category.id) }
-                                    )
-                                }
-                            }
+                            DailyAdhkarGrid(
+                                categories = state.filteredCategories.take(4),
+                                onOpen = onNavigateToCategory,
+                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
+                            )
                         }
 
                         // Situational Duas - list style
@@ -273,7 +255,7 @@ fun DuasCollectionScreen(
                                 AdhkarListItem(
                                     category = category,
                                     onClick = { onNavigateToCategory(category.id) },
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 5.dp)
                                 )
                             }
                         }
@@ -283,6 +265,52 @@ fun DuasCollectionScreen(
         }
     }
 }
+
+/**
+ * The Daily Adhkar cards, sized by their content (U18).
+ *
+ * This was a `LazyVerticalGrid` of fixed 160dp rows inside the list, so at large text the
+ * count was cut off, then the title, and the second row ran under the next section. Rows now
+ * grow with their tallest card, and a wider window gets more columns rather than wider tiles.
+ */
+@Composable
+private fun DailyAdhkarGrid(
+    categories: List<DuaCategory>,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // As many columns as keep each tile at or under MaxGridTile — the NimazGridCells rule.
+        val columns = kotlin.math.ceil((maxWidth + GridGap) / (MaxGridTile + GridGap)).toInt().coerceIn(2, 4)
+        Column(verticalArrangement = Arrangement.spacedBy(GridGap)) {
+            categories.chunked(columns).forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(GridGap),
+                ) {
+                    row.forEach { category ->
+                        CategoryGridCard(
+                            category = category,
+                            onClick = { onOpen(category.id) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+                    // A short last row keeps the tiles the width of the ones above it.
+                    repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+private val GridGap = 12.dp
+
+/** The widest a Daily Adhkar tile gets before the row takes another column. */
+private val MaxGridTile = 240.dp
 
 @Composable
 private fun CategoryGridCard(
@@ -295,13 +323,13 @@ private fun CategoryGridCard(
     NimazCard(
         style = NimazCardStyle.FILLED,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(16.dp)
         ) {
             // Icon box
             Box(
@@ -325,7 +353,7 @@ private fun CategoryGridCard(
                 text = category.nameEnglish,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 
