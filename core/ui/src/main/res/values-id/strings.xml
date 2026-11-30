@@ -2122,4 +2122,7 @@
     <string name="khatam_reading_activity">Aktivitas membaca</string>
     <string name="khatam_form_intro">Sedikit, setiap hari.</string>
     <string name="khatam_form_intro_detail">Pilih kecepatan yang sesuai untuk Anda.</string>
+    <string name="notif_channel_adhan_name">Azan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Azan (tanpa getar)</string>
+    <string name="notif_channel_adhan_description">Ditampilkan saat azan diputar pada waktu salat</string>
 </resources>

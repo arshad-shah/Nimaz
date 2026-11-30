@@ -178,19 +178,21 @@ is why vibration is modelled as a *pair* of channels rather than a per-notificat
 | `prayer_notifications` | `CHANNEL_ID_PRAYER` | HIGH | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `prayer_notifications_silent` | `CHANNEL_ID_PRAYER_SILENT` | HIGH, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `prayer_notifications_muted` | `CHANNEL_ID_PRAYER_MUTED` | LOW, no sound, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_notifications` | `CHANNEL_ID_ADHAN` | HIGH | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_notifications_silent` | `CHANNEL_ID_ADHAN_SILENT` | HIGH, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
+| `adhan_playing` | `CHANNEL_ID_ADHAN_PLAYING` | HIGH, **no sound** | `PrayerNotificationScheduler.createAdhanChannels` (scheduler `init` + `AdhanPlaybackService.onCreate`) | [§4](#4-prayer-time--adhan-notifications) |
+| `adhan_playing_no_vibration` | `CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION` | HIGH, no sound, no vibration | `PrayerNotificationScheduler.createAdhanChannels` | [§4](#4-prayer-time--adhan-notifications) |
 | `daily_summary_notifications` | `CHANNEL_ID_DAILY_SUMMARY` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `khatam_notifications` | `CHANNEL_ID_KHATAM` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `worship_reminders` | `CHANNEL_ID_WORSHIP` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_playback_channel` | `AdhanPlaybackService.CHANNEL_ID` | LOW | `AdhanPlaybackService` | [§1](#1-audio-playback) |
 | `adhan_download_channel` | `AdhanDownloadService.CHANNEL_ID` | LOW | `AdhanDownloadService` | [§1](#1-audio-playback) |
 | `quran_audio_channel` | `QuranAudioService.CHANNEL_ID` | LOW | `QuranAudioService` | [§1](#1-audio-playback) |
 | `nimaz_announcements` | `AnnouncementBootstrap.CHANNEL_ID` | LOW | `AnnouncementBootstrap` | [§12](#12-engagement-announcements-fcm) |
 
-> `adhan_playback_channel` is created but the visible notification is posted on
-> `adhan_notifications` — see §4. It is kept because the foreground service must declare *some*
-> channel at start.
+> **Retired channels** (`PrayerNotificationScheduler.RETIRED_CHANNEL_IDS`, deleted on every
+> scheduler start): `adhan_notifications` and `adhan_notifications_silent` carried the default
+> notification sound, so a "ding" played over the start of every adhan and vibration ignored the
+> preference — a channel's sound cannot be changed once created, so they were replaced by the two
+> soundless `adhan_playing*` channels rather than edited. `adhan_playback_channel` was created by
+> `AdhanPlaybackService` and never posted on.
 
 ---
 
@@ -464,7 +466,7 @@ and re-scheduling on midnight rollover and boot.
 - `data/audio/AdhanPlaybackService.kt` — plays the adhan and posts the merged prayer+adhan notification (§1).
 
 **Channels.** The full roster — ids, constants, importance and creator — is in
-[§0.6](#06-notification-channels); seven of the eleven are created here in
+[§0.6](#06-notification-channels); eight of the eleven are created here in
 `PrayerNotificationScheduler.init` (API 26+). Two behaviours are worth stating in full:
 
 - **Vibration is a channel property.** Android ignores `enableVibration()` changes after a
@@ -481,8 +483,10 @@ and re-scheduling on midnight rollover and boot.
   than English literals, because they are the ones a user is most likely to meet in a
   non-English locale from a cold alarm process.
 
-`AdhanPlaybackService` also creates `adhan_playback_channel` but **posts on `CHANNEL_ID_ADHAN`**,
-so the playback channel is effectively unused for the visible notification.
+`AdhanPlaybackService` posts its foreground notification — which doubles as the prayer
+notification — on `channelForAdhan(vibrate)`: `adhan_playing` or `adhan_playing_no_vibration`,
+both with **no sound**, because the adhan is the sound. The receiver passes the vibration
+preference on the play intent (`EXTRA_VIBRATE`).
 
 ```mermaid
 sequenceDiagram

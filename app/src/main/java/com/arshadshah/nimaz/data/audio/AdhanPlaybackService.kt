@@ -1,8 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -22,6 +20,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.arshadshah.nimaz.R
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
@@ -47,8 +46,10 @@ class AdhanPlaybackService : Service() {
     private var notificationColor: Int = 0
     private var currentPrayerName: String = "Prayer"
 
+    /** The user's vibration preference, carried by the play intent. */
+    private var vibrate: Boolean = true
+
     companion object {
-        const val CHANNEL_ID = "adhan_playback_channel"
         const val NOTIFICATION_ID = 6666
 
         const val ACTION_PLAY = "com.arshadshah.nimaz.ACTION_PLAY_ADHAN"
@@ -62,6 +63,7 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_NOTIFICATION_TITLE = "notification_title"
         const val EXTRA_NOTIFICATION_MESSAGE = "notification_message"
         const val EXTRA_NOTIFICATION_COLOR = "notification_color"
+        const val EXTRA_VIBRATE = "vibrate"
 
         /**
          * Start playing adhan for a prayer notification.
@@ -76,7 +78,8 @@ class AdhanPlaybackService : Service() {
             prayerTime: String = "",
             notificationTitle: String = "",
             notificationMessage: String = "",
-            notificationColor: Int = 0
+            notificationColor: Int = 0,
+            vibrate: Boolean = true,
         ) {
             val intent = Intent(context, AdhanPlaybackService::class.java).apply {
                 action = ACTION_PLAY
@@ -88,6 +91,7 @@ class AdhanPlaybackService : Service() {
                 putExtra(EXTRA_NOTIFICATION_TITLE, notificationTitle)
                 putExtra(EXTRA_NOTIFICATION_MESSAGE, notificationMessage)
                 putExtra(EXTRA_NOTIFICATION_COLOR, notificationColor)
+                putExtra(EXTRA_VIBRATE, vibrate)
             }
             context.startForegroundService(intent)
         }
@@ -105,7 +109,7 @@ class AdhanPlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        PrayerNotificationScheduler.createAdhanChannels(this)
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
 
         // Acquire wake lock to keep CPU running during playback
@@ -130,6 +134,7 @@ class AdhanPlaybackService : Service() {
                 notificationMessage =
                     intent.getStringExtra(EXTRA_NOTIFICATION_MESSAGE) ?: "Tap to stop"
                 notificationColor = intent.getIntExtra(EXTRA_NOTIFICATION_COLOR, 0)
+                vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true)
 
                 val adhanSound = AdhanSound.fromName(soundName)
                 startPlayback(adhanSound, isFajr, prayerName)
@@ -314,21 +319,6 @@ class AdhanPlaybackService : Service() {
         audioFocusRequest?.let { audioManager?.abandonAudioFocusRequest(it) }
     }
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Adhan Playback",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Shows when adhan is playing"
-            setShowBadge(false)
-            setSound(null, null) // No sound for this channel
-        }
-
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.createNotificationChannel(channel)
-    }
-
     private fun createPlaybackNotification(prayerName: String): Notification {
         // Create stop action intent
         val stopIntent = Intent(this, AdhanPlaybackService::class.java).apply {
@@ -372,8 +362,8 @@ class AdhanPlaybackService : Service() {
             setSpan(ForegroundColorSpan(0xFFE53935.toInt()), 0, length, 0)
         }
 
-        // Use the adhan channel for sound-related notifications
-        val channelId = com.arshadshah.nimaz.core.util.PrayerNotificationScheduler.CHANNEL_ID_ADHAN
+        // A soundless channel — the adhan is the sound — chosen by the vibration preference.
+        val channelId = PrayerNotificationScheduler.channelForAdhan(vibrate)
 
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_stat_nimaz)

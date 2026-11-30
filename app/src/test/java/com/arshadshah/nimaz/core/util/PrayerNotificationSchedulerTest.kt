@@ -164,8 +164,8 @@ class PrayerNotificationSchedulerTest {
             PrayerNotificationScheduler.CHANNEL_ID_PRAYER,
             PrayerNotificationScheduler.CHANNEL_ID_PRAYER_SILENT,
             PrayerNotificationScheduler.CHANNEL_ID_PRAYER_MUTED,
-            PrayerNotificationScheduler.CHANNEL_ID_ADHAN,
-            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_SILENT,
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING,
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION,
             PrayerNotificationScheduler.CHANNEL_ID_DAILY_SUMMARY,
             PrayerNotificationScheduler.CHANNEL_ID_KHATAM,
             PrayerNotificationScheduler.CHANNEL_ID_WORSHIP,
@@ -197,11 +197,29 @@ class PrayerNotificationSchedulerTest {
         assertThat(
             byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_PRAYER_SILENT).shouldVibrate()
         ).isFalse()
-        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_ADHAN).shouldVibrate())
+        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING).shouldVibrate())
             .isTrue()
         assertThat(
-            byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_ADHAN_SILENT).shouldVibrate()
+            byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION)
+                .shouldVibrate()
         ).isFalse()
+    }
+
+    @Test
+    fun `channels nothing posts on any more are deleted`() {
+        // Created by earlier releases: the sounding adhan pair (S6) and the playback channel
+        // the service declared and never used. Left in place they show up in the system's
+        // notification settings as switches that do nothing.
+        PrayerNotificationScheduler.RETIRED_CHANNEL_IDS.forEach { id ->
+            notificationManager.createNotificationChannel(
+                android.app.NotificationChannel(id, id, NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+
+        scheduler()
+
+        val ids = notificationManager.notificationChannels.map { it.id }
+        assertThat(ids).containsNoneIn(PrayerNotificationScheduler.RETIRED_CHANNEL_IDS)
     }
 
     // ── The two refusals ────────────────────────────────────────────────────────

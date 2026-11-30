@@ -267,7 +267,8 @@ class BootReceiver : BroadcastReceiver() {
                         prayerTime = prayerTime,
                         notificationTitle = notifTitle,
                         notificationMessage = notifMessage,
-                        notificationColor = notifColor
+                        notificationColor = notifColor,
+                        vibrate = vibrationEnabled,
                     )
                     adhanPlayed = true
                 } else {
@@ -294,7 +295,8 @@ class BootReceiver : BroadcastReceiver() {
                         prayerTime = prayerTime,
                         notificationTitle = notifTitle,
                         notificationMessage = notifMessage,
-                        notificationColor = notifColor
+                        notificationColor = notifColor,
+                        vibrate = vibrationEnabled,
                     )
                     adhanPlayed = true
                 } else {

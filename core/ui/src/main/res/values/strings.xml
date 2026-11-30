@@ -2365,4 +2365,7 @@
     <string name="khatam_reading_activity">Reading activity</string>
     <string name="khatam_form_intro">A little, every day.</string>
     <string name="khatam_form_intro_detail">Choose a pace that works for you.</string>
+    <string name="notif_channel_adhan_name">Adhan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Adhan (no vibration)</string>
+    <string name="notif_channel_adhan_description">Shown while the adhan plays at prayer time</string>
 </resources>

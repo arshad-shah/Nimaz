@@ -75,7 +75,6 @@ class PrayerNotificationScheduler internal constructor(
 
     companion object {
         const val CHANNEL_ID_PRAYER = "prayer_notifications"
-        const val CHANNEL_ID_ADHAN = "adhan_notifications"
         const val CHANNEL_ID_DAILY_SUMMARY = "daily_summary_notifications"
         const val CHANNEL_ID_KHATAM = "khatam_notifications"
 
@@ -87,7 +86,26 @@ class PrayerNotificationScheduler internal constructor(
         // after a channel exists, so the vibration preference is honoured by posting
         // on the matching channel instead. See channelForPrayer/channelForAdhan.
         const val CHANNEL_ID_PRAYER_SILENT = "prayer_notifications_silent"
-        const val CHANNEL_ID_ADHAN_SILENT = "adhan_notifications_silent"
+
+        // The adhan's own notification: what is shown while `AdhanPlaybackService` plays. The
+        // audio *is* the sound, so both channels have none — the previous `adhan_notifications`
+        // pair kept the default notification sound, which played a "ding" over the first second
+        // of every adhan, and its vibration was on whatever the preference said (S6). A channel's
+        // sound cannot be changed once it exists, hence new ids rather than an edit.
+        const val CHANNEL_ID_ADHAN_PLAYING = "adhan_playing"
+        const val CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION = "adhan_playing_no_vibration"
+
+        /**
+         * Channels earlier releases created and nothing posts on any more. Deleted on every
+         * start so they stop showing in the system's notification settings: the two adhan
+         * channels above replaced `adhan_notifications` / `adhan_notifications_silent`, and
+         * `adhan_playback_channel` was created by the playback service but never posted on.
+         */
+        val RETIRED_CHANNEL_IDS = listOf(
+            "adhan_notifications",
+            "adhan_notifications_silent",
+            "adhan_playback_channel",
+        )
 
         // A prayer set to the SILENT alert style posts here: no sound, no vibration, no
         // heads-up. The two channels above are only *no-vibration* siblings — they still
@@ -139,9 +157,39 @@ class PrayerNotificationScheduler internal constructor(
             else -> CHANNEL_ID_PRAYER_SILENT
         }
 
-        /** Channel id for an adhan notification honouring the vibration pref. */
+        /** Channel id for the playing adhan's notification, honouring the vibration pref. */
         fun channelForAdhan(vibrate: Boolean): String =
-            if (vibrate) CHANNEL_ID_ADHAN else CHANNEL_ID_ADHAN_SILENT
+            if (vibrate) CHANNEL_ID_ADHAN_PLAYING else CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION
+
+        /**
+         * Create the two adhan channels. Called from the scheduler's `init` and from
+         * `AdhanPlaybackService.onCreate`, so the service never posts on a channel that does not
+         * exist yet — Android drops such a notification without a word. Creating an existing
+         * channel is a no-op.
+         */
+        fun createAdhanChannels(context: Context) {
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            fun adhanChannel(id: String, vibrate: Boolean) = NotificationChannel(
+                id,
+                context.getString(
+                    if (vibrate) R.string.notif_channel_adhan_name
+                    else R.string.notif_channel_adhan_no_vibration_name
+                ),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_adhan_description)
+                setSound(null, null)
+                enableVibration(vibrate)
+                enableLights(true)
+            }
+            notificationManager.createNotificationChannels(
+                listOf(
+                    adhanChannel(CHANNEL_ID_ADHAN_PLAYING, vibrate = true),
+                    adhanChannel(CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION, vibrate = false),
+                )
+            )
+        }
     }
 
     init {
@@ -156,17 +204,6 @@ class PrayerNotificationScheduler internal constructor(
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Notifications for prayer times with Islamic reminders"
-            enableVibration(true)
-            enableLights(true)
-        }
-
-        // Adhan notification channel (higher priority)
-        val adhanChannel = NotificationChannel(
-            CHANNEL_ID_ADHAN,
-            "Adhan Notifications",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Adhan sound notifications"
             enableVibration(true)
             enableLights(true)
         }
@@ -189,16 +226,6 @@ class PrayerNotificationScheduler internal constructor(
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Prayer time notifications without vibration"
-            enableVibration(false)
-            enableLights(true)
-        }
-
-        val adhanChannelSilent = NotificationChannel(
-            CHANNEL_ID_ADHAN_SILENT,
-            "Adhan Notifications (No Vibration)",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Adhan notifications without vibration"
             enableVibration(false)
             enableLights(true)
         }
@@ -242,15 +269,15 @@ class PrayerNotificationScheduler internal constructor(
         notificationManager.createNotificationChannels(
             listOf(
                 prayerChannel,
-                adhanChannel,
                 dailySummaryChannel,
                 khatamChannel,
                 worshipChannel,
                 prayerChannelSilent,
-                adhanChannelSilent,
                 prayerChannelMuted
             )
         )
+        createAdhanChannels(context)
+        RETIRED_CHANNEL_IDS.forEach { notificationManager.deleteNotificationChannel(it) }
     }
 
     /**

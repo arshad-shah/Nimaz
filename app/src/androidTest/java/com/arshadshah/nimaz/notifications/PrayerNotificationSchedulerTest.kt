@@ -51,7 +51,7 @@ class PrayerNotificationSchedulerTest {
         val channelIds = notificationManager.notificationChannels.map { it.id }
         assertThat(channelIds).containsAtLeast(
             PrayerNotificationScheduler.CHANNEL_ID_PRAYER,
-            PrayerNotificationScheduler.CHANNEL_ID_ADHAN,
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING,
             PrayerNotificationScheduler.CHANNEL_ID_DAILY_SUMMARY,
             // The silent alert style needs a channel of its own — the *_SILENT channels are
             // no-vibration siblings that still carry a sound.

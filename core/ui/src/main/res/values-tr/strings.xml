@@ -2169,4 +2169,7 @@
     <string name="khatam_reading_activity">Okuma etkinliği</string>
     <string name="khatam_form_intro">Her gün, biraz.</string>
     <string name="khatam_form_intro_detail">Size uygun bir okuma hızı seçin.</string>
+    <string name="notif_channel_adhan_name">Ezan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Ezan (titreşimsiz)</string>
+    <string name="notif_channel_adhan_description">Namaz vaktinde ezan okunurken gösterilir</string>
 </resources>

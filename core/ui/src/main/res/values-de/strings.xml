@@ -2163,4 +2163,7 @@
     <string name="khatam_reading_activity">Leseaktivität</string>
     <string name="khatam_form_intro">Ein wenig, jeden Tag.</string>
     <string name="khatam_form_intro_detail">Wähle ein Tempo, das zu dir passt.</string>
+    <string name="notif_channel_adhan_name">Adhan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Adhan (ohne Vibration)</string>
+    <string name="notif_channel_adhan_description">Wird angezeigt, während der Adhan zur Gebetszeit erklingt</string>
 </resources>
