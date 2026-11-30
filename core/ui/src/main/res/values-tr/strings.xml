@@ -2251,4 +2251,13 @@
         <item>Tövbe edin ve yarın yeniden başlayın, inşallah.</item>
         <item>Ümitsizliğe kapılmayın. Allah kendisine dönenleri sever.</item>
     </string-array>
+    <string name="error_location_permission">Konumunuzu bulmak için konum erişimine izin verin.</string>
+    <string name="error_location_not_detected">Konumunuz bulunamadı. Tekrar deneyin veya şehrinizi arayın.</string>
+    <string name="error_location_search_failed">Yer araması yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="error_location_save_failed">Bu konum kaydedilemedi. Lütfen tekrar deneyin.</string>
+    <string name="error_onboarding_status">Kurulumunuz okunamadı. Lütfen tekrar deneyin.</string>
+    <string name="error_onboarding_complete">Kurulum tamamlanamadı. Lütfen tekrar deneyin.</string>
+    <string name="error_adhan_download_failed">Ezan indirilemedi. İnternet bağlantınızı kontrol edin.</string>
+    <string name="error_adhan_preview_failed">Ezan önizlemesi oynatılamadı.</string>
+    <string name="location_unnamed">Konumunuz</string>
 </resources>

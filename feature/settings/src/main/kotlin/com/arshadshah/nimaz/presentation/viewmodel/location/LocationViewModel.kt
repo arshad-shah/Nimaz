@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.SearchLocation
 import com.arshadshah.nimaz.domain.model.isLocationSet
@@ -89,7 +90,8 @@ class LocationViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             currentLocation = CurrentLocationState.Set(
-                                name = prefs.locationName.ifEmpty { "Current Location" },
+                                // Empty when the place was never named; the screen shows its own label.
+                                name = prefs.locationName,
                                 latitude = prefs.latitude,
                                 longitude = prefs.longitude
                             )
@@ -170,7 +172,7 @@ class LocationViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isSearching = false,
-                        error = "Failed to search locations: ${e.message}"
+                        error = R.string.error_location_search_failed
                     )
                 }
             }
@@ -230,7 +232,7 @@ class LocationViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 telemetry.failure(DOMAIN, "select_location", e)
-                _state.update { it.copy(error = "Failed to save location: ${e.message}") }
+                _state.update { it.copy(error = R.string.error_location_save_failed) }
             }
         }
     }
@@ -238,7 +240,7 @@ class LocationViewModel @Inject constructor(
     @SuppressLint("MissingPermission")
     private fun detectCurrentLocation() {
         if (!hasLocationPermission()) {
-            _state.update { it.copy(error = "Location permission not granted") }
+            _state.update { it.copy(error = R.string.error_location_permission) }
             return
         }
 
@@ -271,7 +273,7 @@ class LocationViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isLoadingGps = false,
-                            error = "Could not detect location"
+                            error = R.string.error_location_not_detected
                         )
                     }
                 }
@@ -280,7 +282,7 @@ class LocationViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isLoadingGps = false,
-                        error = "Failed to detect location: ${e.message}"
+                        error = R.string.error_location_not_detected
                     )
                 }
             }
@@ -307,5 +309,9 @@ private const val SEARCH_DEBOUNCE_MS = 300L
 /** The analytics feature name for everything in this ViewModel. */
 private const val DOMAIN = AppAnalytics.Feature.LOCATION
 
-/** Shown when the geocoder has nothing to call a place. */
-private const val UNKNOWN_LOCATION = "Unknown Location"
+/**
+ * Stored when the geocoder has nothing to call a place. Empty, not an English "Unknown Location":
+ * that literal was saved as the city name and shown on Home and the widgets in every language
+ * (S16), while every reader already renders an empty name as its own localized label.
+ */
+private const val UNKNOWN_LOCATION = ""

@@ -2288,4 +2288,13 @@
         <item>Faites tawbah et recommencez demain, insha\'Allah.</item>
         <item>Ne désespérez pas. Allah aime ceux qui reviennent à Lui.</item>
     </string-array>
+    <string name="error_location_permission">Autorisez l\'accès à la position pour détecter où vous êtes.</string>
+    <string name="error_location_not_detected">Impossible de détecter votre position. Réessayez ou recherchez votre ville.</string>
+    <string name="error_location_search_failed">La recherche de lieux a échoué. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_location_save_failed">Impossible d\'enregistrer cette position. Veuillez réessayer.</string>
+    <string name="error_onboarding_status">Impossible de lire votre configuration. Veuillez réessayer.</string>
+    <string name="error_onboarding_complete">Impossible de terminer la configuration. Veuillez réessayer.</string>
+    <string name="error_adhan_download_failed">Impossible de télécharger l\'adhan. Vérifiez votre connexion Internet.</string>
+    <string name="error_adhan_preview_failed">Impossible de lire l\'aperçu de l\'adhan.</string>
+    <string name="location_unnamed">Votre position</string>
 </resources>

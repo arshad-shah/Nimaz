@@ -518,7 +518,7 @@ class SettingsEventTableTest {
 
         send(SettingsEvent.PreviewAdhanSound)
 
-        assertThat(viewModel.adhanPreviewError.value).contains("internet connection")
+        assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed)
         coVerify(exactly = 0) { harness.adhanAudioManager.preview(any(), any()) }
     }
 
@@ -541,7 +541,8 @@ class SettingsEventTableTest {
 
         send(SettingsEvent.PreviewAdhanSound)
 
-        assertThat(viewModel.adhanPreviewError.value).contains("codec missing")
+        // S16: no raw exception text ("codec missing") reaches the screen.
+        assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_preview_failed)
         assertThat(harness.telemetry.errors.map { it.type }).contains("adhan_preview")
     }
 

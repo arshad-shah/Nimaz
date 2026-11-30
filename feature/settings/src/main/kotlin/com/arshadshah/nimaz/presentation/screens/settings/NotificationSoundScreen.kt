@@ -71,8 +71,9 @@ fun NotificationSoundScreen(
     val adhanPreviewError by viewModel.adhanPreviewError.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    LaunchedEffect(adhanPreviewError) {
-        adhanPreviewError?.let { error ->
+    val adhanPreviewErrorText = adhanPreviewError?.let { stringResource(it) }
+    LaunchedEffect(adhanPreviewErrorText) {
+        adhanPreviewErrorText?.let { error ->
             Toast.makeText(context, error, Toast.LENGTH_LONG).show()
             viewModel.clearAdhanPreviewError()
         }

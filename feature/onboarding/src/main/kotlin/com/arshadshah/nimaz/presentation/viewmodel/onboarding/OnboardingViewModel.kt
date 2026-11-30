@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.repository.DeviceLocationRepository
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
@@ -85,7 +86,7 @@ class OnboardingViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        error = e.message
+                        error = R.string.error_onboarding_status
                     )
                 }
             }
@@ -105,7 +106,7 @@ class OnboardingViewModel @Inject constructor(
                 _state.update { it.copy(onboardingCompleted = true) }
             } catch (e: Exception) {
                 // Both channels are reached by telemetry.failure() below.
-                _state.update { it.copy(error = e.message) }
+                _state.update { it.copy(error = R.string.error_onboarding_complete) }
                 // The `type` is the operation, as at every other logError site. Passing
                 // `e.javaClass.simpleName` made this one dimension unbounded — a new
                 // exception class is a new value — so onboarding failures never grouped
@@ -155,7 +156,7 @@ class OnboardingViewModel @Inject constructor(
 
     private fun detectLocation() {
         if (!hasLocationPermission()) {
-            _state.update { it.copy(error = "Location permission not granted") }
+            _state.update { it.copy(error = R.string.error_location_permission) }
             return
         }
 
@@ -185,11 +186,11 @@ class OnboardingViewModel @Inject constructor(
                         )
                     }
                 } else {
-                    _state.update { it.copy(error = "Could not detect location") }
+                    _state.update { it.copy(error = R.string.error_location_not_detected) }
                 }
             } catch (e: Exception) {
                 telemetry.failure(AppAnalytics.Feature.ONBOARDING, "detect_location", e)
-                _state.update { it.copy(error = "Failed to detect location: ${e.message}") }
+                _state.update { it.copy(error = R.string.error_location_not_detected) }
             }
         }
     }
@@ -198,5 +199,6 @@ class OnboardingViewModel @Inject constructor(
         deviceLocation.currentCoordinates()?.let { it.latitude to it.longitude }
 
     private suspend fun reverseGeocode(latitude: Double, longitude: Double): String =
-        deviceLocation.reverseGeocode(latitude, longitude) ?: "Unknown Location"
+        // Empty rather than an English "Unknown Location" saved as the city name (S16).
+        deviceLocation.reverseGeocode(latitude, longitude) ?: ""
 }

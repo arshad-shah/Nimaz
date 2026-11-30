@@ -165,6 +165,19 @@ class OnboardingViewModelTest {
         assertThat(settings.saved).isNotNull()
     }
 
+    /** S16: a place the geocoder cannot name is stored unnamed, not as English "Unknown Location". */
+    @Test
+    fun `a location the geocoder cannot name is stored with an empty name`() = runTest(dispatcher) {
+        val settings = RecordingLocationSettings()
+        val vm = viewModel(deviceLocation = FakeDeviceLocation(name = null), locationSettings = settings)
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.DetectLocation)
+        advanceUntilIdle()
+
+        assertThat(settings.saved).isEqualTo(Triple(51.5074, -0.1278, ""))
+    }
+
     @Test
     fun `detection without permission does not reach the device`() = runTest(dispatcher) {
         val settings = RecordingLocationSettings()
@@ -370,7 +383,8 @@ class OnboardingViewModelTest {
         // guessing `true` would skip the first run entirely.
         assertThat(vm.state.value.onboardingCompleted).isFalse()
         assertThat(vm.state.value.isLoading).isFalse()
-        assertThat(vm.state.value.error).isEqualTo("datastore corrupt")
+        // S16: a string resource, never the exception's own text ("datastore corrupt").
+        assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_onboarding_status)
         assertThat(telemetry.exceptions).contains(boom)
     }
 
@@ -408,7 +422,7 @@ class OnboardingViewModelTest {
             advanceUntilIdle()
 
             assertThat(vm.state.value.onboardingCompleted).isFalse()
-            assertThat(vm.state.value.error).isEqualTo("disk full")
+            assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_onboarding_complete)
             assertThat(telemetry.calls.filterIsInstance<TelemetryCall.OnboardingCompleted>())
                 .isEmpty()
             assertThat(telemetry.errors.map { it.type }).contains("complete")

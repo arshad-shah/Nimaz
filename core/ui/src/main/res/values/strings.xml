@@ -2447,4 +2447,13 @@
         <item>Make tawbah and start fresh tomorrow, insha\'Allah.</item>
         <item>Don\'t despair. Allah loves those who return to Him.</item>
     </string-array>
+    <string name="error_location_permission">Allow location access to detect where you are.</string>
+    <string name="error_location_not_detected">Couldn\'t detect your location. Try again, or search for your city.</string>
+    <string name="error_location_search_failed">Couldn\'t search for places. Check your connection and try again.</string>
+    <string name="error_location_save_failed">Couldn\'t save this location. Please try again.</string>
+    <string name="error_onboarding_status">Couldn\'t read your setup. Please try again.</string>
+    <string name="error_onboarding_complete">Couldn\'t finish setup. Please try again.</string>
+    <string name="error_adhan_download_failed">Couldn\'t download the adhan. Check your internet connection.</string>
+    <string name="error_adhan_preview_failed">Couldn\'t play the adhan preview.</string>
+    <string name="location_unnamed">Your location</string>
 </resources>

@@ -109,8 +109,9 @@ fun LocationScreen(
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
-    LaunchedEffect(state.error) {
-        state.error?.let {
+    val errorText = state.error?.let { stringResource(it) }
+    LaunchedEffect(errorText) {
+        errorText?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.onEvent(LocationEvent.DismissError)
         }
@@ -320,7 +321,9 @@ private fun CurrentLocationCard(
                 when (currentLocation) {
                     is CurrentLocationState.Set -> {
                         Text(
-                            text = currentLocation.name,
+                            text = currentLocation.name.ifEmpty {
+                                stringResource(R.string.location_unnamed)
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer

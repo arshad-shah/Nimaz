@@ -2245,4 +2245,13 @@
         <item>Bereuen Sie (Tawba) und beginnen Sie morgen neu, insha\'Allah.</item>
         <item>Verzweifeln Sie nicht. Allah liebt die, die zu Ihm zurückkehren.</item>
     </string-array>
+    <string name="error_location_permission">Erlauben Sie den Standortzugriff, um Ihren Standort zu ermitteln.</string>
+    <string name="error_location_not_detected">Ihr Standort konnte nicht ermittelt werden. Versuchen Sie es erneut oder suchen Sie Ihre Stadt.</string>
+    <string name="error_location_search_failed">Die Ortssuche ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_location_save_failed">Dieser Standort konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_onboarding_status">Ihre Einrichtung konnte nicht gelesen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_onboarding_complete">Die Einrichtung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_adhan_download_failed">Der Adhan konnte nicht heruntergeladen werden. Prüfen Sie Ihre Internetverbindung.</string>
+    <string name="error_adhan_preview_failed">Die Adhan-Vorschau konnte nicht abgespielt werden.</string>
+    <string name="location_unnamed">Ihr Standort</string>
 </resources>

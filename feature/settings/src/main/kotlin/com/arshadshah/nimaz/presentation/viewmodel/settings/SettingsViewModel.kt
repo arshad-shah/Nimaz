@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
+import com.arshadshah.nimaz.core.ui.R
 import java.time.LocalDateTime
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -230,8 +231,9 @@ class SettingsViewModel @Inject constructor(
     private val _shouldRestart = MutableStateFlow(false)
     val shouldRestart: StateFlow<Boolean> = _shouldRestart.asStateFlow()
 
-    private val _adhanPreviewError = MutableStateFlow<String?>(null)
-    val adhanPreviewError: StateFlow<String?> = _adhanPreviewError.asStateFlow()
+    /** A string resource, never raw exception text (S16). */
+    private val _adhanPreviewError = MutableStateFlow<Int?>(null)
+    val adhanPreviewError: StateFlow<Int?> = _adhanPreviewError.asStateFlow()
 
     // The adhan engine's live playback and download state, named and re-exposed rather than
     // reached through the manager itself. `ARCHITECTURE.md` §9 sanctions a playback ViewModel
@@ -834,8 +836,7 @@ class SettingsViewModel @Inject constructor(
                         if (!adhanAudioManager.isFullyDownloaded(sound)) {
                             val success = adhanAudioManager.downloadAdhanWithFajr(sound)
                             if (!success) {
-                                _adhanPreviewError.value =
-                                    "Failed to download adhan audio. Please check your internet connection."
+                                _adhanPreviewError.value = R.string.error_adhan_download_failed
                                 return@launchSafely
                             }
                         }
@@ -843,7 +844,7 @@ class SettingsViewModel @Inject constructor(
                         adhanAudioManager.preview(sound, false)
                     } catch (e: Exception) {
                         telemetry.failure(AppAnalytics.Feature.SETTINGS, "adhan_preview", e)
-                        _adhanPreviewError.value = "Failed to play adhan preview: ${e.message}"
+                        _adhanPreviewError.value = R.string.error_adhan_preview_failed
                     }
                 }
             }

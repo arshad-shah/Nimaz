@@ -2204,4 +2204,13 @@
         <item>Bertobatlah dan mulai lagi besok, insya Allah.</item>
         <item>Jangan putus asa. Allah mencintai orang yang kembali kepada-Nya.</item>
     </string-array>
+    <string name="error_location_permission">Izinkan akses lokasi untuk mendeteksi posisi Anda.</string>
+    <string name="error_location_not_detected">Lokasi Anda tidak dapat dideteksi. Coba lagi, atau cari kota Anda.</string>
+    <string name="error_location_search_failed">Tidak dapat mencari tempat. Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="error_location_save_failed">Lokasi ini tidak dapat disimpan. Silakan coba lagi.</string>
+    <string name="error_onboarding_status">Pengaturan Anda tidak dapat dibaca. Silakan coba lagi.</string>
+    <string name="error_onboarding_complete">Pengaturan tidak dapat diselesaikan. Silakan coba lagi.</string>
+    <string name="error_adhan_download_failed">Azan tidak dapat diunduh. Periksa koneksi internet Anda.</string>
+    <string name="error_adhan_preview_failed">Pratinjau azan tidak dapat diputar.</string>
+    <string name="location_unnamed">Lokasi Anda</string>
 </resources>

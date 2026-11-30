@@ -13,7 +13,8 @@ data class LocationUiState(
     val selectedRegion: CityRegion? = null,
     val isSearching: Boolean = false,
     val isLoadingGps: Boolean = false,
-    val error: String? = null
+    /** A string resource, never raw exception text, so it is shown in the app's language (S16). */
+    @androidx.annotation.StringRes val error: Int? = null
 )
 
 sealed interface CurrentLocationState {

@@ -219,11 +219,11 @@ class NotificationSoundScreenTest {
     @Test
     fun `a preview failure is shown to the user and then cleared`() {
         // Cleared, or the Toast repeats on every recomposition for the rest of the screen's life.
-        viewModel.adhanPreviewError.value = "Failed to download adhan audio."
+        viewModel.adhanPreviewError.value = com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed
         setContent(NotificationSettingsUiState(adhanEnabled = true))
 
         assertThat(ShadowToast.getTextOfLatestToast())
-            .isEqualTo("Failed to download adhan audio.")
+            .isEqualTo(context.getString(com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed))
         io.mockk.verify { viewModel.mock.clearAdhanPreviewError() }
     }
 

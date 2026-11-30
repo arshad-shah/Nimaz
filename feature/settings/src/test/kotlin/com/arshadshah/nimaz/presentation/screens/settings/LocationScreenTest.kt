@@ -163,6 +163,16 @@ class LocationScreenTest {
         composeRule.onNodeWithText(string(R.string.location_current)).assertExists()
     }
 
+    /** S16: a place the geocoder could not name is shown with a localized label, not blank. */
+    @Test
+    fun `a set location with no name shows a localized label`() {
+        setContent(
+            LocationUiState(currentLocation = CurrentLocationState.Set("", 70.0, 25.0))
+        )
+
+        composeRule.onNodeWithText(string(R.string.location_unnamed)).assertExists()
+    }
+
     @Test
     fun `an unset location says so rather than rendering an empty card`() {
         setContent(LocationUiState(currentLocation = CurrentLocationState.NotSet))
@@ -338,7 +348,7 @@ class LocationScreenTest {
     fun `an error is shown and then dismissed, so it cannot repeat`() {
         // The dismiss is what stops the snackbar re-showing on every recomposition for the rest
         // of the screen's life.
-        setContent(LocationUiState(error = "No network"))
+        setContent(LocationUiState(error = com.arshadshah.nimaz.core.ui.R.string.error_location_search_failed))
         composeRule.mainClock.advanceTimeBy(10_000)
         composeRule.waitForIdle()
 

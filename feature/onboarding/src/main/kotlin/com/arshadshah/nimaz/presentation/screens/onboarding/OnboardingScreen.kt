@@ -152,8 +152,9 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
     val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onEvent(OnboardingEvent.CheckBatteryOptimization)
     }
-    LaunchedEffect(state.error) {
-        state.error?.let { snackbar.showSnackbar(it); viewModel.onEvent(OnboardingEvent.DismissError) }
+    val errorText = state.error?.let { stringResource(it) }
+    LaunchedEffect(errorText) {
+        errorText?.let { snackbar.showSnackbar(it); viewModel.onEvent(OnboardingEvent.DismissError) }
     }
     // Report settled pages only. Swiping through a partial page is not a completed funnel step.
     LaunchedEffect(pager) {
@@ -180,7 +181,7 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
     val permissionRows: @Composable ColumnScope.() -> Unit = {
         PermissionRow(Icons.Default.LocationOn, stringResource(R.string.onboarding_location_title),
             stringResource(R.string.onboarding_location_reason), state.locationPermissionGranted,
-            if (state.locationDetected) state.locationName else stringResource(R.string.onboarding_location_granted)) {
+            if (state.locationDetected) state.locationName.ifEmpty { stringResource(R.string.location_unnamed) } else stringResource(R.string.onboarding_location_granted)) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         PermissionRow(Icons.Default.Notifications, stringResource(R.string.onboarding_notification_title),

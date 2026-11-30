@@ -163,9 +163,10 @@ class LocationViewModelTest {
     }
 
     @Test
-    fun `a location stored without a name still gets one`() = runTest(dispatcher) {
-        // The GPS path can store coordinates the Geocoder could not name. An empty title in the
-        // card reads as a rendering failure.
+    fun `a location stored without a name is still a set location, unnamed`() = runTest(dispatcher) {
+        // The GPS path can store coordinates the Geocoder could not name. The name stays empty
+        // here and the screen gives it its localized label — this used to substitute the
+        // English "Current Location" (S16); `LocationScreenTest` pins the label.
         preferences.value = preferences.value.copy(
             latitude = 51.5,
             longitude = -0.12,
@@ -176,7 +177,7 @@ class LocationViewModelTest {
         advanceUntilIdle()
 
         assertThat((vm.state.value.currentLocation as CurrentLocationState.Set).name)
-            .isEqualTo("Current Location")
+            .isEmpty()
     }
 
     // ── Recents ──────────────────────────────────────────────────────────────────────────────
@@ -407,7 +408,8 @@ class LocationViewModelTest {
             vm.onEvent(LocationEvent.SelectLocation(london))
             advanceUntilIdle()
 
-            assertThat(vm.state.value.error).contains("disk full")
+            // S16: a string resource, not "Failed to save location: disk full".
+            assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_location_save_failed)
             assertThat(vm.state.value.currentLocation).isEqualTo(CurrentLocationState.NotSet)
         }
 
@@ -438,7 +440,7 @@ class LocationViewModelTest {
             vm.onEvent(LocationEvent.UseCurrentGpsLocation)
             advanceUntilIdle()
 
-            assertThat(vm.state.value.error).contains("permission")
+            assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_location_permission)
             assertThat(vm.state.value.isLoadingGps).isFalse()
         }
 
@@ -470,7 +472,8 @@ class LocationViewModelTest {
         vm.onEvent(LocationEvent.UseCurrentGpsLocation)
         advanceUntilIdle()
 
-        coVerify { locationSettings.updateLocation(70.0, 25.0, "Unknown Location") }
+        // Stored unnamed, not as the English "Unknown Location" (S16).
+        coVerify { locationSettings.updateLocation(70.0, 25.0, "") }
     }
 
     @Test
@@ -484,7 +487,10 @@ class LocationViewModelTest {
             vm.onEvent(LocationEvent.UseCurrentGpsLocation)
             advanceUntilIdle()
 
-            coVerify { locationSettings.updateLocation(70.0, 25.0, "Unknown Location") }
+            // S16: stored empty, not "Unknown Location" — that English literal was saved as the
+            // city name and shown on Home and the widgets in every language. An empty name is
+            // what the readers already render as their own localized "Location".
+            coVerify { locationSettings.updateLocation(70.0, 25.0, "") }
             assertThat(telemetry.errors.map { it.type }).contains("reverse_geocode")
         }
 
@@ -500,7 +506,7 @@ class LocationViewModelTest {
             vm.onEvent(LocationEvent.UseCurrentGpsLocation)
             advanceUntilIdle()
 
-            assertThat(vm.state.value.error).contains("Could not detect location")
+            assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_location_not_detected)
             assertThat(vm.state.value.isLoadingGps).isFalse()
         }
 

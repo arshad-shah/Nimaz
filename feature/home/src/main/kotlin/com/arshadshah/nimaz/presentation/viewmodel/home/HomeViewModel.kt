@@ -15,7 +15,6 @@ import com.arshadshah.nimaz.core.util.WorshipReminderContent
 import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
 import com.arshadshah.nimaz.domain.model.AnnouncementAction
 import com.arshadshah.nimaz.domain.model.AnnouncementType
-import com.arshadshah.nimaz.domain.model.FallbackLocation
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -461,7 +460,10 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         latitude = resolved.location.latitude,
                         longitude = resolved.location.longitude,
-                        locationName = resolved.location.name.ifBlank { FallbackLocation.NAME },
+                        // The fallback already carries its own name. A real position the
+                        // geocoder could not name stays blank, and the header shows its own
+                        // localized label — not "Dublin, Ireland" for someone in Oslo (S16).
+                        locationName = resolved.location.name,
                     )
                 }
                 calculatePrayerTimes()
