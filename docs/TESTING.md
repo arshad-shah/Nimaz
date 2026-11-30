@@ -279,11 +279,19 @@ in `:feature:tools`, or the one screen and four cards in `:feature:search`, or t
 branches, which settles the question for the widget surface too.
 `:feature:onboarding` reports **90.3%** branches, the highest of any Compose module here.
 `:feature:content` is the **lowest** to hold the standard, and the closest any module has come to
-missing it: **80.4%**, four branches above the gate. It is also the largest Compose surface locked
-so far — nineteen screens across five corpora — which is the point: even there, the `$dirty`
-branches below never accumulate enough to force the softened floor. What they do is eat the
-margin, and a module that reports 80.4% is one unrelated refactor from a red gate. That is the
-ratchet working, not a reason to soften it.
+missing it: **80.0%** (1589/1986). It is also the largest Compose surface locked so far — nineteen
+screens across five corpora — which is the point: even there, the `$dirty` branches below never
+accumulate enough to force the softened floor. What they do is eat the margin. It did go red, on
+PR #672, at **76.6% (1522/1986)** — and not because anything changed that week. The Qaida journey
+(#647) added a review store, a lesson-audio store and a dozen reader events, and every
+`QaidaReaderViewModel` test built the ViewModel *without* the two optional stores, so each
+`journey?.` / `lessonAudio?.` call only ever took its null side and the practice, repeat,
+settings and audio-cache events were never sent. The number was deterministic (identical at the
+commit before and after, in UTC and UTC+14), so the earlier green was not a measurement of this
+module: `coverageFloor` runs without `--continue`, and while `:app:coverageFloor` was failing in
+the same step Gradle could stop before reaching this one. `QaidaReaderJourneyTest` covers that
+wiring against a present and an absent store, and `QaidaJourneyStoreTest` /
+`QaidaLessonAudioStoreTest` cover the unreadable-history and manifest-refusal arms.
 `:feature:tracker` is the **eighth** Compose module to hold the standard, at **81.3%** across
 three trackers, twelve screens and two drawn surfaces — with **131 of its 280 missing branches**
 being that same bitmask, and 89.1% once they are discounted.
@@ -338,7 +346,7 @@ split, and should say so where it sets its floors.
 | `:core:data` | 88.1% | 84.6% | **locked** at 80/80 (#611) |
 | `:core:ui` | 80.5% | 80.5% | **locked** at 80/80 (#614) |
 | `:feature:tracker` | 91.9% | 81.3% | **locked** at 80/80 (#613) |
-| `:feature:content` | 85.1% | 80.4% | **locked** at 80/80 (#612) |
+| `:feature:content` | 86.6% | 80.0% | **locked** at 80 line / 79 branch (#612) |
 | `:feature:settings` | 94.2% | 82.6% | **locked** at 80/80 (#615) |
 | `:app` | 82.8% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
 

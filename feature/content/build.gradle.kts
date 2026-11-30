@@ -53,7 +53,9 @@ nimazCoverage {
 
 // **80/80, and the branch number was not free.** This is the seventh Compose module to hold the
 // standard branch floor, and the closest any of them has come to missing it: the module reports
-// **80.4% branches**, four above the gate. That margin is thin on purpose rather than by
+// **80.0% branches** (1589/1986). It did miss it once — 76.6% on PR #672 — because the Qaida
+// reader's journey and lesson-audio wiring had no test that built the ViewModel *with* those
+// stores; `QaidaReaderJourneyTest` is that test (docs/TESTING.md has the account). That margin is thin on purpose rather than by
 // accident — the alternative was the softened 0.60 floor, and the arithmetic does not justify it
 // here. Of the 255 branches still missing, **125 are the Compose compiler's `$dirty` bitmask**:
 // one per parameter of every restartable composable, on the signature line and its closing
