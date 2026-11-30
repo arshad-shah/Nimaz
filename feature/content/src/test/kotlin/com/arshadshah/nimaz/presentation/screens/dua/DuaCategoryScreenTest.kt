@@ -2,6 +2,9 @@ package com.arshadshah.nimaz.presentation.screens.dua
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -263,5 +266,25 @@ class DuaCategoryScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.duas)).assertExists()
+    }
+    @Test
+    fun `a category page given another category loads that one, and its rows follow`() {
+        var id by androidx.compose.runtime.mutableStateOf("morning")
+        composeRule.setThemedContent {
+            DuaCategoryScreen(
+                categoryId = id,
+                onNavigateBack = {},
+                onNavigateToDua = { openedDuas += it },
+                onNavigateToOccasion = { openedOccasions += it },
+                viewModel = viewModel,
+            )
+        }
+        composeRule.waitForIdle()
+
+        id = "evening"
+        composeRule.waitForIdle()
+
+        assertThat(events.filterIsInstance<DuaEvent.LoadCategory>().map { it.categoryId })
+            .containsExactly("morning", "evening").inOrder()
     }
 }

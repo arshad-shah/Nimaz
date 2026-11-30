@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.screens.catalog
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -336,5 +338,59 @@ class CatalogDetailScreensTest {
         setProphetNameContent()
 
         composeRule.onNodeWithText("المصطفى").assertIsDisplayed()
+    }
+    // ---- one screen, reused for another entry (the tablet pane does this) ----
+
+    @Test
+    fun `a name page given another id loads that one, and its actions follow`() {
+        var id by androidx.compose.runtime.mutableStateOf(1)
+        allahDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        composeRule.setThemedContent {
+            AsmaUlHusnaDetailScreen(
+                nameId = id,
+                onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
+                viewModel = allahViewModel,
+            )
+        }
+        composeRule.waitForIdle()
+
+        id = 2
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(allahEvents).containsExactly(
+            CatalogEvent.LoadDetail(1), CatalogEvent.LoadDetail(2), CatalogEvent.LoadDetail(2),
+        ).inOrder()
+
+        allahDetail.value = CatalogDetailState(isLoading = false, item = divineName(id = 2, quranReferences = listOf("2:255")))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("2:255").performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites)).performClick()
+        assertThat(versesOpened).containsExactly(2 to 255)
+        assertThat(allahEvents.last()).isEqualTo(CatalogEvent.ToggleFavorite(2))
+    }
+
+    @Test
+    fun `a name of the Prophet given another id loads that one, and retry follows it`() {
+        var id by androidx.compose.runtime.mutableStateOf(1)
+        prophetNameDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        composeRule.setThemedContent {
+            AsmaUnNabiDetailScreen(nameId = id, onNavigateBack = { backs++ }, viewModel = prophetNameViewModel)
+        }
+        composeRule.waitForIdle()
+
+        id = 7
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(prophetNameEvents).containsExactly(
+            CatalogEvent.LoadDetail(1), CatalogEvent.LoadDetail(7), CatalogEvent.LoadDetail(7),
+        ).inOrder()
+
+        prophetNameDetail.value = CatalogDetailState(isLoading = false, item = prophetName(id = 7))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites)).performClick()
+        assertThat(prophetNameEvents.last()).isEqualTo(CatalogEvent.ToggleFavorite(7))
     }
 }

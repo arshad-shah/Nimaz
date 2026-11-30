@@ -355,4 +355,37 @@ class NamesScreenTest {
 
         assertThat(allahEvents + prophetNameEvents + prophetEvents).isEmpty()
     }
+    @Test
+    fun `after a restore only the catalogues that lost the query are sent it`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            androidx.compose.material3.MaterialTheme {
+                NamesScreen(
+                    initialTab = NamesTab.ASMA_UL_HUSNA,
+                    onNavigateBack = {},
+                    onNavigateToFavourites = {},
+                    onNavigateToAsmaUlHusna = {},
+                    onNavigateToAsmaUnNabi = {},
+                    onNavigateToProphet = {},
+                    asmaUlHusnaViewModel = allahViewModel,
+                    asmaUnNabiViewModel = prophetNamesViewModel,
+                    prophetViewModel = prophetsViewModel,
+                )
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("musa")
+        composeRule.waitForIdle()
+        prophetsState.value = prophetsState.value.copy(searchQuery = "musa")
+        composeRule.waitForIdle()
+        allahEvents.clear()
+        prophetNameEvents.clear()
+        prophetEvents.clear()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertThat(allahEvents).containsExactly(CatalogEvent.Search("musa"))
+        assertThat(prophetNameEvents).containsExactly(CatalogEvent.Search("musa"))
+        assertThat(prophetEvents).isEmpty()
+    }
 }
