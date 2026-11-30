@@ -599,7 +599,10 @@ fun QuranReaderScreen(
                         KhatamProgressBadge(
                             readAyahs = state.khatamReadAyahIds.size,
                             onClick = { onNavigateToKhatam(khatamId) },
-                            modifier = Modifier.padding(end = 4.dp),
+                            // The group pads 2dp and each icon sits 12dp inside its 48dp button,
+                            // so 12 + 2 puts the pill 14dp from the group's edge and 14dp from
+                            // the next icon — the overflow icon's inset at the other end.
+                            modifier = Modifier.padding(start = 12.dp, end = 2.dp),
                         )
                     }
                     // Reader controls collapsed into one overflow menu so the bar stays

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -123,7 +124,10 @@ fun NimazTopAppBar(
         }
 
         actions?.let { acts ->
-            FrostedPill(modifier = Modifier.heightIn(min = PillHeight), shape = PillShape) {
+            FrostedPill(
+                modifier = Modifier.heightIn(min = PillHeight).testTag(NimazTopAppBarActionsTag),
+                shape = PillShape,
+            ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -164,6 +168,9 @@ fun NimazBackTopAppBar(
         titleLoading = titleLoading,
     )
 }
+
+/** The glass group that holds a top bar's actions — tests measure spacing inside it. */
+const val NimazTopAppBarActionsTag = "nimaz_top_app_bar_actions"
 
 /** Height of the circular/rounded pills, and the shared pill radius. */
 private val PillHeight = 48.dp

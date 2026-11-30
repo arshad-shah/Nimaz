@@ -6,6 +6,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -17,6 +19,8 @@ import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
+import com.arshadshah.nimaz.presentation.components.atoms.NimazAssistChipLeadingIconTag
+import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBarActionsTag
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
@@ -168,5 +172,59 @@ class QuranReaderKhatamPillTest {
         val title = composeRule.onNode(hasText("The Family of Imran") and isHeading())
         assertThat(layoutOf(title).isLineEllipsized(0)).isTrue()
         assertThat(title.fetchSemanticsNode().boundsInRoot.right).isAtMost(pillBounds.left)
+    }
+
+    private fun boundsDp(node: SemanticsNodeInteraction): Rect {
+        val px = node.fetchSemanticsNode().boundsInRoot
+        val d = composeRule.density.density
+        return Rect(px.left / d, px.top / d, px.right / d, px.bottom / d)
+    }
+
+    /**
+     * The owner's photo: the progress icon hugged the pill's left edge while "31%" had twice the
+     * room on the right. Material's assist chip pads 8dp before a leading icon and 16dp after
+     * the label — right for a rectangular chip, lopsided on a pill.
+     */
+    @Test
+    fun `the pill pads its icon and its text evenly, and centres them`() {
+        show()
+        val pill = boundsDp(pill())
+        val icon = boundsDp(
+            composeRule.onNode(
+                androidx.compose.ui.test.hasTestTag(NimazAssistChipLeadingIconTag),
+                useUnmergedTree = true,
+            )
+        )
+        val text = boundsDp(composeRule.onNodeWithText("13%", useUnmergedTree = true))
+
+        val iconInset = icon.left - pill.left
+        val textInset = pill.right - text.right
+        assertThat(iconInset).isWithin(1f).of(textInset)
+        assertThat(iconInset).isIn(com.google.common.collect.Range.closed(10f, 12f))
+        assertThat(icon.center.y).isWithin(1f).of(text.center.y)
+        assertThat(icon.center.y).isWithin(1f).of(pill.center.y)
+    }
+
+    /**
+     * The pill sat 2dp inside the glass action group, against 14dp for the overflow icon at the
+     * other end and for the space between the pill and the icon after it.
+     */
+    @Test
+    fun `the pill's inset inside the action group matches the group's other gaps`() {
+        show()
+        val group = boundsDp(composeRule.onNodeWithTag(NimazTopAppBarActionsTag))
+        val pill = boundsDp(pill())
+        val modeIcon = boundsDp(
+            composeRule.onNodeWithContentDescription(str(R.string.reader_mode), useUnmergedTree = true)
+        )
+        val moreIcon = boundsDp(
+            composeRule.onNodeWithContentDescription(str(R.string.cd_more_options), useUnmergedTree = true)
+        )
+
+        val leading = pill.left - group.left
+        val pillToNext = modeIcon.left - pill.right
+        val trailing = group.right - moreIcon.right
+        assertThat(leading).isWithin(1f).of(trailing)
+        assertThat(pillToNext).isWithin(1f).of(trailing)
     }
 }

@@ -1845,7 +1845,11 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   hand-rolling a chip. It also grew `tonal` (a `primaryContainer` fill, no outline) for the Quran
   reader's khatam pill (Q13): the active khatam's percentage in the top bar, read out as
   "Khatam 13% complete", that opens `KhatamDetail` — a 32dp pill whose touch area Material pads
-  to 48dp.
+  to 48dp. The tonal chip is a `Surface` rather than Material's `AssistChip`, whose 8dp-before-
+  the-icon, 16dp-after-the-label padding is right for a rectangle and lopsided on a pill: it pads
+  both ends 12dp and centres icon and label. In the reader's glass action group the pill sits
+  14dp from the group's edge and 14dp from the next icon — the overflow icon's inset at the other
+  end (`QuranReaderKhatamPillTest` measures all three).
 - **`NimazIndexRail`** (molecule) is the A–Z strip beside a long alphabetical list. It follows the
   list (the `current` letter is filled, its neighbours swell) and scrubs: a drag hands each letter
   passed to `onSelect` with a haptic tick, skipping letters not in `available`, while a teardrop
