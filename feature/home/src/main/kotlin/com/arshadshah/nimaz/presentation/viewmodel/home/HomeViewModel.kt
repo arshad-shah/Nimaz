@@ -139,6 +139,20 @@ class HomeViewModel @Inject constructor(
     private var dailyDuaJob: Job? = null
     private var celebrationCardsJob: Job? = null
 
+    /**
+     * The day the day-scoped collectors were last armed for.
+     *
+     * Not `dayTimesDate` (P1): that one is stamped by `calculatePrayerTimes()`, which
+     * HomeScreen's own minute ticker also reaches through `RefreshPrayerTimes`. When the
+     * screen's check won the midnight race, the recompute stamped the new day first, this
+     * guard then read "already today" and returned — and Home kept yesterday's prayer
+     * ticks, fast and hadith all day.
+     *
+     * Declared above `init{}` (see the note on `dayTimes`): the rollover collector runs
+     * synchronously during construction and reads it.
+     */
+    private var armedForDate: LocalDate = todayProvider.today()
+
     // ── Cached heavy results ────────────────────────────────────────────────
     // Today's prayer instants and tomorrow's Fajr, plus the date they were
     // computed for. Recomputed only when their inputs change (location,
@@ -187,20 +201,20 @@ class HomeViewModel @Inject constructor(
      */
     private fun observeDateRollover() {
         launchSafely(telemetry, AppAnalytics.Feature.HOME, "observe_date_rollover") {
-            todayProvider.todayChanges.collect { today ->
-                // `dayTimesDate` is the record of which day the cached prayer instants were
-                // computed for. It was assigned and read nowhere, while the comment beside it
-                // claimed it guarded the rollover recompute. It does now.
-                if (dayTimesDate == today) return@collect
-
-                observeFastingStatus()
-                loadPrayerRecords()
-                loadDailyHadith()
-                loadDailyDua()
-                observeCelebrationCards()
-                calculatePrayerTimes()
-            }
+            todayProvider.todayChanges.collect { today -> rollOverTo(today) }
         }
+    }
+
+    /** Re-arm everything scoped to a day, once per day, whichever midnight check gets here first. */
+    private fun rollOverTo(today: LocalDate) {
+        if (armedForDate == today) return
+        armedForDate = today
+        observeFastingStatus()
+        loadPrayerRecords()
+        loadDailyHadith()
+        loadDailyDua()
+        observeCelebrationCards()
+        calculatePrayerTimes()
     }
 
     /**
@@ -341,7 +355,11 @@ class HomeViewModel @Inject constructor(
 
     fun onEvent(event: HomeEvent) {
         when (event) {
-            HomeEvent.RefreshPrayerTimes -> calculatePrayerTimes()
+            // A refresh that lands on a new day is a rollover, not just a recompute (P1).
+            HomeEvent.RefreshPrayerTimes -> {
+                val today = todayProvider.today()
+                if (today != armedForDate) rollOverTo(today) else calculatePrayerTimes()
+            }
             HomeEvent.RefreshPermissions -> checkPermissions()
             // The log moved inside togglePrayerStatus, past its Sunrise guard. Logged here
             // it counted taps that toggled nothing: Sunrise is not a prayer and returns early,

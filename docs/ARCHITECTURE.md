@@ -826,6 +826,13 @@ scoped to today is an ordinary flow collection rather than a check each feature 
 remember to write. Tests use `FakeTodayProvider`, whose `now` a test can move to roll the
 date over without waiting for one. The backing `java.time.Clock` is provided by `TimeModule`.
 
+**Guard a rollover on the day you last armed for, not on a cache another path also stamps.**
+Home has two midnight checks — the screen's minute ticker (`RefreshPrayerTimes`) and
+`todayChanges` — and used to skip the re-arm when `dayTimesDate` already said "today". The
+screen's refresh stamps that field, so when it won the race the records, fast and hadith stayed
+on yesterday all day (P1). `HomeViewModel` now keeps one `armedForDate`, and both paths go
+through `rollOverTo(today)`.
+
 Anything scoped to a day takes the date as a **parameter** rather than reading the clock
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
 same call can be re-issued for the new day.

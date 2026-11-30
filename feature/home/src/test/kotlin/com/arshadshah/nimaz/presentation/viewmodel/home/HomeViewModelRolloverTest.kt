@@ -40,6 +40,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import com.arshadshah.nimaz.domain.model.PrayerName
+import com.arshadshah.nimaz.domain.model.PrayerStatus
+import com.arshadshah.nimaz.domain.time.TodayProvider
+import com.arshadshah.nimaz.domain.usecase.prayerCalculationSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.arshadshah.nimaz.domain.usecase.buildAnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.buildDuaUseCases
 import com.arshadshah.nimaz.domain.usecase.buildFastingUseCases
@@ -130,6 +135,7 @@ class HomeViewModelRolloverTest {
 
     private fun viewModel(
         local: () -> Flow<List<HomeEventCard>> = { flowOf(emptyList()) },
+        today: TodayProvider = todayProvider,
     ): HomeViewModel {
         val announcementUseCases = buildAnnouncementUseCases(announcementRepository)
         return HomeViewModel(
@@ -146,7 +152,7 @@ class HomeViewModelRolloverTest {
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases, local),
             nextWorshipResolver = nextWorshipResolver,
-            todayProvider = todayProvider,
+            todayProvider = today,
         )
     }
 
@@ -186,6 +192,36 @@ class HomeViewModelRolloverTest {
             .containsExactly("Mawlid an-Nabi")
     }
 
+    /**
+     * P1. Two midnight checks race: HomeScreen's minute ticker dispatches `RefreshPrayerTimes`,
+     * and the provider's midnight signal re-arms the day-scoped collectors. When the screen won,
+     * the recompute stamped `dayTimesDate` with the new day first, the rollover collector then saw
+     * "already today" and returned, and Home kept showing yesterday's ticks all day.
+     */
+    @Test
+    fun `the screen's refresh winning the midnight race still reloads today's prayer records`() {
+        val split = SplitTodayProvider(yesterday)
+        every { prayerRepository.observeCalculationSettings() } returns
+            flowOf(prayerCalculationSettings())
+        every { prayerRepository.getDaySchedule(any(), any()) } returns emptyList()
+        // The repository resolves "today" when asked, exactly as the real one does.
+        every { prayerRepository.getTodayPrayerRecords() } answers {
+            flowOf(
+                if (split.date == yesterday) mapOf(PrayerName.FAJR to PrayerStatus.PRAYED)
+                else emptyMap(),
+            )
+        }
+        val vm = viewModel(today = split)
+        requestedRanges.clear()
+
+        split.date = today
+        vm.onEvent(HomeEvent.RefreshPrayerTimes) // the screen's ticker wins
+        split.signal.value = today // then the provider's midnight signal arrives
+
+        io.mockk.verify(exactly = 2) { prayerRepository.getTodayPrayerRecords() }
+        assertThat(requestedRanges).contains(today.toUtcMidnightMillis())
+    }
+
     @Test
     fun `a day that has not changed does not re-issue everything`() {
         viewModel()
@@ -196,6 +232,18 @@ class HomeViewModelRolloverTest {
 
         assertThat(requestedRanges).isEmpty()
     }
+}
+
+/**
+ * A provider whose date and whose midnight signal move separately, the way the real clock and
+ * the real midnight timer do: the screen's minute ticker can read the new date before the
+ * provider's timer has fired.
+ */
+private class SplitTodayProvider(initial: LocalDate) : TodayProvider {
+    var date: LocalDate = initial
+    val signal = MutableStateFlow(initial)
+    override fun today(): LocalDate = date
+    override val todayChanges: Flow<LocalDate> = signal
 }
 
 private fun fastRecord(dateEpoch: Long) = FastRecord(
