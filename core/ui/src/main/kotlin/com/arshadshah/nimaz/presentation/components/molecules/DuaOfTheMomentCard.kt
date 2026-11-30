@@ -59,10 +59,13 @@ fun DuaOfTheMomentCard(
     modifier: Modifier = Modifier,
     source: String? = null,
     fillHeight: Boolean = false,
+    /** Opens the dua; the whole card is the target, so its ripple follows the card's corners. */
+    onClick: (() -> Unit)? = null,
 ) {
     NimazCard(
         tone = NimazTone.NEUTRAL,
         style = NimazCardStyle.ELEVATED,
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),

@@ -28,6 +28,7 @@ fun TodayInfoCards(
     dailyHadithGrade: String? = null,
     dailyDua: DailyDua? = null,
     onHadithClick: (() -> Unit)? = null,
+    onDuaClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -48,6 +49,7 @@ fun TodayInfoCards(
                 translation = dailyDua.translation,
                 categoryLabel = dailyDua.categoryLabel,
                 source = dailyDua.source,
+                onClick = onDuaClick,
             )
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import android.app.Application
@@ -410,17 +411,61 @@ class HomeScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h1200dp")
-    fun `the tablet prayer column opens the tracker when a prayer is tapped`() {
+    fun `the tablet prayer column opens the tracker`() {
         state.value = loadedState()
 
         setContent()
-        // The prayer name also appears in the header summary, which is not a target — address
-        // the row that actually carries a click action.
-        composeRule.onNode(
-            hasText(PrayerType.DHUHR.displayName) and androidx.compose.ui.test.hasClickAction()
-        ).performClick()
+        // A tap on a passed prayer now opens its status picker (U5), as on the phone; the
+        // tracker is the card's own "Open the tracker" button.
+        composeRule.onNodeWithText(string(R.string.home_open_tracker)).performClick()
 
         assertThat(navigated).contains("tracker")
+    }
+
+    /**
+     * U5. On a tablet a prayer could only be ticked: the status picker — on time, late, missed,
+     * made up — existed on the phone layout alone.
+     */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `at 840dp a passed prayer opens the status picker`() {
+        state.value = loadedState()
+
+        setContent()
+        composeRule.onNode(
+            hasText(PrayerType.FAJR.displayName) and androidx.compose.ui.test.hasClickAction()
+        ).performClick()
+        composeRule.onNode(
+            hasText(string(R.string.late)) and
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.Role,
+                    androidx.compose.ui.semantics.Role.RadioButton,
+                )
+        ).performClick()
+
+        assertThat(events).contains(
+            HomeEvent.SetPrayerStatus(PrayerType.FAJR, com.arshadshah.nimaz.domain.model.PrayerStatus.LATE)
+        )
+    }
+
+    /** U5: the Friday Al-Kahf row and the dua tap were phone-only too. */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `at 840dp friday offers Al-Kahf and the dua of the moment opens`() {
+        state.value = loadedState(
+            isFriday = true,
+            dailyDua = DailyDua(
+                duaId = "42", title = "Morning", arabic = "اللهم", translation = "O Allah",
+                source = "", categoryLabel = "Morning", categoryIcon = "",
+            ),
+        )
+
+        setContent()
+        composeRule.onNodeWithText(string(R.string.home_read_al_kahf)).performScrollTo().performClick()
+        composeRule.onNode(hasText("O Allah") and androidx.compose.ui.test.hasClickAction())
+            .performScrollTo().performClick()
+
+        assertThat(navigated).containsAtLeast("alkahf", "dua:42")
     }
 
     @Test
