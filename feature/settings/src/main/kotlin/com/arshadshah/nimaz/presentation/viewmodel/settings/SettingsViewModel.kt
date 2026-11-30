@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
 import com.arshadshah.nimaz.core.ui.R
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import java.time.LocalDateTime
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -177,7 +180,16 @@ class SettingsViewModel @Inject constructor(
     val notificationState: StateFlow<NotificationSettingsUiState> = _notificationState.asStateFlow()
 
     private val _quranState = MutableStateFlow(QuranSettingsUiState())
-    val quranState: StateFlow<QuranSettingsUiState> = _quranState.asStateFlow()
+
+    /**
+     * Starts its DataStore observer and the translation-preview query on the **first collector**
+     * rather than at construction (S12). Every settings screen gets its own instance, so the
+     * Language page used to run the Quran preview's translation query it never shows.
+     */
+    val quranState: StateFlow<QuranSettingsUiState> = _quranState.startingOnCollect {
+        observeQuranSettings()
+        observeQuranPreviewTranslation()
+    }
 
     private val _previewingReciterId = MutableStateFlow<String?>(null)
 
@@ -205,7 +217,10 @@ class SettingsViewModel @Inject constructor(
     val hadithState: StateFlow<HadithSettingsUiState> = _hadithState.asStateFlow()
 
     private val _locationState = MutableStateFlow(LocationSettingsUiState())
-    val locationState: StateFlow<LocationSettingsUiState> = _locationState.asStateFlow()
+
+    /** Its three location queries start on the first collector, not at construction (S12). */
+    val locationState: StateFlow<LocationSettingsUiState> =
+        _locationState.startingOnCollect { loadLocations() }
 
     /**
      * The stored preferences the widget previews are rendered against.
@@ -350,10 +365,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     init {
+        // The Quran observers and the three location queries start only when something collects
+        // [quranState] / [locationState] — see [startingOnCollect] (S12).
         loadSettings()
-        loadLocations()
-        observeQuranSettings()
-        observeQuranPreviewTranslation()
     }
 
     /**
@@ -1554,3 +1568,23 @@ private fun PrayerTimes.byType(): Map<PrayerType, LocalDateTime> = mapOf(
     PrayerType.MAGHRIB to maghrib,
     PrayerType.ISHA to isha,
 )
+
+/**
+ * A [StateFlow] that reads exactly like [this] — same `value`, same emissions — but runs [start]
+ * once, the first time anything collects it (S12).
+ *
+ * Event handlers keep writing the backing `MutableStateFlow` directly, so `value` is right with
+ * or without a collector; only the *observers* — DataStore reconciliation, a database query —
+ * wait until a screen actually shows the state.
+ */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private fun <T> MutableStateFlow<T>.startingOnCollect(start: () -> Unit): StateFlow<T> {
+    val source = this
+    val started = AtomicBoolean(false)
+    return object : StateFlow<T> by source {
+        override suspend fun collect(collector: FlowCollector<T>): Nothing {
+            if (started.compareAndSet(false, true)) start()
+            source.collect(collector)
+        }
+    }
+}
