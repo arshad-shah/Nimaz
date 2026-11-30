@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ElevatedSuggestionChip
@@ -186,6 +187,8 @@ fun NimazFilterChip(
  * branch chip — set in the brand colour so a row of chips reads as names *and* sizes.
  * [swatch] replaces the leading icon with a small colour dot, for chips that key into a chart
  * drawn above them (the Themes card's proportion bar).
+ * [tonal] fills the chip with `primaryContainer` (content `onPrimaryContainer`) and drops the
+ * outline: a status that is also a door, such as the Quran reader's khatam pill in the top bar.
  */
 @Composable
 fun NimazAssistChip(
@@ -198,6 +201,7 @@ fun NimazAssistChip(
     shape: Shape = RoundedCornerShape(8.dp),
     trailingText: String? = null,
     swatch: Color? = null,
+    tonal: Boolean = false,
 ) {
     val leadingIconContent: (@Composable () -> Unit)? = when {
         swatch != null -> {
@@ -237,6 +241,21 @@ fun NimazAssistChip(
             enabled = enabled,
             leadingIcon = leadingIconContent,
             shape = shape
+        )
+    } else if (tonal) {
+        AssistChip(
+            onClick = onClick,
+            label = labelContent,
+            modifier = modifier,
+            enabled = enabled,
+            leadingIcon = leadingIconContent,
+            shape = shape,
+            colors = AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+            border = null,
         )
     } else {
         AssistChip(

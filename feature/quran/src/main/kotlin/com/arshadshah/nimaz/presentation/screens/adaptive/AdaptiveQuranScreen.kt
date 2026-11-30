@@ -191,6 +191,7 @@ fun AdaptiveQuranScreen(
                             onNavigateToTafseer = { surah, ayah ->
                                 onNavigate(Route.Tafseer(surah, ayah))
                             },
+                            onNavigateToKhatam = { id -> onNavigate(Route.KhatamDetail(id)) },
                             onNavigateToPassages = { surah, ayah ->
                                 onNavigate(Route.SurahPassages(surah, ayah))
                             },

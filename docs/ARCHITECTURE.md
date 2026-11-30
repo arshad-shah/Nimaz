@@ -1233,8 +1233,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       here." — never a blank half. All seven `Adaptive*Screen`s use it in the `contentKey == null`
       arm.
     - **no text below 11sp outside the widgets** (U24) — `TextSizeFloorGuardTest` (`:app`) scans
-      every presentation root for a literal `fontSize = N.sp` under 11; the one listed exception
-      is the Quran reader's khatam ring, owned by Q13.
+      every presentation root for a literal `fontSize = N.sp` under 11, with no exceptions — the
+      last one, the Quran reader's 7sp khatam ring, is now a `labelLarge` pill (Q13).
     - **a single-line value that may not fit is never silently clipped** (U23): give a
       `maxLines = 1` `Text` an `overflow = TextOverflow.Ellipsis`, and a figure the reader must
       see whole (zakat amounts) uses autosize down to 11sp first — `ZakatSummaryHero`'s
@@ -1804,7 +1804,10 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   `NimazIconWell`, `NimazAssistChip`, `NimazProgressTrack`, `NimazAccordion` and `CitationRow`.
   `NimazAssistChip` grew `trailingText` (a count set in the brand colour) and `swatch` (a colour
   dot keyed to a chart above it) for the Themes card's branch chips, rather than the card
-  hand-rolling a chip.
+  hand-rolling a chip. It also grew `tonal` (a `primaryContainer` fill, no outline) for the Quran
+  reader's khatam pill (Q13): the active khatam's percentage in the top bar, read out as
+  "Khatam 13% complete", that opens `KhatamDetail` — a 32dp pill whose touch area Material pads
+  to 48dp.
 - **`NimazIndexRail`** (molecule) is the A–Z strip beside a long alphabetical list. It follows the
   list (the `current` letter is filled, its neighbours swell) and scrubs: a drag hands each letter
   passed to `onSelect` with a haptic tick, skipping letters not in `available`, while a teardrop

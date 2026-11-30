@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.test.onNodeWithText
@@ -120,6 +121,28 @@ class NimazChipTest {
             )
         }
         composeRule.onNodeWithText("Assist icon").performClick()
+        assertThat(clicked).isTrue()
+    }
+
+    @Test
+    fun `tonal assist chip is clickable and keeps the 48dp touch target`() {
+        var clicked = false
+        composeRule.setThemedContent {
+            NimazAssistChip(
+                onClick = { clicked = true },
+                label = "Tonal",
+                leadingIcon = Icons.Default.Star,
+                shape = CircleShape,
+                tonal = true,
+            )
+        }
+        val chip = composeRule.onNodeWithText("Tonal")
+        // The visible chip is 32dp; Material pads its touch area out to 48dp.
+        val touchHeight = with(composeRule.density) {
+            chip.fetchSemanticsNode().touchBoundsInRoot.height.toDp()
+        }
+        assertThat(touchHeight.value).isAtLeast(48f)
+        chip.performClick()
         assertThat(clicked).isTrue()
     }
 

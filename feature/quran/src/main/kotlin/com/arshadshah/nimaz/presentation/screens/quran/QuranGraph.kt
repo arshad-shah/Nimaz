@@ -87,6 +87,7 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
                 )
             },
             onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) },
             onNavigateToNextSurah = { nextSurah ->
                 navController.navigate(Route.QuranReader(nextSurah)) {
                     popUpTo<Route.QuranReader> { inclusive = true }
@@ -213,7 +214,8 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
                     if (surah != null) Route.SurahSubjects(surah) else Route.QuranTopics
                 )
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) }
+            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) }
         )
     }
 
@@ -234,7 +236,8 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
                     if (surah != null) Route.SurahSubjects(surah) else Route.QuranTopics
                 )
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) }
+            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) }
         )
     }
 

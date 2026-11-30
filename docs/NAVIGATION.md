@@ -376,6 +376,10 @@ hadiths all carry an `isFavorite`) adds a section rather than a screen.
 | `KhatamCreate` | — | KhatamFormScreen (`khatamId = null`) |
 | `KhatamEdit` | `khatamId: Long` | KhatamFormScreen (`khatamId = id`) |
 
+`KhatamDetail` is also opened from the Quran reader (`QuranReader`, `QuranPage`, `QuranJuz`, and
+the tablet's detail pane): the khatam pill in its top bar opens the active khatam
+(`onNavigateToKhatam`, Q13).
+
 `KhatamCreate` and `KhatamEdit` render the same `KhatamFormScreen`; a null id means create.
 `KhatamEdit` is reached from the edit row in the detail screen's top-bar menu, and also hosts
 archive/delete, which previously lived behind an undiscoverable long-press on the list.

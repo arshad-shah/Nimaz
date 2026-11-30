@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -26,9 +27,9 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,6 +75,7 @@ import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazAssistChip
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -124,6 +126,8 @@ fun QuranReaderScreen(
     onNavigateToSubjects: (surahNumber: Int?) -> Unit = {},
     onNavigateToNextSurah: (Int) -> Unit = {},
     onNavigateToReciters: () -> Unit = {},
+    /** The active khatam, opened from the top bar's progress pill. */
+    onNavigateToKhatam: (khatamId: Long) -> Unit = {},
     onPageModeChanged: (Boolean) -> Unit = {},
     viewModel: QuranViewModel = hiltViewModel()
 ) {
@@ -573,12 +577,13 @@ fun QuranReaderScreen(
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
                 actions = {
-                    // Khatam progress: a small ring with the percentage beside it at a readable
-                    // size, read by TalkBack as one phrase. It was 7sp text squeezed inside a
-                    // 28dp ring, and said nothing at all to a screen reader.
-                    if (state.activeKhatamId != null) {
+                    // Khatam progress: a tonal pill with the percentage at labelLarge, read by
+                    // TalkBack as one phrase, that opens the khatam. It was 7sp text squeezed
+                    // inside a 28dp ring, said nothing to a screen reader and did nothing on tap.
+                    state.activeKhatamId?.let { khatamId ->
                         KhatamProgressBadge(
                             readAyahs = state.khatamReadAyahIds.size,
+                            onClick = { onNavigateToKhatam(khatamId) },
                             modifier = Modifier.padding(end = 4.dp),
                         )
                     }
@@ -1453,36 +1458,33 @@ private fun ReaderMushafPage(
 }
 
 /**
- * The active khatam's progress in the reader's top bar: a small ring and the percentage beside
- * it, announced as "Khatam 13% complete".
+ * The active khatam's progress in the reader's top bar: a tonal pill with a progress icon and
+ * the percentage at labelLarge, announced as "Khatam 13% complete". Tapping it opens the khatam
+ * through [onClick]. The visible pill is a 32dp chip; Material pads its touch area to 48dp.
  */
 @Composable
-internal fun KhatamProgressBadge(readAyahs: Int, modifier: Modifier = Modifier) {
+internal fun KhatamProgressBadge(
+    readAyahs: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val progress = (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
         .coerceIn(0f, 1f)
     val percent = (progress * 100).toInt()
     val description = stringResource(R.string.quran_khatam_progress_cd, percent)
-    Row(
+    NimazAssistChip(
+        onClick = onClick,
+        label = stringResource(R.string.quran_khatam_progress_percent, percent),
+        leadingIcon = Icons.Default.DonutLarge,
+        shape = CircleShape,
+        tonal = true,
         modifier = modifier
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.size(18.dp),
-            color = MaterialTheme.colorScheme.tertiary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            strokeWidth = 3.dp,
-        )
-        Text(
-            text = stringResource(R.string.quran_khatam_progress_percent, percent),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 6.dp),
-        )
-    }
+            .testTag(KHATAM_PILL_TAG)
+            .semantics { contentDescription = description },
+    )
 }
+
+internal const val KHATAM_PILL_TAG = "quran_reader_khatam_pill"
 
 /**
  * Which verse a row of the reader's list is, given [itemIndex] (the list's row index).
