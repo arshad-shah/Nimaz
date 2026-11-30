@@ -91,6 +91,26 @@ class QuranAudioServiceTest {
         assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_LOW)
     }
 
+    // ── The foreground promise (S7) ─────────────────────────────────────────────
+
+    /**
+     * `start()` uses `startForegroundService`, which obliges the service to call
+     * `startForeground` within seconds or Android kills the app with
+     * `ForegroundServiceDidNotStartInTimeException`. It only did so once the audio state turned
+     * active, so a start whose audio failed before that — or had already stopped — crashed.
+     */
+    @Test
+    fun `a start whose audio is not active still goes foreground before stopping`() {
+        audioState.value = AudioState(isActive = false, isPreparing = false)
+
+        val controller = Robolectric
+            .buildService(QuranAudioService::class.java, Intent(context, QuranAudioService::class.java))
+            .create()
+            .startCommand(0, 0)
+
+        assertThat(shadowOf(controller.get()).lastForegroundNotification).isNotNull()
+    }
+
     // ── The notification follows the state ──────────────────────────────────────
 
     @Test

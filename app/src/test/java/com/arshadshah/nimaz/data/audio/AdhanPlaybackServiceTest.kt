@@ -161,12 +161,24 @@ class AdhanPlaybackServiceTest {
         assertThat(notificationFor("Asr")).isNotNull()
     }
 
+    /**
+     * S7: the service is started with `startForegroundService`, so it must call
+     * `startForeground` before it stops or Android treats it as a crash — at prayer time. It
+     * stopped first. And the playback notification *is* the prayer notification, so stopping
+     * without one also meant the user was not told it was time to pray. The notification is
+     * shown, detached, and the service stops.
+     */
     @Test
-    fun `no adhan and no beep stops the service instead of pretending to play`() {
-        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Isha")
+    fun `no adhan and no beep still shows the prayer notification, then stops`() {
+        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Isha", title = "Isha · 19:45")
 
+        assertThat(shadowOf(controller.get()).lastForegroundNotification).isNotNull()
         assertThat(shadowOf(controller.get()).isStoppedBySelf).isTrue()
-        assertThat(notificationFor("Isha")).isNull()
+        val left = notificationFor("Isha")
+        assertThat(left).isNotNull()
+        assertThat(left!!.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Isha · 19:45")
+        // Nothing is playing, so there is nothing to stop.
+        assertThat(left.actions).isNull()
     }
 
     // ── The merged notification ─────────────────────────────────────────────────

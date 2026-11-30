@@ -136,6 +136,11 @@ class AdhanPlaybackService : Service() {
                 notificationColor = intent.getIntExtra(EXTRA_NOTIFICATION_COLOR, 0)
                 vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true)
 
+                // Foreground first, before anything can fail. The service was started with
+                // startForegroundService, and stopping without having called startForeground
+                // is a crash on Android 12+ — at prayer time (S7).
+                goForeground(prayerName)
+
                 val adhanSound = AdhanSound.fromName(soundName)
                 startPlayback(adhanSound, isFajr, prayerName)
             }
@@ -198,6 +203,30 @@ class AdhanPlaybackService : Service() {
             "AdhanPlayback",
             "No valid adhan or beep file found for ${adhanSound.name}"
         )
+        leavePrayerNotificationAndStop(prayerName)
+    }
+
+    private fun goForeground(prayerName: String) {
+        val notifId = prayerName.hashCode()
+        val notification = createPlaybackNotification(prayerName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(notifId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(notifId, notification)
+        }
+    }
+
+    /**
+     * Nothing can be played, but this notification is also the prayer notification: detach it
+     * from the service so it stays in the shade, drop the Stop action that would now do nothing,
+     * and stop.
+     */
+    private fun leavePrayerNotificationAndStop(prayerName: String) {
+        stopForeground(STOP_FOREGROUND_DETACH)
+        getSystemService(android.app.NotificationManager::class.java).notify(
+            prayerName.hashCode(),
+            createPlaybackNotification(prayerName, playing = false),
+        )
         stopSelf()
     }
 
@@ -256,25 +285,11 @@ class AdhanPlaybackService : Service() {
             player.setMediaItem(mediaItem)
             player.prepare()
             player.play()
-
-            // Use prayer name hashCode as notification ID to merge with prayer notification
-            val notifId = prayerName.hashCode()
-
-            // Start foreground with notification
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(
-                    notifId,
-                    createPlaybackNotification(prayerName),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            } else {
-                startForeground(notifId, createPlaybackNotification(prayerName))
-            }
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             e.printStackTrace()
             stopPlayback()
-            stopSelf()
+            leavePrayerNotificationAndStop(prayerName)
         }
     }
 
@@ -319,7 +334,8 @@ class AdhanPlaybackService : Service() {
         audioFocusRequest?.let { audioManager?.abandonAudioFocusRequest(it) }
     }
 
-    private fun createPlaybackNotification(prayerName: String): Notification {
+    /** The service's notification; [playing] false leaves out the Stop action. */
+    private fun createPlaybackNotification(prayerName: String, playing: Boolean = true): Notification {
         // Create stop action intent
         val stopIntent = Intent(this, AdhanPlaybackService::class.java).apply {
             action = ACTION_STOP
@@ -379,11 +395,13 @@ class AdhanPlaybackService : Service() {
             .apply {
                 if (notificationColor != 0) setColor(notificationColor)
             }
-            .addAction(
+        if (playing) {
+            builder.addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
                 stopLabel,
                 stopPendingIntent
             )
+        }
 
         builder.setStyle(NotificationCompat.BigTextStyle().bigText(message))
 

@@ -90,6 +90,14 @@ class QuranAudioService : Service() {
             return START_NOT_STICKY
         }
 
+        // `start()` uses startForegroundService, which obliges this service to call
+        // startForeground within seconds whatever happens next. It used to wait for the state
+        // observer to see active audio, so a start whose audio had already failed or stopped
+        // crashed the app (S7). STOP arrives through plain startService and owes nothing.
+        if (intent.action != ACTION_STOP) {
+            updateNotification(audioManager.audioState.value)
+        }
+
         when (intent.action) {
             ACTION_PLAY -> audioManager.togglePlayPause()
             ACTION_PAUSE -> audioManager.togglePlayPause()
