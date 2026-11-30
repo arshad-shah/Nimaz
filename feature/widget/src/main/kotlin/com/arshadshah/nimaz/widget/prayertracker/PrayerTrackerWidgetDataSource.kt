@@ -5,6 +5,8 @@ import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.time.TodayProvider
+import java.time.format.TextStyle
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -49,8 +51,11 @@ class PrayerTrackerWidgetDataSource @Inject constructor(
         val prayed = PRAYER_KEYS.associateWith { statuses[it] == PrayerStatus.PRAYED }
 
         return PrayerTrackerData(
-            dateLabel = today.dayOfWeek.name.take(3).lowercase()
-                .replaceFirstChar { it.uppercase() },
+            // The locale's own short weekday ("Mo." in German), not the enum name cut to three
+            // letters, which read "Mon" in every language (D7). Same source as the Hijri date
+            // widget's weekday.
+            dateLabel = today.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) },
             fajr = prayed.getValue(FAJR),
             dhuhr = prayed.getValue(DHUHR),
             asr = prayed.getValue(ASR),

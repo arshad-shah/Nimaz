@@ -9,10 +9,21 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import java.time.ZonedDateTime
 import androidx.glance.appwidget.updateAll
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.common.formatWidgetCountdown
+import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWidgetReceiver
+import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWorker
+import com.arshadshah.nimaz.widget.hijridate.HijriDateWidgetReceiver
+import com.arshadshah.nimaz.widget.hijridate.HijriDateWorker
+import com.arshadshah.nimaz.widget.khatam.KhatamWidgetReceiver
+import com.arshadshah.nimaz.widget.khatam.KhatamWorker
 import com.arshadshah.nimaz.widget.nextprayer.NextPrayerWidget
+import com.arshadshah.nimaz.widget.nextprayer.NextPrayerWorker
+import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWorker
+import com.arshadshah.nimaz.widget.prayertracker.PrayerTrackerWidgetReceiver
+import com.arshadshah.nimaz.widget.prayertracker.PrayerTrackerWorker
 import com.arshadshah.nimaz.widget.nextprayer.NextPrayerWidgetReceiver
 import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidget
 import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidgetReceiver
@@ -67,6 +78,8 @@ object WidgetUpdateScheduler {
      */
     fun ensureScheduled(context: Context) {
         if (isAnyCountdownWidgetPlaced(context)) schedule(context)
+        // Boot drops the midnight alarm too, and a time-zone or clock change moves midnight.
+        if (isAnyWidgetPlaced(context)) scheduleMidnightRefresh(context)
     }
 
     /**
@@ -78,6 +91,61 @@ object WidgetUpdateScheduler {
     fun cancelIfUnused(context: Context) {
         if (isAnyCountdownWidgetPlaced(context)) return
         cancel(context)
+    }
+
+    /**
+     * The once-a-day refresh at local midnight (D7), delivered to [WidgetTickReceiver] under its
+     * own action and request code, so it never replaces the per-minute tick or is replaced by it.
+     *
+     * Every widget shows something that belongs to a day — the tracker's weekday and five ticks,
+     * the Hijri date, today's prayer times — and their periodic workers run every 30 minutes or
+     * more, so for up to that long after midnight they drew yesterday. The tracker was the worst
+     * of it: a tap marks a prayer for the *new* day while the widget still shows the old one.
+     * `PrayerNotificationScheduler`'s 00:01 alarm is not a substitute — it is armed only while
+     * prayer notifications are on and a location is set, and it never touched the widgets.
+     */
+    const val ACTION_MIDNIGHT_REFRESH = "com.arshadshah.nimaz.ACTION_WIDGET_MIDNIGHT_REFRESH"
+    private const val MIDNIGHT_REQUEST_CODE = 9877
+
+    /** How late the midnight refresh may land. Ten minutes is the shortest window Android 12+ honours. */
+    private const val MIDNIGHT_WINDOW_MS = 10 * 60_000L
+
+    /**
+     * Arm the refresh for the next local midnight. Idempotent, like [schedule].
+     *
+     * `RTC`, not `RTC_WAKEUP`: a widget on a dark screen can wait, and the alarm is delivered as
+     * soon as the device wakes. `setWindow` rather than `setExact`, so it needs no exact-alarm
+     * permission; `set` alone is not enough, because an inexact one-off alarm armed in the
+     * morning may legally be deferred by hours.
+     */
+    fun scheduleMidnightRefresh(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            .toInstant().toEpochMilli()
+        alarmManager.setWindow(
+            AlarmManager.RTC,
+            nextMidnight,
+            MIDNIGHT_WINDOW_MS,
+            midnightIntent(context),
+        )
+    }
+
+    /** Cancel the midnight refresh, but only once no widget of any kind is placed. */
+    fun cancelMidnightRefreshIfUnused(context: Context) {
+        if (isAnyWidgetPlaced(context)) return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.cancel(midnightIntent(context))
+    }
+
+    /** What the midnight broadcast does: redraw every widget for the new day, then re-arm. */
+    internal fun onMidnight(context: Context) {
+        PrayerTrackerWorker.enqueueImmediateWork(context)
+        HijriDateWorker.enqueueImmediateWork(context)
+        HijriCalendarWorker.enqueueImmediateWork(context)
+        PrayerTimesWorker.enqueueImmediateWork(context)
+        NextPrayerWorker.enqueueImmediateWork(context)
+        KhatamWorker.enqueueImmediateWork(context)
+        scheduleMidnightRefresh(context)
     }
 
     fun cancel(context: Context) {
@@ -107,9 +175,27 @@ object WidgetUpdateScheduler {
         )
     }
 
-    private fun isAnyCountdownWidgetPlaced(context: Context): Boolean = try {
+    private fun midnightIntent(context: Context): PendingIntent {
+        val intent = Intent(context, WidgetTickReceiver::class.java).apply {
+            action = ACTION_MIDNIGHT_REFRESH
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            MIDNIGHT_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun isAnyCountdownWidgetPlaced(context: Context): Boolean =
+        isAnyPlaced(context, COUNTDOWN_RECEIVERS)
+
+    private fun isAnyWidgetPlaced(context: Context): Boolean =
+        isAnyPlaced(context, ALL_RECEIVERS)
+
+    private fun isAnyPlaced(context: Context, receivers: List<Class<*>>): Boolean = try {
         val manager = AppWidgetManager.getInstance(context)
-        manager != null && COUNTDOWN_RECEIVERS.any { receiver ->
+        manager != null && receivers.any { receiver ->
             manager.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty()
         }
     } catch (e: Exception) {
@@ -121,15 +207,33 @@ object WidgetUpdateScheduler {
     }
 
     /** The two widgets that draw a live countdown, and so need the one-minute tick. */
-    private val COUNTDOWN_RECEIVERS = listOf(
+    private val COUNTDOWN_RECEIVERS: List<Class<*>> = listOf(
         NextPrayerWidgetReceiver::class.java,
         PrayerTimesWidgetReceiver::class.java,
+    )
+
+    /** Every widget, all of which show something that belongs to a day. */
+    private val ALL_RECEIVERS: List<Class<*>> = COUNTDOWN_RECEIVERS + listOf(
+        PrayerTrackerWidgetReceiver::class.java,
+        HijriDateWidgetReceiver::class.java,
+        HijriCalendarWidgetReceiver::class.java,
+        KhatamWidgetReceiver::class.java,
     )
 }
 
 class WidgetTickReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == WidgetUpdateScheduler.ACTION_MIDNIGHT_REFRESH) {
+            // Enqueueing work is quick and synchronous; the workers do the reading.
+            try {
+                WidgetUpdateScheduler.onMidnight(context)
+            } catch (e: Exception) {
+                CrashReporter.recordException(e)
+                Log.e("WidgetTickReceiver", "Midnight widget refresh failed", e)
+            }
+            return
+        }
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             try {

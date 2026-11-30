@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.widget.core
 import com.arshadshah.nimaz.feature.widget.R
 
 import android.appwidget.AppWidgetManager
+import com.arshadshah.nimaz.widget.WidgetUpdateScheduler
 import android.content.ComponentName
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -138,6 +139,7 @@ abstract class WidgetWorkReceiver : GlanceAppWidgetReceiver() {
         // The first periodic run is not guaranteed to be prompt, and a widget that sits on
         // em-dash skeletons for its first quarter of an hour reads as broken.
         refreshNow(context)
+        WidgetUpdateScheduler.scheduleMidnightRefresh(context)
         onWidgetPresent(context)
     }
 
@@ -149,12 +151,16 @@ abstract class WidgetWorkReceiver : GlanceAppWidgetReceiver() {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         enqueueWork(context, force = false)
         refreshNow(context)
+        // Every widget shows something that belongs to a day, so every one keeps the shared
+        // midnight refresh armed (D7). Idempotent, like the rest of this.
+        WidgetUpdateScheduler.scheduleMidnightRefresh(context)
         onWidgetPresent(context)
     }
 
     final override fun onDisabled(context: Context) {
         super.onDisabled(context)
         cancelWork(context)
+        WidgetUpdateScheduler.cancelMidnightRefreshIfUnused(context)
         onWidgetAbsent(context)
     }
 }

@@ -87,7 +87,13 @@ class WidgetReceiverWiringTest {
      */
     @Test
     fun `only the countdown widgets arm the per-minute tick`() {
-        val alarms = { shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms }
+        // Every widget now also arms the once-a-day midnight refresh (D7), so this looks at the
+        // per-minute tick alone rather than at every alarm.
+        val alarms = {
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.filter {
+                shadowOf(it.operation).savedIntent.action == "com.arshadshah.nimaz.ACTION_WIDGET_TICK"
+            }
+        }
 
         listOf(
             HijriDateWidgetReceiver(),
