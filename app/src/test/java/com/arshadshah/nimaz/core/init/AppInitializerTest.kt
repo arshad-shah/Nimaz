@@ -5,11 +5,17 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
+import com.arshadshah.nimaz.core.util.PrayerRescheduler
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.data.announcement.AnnouncementBootstrap
 import com.arshadshah.nimaz.data.audio.AdhanAudioManager
 import com.arshadshah.nimaz.data.audio.AdhanSound
 import com.arshadshah.nimaz.data.local.user.UserDataMigrator
 import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
+import com.arshadshah.nimaz.domain.model.AsrCalculation
+import com.arshadshah.nimaz.domain.model.CalculationMethod
+import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -67,6 +73,17 @@ class AppInitializerTest {
             every { ishaNotificationEnabled } returns MutableStateFlow(true)
             every { prayerReminderEnabled(any()) } returns MutableStateFlow(false)
             every { prayerReminderMinutes(any()) } returns MutableStateFlow(0)
+            // The rest of what RescheduleNotificationsUseCase reads.
+            every { prayerNotificationsEnabled } returns MutableStateFlow(true)
+            every { highLatitudeRule } returns MutableStateFlow("")
+            every { fajrAdjustment } returns MutableStateFlow(0)
+            every { sunriseAdjustment } returns MutableStateFlow(0)
+            every { dhuhrAdjustment } returns MutableStateFlow(0)
+            every { asrAdjustment } returns MutableStateFlow(0)
+            every { maghribAdjustment } returns MutableStateFlow(0)
+            every { ishaAdjustment } returns MutableStateFlow(0)
+            every { fridayReminderEnabled } returns MutableStateFlow(false)
+            every { fridayReminderMinutes } returns MutableStateFlow(60)
         }
         scheduler = mockk(relaxed = true)
         adhanAudioManager = mockk(relaxed = true)
@@ -78,7 +95,7 @@ class AppInitializerTest {
     private fun initializer() = AppInitializer(
         context = context,
         preferencesDataStore = preferences,
-        prayerNotificationScheduler = scheduler,
+        prayerRescheduler = PrayerRescheduler(RescheduleNotificationsUseCase(preferences, scheduler)),
         adhanAudioManager = adhanAudioManager,
         announcementBootstrap = announcementBootstrap,
         userDataMigrator = userDataMigrator,
@@ -194,6 +211,62 @@ class AppInitializerTest {
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
+                calculationMethod = any(),
+                asrCalculation = any(),
+                highLatitudeRule = any(),
+                adjustments = any(),
+                fridayReminderEnabled = any(),
+                fridayReminderMinutes = any(),
+            )
+        }
+    }
+
+    /**
+     * S1: launch re-armed with seven of the eleven values, so the port's defaults (MWL,
+     * Standard Asr, no adjustments, Friday reminder **off**) replaced the user's — every app
+     * open cancelled the Jumu'ah reminder and moved a Hanafi Asr alert up to an hour early.
+     */
+    @Test
+    fun `launch re-arms with the user's method, Asr rule, adjustments and Friday reminder`() {
+        userPreferences.value = prefs(
+            latitude = 51.5074,
+            longitude = -0.1278,
+            calculationMethod = "NORTH_AMERICA",
+            asrCalculation = "HANAFI",
+        )
+        every { preferences.prayerNotificationsEnabled } returns MutableStateFlow(true)
+        every { preferences.highLatitudeRule } returns MutableStateFlow("TWILIGHT_ANGLE")
+        every { preferences.fajrAdjustment } returns MutableStateFlow(2)
+        every { preferences.sunriseAdjustment } returns MutableStateFlow(0)
+        every { preferences.dhuhrAdjustment } returns MutableStateFlow(0)
+        every { preferences.asrAdjustment } returns MutableStateFlow(0)
+        every { preferences.maghribAdjustment } returns MutableStateFlow(0)
+        every { preferences.ishaAdjustment } returns MutableStateFlow(0)
+        every { preferences.fridayReminderEnabled } returns MutableStateFlow(true)
+        every { preferences.fridayReminderMinutes } returns MutableStateFlow(45)
+
+        initializer().initializeAndWait()
+
+        verify(timeout = 5_000) {
+            scheduler.scheduleTodaysPrayerNotifications(
+                latitude = 51.5074,
+                longitude = -0.1278,
+                notificationsEnabled = true,
+                enabledPrayers = any(),
+                preReminders = any(),
+                calculationMethod = CalculationMethod.NORTH_AMERICA,
+                asrCalculation = AsrCalculation.HANAFI,
+                highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE,
+                adjustments = mapOf(
+                    PrayerType.FAJR to 2,
+                    PrayerType.SUNRISE to 0,
+                    PrayerType.DHUHR to 0,
+                    PrayerType.ASR to 0,
+                    PrayerType.MAGHRIB to 0,
+                    PrayerType.ISHA to 0,
+                ),
+                fridayReminderEnabled = true,
+                fridayReminderMinutes = 45,
             )
         }
     }
@@ -211,6 +284,12 @@ class AppInitializerTest {
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
+                calculationMethod = any(),
+                asrCalculation = any(),
+                highLatitudeRule = any(),
+                adjustments = any(),
+                fridayReminderEnabled = any(),
+                fridayReminderMinutes = any(),
             )
         }
     }
@@ -281,13 +360,18 @@ class AppInitializerTest {
     }
 
     private companion object {
-        fun prefs(latitude: Double = 51.5074, longitude: Double = -0.1278) = UserPreferences(
+        fun prefs(
+            latitude: Double = 51.5074,
+            longitude: Double = -0.1278,
+            calculationMethod: String = "MUSLIM_WORLD_LEAGUE",
+            asrCalculation: String = "STANDARD",
+        ) = UserPreferences(
             onboardingCompleted = true,
             themeMode = "system",
             dynamicColor = false,
             appLanguage = "en",
-            calculationMethod = "MUSLIM_WORLD_LEAGUE",
-            asrCalculation = "STANDARD",
+            calculationMethod = calculationMethod,
+            asrCalculation = asrCalculation,
             latitude = latitude,
             longitude = longitude,
             locationName = "London",

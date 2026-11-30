@@ -5,7 +5,7 @@ import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.core.common.LocaleHelper
-import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
+import com.arshadshah.nimaz.core.util.PrayerRescheduler
 import com.arshadshah.nimaz.data.announcement.AnnouncementBootstrap
 import com.arshadshah.nimaz.data.audio.AdhanAudioManager
 import com.arshadshah.nimaz.data.audio.AdhanDownloadService
@@ -13,8 +13,6 @@ import com.arshadshah.nimaz.data.audio.AdhanSound
 import com.arshadshah.nimaz.data.local.user.UserDataMigrator
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
-import com.arshadshah.nimaz.domain.repository.enabledPrayerTypes
-import com.arshadshah.nimaz.domain.repository.preReminderMinutesByPrayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +32,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class AppInitializer @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferencesDataStore: PreferencesDataStore,
-    private val prayerNotificationScheduler: PrayerNotificationScheduler,
+    private val prayerRescheduler: PrayerRescheduler,
     private val adhanAudioManager: AdhanAudioManager,
     private val announcementBootstrap: AnnouncementBootstrap,
     private val userDataMigrator: UserDataMigrator,
@@ -133,13 +131,10 @@ class AppInitializer @Inject constructor(
                 (prefs.latitude != 0.0 || prefs.longitude != 0.0).toString(),
             )
             if (prefs.latitude != 0.0 && prefs.longitude != 0.0) {
-                prayerNotificationScheduler.scheduleTodaysPrayerNotifications(
-                    latitude = prefs.latitude,
-                    longitude = prefs.longitude,
-                    notificationsEnabled = prefs.prayerNotificationsEnabled,
-                    enabledPrayers = preferencesDataStore.enabledPrayerTypes(),
-                    preReminders = preferencesDataStore.preReminderMinutesByPrayer()
-                )
+                // The same path the reboot and midnight re-arm take, so launch computes the
+                // alarms from every setting — method, Asr rule, adjustments, Friday reminder —
+                // rather than the subset this used to pass (S1).
+                prayerRescheduler.rescheduleToday()
             }
         } catch (e: Exception) {
             CrashReporter.recordException(e)

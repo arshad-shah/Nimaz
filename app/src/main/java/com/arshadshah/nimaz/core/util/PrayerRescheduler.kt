@@ -1,10 +1,7 @@
 package com.arshadshah.nimaz.core.util
 
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
-import com.arshadshah.nimaz.domain.repository.SettingsRepository
-import com.arshadshah.nimaz.domain.repository.enabledPrayerTypes
-import com.arshadshah.nimaz.domain.repository.preReminderMinutesByPrayer
-import kotlinx.coroutines.flow.first
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,15 +19,16 @@ import javax.inject.Singleton
  * alarm was expected. A user notices weeks later, if at all. `BootReceiver` is 851 lines with a
  * `BroadcastReceiver` at the top of it and cannot be unit-tested; this can.
  *
- * Typed to [SettingsRepository], not the concrete `PreferencesDataStore` the receiver injects:
- * the extension functions it calls (`enabledPrayerTypes`, `preReminderMinutesByPrayer`) are
- * declared on the interface anyway, and depending on the interface is both the house rule and
- * what lets a test hand it a fake instead of a DataStore.
+ * It delegates to [RescheduleNotificationsUseCase], the one place that reads **every** value
+ * the scheduler needs. It used to build the call itself from seven preferences and leave the
+ * calculation method, Asr rule, high-latitude rule and per-prayer adjustments to the port's
+ * defaults, so after every reboot and every midnight the alarms were computed with MWL and
+ * Standard Asr whatever the user had chosen (S1). What it adds is the receiver's contract: a
+ * failure is reported and swallowed, and the outcome comes back as a Boolean.
  */
 @Singleton
 class PrayerRescheduler @Inject constructor(
-    private val preferences: SettingsRepository,
-    private val scheduler: PrayerNotificationScheduler,
+    private val rescheduleNotifications: RescheduleNotificationsUseCase,
 ) {
 
     /**
@@ -47,17 +45,7 @@ class PrayerRescheduler @Inject constructor(
      *   re-arm — so the return value exists for tests and callers that want to know.
      */
     suspend fun rescheduleToday(): Boolean = try {
-        val prefs = preferences.userPreferences.first()
-
-        scheduler.scheduleTodaysPrayerNotifications(
-            latitude = prefs.latitude,
-            longitude = prefs.longitude,
-            notificationsEnabled = prefs.prayerNotificationsEnabled,
-            enabledPrayers = preferences.enabledPrayerTypes(),
-            preReminders = preferences.preReminderMinutesByPrayer(),
-            fridayReminderEnabled = preferences.fridayReminderEnabled.first(),
-            fridayReminderMinutes = preferences.fridayReminderMinutes.first(),
-        )
+        rescheduleNotifications()
         true
     } catch (e: Exception) {
         CrashReporter.log("prayer reschedule failed")

@@ -455,9 +455,10 @@ and re-scheduling on midnight rollover and boot.
 - `core/util/PrayerNotificationScheduler.kt` — `@Singleton`; schedules/cancels alarms, owns the channels.
   Implements the domain port `PrayerAlarmScheduler` (`domain/repository/`), which is what
   `RescheduleNotificationsUseCase` injects — the use case must not name an Android class. The
-  method's default argument values live on the interface (Kotlin forbids an override from
-  restating them), so `AppInitializer`, `PrayerRescheduler` and the instrumented test, which all
-  hold the concrete type, are unaffected.
+  method has **no default argument values**: two callers that relied on them (the reboot/midnight
+  re-arm and the launch re-arm) computed every alarm with MWL and Standard Asr, dropped the
+  per-prayer minute adjustments and switched the Friday reminder off on every app open. A caller
+  that omits a value is now a compile error.
 - `core/util/BootReceiver.kt` — `@AndroidEntryPoint BroadcastReceiver`; fires for **all** alarms and actually posts notifications / triggers adhan.
 - `core/util/NotificationContentHelper.kt` — pure title/message/summary text generator.
 - `data/audio/AdhanPlaybackService.kt` — plays the adhan and posts the merged prayer+adhan notification (§1).
@@ -506,9 +507,11 @@ sequenceDiagram
     Note over BR,Sched: self-perpetuating daily chain —<br/>an alarm armed outside this call fires once and never again
 ```
 
-**Who calls it, and with what.** Every caller builds its arguments from **DataStore**, never from
-ViewModel state: `BootReceiver` reads `PreferencesDataStore` directly, and the settings screens go
-through `RescheduleNotificationsUseCase` (`domain/usecase/notification/`). That is a rule with a
+**Who calls it, and with what.** There is **one path**: `RescheduleNotificationsUseCase`
+(`domain/usecase/notification/`), which reads every value from **DataStore**, never from ViewModel
+state. The settings screens call it directly; `BootReceiver` (boot and the midnight chain) and
+`AppInitializer` (launch) call it through `PrayerRescheduler`, which only adds the receiver's
+report-and-swallow contract. That is a rule with a
 scar behind it — `SettingsViewModel` used to build the alarm set from `_notificationState.value`,
 a snapshot taken at construction, and since `hiltViewModel()` gives each settings screen its own
 instance, a prayer switched off on the Notification screen was re-armed by an unrelated change on
@@ -535,9 +538,8 @@ The two are honoured at **different times**, which is the thing to keep straight
 
 `scheduleTodaysPrayerNotifications` takes `preReminders: Map<PrayerType, Int>` — a prayer absent
 from the map gets no reminder, which is how "off" is expressed rather than a zero offset. The
-three callers (`AppInitializer`, `BootReceiver`, `SettingsViewModel`) build it through
-`SettingsRepository.preReminderMinutesByPrayer()` (`domain/repository/PrayerNotificationPrefs.kt`) so they
-cannot drift. `PrayerAlertStyle.playsAdhan(globalAdhanEnabled, isSunrise)` and `.isMuted(isSunrise)`
+one caller, `RescheduleNotificationsUseCase`, builds it through
+`SettingsRepository.preReminderMinutesByPrayer()` (`domain/repository/PrayerNotificationPrefs.kt`). `PrayerAlertStyle.playsAdhan(globalAdhanEnabled, isSunrise)` and `.isMuted(isSunrise)`
 state the fire-time rules once: the global adhan switch stays a **master gate** over the per-prayer
 style, so turning the adhan off in Adhan & sound silences the call everywhere without rewriting
 five styles.
