@@ -731,7 +731,7 @@ Ramadan.
 > current occurrence's window closes — one wake per transition instead of 1,440 polls a day, each
 > costing ~30 DataStore reads — guarded end-to-end so nothing escapes to the uncaught handler.
 
-**Wiring.** `PrayerNotificationScheduler` is constructor-injected (`@Singleton @Inject`, deps: `PrayerTimeCalculator`, `SettingsRepository`). Called by `AppInitializer` on startup and by `SettingsViewModel.rescheduleNotifications()` when prayer/notification settings change. Permissions in `AndroidManifest.xml`: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+**Wiring.** `PrayerNotificationScheduler` is constructor-injected (`@Singleton @Inject`, deps: `PrayerTimeCalculator`, `SettingsRepository`). Reached only through `RescheduleNotificationsUseCase`: from `AppInitializer` (first screen of a start), `BootReceiver` (boot, midnight, time/zone/exact-alarm changes) via `PrayerRescheduler`, `ChangeLocationUseCase` (any location change), and `SettingsViewModel.rescheduleNotifications()` when prayer/notification settings change. Permissions in `AndroidManifest.xml`: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
 
 **Gotchas.**
 - Declares `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and `SCHEDULE_EXACT_ALARM`, and still checks `canScheduleExactAlarms()` and catches `SecurityException` in `armAlarm`, falling back to inexact alarms: either permission can be withheld on some builds.
