@@ -29,7 +29,12 @@ data class ZakatHistoryEntry(
     val nisabValue: Double,
     val isPaid: Boolean = false,
     val paidAt: Long? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    /**
+     * The ISO 4217 code this was calculated in (C3), or `""` for a record saved before the
+     * currency was stored — read back in the user's current zakat currency, the best guess.
+     */
+    val currency: String = "",
 )
 
 data class ZakatAssets(

@@ -58,7 +58,22 @@ data class ZakatCalculatorUiState(
 data class ZakatHistoryUiState(
     val history: List<ZakatHistoryEntry> = emptyList(),
     val totalZakatPaid: Double = 0.0,
+    /** The user's zakat currency: what a record saved before C3, with no currency of its own, is shown in. */
+    val currency: String = ZakatDefaults.CURRENCY,
     val isLoading: Boolean = true,
     /** Set when past calculations could not be read. */
     val error: UiError? = null,
-)
+) {
+    /** The currency [entry] is shown in: its own, or [currency] for a record that has none. */
+    fun currencyOf(entry: ZakatHistoryEntry): String = entry.currency.ifEmpty { currency }
+
+    /**
+     * What was paid, per currency, the zakat currency first (C3). Amounts in two currencies
+     * are never added together: a pound and a euro do not sum to anything.
+     */
+    val paidByCurrency: List<Pair<String, Double>>
+        get() = history.filter { it.isPaid }
+            .groupBy { currencyOf(it) }
+            .map { (code, entries) -> code to entries.sumOf { it.zakatDue } }
+            .sortedBy { (code, _) -> if (code == currency) 0 else 1 }
+}

@@ -169,7 +169,8 @@ fun ZakatHistoryScreen(
                     // Summary Card
                     item {
                         TotalPaidSummaryCard(
-                            totalPaid = historyState.totalZakatPaid,
+                            paidByCurrency = historyState.paidByCurrency,
+                            currency = historyState.currency,
                             totalEntries = historyState.history.size
                         )
                     }
@@ -189,6 +190,7 @@ fun ZakatHistoryScreen(
                     ) { entry ->
                         HistoryEntryCard(
                             entry = entry,
+                            currency = historyState.currencyOf(entry),
                             onMarkAsPaid = { viewModel.onEvent(ZakatEvent.MarkAsPaid(entry.id)) },
                             onDelete = { onDelete(entry.id) }
                         )
@@ -205,7 +207,8 @@ fun ZakatHistoryScreen(
 
 @Composable
 private fun TotalPaidSummaryCard(
-    totalPaid: Double,
+    paidByCurrency: List<Pair<String, Double>>,
+    currency: String,
     totalEntries: Int,
     modifier: Modifier = Modifier
 ) {
@@ -214,7 +217,12 @@ private fun TotalPaidSummaryCard(
     ZakatSummaryHero(
         modifier = modifier,
         label = stringResource(R.string.zakat_history_total_paid),
-        amount = formatCurrency(totalPaid),
+        // In the currency each was paid in (C3) — it always said dollars.
+        amount = if (paidByCurrency.isEmpty()) {
+            formatCurrency(0.0, currency)
+        } else {
+            paidByCurrency.joinToString(" + ") { (code, amount) -> formatCurrency(amount, code) }
+        },
         subtitle = pluralStringResource(
             R.plurals.zakat_calculations_recorded,
             totalEntries,
@@ -226,6 +234,7 @@ private fun TotalPaidSummaryCard(
 @Composable
 private fun HistoryEntryCard(
     entry: ZakatHistoryEntry,
+    currency: String,
     onMarkAsPaid: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -290,7 +299,7 @@ private fun HistoryEntryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = formatCurrency(entry.netWorth),
+                        text = formatCurrency(entry.netWorth, currency),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -303,7 +312,7 @@ private fun HistoryEntryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = formatCurrency(entry.zakatDue),
+                        text = formatCurrency(entry.zakatDue, currency),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = NimazColors.ZakatColors.Gold
@@ -318,7 +327,7 @@ private fun HistoryEntryCard(
                 text = stringResource(
                     R.string.nisab_label_format,
                     entry.nisabType.name.lowercase().replaceFirstChar { it.uppercase() },
-                    formatCurrency(entry.nisabValue)
+                    formatCurrency(entry.nisabValue, currency)
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

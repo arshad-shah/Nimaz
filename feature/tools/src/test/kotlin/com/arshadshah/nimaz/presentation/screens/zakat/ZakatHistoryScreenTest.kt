@@ -193,6 +193,59 @@ class ZakatHistoryScreenTest {
     }
 
     @Test
+    fun `an entry calculated in euros reads back in euros (C3)`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(entry(zakatDue = 450.0, netWorth = 18_000.0).copy(currency = "EUR")),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onAllNodesWithText(formatCurrency(450.0, "EUR")).onFirst().assertExists()
+        composeRule.onNodeWithText(formatCurrency(18_000.0, "EUR")).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            str(R.string.nisab_label_format, "Gold", formatCurrency(5_686.2, "EUR"))
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(formatCurrency(18_000.0)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an entry saved before currencies were stored reads in the current zakat currency`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(entry(netWorth = 18_000.0)),
+            currency = "GBP",
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText(formatCurrency(18_000.0, "GBP")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the total paid is in the zakat currency, one figure per currency paid in`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(
+                entry(id = 1L, zakatDue = 450.0, isPaid = true).copy(currency = "GBP"),
+                entry(id = 2L, zakatDue = 100.0, isPaid = true).copy(currency = "EUR"),
+                entry(id = 3L, zakatDue = 50.0, isPaid = true),
+                entry(id = 4L, zakatDue = 999.0).copy(currency = "GBP"),
+            ),
+            totalZakatPaid = 600.0,
+            currency = "GBP",
+            isLoading = false,
+        )
+        render()
+
+        // 450 + the legacy 50 (read as GBP), then the euros on their own — never one sum of both.
+        composeRule.onNodeWithContentDescription(
+            str(
+                R.string.zakat_a11y_stat_format,
+                str(R.string.zakat_history_total_paid),
+                formatCurrency(500.0, "GBP") + " + " + formatCurrency(100.0, "EUR"),
+            )
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun `the running total counts what was paid, not what was calculated`() {
         // `totalZakatPaid` is read from the repository per emission — only paid entries count
         // towards it. A client-side sum over the list would report the whole history as paid.

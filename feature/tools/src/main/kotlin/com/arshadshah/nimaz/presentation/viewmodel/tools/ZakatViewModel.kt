@@ -89,6 +89,7 @@ class ZakatViewModel @Inject constructor(
                         stalePricesCurrency = basis.stalePricesCurrency,
                     )
                 }
+                _historyState.update { it.copy(currency = basis.currency) }
                 recalculate()
             }
             .catchAndReport(telemetry, DOMAIN, "observe_settings")
@@ -337,7 +338,9 @@ class ZakatViewModel @Inject constructor(
                 netWorth = calculation.netWorth,
                 zakatDue = calculation.zakatDue,
                 nisabType = calculation.nisabType,
-                nisabValue = calculation.nisabValue
+                nisabValue = calculation.nisabValue,
+                // Stored with the record, so the history does not show it in dollars (C3).
+                currency = calculation.currency,
             )
             zakatUseCases.insertCalculation(entry)
             _calculatorState.update {

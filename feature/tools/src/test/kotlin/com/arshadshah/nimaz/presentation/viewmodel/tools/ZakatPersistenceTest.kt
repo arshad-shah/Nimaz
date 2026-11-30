@@ -511,6 +511,23 @@ class ZakatPersistenceTest {
     }
 
     @Test
+    fun `a saved calculation carries the currency it was made in (C3)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatCurrency("GBP")
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(10_000.0))
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+
+        coVerify { useCases.insertCalculation(match { it.currency == "GBP" }) }
+        // ...and the history knows the currency to read older, currency-less records in.
+        assertThat(vm.historyState.value.currency).isEqualTo("GBP")
+    }
+
+    @Test
     fun `the breakdown toggle flips both ways`() = runTest {
         // It starts open, and it is ViewModel state rather than local `remember` precisely so
         // that a rotation does not silently re-open what the user closed.

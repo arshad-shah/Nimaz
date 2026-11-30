@@ -50,7 +50,8 @@ private fun ZakatHistoryEntity.toDomain() = ZakatHistoryEntry(
     nisabValue = nisabValue,
     isPaid = isPaid,
     paidAt = paidAt,
-    notes = notes
+    notes = notes,
+    currency = currency,
 )
 
 private fun ZakatHistoryEntry.toEntity() = ZakatHistoryEntity(
@@ -64,5 +65,6 @@ private fun ZakatHistoryEntry.toEntity() = ZakatHistoryEntity(
     nisabValue = nisabValue,
     isPaid = isPaid,
     paidAt = paidAt,
-    notes = notes
+    notes = notes,
+    currency = currency,
 )
