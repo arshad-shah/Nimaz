@@ -55,6 +55,9 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
             },
             onNavigateToJuz = { juz -> navController.navigate(Route.QuranJuz(juz)) },
             onNavigateToPage = { page -> navController.navigate(Route.QuranPage(page)) },
+            onNavigateToAyah = { surah, ayah ->
+                navController.navigate(Route.QuranReader(surah, ayah))
+            },
             onOpenBackground = { surah ->
                 navController.navigate(Route.SurahBackground(surah))
             },

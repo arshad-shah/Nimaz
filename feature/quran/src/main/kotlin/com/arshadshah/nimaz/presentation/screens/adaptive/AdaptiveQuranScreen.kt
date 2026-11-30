@@ -63,6 +63,7 @@ fun AdaptiveQuranScreen(
             onNavigateToSurah = pane.onOpenSurah,
             onNavigateToJuz = pane.onOpenJuz,
             onNavigateToPage = pane.onOpenPage,
+            onNavigateToAyah = pane.onOpenAyah,
             onOpenBackground = pane.onOpenBackground,
             onOpenPassages = pane.onOpenPassages,
             onOpenSubjects = pane.onOpenSubjects,
@@ -141,6 +142,14 @@ fun AdaptiveQuranScreen(
                                     navigator.navigateTo(
                                         ListDetailPaneScaffoldRole.Detail,
                                         QuranDetailArgs(juzNumber = juzNumber)
+                                    )
+                                }
+                            },
+                            onOpenAyah = { surahNumber, ayahNumber ->
+                                scope.launch {
+                                    navigator.navigateTo(
+                                        ListDetailPaneScaffoldRole.Detail,
+                                        QuranDetailArgs(surahNumber = surahNumber, ayahNumber = ayahNumber)
                                     )
                                 }
                             },
@@ -251,6 +260,8 @@ data class QuranBrowsePane(
     val onOpenPassages: (Int) -> Unit,
     val onOpenSubjects: (Int) -> Unit,
     val selectedSurahNumber: Int?,
+    /** A "continued" row: open the surah at the verse this juz picks it up from. */
+    val onOpenAyah: (surah: Int, ayah: Int) -> Unit = { surah, _ -> onOpenSurah(surah) },
     val shortcuts: @Composable RowScope.() -> Unit = {},
 )
 

@@ -6,6 +6,8 @@ import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
+import com.arshadshah.nimaz.domain.model.JuzSection
+import com.arshadshah.nimaz.domain.model.Khatam
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
@@ -25,7 +27,7 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 /**
- * Browse: one list of every surah in juz order, and one field that also answers "juz 15" and
+ * Browse: the 30 juz in order, each with the surahs printed in it, and one field that also answers "juz 15" and
  * "page 299".
  *
  * The three tabs this replaces — Surah, Juz, Page — were three indexes of the same book, and a
@@ -45,9 +47,16 @@ class QuranBrowseViewModel @Inject constructor(
     /** Every surah, unfiltered, so a cleared query does not re-query the database. */
     private var allSurahs: List<Surah> = emptyList()
 
+    /**
+     * Whether the surah list has answered. The page mapping or the juz headings can arrive
+     * first, and must not end the loading state with an empty list on screen.
+     */
+    private var surahsLoaded = false
+
     init {
         observeSurahs()
         observePagination()
+        loadJuzHeadings()
     }
 
     fun onEvent(event: QuranBrowseEvent) {
@@ -73,6 +82,7 @@ class QuranBrowseViewModel @Inject constructor(
                 }
                 .collect { surahs ->
                     allSurahs = surahs.sortedBy { it.number }
+                    surahsLoaded = true
                     _state.update { it.recompute(allSurahs, it.query) }
                 }
         }
@@ -93,6 +103,19 @@ class QuranBrowseViewModel @Inject constructor(
                         it.copy(pagination = pagination).recompute(allSurahs, it.query)
                     }
                 }
+        }
+    }
+
+    /**
+     * The `juzs` table and each juz's opening words. Until (or unless) they arrive, the shipped
+     * ranges stand in, so the index never loses a juz — only its Arabic words are missing.
+     */
+    private fun loadJuzHeadings() {
+        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "browse_juz_headings") {
+            val headings = quranUseCases.getJuzHeadings()
+            if (headings.size == Khatam.TOTAL_JUZ) {
+                _state.update { it.copy(juzHeadings = headings).recompute(allSurahs, it.query) }
+            }
         }
     }
 
@@ -117,21 +140,53 @@ class QuranBrowseViewModel @Inject constructor(
     ): QuranBrowseUiState {
         val spans = QuranStructure.surahSpans(surahs, pagination)
         val parsed = QuranSearchQuery.parse(raw)
+        val matching = filterRows(surahs, parsed, spans)
+        val sections = QuranStructure.juzSections(surahs, pagination, juzHeadings)
         return copy(
             query = raw,
-            isLoading = false,
+            isLoading = !surahsLoaded,
             error = null,
             surahSpans = spans,
             startPages = spans.mapValues { it.value.pages.first },
             juzSpans = spans.mapValues { it.value.juz },
-            juzStarts = QuranStructure.juzStarts(surahs),
-            rows = filterRows(surahs, parsed, spans),
+            rows = matching,
+            sections = filterSections(sections, parsed, matching.map { it.number }.toSet()),
+            surahsByNumber = surahs.associateBy { it.number },
             // A name search is answered by the list itself; only a query naming a place gets
             // a jump card, and an empty field names nothing.
             jumpTarget = parsed.takeIf {
                 it !is QuranSearchQuery.Empty && it !is QuranSearchQuery.Name
             },
         )
+    }
+
+    /**
+     * The juz sections a query leaves, each holding only its matching rows; a section left
+     * with none is dropped.
+     *
+     * - `juz 15` keeps that one juz, whole.
+     * - `page 299` keeps the rows printed on that page, so the juz holding it — two juz where
+     *   one ends on the page and the next begins.
+     * - A surah name or number keeps that surah's rows: Al-Baqara's full row under juz 1 and
+     *   its continued rows under juz 2 and 3.
+     */
+    private fun filterSections(
+        sections: List<JuzSection>,
+        query: QuranSearchQuery,
+        matchingSurahs: Set<Int>,
+    ): List<JuzSection> {
+        val narrowed = when (query) {
+            QuranSearchQuery.Empty -> return sections
+            is QuranSearchQuery.Juz -> return sections.filter { it.juz == query.number }
+            is QuranSearchQuery.Page -> sections.map { section ->
+                section.copy(segments = section.segments.filter { query.number in it.pages })
+            }
+
+            is QuranSearchQuery.SurahNumber, is QuranSearchQuery.Name -> sections.map { section ->
+                section.copy(segments = section.segments.filter { it.surahNumber in matchingSurahs })
+            }
+        }
+        return narrowed.filter { it.segments.isNotEmpty() }
     }
 
     /**

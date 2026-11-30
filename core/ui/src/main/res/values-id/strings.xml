@@ -2019,12 +2019,17 @@
     <string name="quran_browse_search_hint">Surah, juz 15, halaman 299</string>
     <string name="quran_browse_page_one">halaman %1$d</string>
     <string name="quran_browse_pages_span">halaman %1$d–%2$d</string>
-    <string name="quran_browse_juz_starts_at">mulai di %1$d:%2$d</string>
     <string name="quran_browse_about_surah">Tentang %1$s</string>
     <string name="quran_browse_load_failed">Daftar surah tidak dapat dimuat</string>
     <string name="quran_browse_open_juz">Buka juz %1$d</string>
     <string name="quran_browse_open_page">Buka halaman %1$d</string>
     <string name="quran_browse_no_matches">Tidak ada yang cocok</string>
+    <string name="quran_browse_juz_header_cd">Juz %1$d, buka juz</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="other">%1$d ayat</item>
+    </plurals>
+    <string name="quran_browse_verses_of">ayat %1$d–%2$d dari %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s (lanjutan)</string>
     <string name="quran_home_destination_browse_subtitle">Semua 114 surah, menurut juz</string>
     <string name="quran_home_destination_saved_subtitle">Markah, favorit, dan catatan</string>
     <string name="quran_home_destination_khatam_subtitle">Membaca Al-Qur\'an sesuai rencana</string>

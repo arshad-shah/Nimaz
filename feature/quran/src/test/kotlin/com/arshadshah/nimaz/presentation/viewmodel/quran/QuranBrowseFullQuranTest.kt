@@ -42,6 +42,7 @@ class QuranBrowseFullQuranTest {
         every { settings.quranMushafScript } returns MutableStateFlow("MADANI")
         every { useCases.getSurahList() } returns flowOf(QuranStructureFixture.surahs)
         coEvery { useCases.getMushafPagination(any()) } returns QuranStructureFixture.pagination
+        coEvery { useCases.getJuzHeadings() } returns QuranStructureFixture.juzHeadings
         return QuranBrowseViewModel(useCases, settings, RecordingTelemetry())
     }
 
@@ -73,32 +74,86 @@ class QuranBrowseFullQuranTest {
     }
 
     @Test
-    fun `all 30 juz appear in the list exactly once, at the right surah and verse`() = runTest {
+    fun `the list is the 30 juz in order, 135 rows, every surah's full row once`() = runTest {
         val vm = loaded()
         advanceUntilIdle()
 
-        val entries = com.arshadshah.nimaz.presentation.screens.quran.browseEntries(vm.state.value)
-        // (juz, surah, verse) for every juz the list shows, wherever it shows it.
-        val shown = entries.flatMap { entry ->
-            when (entry) {
-                is com.arshadshah.nimaz.presentation.screens.quran.BrowseEntry.JuzHeading ->
-                    listOf(Triple(entry.juz, entry.beforeSurah, 1))
+        val sections = vm.state.value.sections
+        assertThat(sections.map { it.juz }).containsExactlyElementsIn(1..30).inOrder()
+        val rows = sections.flatMap { it.segments }
+        assertThat(rows).hasSize(135)
+        assertThat(rows.filter { it.opensSurah }.map { it.surahNumber })
+            .containsExactlyElementsIn(1..114).inOrder()
+        // The juz each opens at is the juz the database says it opens at.
+        assertThat(sections.map { Triple(it.juz, it.segments.first().surahNumber, it.segments.first().firstAyah) })
+            .containsExactlyElementsIn(
+                QuranStructureFixture.expectedJuzStarts.map { Triple(it.juz, it.surahNumber, it.ayahNumber) }
+            ).inOrder()
+        assertThat(sections.map { it.openingWords }).doesNotContain("")
+    }
 
-                is com.arshadshah.nimaz.presentation.screens.quran.BrowseEntry.SurahCard ->
-                    entry.juzInside.map { Triple(it.juz, it.surahNumber, it.ayahNumber) }
-                        .onEach { assertThat(it.second).isEqualTo(entry.surah.number) }
-            }
+    @Test
+    fun `a juz query shows that juz alone, whole`() = runTest {
+        val vm = loaded()
+        advanceUntilIdle()
+
+        (1..30).forEach { juz ->
+            vm.onEvent(QuranBrowseEvent.QueryChanged("juz $juz"))
+            val sections = vm.state.value.sections
+            assertThat(sections.map { it.juz }).containsExactly(juz)
+            assertThat(sections.single().firstAyahId)
+                .isEqualTo(QuranStructureFixture.juzRows[juz - 1].startAyahId)
+        }
+    }
+
+    @Test
+    fun `a page query shows the juz holding that page, with the rows printed on it`() = runTest {
+        val vm = loaded()
+        advanceUntilIdle()
+
+        val wrong = (1..604).mapNotNull { page ->
+            vm.onEvent(QuranBrowseEvent.QueryChanged("page $page"))
+            val sections = vm.state.value.sections
+            val juz = sections.map { it.juz }
+            // The juz whose verses (`juzs` table) share any verse with the page (`ayahs.page`).
+            val onPage = QuranStructureFixture.pageRanges.first { it.page == page }
+            val expectedJuz = QuranStructureFixture.juzRows
+                .filter { it.startAyahId <= onPage.maxAyahId && it.endAyahId >= onPage.minAyahId }
+                .map { it.juz }
+            val surahs = sections.flatMap { s -> s.segments.map { it.surahNumber } }.distinct()
+            val printed = QuranStructureFixture.expectedSurahSpans.filter { page in it.pages }.map { it.surahNumber }
+            "page $page: juz $juz (expected $expectedJuz), surahs $surahs (printed $printed)"
+                .takeIf { juz != expectedJuz || surahs != printed || sections.any { s -> s.segments.any { page !in it.pages } } }
         }
 
-        assertThat(shown.map { it.first }).containsExactlyElementsIn(1..30).inOrder()
-        assertThat(shown).containsExactlyElementsIn(
-            QuranStructureFixture.expectedJuzStarts.map { Triple(it.juz, it.surahNumber, it.ayahNumber) }
-        ).inOrder()
-        // And every surah has its card, once.
-        assertThat(
-            entries.filterIsInstance<com.arshadshah.nimaz.presentation.screens.quran.BrowseEntry.SurahCard>()
-                .map { it.surah.number }
-        ).containsExactlyElementsIn(1..114).inOrder()
+        assertThat(wrong).isEmpty()
+    }
+
+    @Test
+    fun `a surah number shows that surah's rows under each juz it runs through`() = runTest {
+        val vm = loaded()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranBrowseEvent.QueryChanged("2"))
+
+        val sections = vm.state.value.sections
+        assertThat(sections.map { it.juz }).containsExactly(1, 2, 3).inOrder()
+        assertThat(sections.map { s -> s.segments.map { Triple(it.surahNumber, it.firstAyah, it.lastAyah) } })
+            .containsExactly(
+                listOf(Triple(2, 1, 141)),
+                listOf(Triple(2, 142, 252)),
+                listOf(Triple(2, 253, 286)),
+            ).inOrder()
+    }
+
+    @Test
+    fun `a name that matches nothing leaves no sections`() = runTest {
+        val vm = loaded()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranBrowseEvent.QueryChanged("zzzz"))
+
+        assertThat(vm.state.value.sections).isEmpty()
     }
 
     @Test

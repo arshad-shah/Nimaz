@@ -2064,12 +2064,18 @@
     <string name="quran_browse_search_hint">Sure, cüz 15, sayfa 299</string>
     <string name="quran_browse_page_one">sayfa %1$d</string>
     <string name="quran_browse_pages_span">sayfa %1$d–%2$d</string>
-    <string name="quran_browse_juz_starts_at">%1$d:%2$d ayetinde başlar</string>
     <string name="quran_browse_about_surah">%1$s hakkında</string>
     <string name="quran_browse_load_failed">Sure listesi yüklenemedi</string>
     <string name="quran_browse_open_juz">Cüz %1$d\'i aç</string>
     <string name="quran_browse_open_page">Sayfa %1$d\'i aç</string>
     <string name="quran_browse_no_matches">Eşleşen bir şey yok</string>
+    <string name="quran_browse_juz_header_cd">Cüz %1$d, cüzü açar</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="one">%1$d ayet</item>
+        <item quantity="other">%1$d ayet</item>
+    </plurals>
+    <string name="quran_browse_verses_of">ayet %1$d–%2$d / %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s (devamı)</string>
     <string name="quran_home_destination_browse_subtitle">114 surenin tamamı, cüze göre</string>
     <string name="quran_home_destination_saved_subtitle">Yer imleri, favoriler ve notlar</string>
     <string name="quran_home_destination_khatam_subtitle">Kur\'an\'ı bir plana göre okuyun</string>

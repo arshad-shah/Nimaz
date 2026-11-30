@@ -16,16 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Flag
-import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import com.arshadshah.nimaz.domain.model.JuzStart
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
-import com.arshadshah.nimaz.presentation.components.organisms.getJuzName
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,19 +55,14 @@ private val SurahNumberSlotSpacing = 10.dp
 private const val MetaSeparator = " · "
 
 /**
- * One surah in Browse (approved layout, Nimaz-browse-list): a medallion; the name and the Arabic
- * name on the top line; then a full line of its own for where it was revealed, its length and
- * the pages it is printed on; then, inside the same card, one slim line for each juz that opens
- * partway through it.
+ * One surah as a card (the Tafseer chapter list): a medallion; the name and the Arabic name on
+ * the top line; then a full line of its own for where it was revealed, its length and the pages
+ * it is printed on. Browse lists surahs inside juz sections instead (`QuranBrowseScreen`).
  *
- * The details used to share the name's line and ended "p. 2 · Ju…" on a phone. A juz that opens
- * mid-surah (juz 2 at 2:142) had nowhere to go in a list headed only where a surah starts, so it
- * did not appear at all; now it is a line in the card of the surah it opens in, with the verse
- * and its opening words, and tapping it opens the juz.
+ * The details used to share the name's line and ended "p. 2 · Ju…" on a phone.
  *
  * @param pages the pages the surah is printed on in the *active* edition, first to last — a
  *   single page reads "page 1", more read "pages 2–49". Null omits it.
- * @param juzInside the juz that open partway through this surah, in order.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,8 +76,6 @@ internal fun SurahListItem(
     isKhatamActive: Boolean = false,
     isSelected: Boolean = false,
     pages: IntRange? = null,
-    juzInside: List<JuzStart> = emptyList(),
-    onJuzClick: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isComplete = isKhatamActive && khatamTotalAyahs > 0 && khatamReadCount == khatamTotalAyahs
@@ -225,64 +211,7 @@ internal fun SurahListItem(
                         .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                 )
             }
-
-            juzInside.forEach { start ->
-                NimazDivider(modifier = Modifier.padding(horizontal = 12.dp))
-                JuzInsideSurahLine(start = start, onClick = { onJuzClick(start.juz) })
-            }
         }
-    }
-}
-
-/**
- * A juz that opens partway through the surah above it: "Juz 2  starts at 2:142" and the juz's
- * opening words. Tapping it opens the juz.
- */
-@Composable
-private fun JuzInsideSurahLine(start: JuzStart, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(
-                onClickLabel = stringResource(R.string.quran_browse_open_juz, start.juz),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NimazIcon(
-            imageVector = Icons.Default.Flag,
-            contentDescription = null,
-            variant = NimazIconVariant.PRIMARY,
-            iconSize = 16.dp,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.quran_home_juz_indicator, start.juz),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(
-                R.string.quran_browse_juz_starts_at, start.surahNumber, start.ayahNumber
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        ArabicText(
-            text = getJuzName(start.juz),
-            size = ArabicTextSize.SMALL,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 

@@ -2020,12 +2020,17 @@
     <string name="quran_browse_search_hint">Surah, juzuk 15, muka surat 299</string>
     <string name="quran_browse_page_one">halaman %1$d</string>
     <string name="quran_browse_pages_span">halaman %1$d–%2$d</string>
-    <string name="quran_browse_juz_starts_at">bermula di %1$d:%2$d</string>
     <string name="quran_browse_about_surah">Mengenai %1$s</string>
     <string name="quran_browse_load_failed">Senarai surah tidak dapat dimuatkan</string>
     <string name="quran_browse_open_juz">Buka juzuk %1$d</string>
     <string name="quran_browse_open_page">Buka muka surat %1$d</string>
     <string name="quran_browse_no_matches">Tiada yang sepadan</string>
+    <string name="quran_browse_juz_header_cd">Juzuk %1$d, buka juzuk</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="other">%1$d ayat</item>
+    </plurals>
+    <string name="quran_browse_verses_of">ayat %1$d–%2$d daripada %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s (sambungan)</string>
     <string name="quran_home_destination_browse_subtitle">Kesemua 114 surah, mengikut juzuk</string>
     <string name="quran_home_destination_saved_subtitle">Penanda, kegemaran dan nota</string>
     <string name="quran_home_destination_khatam_subtitle">Baca Al-Quran mengikut rancangan</string>

@@ -1,75 +1,126 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.remember
-import com.arshadshah.nimaz.domain.model.JuzStart
-import com.arshadshah.nimaz.domain.model.Surah
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.navigation.ScreenTags
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.domain.model.JuzSection
+import com.arshadshah.nimaz.domain.model.JuzSegment
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
+import com.arshadshah.nimaz.domain.model.RevelationType
+import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
-import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
+import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.atoms.ShamsaMedallion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
-import com.arshadshah.nimaz.presentation.components.molecules.SurahListItem
-import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarLabel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarVariant
+import com.arshadshah.nimaz.presentation.components.molecules.scrollbarLabelIndex
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.components.organisms.getJuzName
+import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
+import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseViewModel
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarLabel
-import com.arshadshah.nimaz.presentation.components.molecules.scrollbarLabelIndex
+
+/** Between the parts of a meta line — punctuation, not prose, so it is not translated. */
+private const val MetaSeparator = " · "
+
+/** Wider than this, each juz's rows sit two to a line under its heading. */
+private val TwoColumnMinWidth = 600.dp
+
+/** The juz number tile in a heading. */
+private val JuzTileSize = 28.dp
+
+/** A heading's tappable line is never shorter than this. */
+private val JuzHeaderMinHeight = 44.dp
+
+/** The gap above each heading; painted solid, so pinned rows never show through it. */
+private val SectionGap = 12.dp
+
+private val SectionCorner = 16.dp
 
 /**
- * One place to find a place in the Qur'an.
+ * One place to find a place in the Qur'an: the 30 juz in order, each with the part of every
+ * surah printed in it, and one field that understands a name, a number, `juz 15` and `page 299`.
  *
- * Surah, Juz and Page were three tabs answering the same question, and the reader had to pick
- * which kind of answer they wanted before they could ask. Here there is one list, in mushaf
- * order, sectioned by juz, and one field that understands a name, a number, `juz 15` and
- * `page 299` alike. Page stops being a browse tab because it never was an index — it was the
- * door to a different *reading mode*, which lives in the reader now.
+ * Each juz has a slim heading — its number, "Juz N" and its opening words — that stays pinned
+ * while its rows scroll, and opens the juz when tapped. Under it, a surah that *begins* in the
+ * juz gets its full row (medallion, names, Makkah/Madinah, verses and pages, the info button),
+ * and a surah carried over from the juz before gets a slim "continued" row naming the verses
+ * printed here, which opens the surah at the first of them. On a tablet the rows sit two to a
+ * line under a full-width heading, so a juz is never split across columns.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +130,8 @@ fun QuranBrowseScreen(
     onNavigateToJuz: (Int) -> Unit,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Open a surah at a verse — a "continued" row opens the surah where this juz picks it up. */
+    onNavigateToAyah: (surah: Int, ayah: Int) -> Unit = { surah, _ -> onNavigateToSurah(surah) },
     /**
      * Raise the surah-info sheet on arrival. Carries the published announcement key
      * `quran/surah/{n}/info`, which lost its screen when surah info became a sheet.
@@ -101,6 +154,7 @@ fun QuranBrowseScreen(
         onNavigateToSurah = onNavigateToSurah,
         onNavigateToJuz = onNavigateToJuz,
         onNavigateToPage = onNavigateToPage,
+        onNavigateToAyah = onNavigateToAyah,
         onQueryChange = { viewModel.onEvent(QuranBrowseEvent.QueryChanged(it)) },
         onClearQuery = { viewModel.onEvent(QuranBrowseEvent.ClearQuery) },
         initialInfoForSurah = initialInfoForSurah,
@@ -124,6 +178,7 @@ internal fun QuranBrowseContent(
     onQueryChange: (String) -> Unit,
     onClearQuery: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToAyah: (surah: Int, ayah: Int) -> Unit = { surah, _ -> onNavigateToSurah(surah) },
     initialInfoForSurah: Int? = null,
     onOpenBackground: (Int) -> Unit = {},
     onOpenPassages: (Int) -> Unit = {},
@@ -132,7 +187,7 @@ internal fun QuranBrowseContent(
     topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
     var infoForSurah by rememberSaveable { mutableStateOf(initialInfoForSurah) }
-    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
 
     NimazScreenScaffold(
         modifier = modifier,
@@ -156,7 +211,7 @@ internal fun QuranBrowseContent(
                 placeholder = stringResource(R.string.quran_browse_search_hint),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
             )
 
             val error = state.error
@@ -169,7 +224,7 @@ internal fun QuranBrowseContent(
 
                 state.isLoading -> NimazLoadingState()
 
-                state.rows.isEmpty() && state.jumpTarget == null -> NimazEmptyState(
+                state.sections.isEmpty() && state.jumpTarget == null -> NimazEmptyState(
                     title = stringResource(R.string.quran_browse_no_matches),
                     message = stringResource(R.string.quran_browse_search_hint),
                     icon = Icons.Default.SearchOff,
@@ -179,62 +234,69 @@ internal fun QuranBrowseContent(
                 )
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    // Two columns of the same cards on a tablet; one on a phone and in a
-                    // tablet's narrow list pane.
-                    val columns = if (maxWidth >= 600.dp) 2 else 1
-                    val entries = remember(state) { browseEntries(state) }
+                    val twoColumns = maxWidth >= TwoColumnMinWidth
+                    // Juz and surah of every row, in list order, for the drag bubble.
+                    val labelRows = remember(state.sections) {
+                        state.sections.flatMap { section ->
+                            section.segments.map { section.juz to it.surahNumber }
+                        }
+                    }
                     NimazScrollbarBox(
-                        state = gridState,
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         variant = NimazScrollbarVariant.FastScroll,
                         label = { progress ->
-                            state.rows.getOrNull(scrollbarLabelIndex(progress, state.rows.size))?.let {
-                                NimazScrollbarLabel("${it.number}. ${it.nameTransliteration}")
-                            }
+                            labelRows.getOrNull(scrollbarLabelIndex(progress, labelRows.size))
+                                ?.let { (juz, surahNumber) ->
+                                    val name = state.surahsByNumber[surahNumber]?.nameEnglish
+                                        ?: stringResource(R.string.quran_home_surah_fallback, surahNumber)
+                                    NimazScrollbarLabel(
+                                        stringResource(R.string.quran_home_juz_indicator, juz) +
+                                            MetaSeparator + name
+                                    )
+                                }
                         },
                     ) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(columns),
-                            state = gridState,
-                            modifier = Modifier.fillMaxSize().testTag(ScreenTags.QuranSurahList),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(ScreenTags.QuranSurahList),
+                            contentPadding = PaddingValues(
+                                start = NimazLayout.ScreenGutter,
+                                end = NimazLayout.ScreenGutter,
+                                bottom = 24.dp,
+                            ),
                         ) {
                             state.jumpTarget?.let { target ->
-                                item(key = "jump", span = { GridItemSpan(maxLineSpan) }) {
+                                item(key = "jump", contentType = "jump") {
                                     JumpToCard(
                                         target = target,
                                         onNavigateToJuz = onNavigateToJuz,
                                         onNavigateToPage = onNavigateToPage,
                                         onNavigateToSurah = onNavigateToSurah,
+                                        modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
                             }
 
-                            entries.forEach { entry ->
-                                when (entry) {
-                                    is BrowseEntry.JuzHeading -> item(
-                                        key = "juz_${entry.juz}_${entry.beforeSurah}",
-                                        span = { GridItemSpan(maxLineSpan) },
-                                    ) {
-                                        JuzSectionHeader(juz = entry.juz)
-                                    }
-
-                                    is BrowseEntry.SurahCard -> item(key = entry.surah.number) {
-                                        val surah = entry.surah
-                                        SurahListItem(
-                                            surah = surah,
-                                            onClick = { onNavigateToSurah(surah.number) },
-                                            onInfoClick = { infoForSurah = surah.number },
-                                            isSelected = selectedSurahNumber == surah.number,
-                                            pages = state.surahSpans[surah.number]?.pages
-                                                ?: (state.startPages[surah.number] ?: surah.startPage)
-                                                    .let { it..it },
-                                            juzInside = entry.juzInside,
-                                            onJuzClick = onNavigateToJuz,
-                                        )
-                                    }
+                            state.sections.forEach { section ->
+                                stickyHeader(key = "juz_${section.juz}", contentType = "juz") {
+                                    JuzStickyHeader(
+                                        section = section,
+                                        onClick = { onNavigateToJuz(section.juz) },
+                                    )
+                                }
+                                item(key = "juz_rows_${section.juz}", contentType = "rows") {
+                                    JuzRowsGroup(
+                                        section = section,
+                                        surahsByNumber = state.surahsByNumber,
+                                        twoColumns = twoColumns,
+                                        selectedSurahNumber = selectedSurahNumber,
+                                        onOpenSurah = onNavigateToSurah,
+                                        onOpenAyah = onNavigateToAyah,
+                                        onInfo = { infoForSurah = it },
+                                    )
                                 }
                             }
                         }
@@ -259,72 +321,388 @@ internal fun QuranBrowseContent(
     }
 }
 
-/** One thing in Browse's list: a juz heading, or a surah's card. */
-internal sealed interface BrowseEntry {
-    /** A juz that opens at the top of [beforeSurah], printed above its card. */
-    data class JuzHeading(val juz: Int, val beforeSurah: Int) : BrowseEntry
-
-    /** A surah, with the juz that open partway through it shown inside its card. */
-    data class SurahCard(val surah: Surah, val juzInside: List<JuzStart>) : BrowseEntry
-}
+/** Test tag of juz [juz]'s heading — the tappable line, not the gap above it. */
+internal fun juzHeaderTag(juz: Int): String = "quran_browse_juz_header_$juz"
 
 /**
- * Browse's list, in order: each juz once — as a heading above the surah it opens at the top of,
- * or as a line inside the card of the surah it opens partway through (juz 2 at 2:142).
+ * A juz's pinned heading: a small number tile, "Juz N", and its opening words. One slim line,
+ * so the surah rows under it keep the room.
  *
- * Headings used to be printed only where the juz a surah *opens in* changed from the row
- * before, so a juz that opens mid-surah never appeared: juz 2 and juz 5 were missing from the
- * index. Until the whole surah list has loaded (and in tests that give it only a few surahs)
- * there are no verse-accurate juz starts, and the old page-based heading rule is used.
+ * The gap above the card is painted in the screen's background colour: pinned, the heading
+ * then sits on a solid band and the rows scrolling under it never show through its corners.
  */
-internal fun browseEntries(state: QuranBrowseUiState): List<BrowseEntry> {
-    if (state.juzStarts.isEmpty()) {
-        return buildList {
-            state.rows.forEachIndexed { index, surah ->
-                val juz = state.juzSpans[surah.number]?.first ?: 1
-                val previous = state.rows.getOrNull(index - 1)
-                    ?.let { state.juzSpans[it.number]?.first }
-                if (previous != juz) add(BrowseEntry.JuzHeading(juz, surah.number))
-                add(BrowseEntry.SurahCard(surah, emptyList()))
+@Composable
+private fun JuzStickyHeader(section: JuzSection, onClick: () -> Unit) {
+    val description = stringResource(R.string.quran_browse_juz_header_cd, section.juz)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(top = SectionGap)
+    ) {
+        NimazCard(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(juzHeaderTag(section.juz))
+                .semantics { contentDescription = description },
+            shape = RoundedCornerShape(topStart = SectionCorner, topEnd = SectionCorner),
+            colors = NimazCardDefaults.tone(NimazTone.NEUTRAL, NimazCardLevel.NESTED),
+            elevation = 0.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = JuzHeaderMinHeight)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The description says "Juz N"; the tile and the label would only repeat it.
+                Box(
+                    modifier = Modifier
+                        .size(JuzTileSize)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .semantics { hideFromAccessibility() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = section.juz.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.quran_home_juz_indicator, section.juz),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                ArabicText(
+                    text = section.openingWords,
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 18.sp,
+                        lineHeight = 26.sp,
+                        // Absolute: the Arabic is laid out right-to-left, where End is the left.
+                        textAlign = TextAlign.Right,
+                    ),
+                )
             }
         }
     }
-    val opening = state.juzOpeningSurah
-    val inside = state.juzInsideSurah
-    return buildList {
-        state.rows.forEach { surah ->
-            opening[surah.number]?.let { add(BrowseEntry.JuzHeading(it, surah.number)) }
-            add(BrowseEntry.SurahCard(surah, inside[surah.number].orEmpty()))
+}
+
+/**
+ * A juz's rows, in one card under its heading: on a phone one per line; on a tablet two per
+ * line, paired in order, so the juz stays whole and reads left to right, top to bottom.
+ */
+@Composable
+private fun JuzRowsGroup(
+    section: JuzSection,
+    surahsByNumber: Map<Int, Surah>,
+    twoColumns: Boolean,
+    selectedSurahNumber: Int?,
+    onOpenSurah: (Int) -> Unit,
+    onOpenAyah: (Int, Int) -> Unit,
+    onInfo: (Int) -> Unit,
+) {
+    NimazCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(bottomStart = SectionCorner, bottomEnd = SectionCorner),
+        colors = NimazCardDefaults.tone(NimazTone.NEUTRAL, NimazCardLevel.RAISED),
+        elevation = 0.dp,
+    ) {
+        val lines = if (twoColumns) section.segments.chunked(2) else section.segments.map { listOf(it) }
+        lines.forEachIndexed { index, line ->
+            if (index > 0) NimazMenuDivider()
+            // No intrinsic height to even the pair out: it under-measures wrapped text, and a
+            // row that is cut short is worse than two that differ by a line.
+            Row(modifier = Modifier.fillMaxWidth()) {
+                line.forEach { segment ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        BrowseRow(
+                            segment = segment,
+                            surah = surahsByNumber[segment.surahNumber],
+                            selected = selectedSurahNumber == segment.surahNumber,
+                            onOpenSurah = onOpenSurah,
+                            onOpenAyah = onOpenAyah,
+                            onInfo = onInfo,
+                        )
+                    }
+                }
+                // An odd last row keeps its half width.
+                if (line.size < 2 && twoColumns) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowseRow(
+    segment: JuzSegment,
+    surah: Surah?,
+    selected: Boolean,
+    onOpenSurah: (Int) -> Unit,
+    onOpenAyah: (Int, Int) -> Unit,
+    onInfo: (Int) -> Unit,
+) {
+    val name = surah?.nameEnglish
+        ?: stringResource(R.string.quran_home_surah_fallback, segment.surahNumber)
+    if (segment.opensSurah) {
+        SurahStartRow(
+            segment = segment,
+            name = name,
+            surah = surah,
+            selected = selected,
+            onClick = { onOpenSurah(segment.surahNumber) },
+            onInfo = { onInfo(segment.surahNumber) },
+        )
+    } else {
+        SurahContinuedRow(
+            segment = segment,
+            name = name,
+            nameArabic = surah?.nameArabic.orEmpty(),
+            onClick = { onOpenAyah(segment.surahNumber, segment.firstAyah) },
+        )
+    }
+}
+
+/** A row's whole-row tap target: the same flat, square [NimazCard] a `NimazMenuItem` is. */
+@Composable
+private fun RowCard(
+    selected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    NimazCard(
+        onClick = onClick,
+        selected = selected,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        colors = NimazCardDefaults.selectable(
+            container = Color.Transparent,
+            content = MaterialTheme.colorScheme.onSurface,
+            activeContainer = MaterialTheme.colorScheme.primaryContainer,
+        ),
+        elevation = 0.dp,
+    ) { content() }
+}
+
+/**
+ * "pages 2–49", or "page 1" for a single page — held together with no-break spaces, so a meta
+ * line that wraps breaks before it rather than between "pages" and its numbers.
+ */
+@Composable
+private fun pagesText(pages: IntRange): String =
+    if (pages.first == pages.last) {
+        stringResource(R.string.quran_browse_page_one, pages.first)
+    } else {
+        stringResource(R.string.quran_browse_pages_span, pages.first, pages.last)
+    }.replace(' ', NoBreakSpace)
+
+private const val NoBreakSpace = '\u00A0'
+
+/**
+ * A surah that begins in this juz: medallion, name and Arabic name, Makkah or Madinah, then
+ * "286 verses · pages 2–49" — or, when it carries on into the next juz, the verses printed
+ * here: "verses 1–141 of 286 · pages 2–21". The info button opens the surah's info sheet.
+ */
+@Composable
+private fun SurahStartRow(
+    segment: JuzSegment,
+    name: String,
+    surah: Surah?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onInfo: () -> Unit,
+) {
+    RowCard(selected = selected, onClick = onClick) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(
+                    start = NimazMenuDefaults.RowHorizontalPadding,
+                    end = 4.dp,
+                    top = 10.dp,
+                    bottom = 10.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ShamsaMedallion(number = segment.surahNumber, size = NimazMenuDefaults.IconWellSize)
+            Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // The name gives way ("…") before the Arabic does.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (surah != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        ArabicText(
+                            text = surah.nameArabic,
+                            size = ArabicTextSize.SMALL,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (surah != null) {
+                        // Gold for the sanctuary at Makkah, green for Madinah.
+                        val isMeccan = surah.revelationType == RevelationType.MECCAN
+                        NimazBadge(
+                            text = stringResource(
+                                if (isMeccan) R.string.quran_home_makkah else R.string.quran_home_madinah
+                            ),
+                            size = NimazBadgeSize.SMALL,
+                            tone = if (isMeccan) NimazTone.WARNING else NimazTone.SUCCESS,
+                            emphasis = NimazBadgeEmphasis.SOFT,
+                        )
+                    }
+                    val verses = if (segment.runsOn) {
+                        stringResource(
+                            R.string.quran_browse_verses_of,
+                            segment.firstAyah,
+                            segment.lastAyah,
+                            segment.surahAyahCount,
+                        )
+                    } else {
+                        pluralStringResource(
+                            R.plurals.quran_browse_verses,
+                            segment.surahAyahCount,
+                            segment.surahAyahCount,
+                        )
+                    }
+                    Text(
+                        text = verses + MetaSeparator + pagesText(segment.pages),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Wraps rather than cuts off: on a narrow phone at large text the line
+                        // beside the chip runs to a second line.
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+            NimazIconButton(
+                icon = Icons.Default.Info,
+                onClick = onInfo,
+                contentDescription = stringResource(R.string.quran_browse_about_surah, name),
+                size = NimazIconButtonSize.LARGE,
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
         }
     }
 }
 
 /**
- * Where a juz begins, named the way a printed mushaf names it — by its opening words.
- *
- * The number alone is an index entry; the Arabic is what a reader recognises, and it is the
- * one thing the old Juz *tab* had that folding it into this list would otherwise have cost.
+ * A surah carried over from the juz before: "Al-Baqara continued", the Arabic name muted, then
+ * the verses printed in this juz ("2:253–286", in the accent colour) and their pages. Tapping
+ * it opens the surah at the first of those verses.
  */
 @Composable
-private fun JuzSectionHeader(juz: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = stringResource(R.string.quran_home_juz_indicator, juz),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        ArabicText(
-            text = getJuzName(juz),
-            size = ArabicTextSize.SMALL,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun SurahContinuedRow(
+    segment: JuzSegment,
+    name: String,
+    nameArabic: String,
+    onClick: () -> Unit,
+) {
+    RowCard(selected = false, onClick = onClick) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = NimazMenuDefaults.RowMinHeight)
+                .padding(
+                    horizontal = NimazMenuDefaults.RowHorizontalPadding,
+                    vertical = 10.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(NimazMenuDefaults.IconWellSize),
+                contentAlignment = Alignment.Center,
+            ) {
+                NimazIcon(
+                    imageVector = Icons.Default.SubdirectoryArrowRight,
+                    contentDescription = null,
+                    variant = NimazIconVariant.PRIMARY,
+                    iconSize = 20.dp,
+                )
+            }
+            Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.quran_browse_surah_continued, name),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (nameArabic.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        ArabicText(
+                            text = nameArabic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            style = TextStyle(
+                                fontFamily = AmiriFontFamily,
+                                fontSize = 18.sp,
+                                lineHeight = 28.sp,
+                            ),
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // A verse reference — digits and punctuation, the same in every language.
+                    Text(
+                        text = "${segment.surahNumber}:${segment.firstAyah}–${segment.lastAyah}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = pagesText(segment.pages),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -335,6 +713,7 @@ private fun JumpToCard(
     onNavigateToJuz: (Int) -> Unit,
     onNavigateToPage: (Int) -> Unit,
     onNavigateToSurah: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val (label, icon, onClick) = when (target) {
         is QuranSearchQuery.Juz -> Triple(
@@ -357,7 +736,7 @@ private fun JumpToCard(
         else -> return
     }
 
-    NimazCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    NimazCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

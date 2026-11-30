@@ -22,12 +22,34 @@ object QuranStructureFixture {
     /** Where a juz opens, from the first ayah carrying that juz number. */
     data class ExpectedJuzStart(val juz: Int, val surahNumber: Int, val ayahNumber: Int)
 
+    /**
+     * One row of the `juzs` table, plus the verse the juz is named by and that verse's first
+     * four tokens as the database stores them (rub marker `۞` and pause marks included).
+     */
+    data class JuzRow(
+        val juz: Int,
+        val startAyahId: Int,
+        val endAyahId: Int,
+        val namingAyahId: Int,
+        val namingAyahOpening: String,
+    )
+
     val surahs: List<Surah>
     val pageRanges: List<PageAyahRange>
     val rukuCounts: Map<Int, Int>
     val sajdahSurahs: Set<Int>
     val expectedSurahSpans: List<ExpectedSurahSpan>
     val expectedJuzStarts: List<ExpectedJuzStart>
+    val juzRows: List<JuzRow>
+
+    /** The `juzs` table as the repository returns it. */
+    val juzRanges: List<JuzRange> get() = juzRows.map { JuzRange(it.juz, it.startAyahId, it.endAyahId) }
+
+    /** The 30 juz headings the use case builds from [juzRows]. */
+    val juzHeadings: List<JuzHeading>
+        get() = juzRows.map {
+            JuzHeading(it.juz, it.startAyahId, it.endAyahId, QuranStructure.openingWords(it.namingAyahOpening))
+        }
 
     /** The Madani pagination, built the way the app builds it from `ayahs.page`. */
     val pagination: MushafPagination get() = MushafPagination.from(MushafScript.MADANI, pageRanges)
@@ -75,6 +97,9 @@ object QuranStructureFixture {
         }
         expectedJuzStarts = lines.filter { it[0] == "EJ" }.map {
             ExpectedJuzStart(it[1].toInt(), it[2].toInt(), it[3].toInt())
+        }
+        juzRows = lines.filter { it[0] == "J" }.map {
+            JuzRow(it[1].toInt(), it[2].toInt(), it[3].toInt(), it[4].toInt(), it[5])
         }
     }
 }

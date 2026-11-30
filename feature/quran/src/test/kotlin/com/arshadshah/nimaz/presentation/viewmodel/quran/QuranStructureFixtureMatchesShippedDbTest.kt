@@ -75,6 +75,18 @@ class QuranStructureFixtureMatchesShippedDbTest {
                 QuranStructureFixture.expectedJuzStarts
                     .map { listOf(it.juz, it.surahNumber, it.ayahNumber) }
             )
+            assertThat(sql.rows("SELECT number, start_ayah_id, end_ayah_id FROM juzs ORDER BY number"))
+                .isEqualTo(
+                    QuranStructureFixture.juzRows.map { listOf(it.juz, it.startAyahId, it.endAyahId) }
+                )
+            QuranStructureFixture.juzRows.forEach { row ->
+                val text = sql.rawQuery(
+                    "SELECT text FROM mushaf_ayah_texts WHERE text_source = 'UTHMANI' AND ayah_id = ?",
+                    arrayOf(row.namingAyahId.toString()),
+                ).use { c -> c.moveToFirst(); c.getString(0) }
+                assertThat(text.split(Regex("\\s+")).take(4).joinToString(" "))
+                    .isEqualTo(row.namingAyahOpening)
+            }
             assertThat(sql.rows("SELECT surah_id, ruku_count FROM surah_structure ORDER BY surah_id"))
                 .isEqualTo(QuranStructureFixture.rukuCounts.toSortedMap().map { listOf(it.key, it.value) })
             assertThat(

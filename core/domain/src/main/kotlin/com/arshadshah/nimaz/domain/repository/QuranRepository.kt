@@ -19,6 +19,7 @@ import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
 import com.arshadshah.nimaz.domain.model.Translator
+import com.arshadshah.nimaz.domain.model.JuzRange
 import kotlinx.coroutines.flow.Flow
 
 interface QuranRepository {
@@ -51,6 +52,9 @@ interface QuranRepository {
 
     /** [script]'s page→ayah mapping, ordered by page. Empty when the edition has no data. */
     suspend fun getPageAyahRanges(script: MushafScript = MushafScript.DEFAULT): List<PageAyahRange>
+
+    /** The content database's `juzs` table, ordered by juz. Empty when it has no rows. */
+    suspend fun getJuzRanges(): List<JuzRange>
 
     /**
      * [script]'s line-accurate layout of [page], grouped by printed line. Returns an empty

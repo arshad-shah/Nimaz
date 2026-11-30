@@ -1,54 +1,102 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
-import com.arshadshah.nimaz.domain.model.RevelationType
-import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.QuranStructure
+import com.arshadshah.nimaz.domain.model.QuranStructureFixture
+import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseUiState
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * Every surah in order, under juz headers — and the search box that is also a jump.
+ * Browse, juz first, over the whole Qur'an as the shipped database lays it out
+ * ([QuranStructureFixture]), with the real names of the surahs the assertions name.
  *
- * The juz headers are the interesting part, because the state is a flat list and the screen
- * decides where a header goes by comparing adjacent rows' *opening* juz. Two consequences fall
- * out of that and both were bugs: filing each surah under the one juz it opens in made juz 2
- * disappear from the index entirely (no surah begins in it), and it made the row for Al-Baqarah
- * — which runs from juz 1 into juz 3 — claim to be juz 1.
- *
- * `QuranBrowseContent` is state-hoisted, so these drive it directly. The view model's own
- * behaviour is `QuranBrowseViewModelTest`.
+ * `QuranBrowseContent` is state-hoisted, so most of these drive it with a state built by the
+ * same `QuranStructure` code the view model uses; the search tests drive the real view model,
+ * so what is typed is what gets filtered. The view model's own behaviour is
+ * `QuranBrowseViewModelTest` and `QuranBrowseFullQuranTest`.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h2200dp")
+@Config(qualifiers = "w411dp-h891dp")
 class QuranBrowseScreenTest {
 
     @get:Rule
     val composeRule = createComponentComposeRule()
 
     private var openedSurah: Int? = null
+    private var openedAyah: Pair<Int, Int>? = null
     private var openedJuz: Int? = null
     private var openedPage: Int? = null
     private var wentBack = false
     private val queries = mutableListOf<String>()
-    private var cleared = false
+
+    /** The fixture's surahs, with the real names of the few the assertions use. */
+    private val surahs = QuranStructureFixture.surahs.map { surah ->
+        val (english, arabic) = when (surah.number) {
+            1 -> "Al-Fatiha" to "الفاتحة"
+            2 -> "Al-Baqara" to "البقرة"
+            3 -> "Aal-Imran" to "آل عمران"
+            4 -> "An-Nisaa'" to "النساء"
+            else -> return@map surah
+        }
+        surah.copy(nameEnglish = english, nameTransliteration = english, nameArabic = arabic)
+    }
+
+    private val loaded = QuranBrowseUiState(
+        isLoading = false,
+        rows = surahs,
+        sections = QuranStructure.juzSections(
+            surahs,
+            QuranStructureFixture.pagination,
+            QuranStructureFixture.juzHeadings,
+        ),
+        surahsByNumber = surahs.associateBy { it.number },
+        juzHeadings = QuranStructureFixture.juzHeadings,
+        pagination = QuranStructureFixture.pagination,
+    )
 
     private fun render(state: QuranBrowseUiState) {
         composeRule.setThemedContent {
@@ -58,69 +106,231 @@ class QuranBrowseScreenTest {
                 onNavigateToSurah = { openedSurah = it },
                 onNavigateToJuz = { openedJuz = it },
                 onNavigateToPage = { openedPage = it },
+                onNavigateToAyah = { surah, ayah -> openedAyah = surah to ayah },
                 onQueryChange = { queries += it },
-                onClearQuery = { cleared = true },
+                onClearQuery = {},
             )
         }
     }
 
-    private fun surah(number: Int, name: String, ayahs: Int = 7, page: Int = number) = Surah(
-        number = number,
-        nameArabic = "سورة",
-        nameEnglish = name,
-        nameTransliteration = name,
-        revelationType = RevelationType.MECCAN,
-        ayahCount = ayahs,
-        orderInMushaf = number,
-        startPage = page,
-    )
-
-    private val listed = QuranBrowseUiState(
-        isLoading = false,
-        rows = listOf(
-            surah(1, "The Opening", ayahs = 7, page = 1),
-            surah(2, "The Cow", ayahs = 286, page = 2),
-            surah(3, "The Family of Imran", ayahs = 200, page = 50),
-        ),
-        startPages = mapOf(1 to 1, 2 to 2, 3 to 50),
-        juzSpans = mapOf(1 to 1..1, 2 to 1..3, 3 to 3..4),
-    )
-
-    // ---- The list ----
-
-    @Test
-    fun `the surahs are listed`() {
-        render(listed)
-
-        composeRule.onNodeWithText("The Opening").assertIsDisplayed()
-        composeRule.onNodeWithText("The Cow").assertIsDisplayed()
+    /** Renders Browse on the real view model, so typing into the field filters the list. */
+    private fun renderWithViewModel() {
+        val useCases: QuranUseCases = mockk(relaxed = true)
+        val settings: SettingsRepository = mockk(relaxed = true)
+        every { settings.quranMushafScript } returns MutableStateFlow("MADANI")
+        every { useCases.getSurahList() } returns flowOf(surahs)
+        coEvery { useCases.getMushafPagination(any()) } returns QuranStructureFixture.pagination
+        coEvery { useCases.getJuzHeadings() } returns QuranStructureFixture.juzHeadings
+        val vm = QuranBrowseViewModel(useCases, settings, RecordingTelemetry())
+        composeRule.setThemedContent {
+            val state by vm.state.collectAsState()
+            QuranBrowseContent(
+                state = state,
+                onNavigateBack = {},
+                onNavigateToSurah = { openedSurah = it },
+                onNavigateToJuz = { openedJuz = it },
+                onNavigateToPage = { openedPage = it },
+                onQueryChange = { vm.onEvent(QuranBrowseEvent.QueryChanged(it)) },
+                onClearQuery = { vm.onEvent(QuranBrowseEvent.ClearQuery) },
+            )
+        }
+        composeRule.waitForIdle()
     }
 
-    @Test
-    fun `opening a surah is the caller's job`() {
-        render(listed)
+    private fun list() = composeRule.onNodeWithTag(ScreenTags.QuranSurahList)
 
-        composeRule.onNodeWithText("The Cow").performClick()
+    private fun scrollTo(text: String) = list().performScrollToNode(hasText(text))
 
-        assertThat(openedSurah).isEqualTo(2)
+    private fun header(juz: Int) = composeRule.onNodeWithTag(juzHeaderTag(juz))
+
+    private fun SemanticsNode.textLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+        return results.single()
     }
 
-    @Test
-    fun `a juz header is printed where the opening juz changes, and not otherwise`() {
-        render(listed)
+    /**
+     * Nothing of [text] is cut: no line dropped or ellipsized, no line running past the text's
+     * box, no line below it. (`hasVisualOverflow` alone reports a fitting single-line label as
+     * overflowing whenever the label is narrower than the width it was offered.)
+     */
+    private fun assertNotClipped(text: String, node: SemanticsNode) {
+        val layout = node.textLayout()
+        assertWithMessage("$text: lines dropped").that(layout.multiParagraph.didExceedMaxLines).isFalse()
+        assertWithMessage("$text: too tall").that(layout.didOverflowHeight).isFalse()
+        (0 until layout.lineCount).forEach { line ->
+            assertWithMessage("$text: line $line runs past its box")
+                .that(layout.getLineRight(line)).isAtMost(layout.size.width + 0.5f)
+            assertWithMessage("$text: line $line is ellipsized")
+                .that(layout.isLineEllipsized(line)).isFalse()
+        }
+    }
 
-        // Al-Fatihah and Al-Baqarah both open in juz 1, so one header covers them; Al-Imran
-        // opens in juz 3 and gets its own.
+    // ---- The juz sections ----
+
+    @Test
+    fun `the list opens on juz 1 with Al-Fatiha and Al-Baqara`() {
+        render(loaded)
+
+        header(1).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 1)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 3)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 2)).assertDoesNotExist()
+        composeRule.onNodeWithText("Al-Fatiha").assertIsDisplayed()
+        composeRule.onNodeWithText("7 verses · page\u00A01").assertIsDisplayed()
+        composeRule.onNodeWithText("verses 1–141 of 286 · pages\u00A02–21").assertIsDisplayed()
     }
 
-    // ---- Search, and jump ----
+    @Test
+    fun `juz 3's slim header names it, and opens it`() {
+        render(loaded)
+        list().performScrollToKey("juz_3")
+
+        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 3)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.quran_browse_juz_header_cd, 3))
+            .assertIsDisplayed()
+            .performClick()
+
+        assertThat(openedJuz).isEqualTo(3)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp", fontScale = 1.0f)
+    fun `the juz header is one slim line`() {
+        render(loaded)
+
+        val height = with(composeRule.density) {
+            header(1).fetchSemanticsNode().boundsInRoot.height.toDp()
+        }
+        assertThat(height.value).isAtMost(56f)
+        assertThat(height.value).isAtLeast(44f)
+    }
+
+    @Test
+    fun `juz 3 picks up Al-Baqara at 2-253, and the row opens the surah there`() {
+        render(loaded)
+        scrollTo("2:253–286")
+
+        composeRule.onNodeWithText("2:253–286").assertIsDisplayed()
+        composeRule.onNodeWithText("pages\u00A042–49").assertIsDisplayed()
+        // It sits under juz 3's heading.
+        val headerBottom = header(3).fetchSemanticsNode().boundsInRoot.bottom
+        val rowTop = composeRule.onNodeWithText("2:253–286").fetchSemanticsNode().boundsInRoot.top
+        assertThat(rowTop).isAtLeast(headerBottom)
+
+        composeRule.onNodeWithText("2:253–286").performClick()
+
+        assertThat(openedAyah).isEqualTo(2 to 253)
+    }
+
+    @Test
+    fun `Aal-Imran under juz 3 names the verses printed there`() {
+        render(loaded)
+        scrollTo("verses 1–92 of 200 · pages\u00A050–62")
+
+        composeRule.onNodeWithText("verses 1–92 of 200 · pages\u00A050–62").assertIsDisplayed()
+        composeRule.onNodeWithText("Aal-Imran").performClick()
+        assertThat(openedSurah).isEqualTo(3)
+    }
+
+    @Test
+    fun `a continued row says so`() {
+        render(loaded)
+        scrollTo("2:142–252")
+
+        // Juz 2's row: the one carrying juz 2's verses.
+        composeRule.onNode(
+            hasText("2:142–252") and
+                hasText(str(R.string.quran_browse_surah_continued, "Al-Baqara"))
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a juz header stays pinned while its rows scroll under it`() {
+        render(loaded)
+        // Juz 30 is 37 rows: well taller than the screen.
+        list().performScrollToKey("juz_rows_30")
+        list().performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+
+        val listTop = list().fetchSemanticsNode().boundsInRoot.top
+        header(30).assertIsDisplayed()
+        val headerTop = header(30).fetchSemanticsNode().boundsInRoot.top
+        // Pinned: the card sits at the top of the list, below only the solid gap.
+        val gap = with(composeRule.density) { 12.dp.toPx() }
+        assertThat(headerTop - listTop).isWithin(2f).of(gap)
+        // And it is juz 30's rows under it, well into the section.
+        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 29)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the info button is a 48dp target named for the surah`() {
+        render(loaded)
+
+        composeRule.onNodeWithContentDescription(str(R.string.quran_browse_about_surah, "Al-Baqara"))
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
+    }
+
+    // ---- Search ----
+
+    @Test
+    fun `searching 2 shows Al-Baqara's rows under juz 1, 2 and 3 only`() {
+        renderWithViewModel()
+
+        composeRule.onNodeWithText(str(R.string.quran_browse_search_hint)).performTextInput("2")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Al-Baqara").assertIsDisplayed()
+        composeRule.onAllNodesWithText(str(R.string.quran_browse_surah_continued, "Al-Baqara"))
+            .fetchSemanticsNodes().let { assertThat(it).hasSize(2) }
+        composeRule.onNodeWithText("Al-Fatiha").assertDoesNotExist()
+        header(1).assertExists()
+        header(2).assertExists()
+        header(3).assertExists()
+        header(4).assertDoesNotExist()
+    }
+
+    @Test
+    fun `searching Baqara finds the same rows by name`() {
+        renderWithViewModel()
+
+        composeRule.onNodeWithText(str(R.string.quran_browse_search_hint)).performTextInput("Baqara")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Al-Baqara").assertIsDisplayed()
+        composeRule.onNodeWithText("Aal-Imran").assertDoesNotExist()
+        header(4).assertDoesNotExist()
+    }
+
+    @Test
+    fun `searching juz 15 shows juz 15 alone, with a way to open it`() {
+        renderWithViewModel()
+
+        composeRule.onNodeWithText(str(R.string.quran_browse_search_hint)).performTextInput("juz 15")
+        composeRule.waitForIdle()
+
+        header(15).assertIsDisplayed()
+        header(1).assertDoesNotExist()
+        header(16).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.quran_browse_open_juz, 15)).performClick()
+        assertThat(openedJuz).isEqualTo(15)
+    }
+
+    @Test
+    fun `searching a page shows the juz holding it`() {
+        renderWithViewModel()
+
+        composeRule.onNodeWithText(str(R.string.quran_browse_search_hint)).performTextInput("page 299")
+        composeRule.waitForIdle()
+
+        // Page 299 is Al-Kahf, in juz 15.
+        header(15).assertIsDisplayed()
+        header(16).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.quran_browse_open_page, 299)).assertIsDisplayed()
+    }
 
     @Test
     fun `typing hands the query up rather than filtering in place`() {
-        render(listed)
+        render(loaded)
 
         composeRule.onNodeWithText(str(R.string.quran_browse_search_hint)).performTextInput("cow")
 
@@ -129,7 +339,7 @@ class QuranBrowseScreenTest {
 
     @Test
     fun `a query naming a juz offers to open it`() {
-        render(listed.copy(query = "juz 15", jumpTarget = QuranSearchQuery.Juz(15)))
+        render(loaded.copy(query = "juz 15", jumpTarget = QuranSearchQuery.Juz(15)))
 
         composeRule.onNodeWithText(str(R.string.quran_browse_open_juz, 15)).performClick()
 
@@ -138,7 +348,7 @@ class QuranBrowseScreenTest {
 
     @Test
     fun `a query naming a page offers to open it`() {
-        render(listed.copy(query = "page 299", jumpTarget = QuranSearchQuery.Page(299)))
+        render(loaded.copy(query = "page 299", jumpTarget = QuranSearchQuery.Page(299)))
 
         composeRule.onNodeWithText(str(R.string.quran_browse_open_page, 299)).performClick()
 
@@ -147,7 +357,7 @@ class QuranBrowseScreenTest {
 
     @Test
     fun `a query naming a surah number offers to open that surah`() {
-        render(listed.copy(query = "18", jumpTarget = QuranSearchQuery.SurahNumber(18)))
+        render(loaded.copy(query = "18", jumpTarget = QuranSearchQuery.SurahNumber(18)))
 
         composeRule.onNodeWithText(str(R.string.quran_home_surah_fallback, 18)).performClick()
 
@@ -156,19 +366,16 @@ class QuranBrowseScreenTest {
 
     @Test
     fun `a name query that matches nothing says so`() {
-        render(QuranBrowseUiState(isLoading = false, rows = emptyList(), query = "zzz"))
+        render(QuranBrowseUiState(isLoading = false, query = "zzz"))
 
         composeRule.onNodeWithText(str(R.string.quran_browse_no_matches)).assertIsDisplayed()
     }
 
     @Test
     fun `a jump target is offered even when no row matches the words`() {
-        // "juz 15" names a place, not a name, so an empty list is the right list — and the card
-        // above it is the whole answer.
         render(
             QuranBrowseUiState(
                 isLoading = false,
-                rows = emptyList(),
                 query = "juz 15",
                 jumpTarget = QuranSearchQuery.Juz(15),
             )
@@ -192,7 +399,6 @@ class QuranBrowseScreenTest {
         render(
             QuranBrowseUiState(
                 isLoading = false,
-                rows = emptyList(),
                 error = UiError(message = R.string.quran_browse_load_failed),
             )
         )
@@ -203,64 +409,62 @@ class QuranBrowseScreenTest {
 
     @Test
     fun `going back is the caller's business`() {
-        render(listed)
+        render(loaded)
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
 
         assertThat(wentBack).isTrue()
     }
 
-    // ---- Every juz, including the ones that open mid-surah ----
-
-    @Test
-    fun `a juz that opens partway through a surah is a line in its card that opens the juz`() {
-        render(
-            listed.copy(
-                juzStarts = listOf(
-                    com.arshadshah.nimaz.domain.model.JuzStart(1, 1, 1, 1),
-                    com.arshadshah.nimaz.domain.model.JuzStart(2, 2, 142, 149),
-                    com.arshadshah.nimaz.domain.model.JuzStart(3, 2, 253, 260),
-                ),
-            )
-        )
-
-        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 1)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.quran_browse_juz_starts_at, 2, 142)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.quran_browse_juz_starts_at, 2, 253))
-            .assertIsDisplayed()
-            .performClick()
-
-        assertThat(openedJuz).isEqualTo(3)
-    }
-
     // ---- Phone and tablet ----
 
     @Test
     @Config(qualifiers = "w840dp-h1200dp")
-    fun `a tablet shows two columns of cards`() {
-        // No juz starts: one heading above Al-Fatihah, then the cards side by side.
-        render(listed.copy(juzSpans = mapOf(1 to 1..1, 2 to 1..3, 3 to 1..4)))
+    fun `a tablet sets each juz's rows two to a line under a full-width header`() {
+        render(loaded)
 
-        val opening = composeRule.onNodeWithText("The Opening").fetchSemanticsNode().boundsInRoot
-        val cow = composeRule.onNodeWithText("The Cow").fetchSemanticsNode().boundsInRoot
-        assertThat(cow.top).isEqualTo(opening.top)
-        assertThat(cow.left).isGreaterThan(opening.right)
+        val fatiha = composeRule.onNodeWithText("Al-Fatiha").fetchSemanticsNode().boundsInRoot
+        val baqara = composeRule.onNodeWithText("Al-Baqara").fetchSemanticsNode().boundsInRoot
+        assertThat(baqara.top).isEqualTo(fatiha.top)
+        assertThat(baqara.left).isAtLeast(fatiha.right)
+        // The header spans both columns.
+        val headerBounds = header(1).fetchSemanticsNode().boundsInRoot
+        assertThat(headerBounds.left).isAtMost(fatiha.left)
+        assertThat(headerBounds.right).isAtLeast(baqara.right)
     }
 
     @Test
     @Config(qualifiers = "w360dp-h800dp", fontScale = 1.3f)
-    fun `a small phone at large text keeps the details and a 48dp info button`() {
-        render(
-            listed.copy(
-                surahSpans = mapOf(
-                    2 to com.arshadshah.nimaz.domain.model.SurahSpan(2, 8, 293, 2..49, 1..3),
-                ),
-            )
-        )
+    // Real text measurement: the legacy mode's fake font measures every string as one line.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a small phone at large text clips nothing`() {
+        render(loaded)
+        val rootWidth = composeRule.onNodeWithTag(ScreenTags.QuranSurahList)
+            .fetchSemanticsNode().boundsInRoot.right
 
-        composeRule.onNodeWithText("286 Verses · pages 2–49").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.quran_browse_about_surah, "The Cow"))
+        listOf(
+            "Al-Baqara",
+            "verses 1–141 of 286 · pages\u00A02–21",
+            str(R.string.quran_home_juz_indicator, 1),
+        ).forEach { text ->
+            val node = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            assertNotClipped(text, node)
+            assertThat(node.boundsInRoot.right).isAtMost(rootWidth)
+        }
+        composeRule.onNodeWithContentDescription(str(R.string.quran_browse_about_surah, "Al-Baqara"))
             .assertTouchHeightIsEqualTo(48.dp)
             .assertTouchWidthIsEqualTo(48.dp)
+            .fetchSemanticsNode().boundsInRoot.right.let { assertThat(it).isAtMost(rootWidth) }
+
+        scrollTo("2:253–286")
+        listOf(
+            str(R.string.quran_browse_surah_continued, "Al-Baqara"),
+            "2:253–286",
+            "pages\u00A042–49",
+        ).forEach { text ->
+            val node = composeRule.onAllNodesWithText(text, useUnmergedTree = true)
+                .fetchSemanticsNodes().last()
+            assertNotClipped(text, node)
+        }
     }
 }

@@ -126,6 +126,7 @@ import com.arshadshah.nimaz.domain.usecase.GetSurahByNumberUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahInfoUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahListUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahOverviewUseCase
+import com.arshadshah.nimaz.domain.usecase.GetJuzHeadingsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahRukuCountsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahThemesUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahWithAyahsUseCase
@@ -303,7 +304,8 @@ object UseCaseModule {
             getMushafPageLayout = GetMushafPageLayoutUseCase(repository),
             getVerseOfTheDay = GetVerseOfTheDayUseCase(repository, getAyahTranslation),
             getAyahTranslation = getAyahTranslation,
-            getSurahRukuCounts = GetSurahRukuCountsUseCase(repository)
+            getSurahRukuCounts = GetSurahRukuCountsUseCase(repository),
+            getJuzHeadings = GetJuzHeadingsUseCase(repository),
         )
     }
 

@@ -2058,12 +2058,18 @@
     <string name="quran_browse_search_hint">Sure, Dschus 15, Seite 299</string>
     <string name="quran_browse_page_one">Seite %1$d</string>
     <string name="quran_browse_pages_span">Seiten %1$d–%2$d</string>
-    <string name="quran_browse_juz_starts_at">beginnt bei %1$d:%2$d</string>
     <string name="quran_browse_about_surah">Über %1$s</string>
     <string name="quran_browse_load_failed">Die Surenliste konnte nicht geladen werden</string>
     <string name="quran_browse_open_juz">Dschus %1$d öffnen</string>
     <string name="quran_browse_open_page">Seite %1$d öffnen</string>
     <string name="quran_browse_no_matches">Dazu passt nichts</string>
+    <string name="quran_browse_juz_header_cd">Juz %1$d, öffnet den Juz</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="one">%1$d Vers</item>
+        <item quantity="other">%1$d Verse</item>
+    </plurals>
+    <string name="quran_browse_verses_of">Verse %1$d–%2$d von %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s (Fortsetzung)</string>
     <string name="quran_home_destination_browse_subtitle">Alle 114 Suren, nach Dschus</string>
     <string name="quran_home_destination_saved_subtitle">Lesezeichen, Favoriten und Notizen</string>
     <string name="quran_home_destination_khatam_subtitle">Den Koran nach Plan lesen</string>
