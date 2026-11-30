@@ -274,13 +274,15 @@ class AdaptiveSettingsScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h1200dp")
-    fun `nothing is shown in the detail pane until a row is chosen`() {
+    fun `no pane is shown until a row is chosen, only a placeholder saying what goes there`() {
         // `currentDestination?.contentKey` is null on open, and the `if` around it is the only
-        // thing between that and a crash on entry for every tablet user.
+        // thing between that and a crash on entry for every tablet user. The right half used to
+        // be blank; it now says what to do (U12).
         setContent()
 
         composeRule.onNodeWithText(string(R.string.appearance_theme)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.app_language_section)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.detail_placeholder_setting)).assertIsDisplayed()
     }
 
     @Test

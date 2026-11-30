@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import com.arshadshah.nimaz.presentation.screens.settings.showAppliedLanguage
+import com.arshadshah.nimaz.core.ui.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -205,6 +210,12 @@ fun AdaptiveSettingsScreen(
                                 onNavigateBack = { scope.launch { navigator.navigateBack() } }
                             )
                         }
+                    } else {
+                        // Nothing chosen yet: say what goes here rather than a blank half-screen (U12).
+                        NimazDetailPlaceholder(
+                            title = stringResource(R.string.detail_placeholder_setting),
+                            icon = Icons.Default.Settings,
+                        )
                     }
                 }
             }

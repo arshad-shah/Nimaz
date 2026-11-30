@@ -2268,4 +2268,12 @@
     <string name="dialog_confirm">Onayla</string>
     <string name="calendar_no_events_title">Etkinlik yok</string>
     <string name="calendar_no_events_message">Bu günde veya yakın zamanda İslami bir etkinlik yok.</string>
+    <string name="detail_placeholder_message">Burada açılır.</string>
+    <string name="detail_placeholder_dua">Bir kategori seçin</string>
+    <string name="detail_placeholder_hadith">Bir koleksiyon seçin</string>
+    <string name="detail_placeholder_name">Bir isim seçin</string>
+    <string name="detail_placeholder_surah">Bir sure seçin</string>
+    <string name="detail_placeholder_khatam">Bir hatim seçin</string>
+    <string name="detail_placeholder_more">Bir sayfa seçin</string>
+    <string name="detail_placeholder_setting">Bir ayar seçin</string>
 </resources>

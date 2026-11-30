@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import com.arshadshah.nimaz.core.ui.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -165,6 +170,12 @@ fun AdaptiveQuranScreen(
                             onPageModeChanged = { inPageMode ->
                                 isDetailInPageMode = inPageMode
                             }
+                        )
+                    } else {
+                        // Nothing chosen yet: say what goes here rather than a blank half-screen (U12).
+                        NimazDetailPlaceholder(
+                            title = stringResource(R.string.detail_placeholder_surah),
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
                         )
                     }
                 }

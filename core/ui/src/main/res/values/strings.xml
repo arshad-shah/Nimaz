@@ -2464,4 +2464,12 @@
     <string name="dialog_confirm">Confirm</string>
     <string name="calendar_no_events_title">No events</string>
     <string name="calendar_no_events_message">There are no Islamic events on this day or coming up soon.</string>
+    <string name="detail_placeholder_message">It opens here.</string>
+    <string name="detail_placeholder_dua">Choose a category</string>
+    <string name="detail_placeholder_hadith">Choose a collection</string>
+    <string name="detail_placeholder_name">Choose a name</string>
+    <string name="detail_placeholder_surah">Choose a surah</string>
+    <string name="detail_placeholder_khatam">Choose a khatam</string>
+    <string name="detail_placeholder_more">Choose a page</string>
+    <string name="detail_placeholder_setting">Choose a setting</string>
 </resources>

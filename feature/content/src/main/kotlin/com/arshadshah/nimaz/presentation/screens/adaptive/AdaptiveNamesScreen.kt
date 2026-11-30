@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import com.arshadshah.nimaz.core.ui.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
@@ -75,7 +80,15 @@ fun AdaptiveNamesScreen(
         },
         detailPane = {
             AnimatedPane {
-                val args = navigator.currentDestination?.contentKey ?: return@AnimatedPane
+                val args = navigator.currentDestination?.contentKey
+                if (args == null) {
+                    // Nothing chosen yet: say what goes here rather than a blank half (U12).
+                    NimazDetailPlaceholder(
+                        title = stringResource(R.string.detail_placeholder_name),
+                        icon = Icons.Default.Person,
+                    )
+                    return@AnimatedPane
+                }
                 val back = { scope.launch { navigator.navigateBack() }; Unit }
                 when (args.catalog) {
                     NameCatalog.ASMA_UL_HUSNA ->

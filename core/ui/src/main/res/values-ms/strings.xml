@@ -2222,4 +2222,12 @@
     <string name="dialog_confirm">Sahkan</string>
     <string name="calendar_no_events_title">Tiada acara</string>
     <string name="calendar_no_events_message">Tiada acara Islam pada hari ini atau dalam masa terdekat.</string>
+    <string name="detail_placeholder_message">Ia akan dibuka di sini.</string>
+    <string name="detail_placeholder_dua">Pilih kategori</string>
+    <string name="detail_placeholder_hadith">Pilih koleksi</string>
+    <string name="detail_placeholder_name">Pilih nama</string>
+    <string name="detail_placeholder_surah">Pilih surah</string>
+    <string name="detail_placeholder_khatam">Pilih khatam</string>
+    <string name="detail_placeholder_more">Pilih halaman</string>
+    <string name="detail_placeholder_setting">Pilih tetapan</string>
 </resources>

@@ -151,6 +151,12 @@ class AdaptiveDuaScreenTest {
         setContent()
 
         composeRule.onNodeWithText("Upon waking").assertDoesNotExist()
+        // ...and says what goes there instead of a blank half (U12).
+        composeRule.onNodeWithText(
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.content.Context>()
+                .getString(com.arshadshah.nimaz.core.ui.R.string.detail_placeholder_dua)
+        ).assertExists()
     }
 
     private fun seededOwner(): ViewModelStoreOwner {

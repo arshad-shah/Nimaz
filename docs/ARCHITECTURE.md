@@ -1215,6 +1215,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       with more, the first stays an icon and the rest go in the `⋮` `NimazOverflowMenu`
       (`components/organisms/NimazOverflowMenu.kt`, shared with the saved-item cards). Three
       icons squeezed "Duas & Adhkar" to "Dua…" at 360dp.
+    - **a two-pane screen's empty detail pane shows `NimazDetailPlaceholder(title, icon)`**
+      (`components/molecules/NimazDetailPlaceholder.kt`, U12) — "Choose a surah / It opens
+      here." — never a blank half. All seven `Adaptive*Screen`s use it in the `contentKey == null`
+      arm.
 <!-- design-system-bullets -->
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).

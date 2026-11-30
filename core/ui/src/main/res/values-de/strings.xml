@@ -2262,4 +2262,12 @@
     <string name="dialog_confirm">Bestätigen</string>
     <string name="calendar_no_events_title">Keine Ereignisse</string>
     <string name="calendar_no_events_message">An diesem Tag und in nächster Zeit gibt es keine islamischen Ereignisse.</string>
+    <string name="detail_placeholder_message">Es öffnet sich hier.</string>
+    <string name="detail_placeholder_dua">Wähle eine Kategorie</string>
+    <string name="detail_placeholder_hadith">Wähle eine Sammlung</string>
+    <string name="detail_placeholder_name">Wähle einen Namen</string>
+    <string name="detail_placeholder_surah">Wähle eine Sure</string>
+    <string name="detail_placeholder_khatam">Wähle ein Khatm</string>
+    <string name="detail_placeholder_more">Wähle eine Seite</string>
+    <string name="detail_placeholder_setting">Wähle eine Einstellung</string>
 </resources>
