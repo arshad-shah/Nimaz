@@ -285,6 +285,10 @@ class PrayerNotificationScheduler internal constructor(
             return // No location set
         }
 
+        // The midnight re-arm goes first. It is what keeps every other alarm recurring, so
+        // whatever goes wrong below, tomorrow still gets scheduled.
+        scheduleMidnightReschedule()
+
         // Cancel all first, then reschedule only enabled ones
         PrayerType.entries.forEach {
             cancelPrayerNotification(it)
@@ -335,9 +339,6 @@ class PrayerNotificationScheduler internal constructor(
                 }
             }
         }
-
-        // Schedule midnight reschedule for tomorrow
-        scheduleMidnightReschedule()
 
         // Schedule daily summary notification at 11 PM
         scheduleDailySummary()
@@ -414,11 +415,7 @@ class PrayerNotificationScheduler internal constructor(
             .toInstant()
             .toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -478,11 +475,7 @@ class PrayerNotificationScheduler internal constructor(
         )
         val triggerMillis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerMillis,
-            pendingIntent
-        )
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     /**
@@ -526,11 +519,7 @@ class PrayerNotificationScheduler internal constructor(
         )
         val triggerMillis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerMillis,
-            pendingIntent
-        )
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     private fun cancelKhatamReminder() {
@@ -654,7 +643,7 @@ class PrayerNotificationScheduler internal constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val triggerMillis = triggerAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     private fun cancelWorshipReminder(type: WorshipReminderType) {
@@ -738,11 +727,7 @@ class PrayerNotificationScheduler internal constructor(
 
         val triggerTimeMillis = PrayerAlarmTimes.triggerMillis(reminderTime)
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -792,12 +777,7 @@ class PrayerNotificationScheduler internal constructor(
 
         val triggerTimeMillis = PrayerAlarmTimes.triggerMillis(prayerTime)
 
-        // Use setExactAndAllowWhileIdle for precise timing
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -904,11 +884,7 @@ class PrayerNotificationScheduler internal constructor(
             .toInstant()
             .toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            midnight,
-            pendingIntent
-        )
+        armAlarm(midnight, pendingIntent)
     }
 
     private fun cancelMidnightReschedule() {
@@ -927,6 +903,34 @@ class PrayerNotificationScheduler internal constructor(
             alarmManager.cancel(it)
             it.cancel()
         }
+    }
+
+    /**
+     * Arm one wake-up alarm: exact when Android allows it, inexact (`setAndAllowWhileIdle`, a few
+     * minutes late at most under Doze) when it does not.
+     *
+     * Android 12+ lets the user — or the system, on some builds — withhold exact alarms, and then
+     * every `setExactAndAllowWhileIdle` throws `SecurityException`. Every alarm here went through
+     * that call directly, so the first one threw out of [scheduleTodaysPrayerNotifications] and
+     * nothing after it was armed: no other prayer, and no midnight re-arm, so the app stayed quiet
+     * until it was opened again (S5). A slightly late alert is far better than none. The
+     * `canScheduleExactAlarms` check avoids the throw in the common case; the catch covers a
+     * permission revoked between the check and the call.
+     */
+    private fun armAlarm(triggerAtMillis: Long, pendingIntent: PendingIntent) {
+        val exactAllowed = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        if (exactAllowed) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent
+                )
+                return
+            } catch (e: SecurityException) {
+                AppAnalytics.logError("exact_alarm_denied", e.javaClass.simpleName, e.message)
+            }
+        }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
     }
 
     // Extension to convert an Instant to LocalDateTime

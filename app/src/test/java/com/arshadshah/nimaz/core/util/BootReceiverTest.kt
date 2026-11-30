@@ -211,12 +211,54 @@ class BootReceiverTest {
         // HTC and the "quickboot" OEMs broadcast their own actions instead of
         // ACTION_BOOT_COMPLETED; missing one means that vendor's users lose notifications.
         listOf(
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
             "android.intent.action.QUICKBOOT_POWERON",
             "com.htc.intent.action.QUICKBOOT_POWERON",
         ).forEach { receive(Intent(it)) }
 
+        coVerify(timeout = 2_000, exactly = 2) { rescheduler.rescheduleToday() }
+    }
+
+    /**
+     * S5: every armed alarm is a wall-clock instant computed for one time zone. A new zone, a
+     * changed clock, or exact alarms being allowed again all leave the armed set wrong, and the
+     * receiver did not listen for any of them.
+     */
+    @Test
+    fun `a time zone change, a clock change and an exact-alarm grant each re-arm`() {
+        listOf(
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        ).forEach { receive(Intent(it)) }
+
         coVerify(timeout = 2_000, exactly = 3) { rescheduler.rescheduleToday() }
+    }
+
+    /**
+     * Handling an action in code is not enough: Android delivers it only if the manifest asks.
+     * The two quickboot spellings were handled here and never registered, so they never
+     * arrived. `LOCKED_BOOT_COMPLETED` is not registered on purpose — it is delivered only to a
+     * direct-boot-aware receiver, and this one reads DataStore, which is not readable before the
+     * first unlock.
+     */
+    @Test
+    fun `the manifest registers the receiver for every action it handles from the system`() {
+        val actions = listOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            "android.intent.action.QUICKBOOT_POWERON",
+            "com.htc.intent.action.QUICKBOOT_POWERON",
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        )
+
+        val unregistered = actions.filter { action ->
+            context.packageManager
+                .queryBroadcastReceivers(Intent(action).setPackage(context.packageName), 0)
+                .none { it.activityInfo.name == BootReceiver::class.java.name }
+        }
+
+        assertThat(unregistered).isEmpty()
     }
 
     @Test

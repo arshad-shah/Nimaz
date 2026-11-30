@@ -88,16 +88,31 @@ class BootReceiver : BroadcastReceiver() {
 
     private suspend fun handle(context: Context, intent: Intent) {
         when (intent.action) {
+            // LOCKED_BOOT_COMPLETED is deliberately absent: Android sends it only to a
+            // direct-boot-aware receiver, and this one reads DataStore, which lives in
+            // credential-encrypted storage and cannot be read before the first unlock. The
+            // quickboot spellings are registered in the manifest; before S5 they were handled
+            // here and never registered, so they never arrived.
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
-            "android.intent.action.QUICKBOOT_POWERON",
-            "com.htc.intent.action.QUICKBOOT_POWERON" -> {
+            ACTION_QUICKBOOT_POWERON,
+            ACTION_HTC_QUICKBOOT_POWERON -> {
                 AppAnalytics.logNotificationReschedule(trigger = "boot")
                 reschedulePrayerNotifications()
                 // Widget periodic work is WorkManager's and survives the reboot on its own; the
                 // per-minute countdown alarm is ours and does not. Nothing re-armed it, so the
                 // countdown widgets stopped ticking at the first restart after they were placed
                 // and never started again.
+                WidgetUpdateScheduler.ensureScheduled(context)
+            }
+
+            // Every armed alarm is a wall-clock instant computed in one time zone. A new zone or
+            // a changed clock leaves them wrong, and exact alarms being allowed again means the
+            // inexact fallback can be replaced with the real thing (S5).
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                AppAnalytics.logNotificationReschedule(trigger = "time_change")
+                reschedulePrayerNotifications()
                 WidgetUpdateScheduler.ensureScheduled(context)
             }
 
@@ -835,6 +850,9 @@ class BootReceiver : BroadcastReceiver() {
          * under the shorter limit is safe for both.
          */
         const val RECEIVER_BUDGET_MS = 9_000L
+
+        const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
+        const val ACTION_HTC_QUICKBOOT_POWERON = "com.htc.intent.action.QUICKBOOT_POWERON"
 
         const val EXTRA_STOP_ADHAN = "stop_adhan"
 

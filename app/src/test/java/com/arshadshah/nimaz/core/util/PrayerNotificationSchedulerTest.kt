@@ -230,6 +230,49 @@ class PrayerNotificationSchedulerTest {
         assertThat(scheduledAlarms()).isEmpty()
     }
 
+    // ── Exact alarms not allowed (S5) ───────────────────────────────────────────
+
+    /**
+     * An [AlarmManager] that behaves as Android 12+ does when the user has not allowed exact
+     * alarms: `canScheduleExactAlarms()` is false and every exact call throws. Robolectric's own
+     * shadow does neither, so the scheduler is given a context that hands this one out.
+     */
+    private fun exactAlarmsDenied(): Pair<Context, MutableList<Long>> {
+        val inexact = mutableListOf<Long>()
+        val denied = io.mockk.mockk<AlarmManager>(relaxed = true) {
+            every { canScheduleExactAlarms() } returns false
+            every { setExactAndAllowWhileIdle(any(), any(), any<android.app.PendingIntent>()) } throws
+                SecurityException("Caller needs SCHEDULE_EXACT_ALARM")
+            every { setExact(any(), any(), any<android.app.PendingIntent>()) } throws
+                SecurityException("Caller needs SCHEDULE_EXACT_ALARM")
+            every { setAndAllowWhileIdle(any(), any(), any()) } answers {
+                inexact += secondArg<Long>()
+            }
+        }
+        val wrapped = object : android.content.ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.ALARM_SERVICE) denied else super.getSystemService(name)
+        }
+        return wrapped to inexact
+    }
+
+    @Test
+    fun `with exact alarms denied, scheduling falls back to inexact alarms instead of stopping`() {
+        val (deniedContext, inexact) = exactAlarmsDenied()
+        val target = PrayerNotificationScheduler(deniedContext, calculator, settings) { clock }
+
+        // Before: the first setExactAndAllowWhileIdle threw, and nothing after it was armed —
+        // not the other prayers, and not the midnight re-arm that keeps the chain alive.
+        schedule(target = target)
+
+        val triggers = inexact.map {
+            java.time.Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDateTime()
+        }
+        // Five prayers (sunrise is off by default), the midnight re-arm and the daily summary.
+        assertThat(triggers).hasSize(7)
+        assertThat(triggers).contains(LocalDate.now(clock).plusDays(1).atTime(0, 1))
+    }
+
     // ── What a normal day arms ──────────────────────────────────────────────────
 
     @Test
