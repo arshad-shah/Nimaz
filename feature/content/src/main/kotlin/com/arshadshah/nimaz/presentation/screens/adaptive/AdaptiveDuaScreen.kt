@@ -87,6 +87,10 @@ fun AdaptiveDuaScreen(
                                         )
                                     }
                                 },
+                                // Was left out here, so the chips did nothing on tablets (U4).
+                                onNavigateToOccasion = { occasion ->
+                                    onNavigate(Route.DuaOccasion(occasion.name))
+                                },
                             )
                         }
                     } else {

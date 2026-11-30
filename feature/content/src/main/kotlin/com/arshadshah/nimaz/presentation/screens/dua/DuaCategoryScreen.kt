@@ -67,7 +67,8 @@ fun DuaCategoryScreen(
     categoryId: String,
     onNavigateBack: () -> Unit,
     onNavigateToDua: (String) -> Unit,
-    onNavigateToOccasion: (DuaOccasion) -> Unit = {},
+    /** Required: a default of `{}` is how the tablet pane came to drop it (U4). */
+    onNavigateToOccasion: (DuaOccasion) -> Unit,
     viewModel: DuaViewModel = hiltViewModel()
 ) {
     val state by viewModel.categoryState.collectAsStateWithLifecycle()

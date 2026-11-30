@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.presentation.screens.dua.duaOccasionLabelRes
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Dua
@@ -143,6 +144,22 @@ class AdaptiveDuaScreenTest {
         // The reader's own body, which the category list only ever shows two lines of.
         composeRule.onNodeWithText("Praise be to Allah who gave us life").assertExists()
         assertThat(navigated).isEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet an occasion chip opens that occasion (U4)`() {
+        // The two-pane category dropped `onNavigateToOccasion`, so the chips looked tappable and
+        // did nothing on tablets.
+        setContent()
+        composeRule.onNodeWithText("Morning Adhkar").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(
+            context.getString(duaOccasionLabelRes(DuaOccasion.WAKING_UP))
+        ).performClick()
+
+        assertThat(navigated).containsExactly(Route.DuaOccasion(DuaOccasion.WAKING_UP.name))
     }
 
     @Test
