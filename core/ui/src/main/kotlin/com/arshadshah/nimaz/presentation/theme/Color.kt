@@ -344,7 +344,11 @@ val md_theme_dark_onPrimaryContainer = NimazColors.PrimaryContainer
 val md_theme_dark_secondary = NimazColors.SecondaryLight
 val md_theme_dark_onSecondary = NimazColors.OnSecondaryContainer
 val md_theme_dark_secondaryContainer = NimazColors.SecondaryDark
-val md_theme_dark_onSecondaryContainer = NimazColors.SecondaryContainer
+// Dark ink on the dark theme's bright amber container, not the light amber it used to be:
+// #FFECB3 on #FFA000 is about 1.7:1, and every selected filter chip drew it. Brown on amber is
+// about 6.8:1 and the chip keeps its amber fill. Every use of this role sits on
+// secondaryContainer, so the pairing is the whole change (NimazFilterChipContrastTest).
+val md_theme_dark_onSecondaryContainer = NimazColors.OnSecondaryContainer
 val md_theme_dark_tertiary = NimazColors.Tertiary
 val md_theme_dark_onTertiary = NimazColors.OnTertiary
 val md_theme_dark_tertiaryContainer = NimazColors.OnTertiaryContainer

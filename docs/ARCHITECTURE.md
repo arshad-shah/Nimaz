@@ -1247,7 +1247,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       centres it at 700/800dp instead of running edge to edge (every settings screen, Prayer
       Times, the prayer and fasting trackers, zakat), and a grid uses `NimazGridCells(
       phoneColumns, maxCellWidth)` rather than `GridCells.Fixed(n)` — the same columns on a
-      phone, more on a tablet, no ~600dp tiles. A raw Material `FilterChip` is `NimazFilterChip`.
+      phone, more on a tablet, no ~600dp tiles. A raw Material `FilterChip` is `NimazFilterChip`. Its
+      colours come from `NimazFilterChipDefaults.colors()` — selected is `secondaryContainer` with
+      `onSecondaryContainer`, which in the dark theme is now brown ink on amber (6.8:1) rather than
+      light amber on amber (1.7:1); `NimazFilterChipContrastTest` holds selected and unselected to
+      4.5:1 in both themes.
     - **dialogs** (`NimazDialog`, U7) stop at 560dp (`NimazDialogDefaults.MaxWidth`), scroll their
       body inside the remaining height and wrap their actions in a `FlowRow`, so a long list or a
       large font never pushes Delete off the screen.

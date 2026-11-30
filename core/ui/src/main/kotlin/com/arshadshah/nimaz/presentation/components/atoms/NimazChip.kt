@@ -163,6 +163,7 @@ fun NimazFilterChip(
         else -> null
     }
 
+    val colors = NimazFilterChipDefaults.colors()
     if (elevated) {
         ElevatedFilterChip(
             selected = selected,
@@ -171,7 +172,13 @@ fun NimazFilterChip(
             modifier = modifier,
             enabled = enabled,
             leadingIcon = leadingIconContent,
-            shape = shape
+            shape = shape,
+            colors = FilterChipDefaults.elevatedFilterChipColors(
+                labelColor = colors.label,
+                selectedContainerColor = colors.selectedContainer,
+                selectedLabelColor = colors.selectedLabel,
+                selectedLeadingIconColor = colors.selectedLabel,
+            ),
         )
     } else {
         FilterChip(
@@ -181,9 +188,43 @@ fun NimazFilterChip(
             modifier = modifier,
             enabled = enabled,
             leadingIcon = leadingIconContent,
-            shape = shape
+            shape = shape,
+            colors = FilterChipDefaults.filterChipColors(
+                containerColor = colors.container,
+                labelColor = colors.label,
+                selectedContainerColor = colors.selectedContainer,
+                selectedLabelColor = colors.selectedLabel,
+                selectedLeadingIconColor = colors.selectedLabel,
+            ),
         )
     }
+}
+
+/** The colours a [NimazFilterChip] draws, resolved against the current theme. */
+data class NimazFilterChipColors(
+    /** An unselected chip's fill — transparent, so the surface under it shows. */
+    val container: Color,
+    /** An unselected chip's label. */
+    val label: Color,
+    /** A selected chip's fill. */
+    val selectedContainer: Color,
+    /** A selected chip's label and check mark. */
+    val selectedLabel: Color,
+)
+
+/**
+ * The filter chip's colour pairing, in one place so it can be held to a contrast floor
+ * (`NimazFilterChipContrastTest`). Selected is `secondaryContainer` with `onSecondaryContainer`
+ * — Material's own pairing, kept — and the theme is what makes that pairing readable.
+ */
+object NimazFilterChipDefaults {
+    @Composable
+    fun colors(): NimazFilterChipColors = NimazFilterChipColors(
+        container = Color.Transparent,
+        label = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContainer = MaterialTheme.colorScheme.secondaryContainer,
+        selectedLabel = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
 }
 
 /**
