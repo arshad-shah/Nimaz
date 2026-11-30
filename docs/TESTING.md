@@ -1391,6 +1391,10 @@ with no toggle state, and that the icon on a filled button reaches **4.5:1** on 
 reader gold and the favourite red in both themes. `NimazActionPillRenderTest` reads pixels: an on
 button is a filled circle in its colour, an off one is the bare pill, the 6dp above the buttons is
 pill, and a destructive action is error-tinted and never filled even when active.
+`NimazReaderBottomBarTest` adds that the arrows are 60dp and share the pill's centre line, that a
+two-page reader says "1 / 2" rather than drawing dots, and that a caller's own limits and position
+text win; `NimazNavArrowButtonRenderTest` measures a disabled arrow's ink at 0.30–0.46 of an
+enabled one's — the 0.38 dim, where it used to swap to a near-invisible `outlineVariant`.
 
 **160 test classes, 1,072 `@Test` methods.** No production code was changed, and **no
 `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked module,

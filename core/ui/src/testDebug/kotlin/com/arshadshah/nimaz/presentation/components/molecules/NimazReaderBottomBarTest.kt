@@ -1,7 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -146,5 +152,67 @@ class NimazReaderBottomBarTest {
             ) { Text("Pill") }
         }
         composeRule.onNodeWithText("8 / 30").assertExists()
+    }
+
+    @Test
+    fun `a short pager says where you are in words, not in dots`() {
+        // Dua's two-page reader showed two dots; every reader now shows "current / total".
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 0,
+                pageCount = 2,
+                onPrev = {},
+                onNext = {},
+                prevContentDescription = "Previous page",
+                nextContentDescription = "Next page"
+            ) { Text("Pill") }
+        }
+        composeRule.onNodeWithText("1 / 2").assertExists()
+    }
+
+    @Test
+    fun `a caller can name its own position and its own limits`() {
+        // Tafseer: the arrows move through commentary pages first and then on to the next
+        // verse, so "can go back" is not "is past the first verse", and the indicator names the
+        // verse, not the page.
+        var prev = 0
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 0,
+                pageCount = 286,
+                onPrev = { prev++ },
+                onNext = {},
+                prevContentDescription = "Previous page",
+                nextContentDescription = "Next page",
+                canGoPrevious = true,
+                indicator = "255 / 286",
+            ) { Text("Pill") }
+        }
+        composeRule.onNodeWithText("255 / 286").assertExists()
+        composeRule.onNodeWithContentDescription("Previous page").performClick()
+        assertThat(prev).isEqualTo(1)
+    }
+
+    @Test
+    fun `the arrows are the pill's height and share its centre line`() {
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 1,
+                pageCount = 4,
+                onPrev = {},
+                onNext = {},
+                prevContentDescription = "Previous page",
+                nextContentDescription = "Next page"
+            ) {
+                NimazPillActionButton(Icons.Default.Share, "Share", {})
+            }
+        }
+        val pill = composeRule.onNodeWithContentDescription("Share").getUnclippedBoundsInRoot()
+        val prev = composeRule.onNodeWithContentDescription("Previous page")
+        prev.assertHeightIsEqualTo(60.dp)
+        composeRule.onNodeWithContentDescription("Next page").assertHeightIsEqualTo(60.dp)
+        val arrow = prev.getUnclippedBoundsInRoot()
+        // The button's centre is the pill's centre, the pill padding being even.
+        assertThat((arrow.top + arrow.bottom) / 2).isEqualTo((pill.top + pill.bottom) / 2)
     }
 }

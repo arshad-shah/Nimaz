@@ -1437,6 +1437,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       for an on/off action and TalkBack hears a switch that is "On" or "Off". A destructive action
       (Reset) is `NimazPillActionStyle.DESTRUCTIVE`: error-coloured, never filled. **There is no
       divider inside the pill** — the owner ruled them out; colour sets Reset apart.
+      A reader that pages puts the pill in **`NimazReaderBottomBar`** (molecule): prev/next
+      `NimazNavArrowButton`s at the pill's 60dp height on its centre line, and the position
+      beneath as **"current / total" text in every reader** — the dots short pagers used to get
+      said "where am I" differently from the Hadith counter. A disabled arrow is the enabled
+      drawing at 0.38, not a fainter `outlineVariant` one that all but vanished on the dark theme.
+      `canGoPrevious`/`canGoNext`/`indicator` exist for a reader whose arrows mean more than one
+      page, as Tafseer's do.
     - the line between two rows of a `NimazMenuGroup` is **`NimazMenuDivider()`**
       (`components/molecules/NimazMenuItem.kt`), **never** a hand-written `NimazDivider` with its
       own padding and alpha. The same hairline had been spelled out at ~55 call sites in three
