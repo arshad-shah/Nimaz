@@ -156,6 +156,8 @@ class AppearanceSettingsScreenTest {
     fun `picking None is how the ornament is switched off`() {
         setContent(GeneralSettingsUiState(patternStyle = NimazPatternStyle.ATELIER))
 
+        // The empty swatch carries a Material icon, not a "—" glyph (U13).
+        composeRule.onNodeWithText("—").assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.pattern_none)).performClick()
 
         assertThat(viewModel.only<SettingsEvent.SetPatternStyle>().style)

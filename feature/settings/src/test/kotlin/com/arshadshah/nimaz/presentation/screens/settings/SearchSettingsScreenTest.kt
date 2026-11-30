@@ -365,7 +365,9 @@ class SearchSettingsScreenTest {
         composeRule.settingsRow(string(R.string.ai_clear_history)).performClick()
 
         composeRule.onNodeWithText(string(R.string.ai_clear_history_dialog_title)).assertExists()
-        composeRule.onNodeWithText("•  What is zakat?").assertExists()
+        // Each question beside a Material icon, not after a "•" glyph (U13).
+        composeRule.onNodeWithText("What is zakat?").assertExists()
+        composeRule.onNodeWithText("•", substring = true).assertDoesNotExist()
         assertThat(events).isEmpty()
     }
 

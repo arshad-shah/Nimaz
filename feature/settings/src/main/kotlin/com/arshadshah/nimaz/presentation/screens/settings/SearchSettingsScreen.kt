@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -286,13 +290,25 @@ fun SearchSettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     state.savedQuestions.forEach { question ->
-                        Text(
-                            text = "•  $question",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        // A Material icon per question rather than a "•" glyph (U13).
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            NimazIcon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                iconSize = 16.dp,
+                            )
+                            Text(
+                                text = question,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             },

@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
-import androidx.compose.foundation.horizontalScroll
+import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -247,41 +248,30 @@ private fun StatItem(
     }
 }
 
+/**
+ * Today / This week / All time as one segmented control (U14): 48dp cells that announce which
+ * is selected. They were three 26dp badges with no selected state.
+ */
 @Composable
 private fun HistoryTabRow(
     selected: HistoryTab,
     onSelect: (HistoryTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val tabs = HistoryTab.entries
+    NimazSegmentedControl(
+        options = listOf(
+            stringResource(R.string.today),
+            stringResource(R.string.this_week),
+            stringResource(R.string.all_time),
+        ).asSegments(),
+        selectedIndex = tabs.indexOf(selected),
+        onSelect = { onSelect(tabs[it]) },
+        purpose = NimazSegmentedPurpose.VIEW,
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        NimazBadge(
-            text = stringResource(R.string.today),
-            tone = NimazTone.ACCENT,
-            size = NimazBadgeSize.LARGE,
-            selected = selected == HistoryTab.TODAY,
-            onClick = { onSelect(HistoryTab.TODAY) }
-        )
-        NimazBadge(
-            text = stringResource(R.string.this_week),
-            tone = NimazTone.ACCENT,
-            size = NimazBadgeSize.LARGE,
-            selected = selected == HistoryTab.THIS_WEEK,
-            onClick = { onSelect(HistoryTab.THIS_WEEK) }
-        )
-        NimazBadge(
-            text = stringResource(R.string.all_time),
-            tone = NimazTone.ACCENT,
-            size = NimazBadgeSize.LARGE,
-            selected = selected == HistoryTab.ALL_TIME,
-            onClick = { onSelect(HistoryTab.ALL_TIME) }
-        )
-    }
+    )
 }
 
 @Composable

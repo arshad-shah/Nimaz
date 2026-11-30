@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.horizontalScroll
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,15 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
@@ -49,7 +45,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -263,28 +258,16 @@ private fun categoryLabel(category: TasbihCategory): String = when (category) {
     TasbihCategory.CUSTOM -> stringResource(R.string.tasbih_category_custom)
 }
 
+/** A selectable category chip with a 48dp target that says when it is selected (U14). */
 @Composable
 private fun CategoryPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    NimazBadge(
-        text = label,
-        size = NimazBadgeSize.LARGE,
+    NimazFilterChip(
+        selected = selected,
         onClick = onClick,
-        // Milestone gold is Islamic feature art, so the selected state uses the
-        // feature escape hatch; unselected falls back to the neutral tone.
-        colors = if (selected) {
-            NimazBadgeDefaults.feature(
-                color = NimazColors.TasbihColors.Milestone,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        } else {
-            NimazBadgeDefaults.colors(
-                tone = NimazTone.NEUTRAL,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        }
+        label = label,
     )
 }

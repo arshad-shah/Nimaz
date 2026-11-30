@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.IconButtonDefaults
@@ -49,8 +50,6 @@ import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
@@ -76,7 +75,8 @@ private data class DhikrTab(
 
 @Composable
 private fun tabLabel(tab: DhikrTab): String = when {
-    tab.favorites -> "★"
+    // A word, not a "★" glyph TalkBack reads as "black star" (U13); the chip draws the star.
+    tab.favorites -> stringResource(R.string.favorites)
     tab.mine -> stringResource(R.string.tasbih_category_mine)
     tab.category == TasbihCategory.AFTER_PRAYER -> stringResource(R.string.tasbih_category_after_prayer)
     tab.category == TasbihCategory.MORNING -> stringResource(R.string.tasbih_category_morning)
@@ -175,12 +175,15 @@ fun ChooseDhikrScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(tabs.size) { i ->
-                    NimazBadge(
-                        text = tabLabel(tabs[i]),
-                        tone = NimazTone.ACCENT,
-                        size = NimazBadgeSize.LARGE,
+                    // Selectable chips with a 48dp target that say which tab is selected (U14);
+                    // they were 26dp badges with no selected state.
+                    NimazFilterChip(
                         selected = i == tabIndex,
-                        onClick = { tabIndex = i })
+                        onClick = { tabIndex = i },
+                        label = tabLabel(tabs[i]),
+                        leadingIcon = if (tabs[i].favorites) Icons.Default.Star else null,
+                        showSelectedIcon = false,
+                    )
                 }
             }
 

@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
@@ -152,11 +156,12 @@ class ChooseDhikrScreenTest {
     }
 
     @Test
-    fun `the star tab keeps only the favourites`() {
+    fun `the favourites tab keeps only the favourites`() {
         setContent()
 
-        // The tab's label is literally a star, which is the whole of its text.
-        composeRule.onNodeWithText("★").performClick()
+        // U13: the tab is labelled with a word (TalkBack read the old "★" as "black star").
+        composeRule.onNodeWithText("★").assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.favorites)).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(morningDua.name).assertExists()
@@ -313,4 +318,16 @@ class ChooseDhikrScreenTest {
         composeRule.waitForIdle()
     }
 
+
+    @Test
+    fun `the tabs are selectable 48dp chips that say which is selected`() {
+        // U14: 26dp badges with no selected state.
+        setContent()
+
+        val all = composeRule.onNodeWithText(string(R.string.all))
+        all.assertIsSelected().assertTouchHeightIsEqualTo(48.dp)
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsNotSelected()
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsSelected()
+    }
 }

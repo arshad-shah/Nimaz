@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -509,11 +511,12 @@ private fun PatternSwatch(
                 alphaScale = 6f,
             ) {
                 if (style == NimazPatternStyle.NONE) {
-                    // An empty swatch reads as broken; a soft dash says "no ornament".
-                    Text(
-                        text = "—",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // An empty swatch reads as broken; a "none" icon says "no ornament" — a Material
+                    // icon rather than a dash glyph (U13). The label under the swatch names it.
+                    NimazIcon(
+                        imageVector = Icons.Default.Block,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

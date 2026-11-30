@@ -1,8 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
-import androidx.compose.animation.AnimatedVisibility
-import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
@@ -541,10 +542,10 @@ private fun DayMetaRow(
 @Composable
 private fun EventTag(event: IslamicEvent) {
     val color = eventAccent(event.eventType)
-    val label =
-        if (event.eventType == IslamicEventType.HOLIDAY) "★ ${event.nameEnglish}" else event.nameEnglish
+    // A Material star for holidays, not a "★" glyph in the text (U13).
     NimazBadge(
-        text = label,
+        text = event.nameEnglish,
+        icon = if (event.eventType == IslamicEventType.HOLIDAY) Icons.Default.Star else null,
         modifier = Modifier.padding(top = 4.dp),
         size = NimazBadgeSize.SMALL,
         colors = NimazBadgeDefaults.feature(
