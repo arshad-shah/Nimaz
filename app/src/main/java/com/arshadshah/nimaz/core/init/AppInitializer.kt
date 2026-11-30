@@ -15,6 +15,7 @@ import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,7 +45,38 @@ class AppInitializer @Inject constructor(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private val fullStarted = AtomicBoolean(false)
+
+    /** Started on first access; `lazy` is synchronized, so it starts exactly once. */
+    private val processWork: Deferred<Unit> by lazy {
+        scope.async {
+            applySavedLocale()
+            migratePreferences()
+        }
+    }
+
+    /**
+     * What every process start needs, Activity or not: the saved language (below API 33 the
+     * per-app locale is process-local, and a receiver's notification text is resolved through
+     * it) and the one-shot preference migration that the receiver's reads depend on.
+     *
+     * An alarm, a widget update or a push starts the process several times a day with no screen.
+     * Each of those used to run all of [initialize] — a full alarm re-arm racing the alarm being
+     * handled, an FCM topic sign-up, the adhan download check and the user-data migration (D9).
+     * `NimazApp` calls this from `onCreate` and [initialize] only when the first Activity is
+     * created. Idempotent.
+     */
+    fun initializeProcess() {
+        processWork
+    }
+
+    /**
+     * Everything else, for a start that shows a screen. Runs [initializeProcess] first if it has
+     * not run, waits for it inside the startup budget, and is idempotent.
+     */
     fun initialize() {
+        if (!fullStarted.compareAndSet(false, true)) return
+        initializeProcess()
         // Outside the timed block: it starts a long-lived collection rather than doing work, so
         // it neither delays startup nor should be cancelled when startup runs long.
         widgetSettingsWatcher.start()
@@ -53,7 +86,9 @@ class AppInitializer @Inject constructor(
             val perfTrace = PerfMonitor.newTrace(PerfMonitor.Traces.APP_INITIALIZE)
             try {
                 withTimeout(5_000L.milliseconds) {
-                    val localeTask = async { applySavedLocale() }
+                    // Language and the preference migration, which must land before anything
+                    // reads a preference or draws a string.
+                    processWork.await()
                     val notificationTask = async { scheduleInitialNotifications() }
                     val adhanTask = async { downloadDefaultAdhanIfNeeded() }
                     // FCM announcements: create the Updates channel + (re-)subscribe
@@ -68,7 +103,6 @@ class AppInitializer @Inject constructor(
                     // only copy.
                     val userDataTask = async { userDataMigrator.migrateIfNeeded() }
 
-                    localeTask.await()
                     notificationTask.await()
                     adhanTask.await()
                     announcementTask.await()
@@ -115,12 +149,19 @@ class AppInitializer @Inject constructor(
         }
     }
 
-    private suspend fun scheduleInitialNotifications() {
+    private suspend fun migratePreferences() {
         try {
             // Carry an existing install onto the per-prayer alert style and reminder before
             // anything reads them. Runs at most once; a no-op on every start after that.
             preferencesDataStore.migratePrayerNotificationPreferences()
+        } catch (e: Exception) {
+            CrashReporter.recordException(e)
+            AppAnalytics.logError("preference_migration", e.javaClass.simpleName, e.message)
+        }
+    }
 
+    private suspend fun scheduleInitialNotifications() {
+        try {
             val prefs = preferencesDataStore.userPreferences.first()
             AppAnalytics.setUserProperty(
                 AppAnalytics.UserProperty.NOTIFICATIONS_ENABLED,

@@ -140,6 +140,66 @@ class AppInitializerTest {
         verify(timeout = 2_000) { widgetSettingsWatcher.start() }
     }
 
+    // ── A start with no screen (D9) ─────────────────────────────────────────────
+
+    /**
+     * An alarm, a widget update or a push starts the process 6–10 times a day with no Activity.
+     * Each of those ran the whole of startup: a full alarm re-arm racing the alarm being
+     * handled, an FCM topic sign-up, the adhan download check and the user-data migration. A
+     * background start now gets only what a receiver needs — the saved language (below API 33
+     * it is process-local) and the one-shot preference migration its reads depend on.
+     */
+    @Test
+    fun `a start without a screen does not reschedule alarms or run the rest of startup`() {
+        val initializer = initializer()
+
+        initializer.initializeProcess()
+        Thread.sleep(500)
+
+        coVerify(timeout = 2_000) { preferences.migratePrayerNotificationPreferences() }
+        verify(exactly = 0) {
+            scheduler.scheduleTodaysPrayerNotifications(
+                latitude = any(), longitude = any(), notificationsEnabled = any(),
+                enabledPrayers = any(), preReminders = any(), calculationMethod = any(),
+                asrCalculation = any(), highLatitudeRule = any(), adjustments = any(),
+                fridayReminderEnabled = any(), fridayReminderMinutes = any(),
+            )
+        }
+        verify(exactly = 0) { announcementBootstrap.initialize() }
+        verify(exactly = 0) { widgetSettingsWatcher.start() }
+        verify(exactly = 0) { adhanAudioManager.cleanupTempFiles() }
+        coVerify(exactly = 0) { userDataMigrator.migrateIfNeeded() }
+    }
+
+    @Test
+    fun `a saved language is applied on a start without a screen too`() {
+        appLanguage.value = "ar"
+
+        initializer().initializeProcess()
+
+        val deadline = System.currentTimeMillis() + 5_000
+        val localeManager = context.getSystemService(android.app.LocaleManager::class.java)
+        while (localeManager.applicationLocales.toLanguageTags() != "ar" &&
+            System.currentTimeMillis() < deadline
+        ) Thread.sleep(10)
+        assertThat(localeManager.applicationLocales.toLanguageTags()).isEqualTo("ar")
+    }
+
+    @Test
+    fun `the first screen after a background start runs the rest, once`() {
+        userPreferences.value = prefs(latitude = 51.5074, longitude = -0.1278)
+        val initializer = initializer()
+        initializer.initializeProcess()
+
+        initializer.initializeAndWait()
+        initializer.initialize()
+        Thread.sleep(300)
+
+        verify(exactly = 1) { announcementBootstrap.initialize() }
+        verify(exactly = 1) { widgetSettingsWatcher.start() }
+        coVerify(exactly = 1) { preferences.migratePrayerNotificationPreferences() }
+    }
+
     // ── The failure the design exists for ───────────────────────────────────────
 
     @Test
