@@ -237,7 +237,10 @@ class ZakatViewModel @Inject constructor(
             ZakatCalculatorUiState(
                 goldPricePerGram = it.goldPricePerGram,
                 silverPricePerGram = it.silverPricePerGram,
-                currency = it.currency
+                currency = it.currency,
+                // The basis is a persisted setting like the prices: dropping it here put a
+                // silver user back on gold's ~10x threshold until the next settings emission (C2).
+                nisabType = it.nisabType,
             )
         }
         // Clearing has to reach the saved state too, or a cleared form comes back on the

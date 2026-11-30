@@ -357,6 +357,26 @@ class ZakatPersistenceTest {
     }
 
     @Test
+    fun `clearing keeps a silver nisab, so the next figure is still judged on silver (C2)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatNisabType(NisabType.SILVER.name)
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.ClearAll)
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        advanceUntilIdle()
+
+        // Reset rebuilt the state with the default basis, so a silver user was suddenly
+        // measured against gold's ~10x higher threshold and could be told nothing was due.
+        assertThat(vm.calculatorState.value.nisabType).isEqualTo(NisabType.SILVER)
+        assertThat(vm.calculatorState.value.calculation?.nisabType).isEqualTo(NisabType.SILVER)
+    }
+
+    @Test
     fun `the breakdown toggle flips both ways`() = runTest {
         // It starts open, and it is ViewModel state rather than local `remember` precisely so
         // that a rotation does not silently re-open what the user closed.
