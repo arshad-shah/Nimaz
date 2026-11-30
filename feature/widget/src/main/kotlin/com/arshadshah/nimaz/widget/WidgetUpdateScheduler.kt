@@ -12,6 +12,7 @@ import android.util.Log
 import java.time.ZonedDateTime
 import androidx.glance.appwidget.updateAll
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.core.common.CountdownUnits
 import com.arshadshah.nimaz.core.common.formatWidgetCountdown
 import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWidgetReceiver
 import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWorker
@@ -156,16 +157,18 @@ object WidgetUpdateScheduler {
     /**
      * Compute a live countdown string from a target epoch.
      * Returns a formatted string like "2h 5m", "14m", or "<1m" — whole minutes, rounded up,
-     * because the widget only redraws about once a minute (D8).
+     * because the widget only redraws about once a minute (D8) — in the words [units] gives
+     * (a [com.arshadshah.nimaz.widget.core.WidgetCountdownUnits] in the widget's language).
      */
     fun computeCountdown(
         targetEpochMillis: Long,
+        units: CountdownUnits,
         nowMillis: Long = System.currentTimeMillis(),
     ): String {
         if (targetEpochMillis <= 0L) return "—"
         val diff = targetEpochMillis - nowMillis
         // Round the milliseconds up as well, so 60.5 s left reads "2m", not "1m".
-        return formatWidgetCountdown(Math.floorDiv(diff + 999, 1000L))
+        return formatWidgetCountdown(Math.floorDiv(diff + 999, 1000L), units)
     }
 
     private fun tickIntent(context: Context): PendingIntent {

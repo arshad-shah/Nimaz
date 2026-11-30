@@ -7,6 +7,7 @@ import com.arshadshah.nimaz.domain.model.PrayerTime
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.core.common.CountdownUnits
 import com.arshadshah.nimaz.core.common.formatWidgetCountdown
 import com.arshadshah.nimaz.core.common.formatWidgetTime
 import kotlinx.coroutines.flow.first
@@ -46,7 +47,11 @@ class NextPrayerWidgetDataSource @Inject constructor(
     private val clock: java.time.Clock,
 ) {
 
-    suspend fun load(): NextPrayerData {
+    /**
+     * @param units the countdown's words, in the widget's language — the worker passes
+     *   [com.arshadshah.nimaz.widget.core.WidgetCountdownUnits].
+     */
+    suspend fun load(units: CountdownUnits): NextPrayerData {
         val use24Hour = settingsRepository.use24HourFormat.first()
         val timeZone = TimeZone.currentSystemDefault()
         val now = Instant.fromEpochMilliseconds(clock.millis())
@@ -85,7 +90,8 @@ class NextPrayerWidgetDataSource @Inject constructor(
             prayerTime = if (next.isTomorrow) "" else next.prayerTime,
             isTomorrow = next.isTomorrow,
             countdown = formatWidgetCountdown(
-                (Instant.fromEpochMilliseconds(next.epochMillis) - now).inWholeSeconds
+                (Instant.fromEpochMilliseconds(next.epochMillis) - now).inWholeSeconds,
+                units,
             ),
             isValid = true,
             nextPrayerEpochMillis = next.epochMillis,

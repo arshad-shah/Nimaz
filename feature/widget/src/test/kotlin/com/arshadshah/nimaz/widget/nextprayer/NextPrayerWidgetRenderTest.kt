@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The next-prayer widget picks which prayer to name from the wall clock on every redraw, not from
@@ -44,6 +45,28 @@ class NextPrayerWidgetRenderTest {
             assertThat(rendered.hasText("05:12")).isFalse()
             assertThat(rendered.contentDescriptions).contains("Dhuhr")
         }
+
+    /**
+     * The countdown's units come from the widget's own strings, so a German home screen reads
+     * "1 Std. 31 Min.", not the English "1h 31m" the shared formatter used to write.
+     */
+    @Test
+    @Config(qualifiers = "de")
+    fun `a German widget counts down in German units`() = runTest {
+        val now = System.currentTimeMillis()
+        val rendered = WidgetRenderer.render(
+            widget,
+            NextPrayerWidgetState.Success(
+                NextPrayerData(
+                    // 90.5 minutes ahead: rounded up to 91, whatever the render takes under 30 s.
+                    schedule = listOf(NextPrayerEntry("Dhuhr", "13:04", false, now + 90 * 60_000 + 30_000)),
+                ),
+            ),
+        )
+
+        assertThat(rendered.texts).contains("1 Std. 31 Min.")
+        assertThat(rendered.texts).doesNotContain("1h 31m")
+    }
 
     /**
      * State written by a release before `schedule` existed still has to render. The flat fields
