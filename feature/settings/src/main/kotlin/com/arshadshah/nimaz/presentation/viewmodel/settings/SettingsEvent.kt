@@ -39,6 +39,12 @@ sealed interface SettingsEvent {
     /** Whether one prayer gets a reminder ahead of its time, and how far ahead. */
     data class SetPrayerReminderEnabled(val prayer: String, val enabled: Boolean) : SettingsEvent
     data class SetPrayerReminderMinutes(val prayer: String, val minutes: Int) : SettingsEvent
+
+    /**
+     * Every prayer's reminder at once, plus the app-wide default — written together and armed
+     * **once**. The screen used to send twelve events for this, each rescheduling every alarm.
+     */
+    data class SetReminderForAllPrayers(val enabled: Boolean, val minutes: Int) : SettingsEvent
     data class SetVibrationEnabled(val enabled: Boolean) : SettingsEvent
     data class SetRespectDnd(val enabled: Boolean) : SettingsEvent
     data class SetReminderMinutes(val minutes: Int) : SettingsEvent

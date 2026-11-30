@@ -226,29 +226,12 @@ private sealed interface PrayerSettingSheet {
 }
 
 /**
- * Set every prayer's reminder at once, and remember the choice as the app-wide default.
- *
- * The reminder became per prayer in the notifications rework, which left no way to say "warn
- * me before all five" without opening five accordions — and left the app-wide preference
- * ([SettingsEvent.SetShowReminderBefore] / [SettingsEvent.SetReminderMinutes]) with nothing
- * writing it, so it sat at its default while the per-prayer values moved. Both are written
- * here: the app-wide pair is what a new prayer's reminder falls back to and what a delivered
- * reminder reads when its alarm predates the per-prayer split, and the five per-prayer events
- * are what actually reschedules the alarms. Writing only the app-wide pair would ship a
- * control that changes no notification.
- *
- * The lead time is written even when the reminder is being turned off, so switching it back on
- * restores the number the user last chose rather than the default.
+ * Set every prayer's reminder at once, and remember the choice as the app-wide default: one
+ * [SettingsEvent.SetReminderForAllPrayers], which writes the app-wide pair and all five prayers
+ * and re-arms the alarms once. It used to be twelve events, each a full reschedule (S11).
  */
 private fun SettingsViewModel.applyReminderToAllPrayers(enabled: Boolean, minutes: Int) {
-    onEvent(SettingsEvent.SetShowReminderBefore(enabled))
-    onEvent(SettingsEvent.SetReminderMinutes(minutes))
-    PrayerAlertStyle.PRAYER_KEYS.forEach { prayer ->
-        onEvent(SettingsEvent.SetPrayerReminderEnabled(prayer, enabled))
-        if (enabled) {
-            onEvent(SettingsEvent.SetPrayerReminderMinutes(prayer, minutes))
-        }
-    }
+    onEvent(SettingsEvent.SetReminderForAllPrayers(enabled, minutes))
 }
 
 @Composable

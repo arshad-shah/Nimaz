@@ -307,41 +307,31 @@ class PrayerNotificationsScreenTest {
     }
 
     @Test
-    fun `remind-me-before-every-prayer writes the app-wide pair and all five prayers`() {
-        // Seven events. The app-wide pair alone is what the control used to write, and it
-        // changes no notification; the five per-prayer events are what rearms the alarms.
+    fun `remind-me-before-every-prayer is one event for all five prayers`() {
+        // S11: it was twelve events — the app-wide pair plus five enabled and five minutes —
+        // and every one of them rescheduled all the alarms. One event now, armed once.
         setContent(
             NotificationSettingsUiState(showReminderBefore = false, reminderMinutes = 15)
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_reminder_title)).performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetShowReminderBefore>().enabled).isTrue()
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(15)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderEnabled>()
-                .map { it.prayer }
-        ).containsExactlyElementsIn(PrayerAlertStyle.PRAYER_KEYS)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>()
-                .map { it.minutes }
-        ).containsExactly(15, 15, 15, 15, 15)
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 15))
     }
 
     @Test
     fun `switching it off keeps the chosen lead time so switching back on restores it`() {
-        // The minutes are written even while turning the reminder off, deliberately: otherwise
-        // the next "on" silently reverts to the default rather than to what the user chose.
+        // The minutes travel even while turning the reminder off, deliberately: otherwise the
+        // next "on" silently reverts to the default rather than to what the user chose.
         setContent(
             NotificationSettingsUiState(showReminderBefore = true, reminderMinutes = 45)
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_reminder_title)).performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetShowReminderBefore>().enabled).isFalse()
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(45)
-        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>())
-            .isEmpty()
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = false, minutes = 45))
     }
 
     @Test
@@ -371,11 +361,8 @@ class PrayerNotificationsScreenTest {
         composeRule.settingsRow(string(R.string.notif_all_prayers_lead_title)).performClick()
         composeRule.onNodeWithText(minutesBefore(60)).performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(60)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>()
-                .map { it.minutes }
-        ).containsExactly(60, 60, 60, 60, 60)
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 60))
     }
 
     @Test

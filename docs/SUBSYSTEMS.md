@@ -518,7 +518,11 @@ sequenceDiagram
 
 **Who calls it, and with what.** There is **one path**: `RescheduleNotificationsUseCase`
 (`domain/usecase/notification/`), which reads every value from **DataStore**, never from ViewModel
-state. The settings screens call it directly; `BootReceiver` (boot and the midnight chain) and
+state. The settings screens call it through `SettingsViewModel.rescheduleNotifications()`, which
+**serializes and coalesces** — one rebuild at a time, and any requests made meanwhile fold into one
+more — and the use case runs the blocking scheduler call on `Dispatchers.IO`, never the caller's
+thread. "Remind me before every prayer" is one `SetReminderForAllPrayers` event (it was twelve,
+each a full rebuild launched at once); `BootReceiver` (boot and the midnight chain) and
 `AppInitializer` (launch) call it through `PrayerRescheduler`, which only adds the receiver's
 report-and-swallow contract. **Changing the location re-arms too**: the location screen (search
 and GPS), onboarding and the settings location list store a new place through

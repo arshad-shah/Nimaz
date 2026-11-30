@@ -86,6 +86,46 @@ class SettingsEventTableTest {
         coVerify { repo.mock.setThemeMode("system") }
     }
 
+    /**
+     * S11: "apply to all prayers" was twelve events and twelve full alarm rebuilds, launched at
+     * once and racing each other. One event now: every preference written, then one reschedule.
+     */
+    @Test
+    fun `a reminder for all prayers writes every prayer and reschedules once`() {
+        send(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 20))
+
+        coVerify { repo.mock.setShowReminderBefore(true) }
+        coVerify { repo.mock.setNotificationReminderMinutes(20) }
+        PrayerAlertStyle.PRAYER_KEYS.forEach { prayer ->
+            coVerify { repo.mock.setPrayerReminderEnabled(prayer, true) }
+            coVerify { repo.mock.setPrayerReminderMinutes(prayer, 20) }
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
+        assertThat(viewModel.notificationState.value.reminderOffsets.values).containsExactly(20, 20, 20, 20, 20)
+    }
+
+    @Test
+    fun `reschedules asked for while one runs fold into one more, never a parallel one`() {
+        var running = 0
+        var maxRunning = 0
+        coEvery { harness.rescheduleNotifications.invoke() } coAnswers {
+            running++
+            maxRunning = maxOf(maxRunning, running)
+            kotlinx.coroutines.delay(100)
+            running--
+        }
+
+        send(
+            SettingsEvent.SetPrayerReminderEnabled("fajr", true),
+            SettingsEvent.SetPrayerReminderEnabled("dhuhr", true),
+            SettingsEvent.SetPrayerReminderEnabled("asr", true),
+            SettingsEvent.SetPrayerReminderEnabled("maghrib", true),
+        )
+
+        assertThat(maxRunning).isEqualTo(1)
+        coVerify(atMost = 2) { harness.rescheduleNotifications.invoke() }
+    }
+
     @Test
     fun `choosing a language persists its code, applies the locale and asks for a restart`() {
         // Three things must happen together: the code is stored, the locale is applied *now*
@@ -364,7 +404,13 @@ class SettingsEventTableTest {
         assertThat(viewModel.notificationState.value.showReminderBefore).isFalse()
         coVerify { repo.mock.setNotificationReminderMinutes(30) }
         coVerify { repo.mock.setShowReminderBefore(false) }
-        coVerify(exactly = 2) { harness.rescheduleNotifications.invoke() }
+        // Both rearm — as one rebuild after the last write, not one per change (S11: requests
+        // made while a rebuild is pending fold into it).
+        coVerifyOrder {
+            repo.mock.setShowReminderBefore(false)
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test
@@ -404,7 +450,12 @@ class SettingsEventTableTest {
         coVerify { repo.mock.setWorshipReminderEnabled("tahajjud", true) }
         coVerify { repo.mock.setWorshipReminderOffset("suhoor", 45) }
         coVerify { repo.mock.setWorshipReminderMode("witr", "before_fajr") }
-        coVerify(exactly = 3) { harness.rescheduleNotifications.invoke() }
+        // Three changes in one burst, one rebuild after the last of them (S11).
+        coVerifyOrder {
+            repo.mock.setWorshipReminderMode("witr", "before_fajr")
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test

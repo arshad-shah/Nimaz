@@ -56,6 +56,8 @@ internal fun SettingsEvent.asSettingChange(): Pair<String, String>? = when (this
     is SettingsEvent.SetRespectDnd -> "respect_dnd" to enabled.toString()
     is SettingsEvent.SetReminderMinutes -> "reminder_minutes" to minutes.toString()
     is SettingsEvent.SetShowReminderBefore -> "pre_reminder_enabled" to enabled.toString()
+    is SettingsEvent.SetReminderForAllPrayers ->
+        "reminder_all_prayers" to (if (enabled) minutes.toString() else "off")
     is SettingsEvent.SetPersistentNotification -> "persistent_notification" to enabled.toString()
     is SettingsEvent.SetFridayReminderEnabled -> "friday_reminder_enabled" to enabled.toString()
     is SettingsEvent.SetFridayReminderMinutes -> "friday_reminder_minutes" to minutes.toString()

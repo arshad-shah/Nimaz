@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -706,6 +707,34 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
+            is SettingsEvent.SetReminderForAllPrayers -> {
+                val prayers = PrayerAlertStyle.PRAYER_KEYS
+                _notificationState.update { state ->
+                    state.copy(
+                        showReminderBefore = event.enabled,
+                        reminderMinutes = event.minutes,
+                        reminderEnabled = state.reminderEnabled + prayers.associateWith { event.enabled },
+                        reminderOffsets = if (event.enabled) {
+                            state.reminderOffsets + prayers.associateWith { event.minutes }
+                        } else {
+                            state.reminderOffsets
+                        },
+                    )
+                }
+                launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
+                    // The app-wide pair is what a new prayer's reminder falls back to; the five
+                    // per-prayer values are what the alarms are armed from. The lead time is kept
+                    // when turning off, so switching back on restores it.
+                    settingsRepository.setShowReminderBefore(event.enabled)
+                    settingsRepository.setNotificationReminderMinutes(event.minutes)
+                    prayers.forEach { prayer ->
+                        settingsRepository.setPrayerReminderEnabled(prayer, event.enabled)
+                        if (event.enabled) settingsRepository.setPrayerReminderMinutes(prayer, event.minutes)
+                    }
+                    rescheduleNotifications()
+                }
+            }
+
             is SettingsEvent.SetShowReminderBefore -> {
                 _notificationState.update { it.copy(showReminderBefore = event.enabled) }
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
@@ -1326,7 +1355,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Delegates to [RescheduleNotificationsUseCase], which reads the persisted values.
+     * Delegates to [RescheduleNotificationsUseCase], which reads the persisted values —
+     * serialized and coalesced: at most one rebuild runs at a time, and any number of requests
+     * made meanwhile become one more.
      *
      * This used to build the alarm set from `_notificationState.value` and `_prayerState.value`
      * — construction-time snapshots. Since `hiltViewModel()` gives each settings screen its own
@@ -1334,9 +1365,22 @@ class SettingsViewModel @Inject constructor(
      * user had switched off in Notification Settings was re-armed by an unrelated change in
      * Prayer Settings. See the use case's KDoc.
      */
-    private suspend fun rescheduleNotifications() {
-        rescheduleNotificationsUseCase()
+    private fun rescheduleNotifications() {
+        reschedulePending = true
+        if (rescheduleJob?.isActive == true) return
+        rescheduleJob = launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "reschedule") {
+            // Requests that arrive while one runs fold into one more pass, run after it — never
+            // a second rebuild racing the first (S11). Confined to viewModelScope's thread, so
+            // the flag needs no lock; the scheduling itself runs off it (the use case).
+            while (reschedulePending) {
+                reschedulePending = false
+                rescheduleNotificationsUseCase()
+            }
+        }
     }
+
+    private var rescheduleJob: Job? = null
+    private var reschedulePending = false
 
     private fun updatePrayerAdjustment(prayer: String, minutes: Int) {
         _prayerState.update { state ->
