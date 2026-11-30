@@ -1867,6 +1867,22 @@ own.** Declaring the same file once per weight registers entries that all resolv
 `theme/Type.kt` builds each family by mapping every weight to an explicit
 `FontVariation.Settings(FontVariation.weight(…))`. Add a weight there, not by re-declaring the font.
 
+### 8.4 The Qaida (children's reader)
+
+The Qaida is built for children, around the shape of the data: 17 lessons, each a list of lines,
+each line a row of cells, plus the 29 letters.
+
+**One colour, one meaning — and only the mark a lesson teaches.** A cell's `highlight_group`
+names what it teaches; `QaidaMarks` (`:core:domain`, pure) turns it into a `QaidaMark` and finds
+the characters of the cell that carry it, and `QaidaMarkColors` (`theme/QaidaTheme.kt`) picks the
+colour by the mark's *family*: red for "a" (fatha, fathatayn, standing fatha), blue for "i",
+green for "u", orange for madd and leen, purple for sukoon, amber for shadda. Light and dark take
+the 600 and 400 steps of each hue. `HarakatArabicText` paints those characters and nothing else.
+`QaidaMarksTest` runs the rule over every one of the 525 shipped cells
+(`core/domain/src/test/resources/qaida/qaida_cells_data_v11.tsv`, the whole `qaida_cells` table
+of data-v11); `HarakatColouringTest` checks the pixels. Lessons 1, 2, 6, 9 and 17 ship no taught
+mark (no group, or `word`), so they show no colour and no colour key.
+
 ## 9. Known deviations & tech-debt registry
 
 This registry tracks divergences from the canonical patterns. Most have now been resolved

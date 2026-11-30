@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -21,20 +22,30 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.domain.model.QaidaMarks
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
+import com.arshadshah.nimaz.presentation.theme.QaidaMarkColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
-/** Arabic combining marks (harakat) we tint: tanween/fatha/damma/kasra/shadda/sukoon + superscript alef. */
-private fun Char.isHarakah(): Boolean = this.code in 0x064B..0x0652 || this.code == 0x0670
-
 /**
- * Renders an Arabic cell where the harakat (vowel marks) are tinted by their
- * [highlightGroup] so children can see the vowel at a glance:
- *  - fatha / damma family  → teal (theme `primary`)
- *  - kasra family          → gold (theme `secondary`)
- * Base letters keep [baseColor]. When [playing], the whole glyph is drawn in
- * [playingColor] (the tile supplies the teal background behind it).
+ * Renders a Qaida cell with **only the mark its lesson teaches** coloured, so a child sees the
+ * one thing the lesson is about (owner-approved Qaida rebuild):
+ *  - fatha, fathatayn, standing fatha → red ("a")
+ *  - kasra, kasratayn, standing kasra → blue ("i")
+ *  - damma, dammatayn, inverted damma → green ("u")
+ *  - madd / leen letters → orange, sukoon → purple, shadda → amber
+ *
+ * [highlightGroup] is the cell's `highlight_group` from the content; `QaidaMarks` decides which
+ * characters carry the taught mark and [QaidaMarkColors] which colour it is. Everything else —
+ * the letter and any mark the lesson is not teaching — keeps [baseColor].
+ *
+ * This used to tint *every* mark by a substring match on the group: damma shared fatha's colour,
+ * lesson 5's `tanween_*` groups matched nothing (no colour at all), and the standing kasra and
+ * inverted damma fell outside the tinted range.
+ *
+ * When [playing], the whole glyph is drawn in [playingColor] (the tile supplies the accent
+ * background behind it).
  */
 @Composable
 fun HarakatArabicText(
@@ -46,26 +57,14 @@ fun HarakatArabicText(
     playing: Boolean = false,
     playingColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val fathaColor = MaterialTheme.colorScheme.primary
-    val kasraColor = MaterialTheme.colorScheme.secondary
-
-    val harakatColor = when {
-        playing -> playingColor
-        highlightGroup == null -> baseColor
-        highlightGroup.contains("kasra", ignoreCase = true) -> kasraColor
-        highlightGroup.contains("fatha", ignoreCase = true) ||
-                highlightGroup.contains("damma", ignoreCase = true) -> fathaColor
-
-        else -> baseColor
-    }
-    val letterColor = if (playing) playingColor else baseColor
-
-    val annotated = buildAnnotatedString {
-        text.forEach { ch ->
-            val color = if (ch.isHarakah()) harakatColor else letterColor
-            withStyle(SpanStyle(color = color)) { append(ch) }
-        }
-    }
+    val mark = QaidaMarks.forGroup(highlightGroup)
+    val markColor = mark?.let { QaidaMarkColors.of(it.family) } ?: baseColor
+    val annotated = qaidaAnnotatedText(
+        text = text,
+        highlighted = QaidaMarks.highlights(text, mark),
+        baseColor = if (playing) playingColor else baseColor,
+        markColor = if (playing) playingColor else markColor,
+    )
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(
@@ -83,11 +82,26 @@ fun HarakatArabicText(
 }
 
 
+/**
+ * [text] with the characters at [highlighted] in [markColor] and the rest in [baseColor].
+ * Colour spans do not affect Arabic shaping, so a coloured madd letter still joins its word.
+ */
+internal fun qaidaAnnotatedText(
+    text: String,
+    highlighted: Set<Int>,
+    baseColor: Color,
+    markColor: Color,
+): AnnotatedString = buildAnnotatedString {
+    text.forEachIndexed { index, ch ->
+        withStyle(SpanStyle(color = if (index in highlighted) markColor else baseColor)) { append(ch) }
+    }
+}
+
 // ==================== PREVIEWS ====================
 
 /**
- * Shows the same Arabic word with each [highlightGroup] so the fatha/damma (teal)
- * vs. kasra (gold) tinting is visible, plus the [playing] state.
+ * Shows the same letter with each [highlightGroup] so the red/blue/green vowel colours are
+ * visible, plus the [playing] state.
  */
 @Composable
 private fun HarakatArabicTextShowcase() {
