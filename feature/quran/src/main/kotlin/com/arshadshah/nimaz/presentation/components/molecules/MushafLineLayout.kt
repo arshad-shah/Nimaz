@@ -316,7 +316,7 @@ internal fun pageFitFontSize(
  * `QuranSettingsUiState.arabicFontSize`. Leaving the preference alone therefore reproduces the
  * fit-to-width rendering exactly; moving it scales the page around that.
  */
-private const val REFERENCE_FONT_SIZE = 28f
+internal const val REFERENCE_FONT_SIZE = 28f
 
 /** Floor for [pageFitFontSize], so a very dense page stays legible on a narrow screen. */
 private const val MIN_FONT_SIZE = 10f

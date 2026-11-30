@@ -11,7 +11,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Constraints
+import com.arshadshah.nimaz.presentation.components.molecules.REFERENCE_FONT_SIZE
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -131,10 +135,15 @@ fun MushafLinePage(
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
+            // A printed page is read whole. At the default size or smaller the page is scaled
+            // down to the frame's height when its lines would not fit — page 3's sixteenth line
+            // sat under the frame's foot on a 411×891dp phone — and it scrolls only when the
+            // reader has asked for larger text than the page can hold.
+            val fitToFrame = arabicFontSize <= REFERENCE_FONT_SIZE
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .then(if (fitToFrame) Modifier.scaleDownToFitHeight() else Modifier.verticalScroll(scrollState))
                     .padding(vertical = 8.dp, horizontal = 4.dp)
             ) {
                 MushafLineLayout(
@@ -216,5 +225,32 @@ private fun MushafLinePageDarkPreview() {
             surahMap = mapOf(1 to sampleSurahFatihah),
             highlightedAyahId = 5,
         )
+    }
+}
+
+/**
+ * Lays the content out at its full width and natural height, and when that is taller than the
+ * space it is given, draws it scaled down — evenly, about its top centre — to exactly that
+ * height. Text, highlight bands and touches all go through the same transform, so a tap still
+ * lands on the word under the finger. Unbounded height (inside a scroll) passes through.
+ */
+internal fun Modifier.scaleDownToFitHeight(): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedHeight) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = minOf(placeable.height, constraints.maxHeight).coerceAtLeast(constraints.minHeight)
+    layout(placeable.width, height) {
+        if (placeable.height <= constraints.maxHeight) {
+            placeable.place(0, 0)
+        } else {
+            val scale = constraints.maxHeight.toFloat() / placeable.height
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0.5f, 0f)
+            }
+        }
     }
 }

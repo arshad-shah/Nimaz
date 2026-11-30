@@ -1959,6 +1959,11 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   dev's per-word background spans on the real pages 1 and 50; `MushafLineHighlightTest` does the
   same for the 16-line pages 1 and 3. The old flat `primaryContainer` barely showed on the dark
   paper.
+  The 16-line page is read whole: at the default Arabic size or below, `MushafLinePage` lays the
+  page out at full width and, when its lines are taller than the frame, draws it scaled down
+  evenly to the frame's height (`scaleDownToFitHeight`) rather than scrolling the last line under
+  the frame's foot; it scrolls only when the reader asks for larger text than the page holds.
+  `MushafLinePageFitTest` holds page 3's sixteen lines inside the frame at 411×891dp.
 
 ---
 
