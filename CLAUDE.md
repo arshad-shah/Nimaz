@@ -47,7 +47,7 @@ The eighteen modules that came out of it, and what each one owns:
 - **`:core:datastore`** (`core/datastore/`) — all three DataStore files. **A screen or ViewModel
   must never construct `PreferencesDataStore` itself** — read through the `SettingsSeams`
   interface for the feature. A renamed preference key is silent, permanent data loss, so
-  `preference-keys.golden` records all 108 and removals need a `retired-preference-keys.txt`
+  `preference-keys.golden` records all 109 and removals need a `retired-preference-keys.txt`
   entry.
 - **`:core:data`** (`core/data/`) — eighteen of the nineteen repository implementations plus the
   `data/{device,text,ai,announcement,widget,platform}` slices. The only module that sees both
