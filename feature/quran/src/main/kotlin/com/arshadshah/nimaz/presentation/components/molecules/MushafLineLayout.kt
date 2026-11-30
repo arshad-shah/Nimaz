@@ -1,7 +1,19 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.unit.toSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -14,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -95,14 +106,19 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * glyph text (`text_indopak`), which has no per-letter tajweed spans — the tajweed path stays
  * on the ayah-keyed [MushafContinuousText] renderer.
  *
- * @param onAyahClick invoked with the tapped word's global `ayahId` and the tapped line's
- *   **window** Y (centre); the host converts it to a viewport offset for tooltip anchoring.
+ * The highlight is **one continuous band per line**, from the verse's first word on that line to
+ * its last, drawn behind the row. It used to be a rounded box behind each word, so a justified
+ * line showed the verse as a row of separate tiles with the inter-word gaps between them.
+ *
+ * @param onAyahClick invoked with the tapped word's global `ayahId` and an [AyahTap] in
+ *   **window** coordinates: the touch, and the verse's bounds across every line of this page it
+ *   runs over. The host converts it to its own box to place the verse popup.
  */
 @Composable
 fun MushafLineLayout(
     lines: List<MushafLine>,
     surahMap: Map<Int, Surah>,
-    onAyahClick: (ayahId: Int, tapWindowY: Float) -> Unit,
+    onAyahClick: (ayahId: Int, tap: AyahTap) -> Unit,
     modifier: Modifier = Modifier,
     arabicFontSize: Float = 24f,
     arabicFontFamily: FontFamily = IndoPakFontFamily,
@@ -128,6 +144,24 @@ fun MushafLineLayout(
         }
     }
     val measurer = rememberTextMeasurer()
+    // Each ayah line's words as laid out, so a tap can report the verse's bounds across every
+    // line it runs over — the popup is kept off all of them, not just the line touched.
+    val lineGeometry = remember(lines) { List(lines.size) { MushafLineGeometry() } }
+    fun ayahBoundsInWindow(ayahId: Int): Rect? {
+        var bounds: Rect? = null
+        lines.forEachIndexed { index, line ->
+            val geometry = lineGeometry[index]
+            val coords = geometry.coordinates ?: return@forEachIndexed
+            if (!coords.isAttached) return@forEachIndexed
+            line.words.forEachIndexed { wordIndex, word ->
+                if (word.ayahId != ayahId) return@forEachIndexed
+                val rect = geometry.words[wordIndex] ?: return@forEachIndexed
+                val inWindow = Rect(coords.localToWindow(rect.topLeft), rect.size)
+                bounds = bounds?.unionWith(inWindow) ?: inWindow
+            }
+        }
+        return bounds
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // A page is always measured against a bounded width (its host scrolls vertically, not
@@ -239,7 +273,12 @@ fun MushafLineLayout(
                             bringIntoView = followHighlight && index == followLineIndex,
                             divisionMarks = divisionMarks,
                             divisionMarkerColor = divisionMarkerColor,
-                            onAyahClick = onAyahClick,
+                            geometry = lineGeometry[index],
+                            onAyahClick = { ayahId, tapWindowX, lineCentreWindowY ->
+                                val bounds = ayahBoundsInWindow(ayahId)
+                                    ?: Rect(tapWindowX, lineCentreWindowY, tapWindowX, lineCentreWindowY)
+                                onAyahClick(ayahId, AyahTap(tapWindowX, lineCentreWindowY, bounds))
+                            },
                         )
                     }
                 }
@@ -286,6 +325,24 @@ private const val MIN_FONT_SIZE = 10f
 private const val RUB_EL_HIZB = "۞"
 private const val SAJDA_SIGN = "۩"
 private const val RUKU_SIGN = "ع"
+
+/**
+ * One ayah line's words as last laid out: the row's coordinates and each word's box within it,
+ * by index. Held outside state — it changes on every scroll and is only read when a verse is
+ * tapped.
+ */
+internal class MushafLineGeometry {
+    var coordinates: LayoutCoordinates? = null
+    val words = HashMap<Int, Rect>()
+}
+
+/** The smallest rectangle holding both. */
+private fun Rect.unionWith(other: Rect) = Rect(
+    left = minOf(left, other.left),
+    top = minOf(top, other.top),
+    right = maxOf(right, other.right),
+    bottom = maxOf(bottom, other.bottom),
+)
 
 /** Words are 1-based within their ayah, so this is the verse's opening word. */
 private const val FIRST_WORD = 1
@@ -356,9 +413,17 @@ private fun MushafAyahLine(
     bringIntoView: Boolean,
     divisionMarks: (Int) -> MushafDivisionMarks,
     divisionMarkerColor: Color,
-    onAyahClick: (ayahId: Int, tapWindowY: Float) -> Unit,
+    geometry: MushafLineGeometry,
+    onAyahClick: (ayahId: Int, tapWindowX: Float, lineCentreWindowY: Float) -> Unit,
 ) {
     if (words.isEmpty()) return
+    // Each word's box in the row, read back by the band drawn behind the row. State, so the band
+    // redraws once the words have been placed.
+    val wordBounds = remember(words) { mutableStateMapOf<Int, Rect>() }
+    // The x of the last touch on this row, observed before any word consumes it.
+    val lastDownX = remember { floatArrayOf(0f) }
+    val bandPadding = with(LocalDensity.current) { 2.dp.toPx() }
+    val bandCorner = with(LocalDensity.current) { 4.dp.toPx() }
 
     // Window Y of this line's centre, captured on layout, reported on tap for tooltip anchoring.
     var lineCenterWindowY by remember { mutableFloatStateOf(0f) }
@@ -377,11 +442,43 @@ private fun MushafAyahLine(
             modifier = Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(intoView)
+                // Padding first, so the row's coordinates and its words' share one origin.
+                .padding(vertical = 2.dp)
                 .onGloballyPositioned { coords ->
                     lineCenterWindowY = coords.positionInWindow().y + coords.size.height / 2f
                     lineHeightPx = coords.size.height.toFloat()
+                    geometry.coordinates = coords
                 }
-                .padding(vertical = 2.dp),
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        lastDownX[0] = down.position.x
+                    }
+                }
+                // One band per verse on this line, first word to last: highlighted (recitation)
+                // first, else selected (popup). Primary wash, no border.
+                .drawBehind {
+                    val (ayahId, colour) = when {
+                        highlightedAyahId != null && words.any { it.ayahId == highlightedAyahId } ->
+                            highlightedAyahId to highlightColor
+                        selectedAyahId != null && words.any { it.ayahId == selectedAyahId } ->
+                            selectedAyahId to selectedColor
+                        else -> return@drawBehind
+                    }
+                    var band: Rect? = null
+                    words.forEachIndexed { i, word ->
+                        if (word.ayahId != ayahId) return@forEachIndexed
+                        val rect = wordBounds[i] ?: return@forEachIndexed
+                        band = band?.unionWith(rect) ?: rect
+                    }
+                    val b = band ?: return@drawBehind
+                    drawRoundRect(
+                        color = colour,
+                        topLeft = Offset(b.left - bandPadding, b.top),
+                        size = Size(b.width + bandPadding * 2, b.height),
+                        cornerRadius = CornerRadius(bandCorner, bandCorner),
+                    )
+                },
             horizontalArrangement = if (justify && words.size > 1) {
                 Arrangement.SpaceBetween
             } else {
@@ -389,12 +486,7 @@ private fun MushafAyahLine(
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            words.forEach { word ->
-                val background = when (word.ayahId) {
-                    highlightedAyahId -> highlightColor
-                    selectedAyahId -> selectedColor
-                    else -> Color.Transparent
-                }
+            words.forEachIndexed { wordIndex, word ->
                 val marks = divisionMarks(word.ayahId)
 
                 // ۞ opens a hizb quarter, so it precedes the verse's first word.
@@ -417,8 +509,15 @@ private fun MushafAyahLine(
                         textAlign = TextAlign.Center,
                     ),
                     modifier = Modifier
-                        .background(background, RoundedCornerShape(4.dp))
-                        .clickable { onAyahClick(word.ayahId, lineCenterWindowY) }
+                        .onPlaced { coords ->
+                            val placed = Rect(coords.positionInParent(), coords.size.toSize())
+                            wordBounds[wordIndex] = placed
+                            geometry.words[wordIndex] = placed
+                        }
+                        .clickable {
+                            val rowLeftInWindow = geometry.coordinates?.localToWindow(Offset.Zero)?.x ?: 0f
+                            onAyahClick(word.ayahId, rowLeftInWindow + lastDownX[0], lineCenterWindowY)
+                        }
                         .padding(horizontal = 1.dp, vertical = 2.dp),
                 )
 

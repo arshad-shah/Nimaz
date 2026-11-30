@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -99,7 +101,13 @@ import com.arshadshah.nimaz.presentation.components.organisms.MushafLinePage
 import com.arshadshah.nimaz.presentation.components.organisms.MushafPage
 import com.arshadshah.nimaz.presentation.components.organisms.PassageHeading
 import com.arshadshah.nimaz.presentation.components.organisms.TajweedLegendSheet
+import com.arshadshah.nimaz.presentation.components.organisms.AyahTranslationBottomSheet
+import com.arshadshah.nimaz.presentation.components.organisms.MushafAyahActions
 import com.arshadshah.nimaz.presentation.components.organisms.copyAyahToClipboard
+import com.arshadshah.nimaz.presentation.components.organisms.dismissAyahPopupOnTouch
+import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafAyahActionsState
+import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafPopupHost
+import com.arshadshah.nimaz.presentation.components.organisms.showsTranslationButton
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
@@ -143,6 +151,13 @@ fun QuranReaderScreen(
     // The verse the ayah sheet is acting on, or null when it is closed. State, not navigation:
     // the sheet is raised over the reader and must leave the reading position exactly as it is.
     var sheetAyah by remember { mutableStateOf<Ayah?>(null) }
+    // The verse whose translation sheet is open — reached from the verse sheet in Mushaf view,
+    // where the translation is not already on the page.
+    var translationAyah by remember { mutableStateOf<Ayah?>(null) }
+    // The verse list's popup: the same five actions the Mushaf page offers, anchored at the
+    // verse tapped. Its own state rather than a page's, since the list has no pages.
+    val listPopup = rememberMushafAyahActionsState()
+    val listPopupHost = rememberMushafPopupHost(listPopup)
     // The verse whose note is being written, or null when the editor is closed.
     var noteAyah by remember { mutableStateOf<Ayah?>(null) }
     var showRecitationSheet by remember { mutableStateOf(false) }
@@ -931,7 +946,7 @@ fun QuranReaderScreen(
                                                 state = state,
                                                 highlightedAyahId = highlightedAyahId,
                                                 followHighlight = followHighlight,
-                                                favoriteAyahIds = favoriteAyahIds,
+                                                onMoreClick = { sheetAyah = it },
                                                 ayahById = ayahById,
                                                 onEvent = viewModel::onEvent,
                                                 onNavigateToTafseer = onNavigateToTafseer,
@@ -957,7 +972,7 @@ fun QuranReaderScreen(
                                             state = state,
                                             highlightedAyahId = highlightedAyahId,
                                             followHighlight = followHighlight,
-                                            favoriteAyahIds = favoriteAyahIds,
+                                            onMoreClick = { sheetAyah = it },
                                             ayahById = ayahById,
                                             onEvent = viewModel::onEvent,
                                             onNavigateToTafseer = onNavigateToTafseer,
@@ -983,7 +998,7 @@ fun QuranReaderScreen(
                                         state = state,
                                         highlightedAyahId = highlightedAyahId,
                                         followHighlight = followHighlight,
-                                        favoriteAyahIds = favoriteAyahIds,
+                                        onMoreClick = { sheetAyah = it },
                                         ayahById = ayahById,
                                         onEvent = viewModel::onEvent,
                                         onNavigateToTafseer = onNavigateToTafseer,
@@ -1041,9 +1056,17 @@ fun QuranReaderScreen(
                         onGoTo = { showGoToSheet = true },
                         goToContentDescription = stringResource(R.string.reader_go_to),
                     )
+                    // Scrolling the list moves the verse out from under its popup.
+                    LaunchedEffect(listState) {
+                        snapshotFlow { listState.isScrollInProgress }
+                            .collect { if (it) listPopup.dismiss() }
+                    }
                     NimazScrollbarBox(
                         state = listState,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .onGloballyPositioned(listPopupHost::onPlaced)
+                            .dismissAyahPopupOnTouch(listPopup),
                     ) {
                         LazyColumn(
                             state = listState,
@@ -1113,6 +1136,9 @@ fun QuranReaderScreen(
                                     isKhatamMode = state.activeKhatamId != null,
                                     showTajweed = state.showTajweed,
                                     tajweedUnderline = state.tajweedUnderline,
+                                    // A tap opens the quick popup at the verse; a long press
+                                    // still goes straight to the full sheet.
+                                    onQuickActions = { tap -> listPopupHost.show(ayah, tap) },
                                     onOpenActions = { sheetAyah = ayah },
                                     onKhatamToggle = {
                                         viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
@@ -1123,6 +1149,28 @@ fun QuranReaderScreen(
                                 )
                             }
                         }
+                        // The verse list's popup — the Mushaf page's, by the same rules. More
+                        // re-reads the verse from the list, so the sheet shows a bookmark toggled
+                        // in the popup a moment before.
+                        MushafAyahActions(
+                            state = listPopup,
+                            onPlayClick = { ayah ->
+                                viewModel.onEvent(
+                                    QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                )
+                            },
+                            onBookmarkClick = { ayah ->
+                                viewModel.onEvent(
+                                    QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                )
+                            },
+                            onTafseerClick = { ayah ->
+                                onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
+                            },
+                            onMoreClick = { ayah ->
+                                sheetAyah = displayAyahs.firstOrNull { it.id == ayah.id } ?: ayah
+                            },
+                        )
                     }
                 }
             }
@@ -1318,7 +1366,30 @@ fun QuranReaderScreen(
                     viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
                     close()
                 },
+                // Only in Mushaf view, where the translation is not already on the page — the
+                // verse list prints it under every verse.
+                onTranslation = {
+                    close()
+                    translationAyah = ayah
+                }.takeIf {
+                    isInPageMode && showsTranslationButton(
+                        ayah = ayah,
+                        showTranslation = state.showTranslation,
+                        showTransliteration = state.showTransliteration,
+                    )
+                },
             ),
+        )
+    }
+
+    translationAyah?.let { ayah ->
+        AyahTranslationBottomSheet(
+            translationLanguage = state.translationLanguage,
+            ayah = ayah,
+            surahName = surahByNumber[ayah.surahNumber]?.nameEnglish,
+            showTranslation = state.showTranslation,
+            showTransliteration = state.showTransliteration,
+            onDismissRequest = { translationAyah = null },
         )
     }
 }
@@ -1344,7 +1415,8 @@ private fun ReaderMushafPage(
     surahMap: Map<Int, Surah>,
     state: QuranReaderUiState,
     highlightedAyahId: Int?,
-    favoriteAyahIds: Set<Int>,
+    /** The popup's More: open the full verse sheet. */
+    onMoreClick: (Ayah) -> Unit,
     ayahById: Map<Int, Ayah>,
     onEvent: (QuranEvent) -> Unit,
     onNavigateToTafseer: (Int, Int) -> Unit,
@@ -1366,23 +1438,14 @@ private fun ReaderMushafPage(
             MushafLinePage(
                 pageNumber = pageNumber,
                 layout = layout,
-                translationLanguage = state.translationLanguage,
                 surahMap = surahMap,
                 arabicFontSize = state.arabicFontSize,
                 highlightedAyahId = highlightedAyahId,
                 followHighlight = followHighlight,
-                favoriteAyahIds = favoriteAyahIds,
-                showTranslation = state.showTranslation,
-                showTransliteration = state.showTransliteration,
                 ayahLookup = { ayahById[it] },
                 onBookmarkClick = { ayah ->
                     onEvent(
                         QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
-                    )
-                },
-                onFavoriteClick = { ayah ->
-                    onEvent(
-                        QuranEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
@@ -1390,14 +1453,10 @@ private fun ReaderMushafPage(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                onShareClick = { },
-                onCopyClick = { },
                 onTafseerClick = { ayah ->
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
-                isKhatamActive = state.activeKhatamId != null,
-                khatamReadAyahIds = state.khatamReadAyahIds,
-                onKhatamToggle = { ayah -> onEvent(QuranEvent.ToggleKhatamAyah(ayah.id)) },
+                onMoreClick = onMoreClick,
                 modifier = modifier,
             )
         }
@@ -1418,24 +1477,15 @@ private fun ReaderMushafPage(
                 pageNumber = pageNumber,
                 ayahs = ayahs,
                 surahMap = surahMap,
-                translationLanguage = state.translationLanguage,
                 arabicFontSize = state.arabicFontSize,
                 arabicFontFamily = state.arabicFontFamily,
                 highlightedAyahId = highlightedAyahId,
                 followHighlight = followHighlight,
-                favoriteAyahIds = favoriteAyahIds,
                 showTajweed = state.showTajweed,
                 tajweedUnderline = state.tajweedUnderline,
-                showTranslation = state.showTranslation,
-                showTransliteration = state.showTransliteration,
                 onBookmarkClick = { ayah ->
                     onEvent(
                         QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
-                    )
-                },
-                onFavoriteClick = { ayah ->
-                    onEvent(
-                        QuranEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
@@ -1443,14 +1493,10 @@ private fun ReaderMushafPage(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                onShareClick = { },
-                onCopyClick = { },
                 onTafseerClick = { ayah ->
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
-                isKhatamActive = state.activeKhatamId != null,
-                khatamReadAyahIds = state.khatamReadAyahIds,
-                onKhatamToggle = { ayah -> onEvent(QuranEvent.ToggleKhatamAyah(ayah.id)) },
+                onMoreClick = onMoreClick,
                 modifier = modifier,
             )
         }

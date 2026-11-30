@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -51,14 +53,16 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
 
 /**
  * Core component that renders continuous Arabic text with clickable ayah spans.
- * Reports the tap Y position for tooltip anchoring.
+ * Reports where the verse was touched and where its highlight is, in **window** coordinates, so
+ * the host can place the verse popup beside the verse rather than over it.
  *
  * Two highlight modes:
  * - [highlightedAyahId]: Audio playback highlight (a wash of the theme's primary)
  * - [selectedAyahId]: Tooltip selection highlight (a wash of the theme's tertiary)
  *
  * @param ayahs List of ayahs to render
- * @param onAyahClick Callback with tapped ayah and tap Y coordinate within this component
+ * @param onAyahClick Callback with the tapped ayah and an [AyahTap]: the touch position and the
+ *   verse's highlighted bounds, in window coordinates
  * @param highlightedAyahId Audio-highlighted ayah ID
  * @param selectedAyahId Tooltip-selected ayah ID
  * @param arabicFontSize Font size in sp
@@ -68,7 +72,7 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
 @Composable
 fun MushafContinuousText(
     ayahs: List<Ayah>,
-    onAyahClick: (Ayah, Float) -> Unit,
+    onAyahClick: (Ayah, AyahTap) -> Unit,
     modifier: Modifier = Modifier,
     highlightedAyahId: Int? = null,
     /** Scroll the host so the recited verse is in view — the reader's follow-along. */
@@ -141,6 +145,9 @@ fun MushafContinuousText(
     }
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // Where the text sits in the window, read at tap time. A holder rather than state: it changes
+    // on every scroll, and nothing should recompose for it.
+    val textCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // Read through a state so a caller passing a fresh lambda does not swap BasicText's callback.
     val currentOnTextLayout by rememberUpdatedState(onTextLayout)
 
@@ -178,6 +185,7 @@ fun MushafContinuousText(
                 modifier = Modifier
                     .fillMaxWidth()
                     .bringIntoViewRequester(intoView)
+                    .onGloballyPositioned { textCoordinates[0] = it }
                     .drawBehind {
                         val layout = textLayoutResult ?: return@drawBehind
                         // Audio highlight takes priority over the tooltip selection.
@@ -213,7 +221,18 @@ fun MushafContinuousText(
                                     val line = layout.getLineForOffset(offset)
                                     val tapY =
                                         (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f
-                                    onAyahClick(ayah, tapY)
+                                    // The verse's whole highlight — every line it runs over — so
+                                    // the popup can be kept off all of it, not just this line.
+                                    val range = rangeByAyahId[ayahId]
+                                    val bounds = if (range != null && !range.isEmpty() &&
+                                        range.last < layout.layoutInput.text.length
+                                    ) {
+                                        layout.getPathForRange(range.first, range.last + 1).getBounds()
+                                    } else {
+                                        Rect(0f, layout.getLineTop(line), size.width.toFloat(), layout.getLineBottom(line))
+                                    }
+                                    val toWindow = textCoordinates[0]?.localToWindow(Offset.Zero) ?: Offset.Zero
+                                    onAyahClick(ayah, AyahTap(position.x, tapY, bounds).translate(toWindow))
                                 }
                             }
                         }

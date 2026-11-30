@@ -185,6 +185,7 @@ class QuranReaderPositionTest {
             QuranReaderScreen(surahNumber = 2, onNavigateBack = {}, viewModel = viewModel)
         }
         composeRule.onNodeWithText("verse 2").performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.more)).performClick()
         composeRule.onNodeWithText(str(R.string.ayah_action_repeat)).performClick()
         composeRule.waitForIdle()
 

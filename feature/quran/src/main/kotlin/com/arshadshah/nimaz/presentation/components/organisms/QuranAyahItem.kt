@@ -38,6 +38,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.toSize
+import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -94,8 +105,16 @@ internal fun AyahItem(
     isKhatamMode: Boolean = false,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
-    /** Opens the ayah sheet, which now carries every per-verse action. */
+    /**
+     * Opens the ayah sheet, which carries every per-verse action — on a long press when
+     * [onQuickActions] is set, on a tap when it is not.
+     */
     onOpenActions: () -> Unit = {},
+    /**
+     * A tap: open the verse popup at the touch. Gets the touch and this verse's bounds in window
+     * coordinates, so the host can place the popup beside the verse rather than over it.
+     */
+    onQuickActions: ((AyahTap) -> Unit)? = null,
     onKhatamToggle: () -> Unit = {},
     /**
      * Draws the rule that closes this verse. The reader turns it off for the last verse in the
@@ -115,14 +134,51 @@ internal fun AyahItem(
         label = "ayah_highlight"
     )
 
+    // Where the row is and where it was last touched, read when the tap lands. Holders, not
+    // state: they change on every scroll and nothing should recompose for them.
+    val rowCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val lastDown = remember { arrayOf(Offset.Zero) }
+    val sheetLabel = stringResource(R.string.more)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(bgColor)
+            .onGloballyPositioned { rowCoordinates[0] = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    lastDown[0] = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = PointerEventPass.Initial,
+                    ).position
+                }
+            }
             // The whole verse is the target. Rule 8's card guidance does not apply — this is a
             // list row inside a reader, not a card, and wrapping it in a NimazCard would put a
             // border around every verse of the Qur'an.
-            .clickable(onClick = onOpenActions)
+            .then(
+                if (onQuickActions == null) {
+                    Modifier.clickable(onClick = onOpenActions)
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = {
+                            val coords = rowCoordinates[0]
+                            val origin = coords?.takeIf { it.isAttached }
+                                ?.localToWindow(Offset.Zero) ?: Offset.Zero
+                            val size = coords?.size?.toSize() ?: Size.Zero
+                            onQuickActions(
+                                AyahTap(
+                                    x = origin.x + lastDown[0].x,
+                                    y = origin.y + lastDown[0].y,
+                                    highlightBounds = Rect(origin, size),
+                                )
+                            )
+                        },
+                        onLongClick = onOpenActions,
+                        onLongClickLabel = sheetLabel,
+                    )
+                }
+            )
     ) {
         Column(
             // 14dp top and bottom, against 6dp before. Two verses used to sit 12dp apart with a

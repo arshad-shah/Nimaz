@@ -1748,7 +1748,7 @@ card there, including Verse-of-the-Day and the Khatam row, uses the normal `Nima
 treatment. Verse-of-the-Day and continue-reading previously both carried
 `QuranColors.BannerGradient` and consumed the whole first screenful between them.
 
-### 8.3a The reader's ayah surfaces (`AyahActionSheet`, `ReaderAnchorBar`)
+### 8.3a The reader's ayah surfaces (`AyahActionSheet`, the verse popup, `ReaderAnchorBar`)
 
 - **`AyahActionSheet`** (molecule, `components/molecules/AyahActionSheet.kt`) is where every
   per-verse action lives. It replaces the permanent five-icon `NimazActionPill` that used to sit
@@ -1760,6 +1760,22 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   khatam" renders **only while a khatam is active**, matching the gate `QuranMushafPageBar`
   already applies to the page-level mark: most reading is not part of a plan and should carry no
   tracking chrome.
+- **The verse popup** (`AyahTooltip`, molecule, `components/molecules/Ayahtooltip.kt`) is what a
+  **tap** on a verse opens, in Mushaf view and in the verse list alike: the improved
+  `NimazActionPill` with five 48dp actions — Play from here, Tafseer, Bookmark (a toggle, filled
+  when on), Share, More — and no title, on the theme's own surface. **More opens
+  `AyahActionSheet`**, the same sheet as before; a long press in the verse list still opens it
+  directly. Favourite, Copy, Note, Mark read and, in Mushaf view only, Translation
+  (`AyahSheetActions.onTranslation`; the list prints the translation already) live there.
+  Placement is the pure `popupPlacement(highlightBounds, tapX, popupSize, containerSize)`:
+  **above** the selected verse's highlight with a 12dp gap when it fits, else **below** it, else
+  at the top edge — never over the highlight; centred on the **tap's x**, clamped 8dp from the
+  sides; the beak on the tap's x, clamped inside the rounded ends. The renderers report an
+  `AyahTap` (touch plus the verse's bounds across every line) in window coordinates, and
+  `MushafPopupHost` moves it into the page's box. It closes on a touch outside it
+  (`dismissAyahPopupOnTouch`, watched on the way in and not consumed, so the same swipe still
+  scrolls the page — a scrim would have swallowed it), on a scroll, and on a page turn.
+  `MushafAyahActions` hosts it for both Mushaf renderers and for the list.
 - **`ReaderAnchorBar`** (molecule, `components/molecules/ReaderAnchorBar.kt`) says where you are
   **once**. `Juz 15 · Page 293` used to be a badge on every ayah — the same sentence repeated six
   times a screen about a fact that changes about once a page — and it is one bar under the app bar
@@ -1866,10 +1882,12 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   card. Light is a warm cream with a soft brown rule; dark keeps the app's existing deep teal
   ground so the page doesn't glare at night.
   It also carries the **verse highlight** for both mushaf renderers: `ayahHighlightFill` (the
-  recited verse — a light wash of `primary`) and `ayahSelectedFill` (the verse whose tooltip is
-  open, in `tertiary`). They are painted per word in the 16-line layout and as a span background
-  in the flowing one, with no outline. The old flat `primaryContainer` barely showed on the dark
-  paper.
+  recited verse — a light wash of `primary`) and `ayahSelectedFill` (the verse whose popup is
+  open, in `tertiary`). Both renderers paint **one continuous band per line**, from the verse's
+  first word on that line to its last, with no outline: the flowing one from the text's range,
+  the 16-line one from its laid-out words (it used to box each word, so a justified line showed
+  the verse as separate tiles with the gaps between them). The old flat `primaryContainer` barely
+  showed on the dark paper.
 
 ---
 
