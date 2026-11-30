@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
 import com.arshadshah.nimaz.domain.model.AsrCalculation
+import io.mockk.every
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.arshadshah.nimaz.domain.model.ResolvedLocation
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import io.mockk.verify
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -408,6 +412,30 @@ class SettingsLoadTest {
         advanceUntilIdle()
         assertThat(translationQueries).isEqualTo(1)
         assertThat(viewModel.quranState.value.previewTranslation).isEqualTo("In the name of Allah")
+    }
+
+    @Test
+    fun `the Settings list's location is the calculation location, unless it is the fallback`() = runTest {
+        // S18: the row shows the city prayer times are worked out for.
+        fun settings(name: String, fallback: Boolean) = PrayerCalculationSettings(
+            location = ResolvedLocation(53.35, -6.26, name, isFallback = fallback),
+            calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = null,
+            adjustments = emptyMap(),
+        )
+        val source = MutableStateFlow(settings("Dublin, IE", fallback = false))
+        every { harness.prayerUseCases.observeCalculationSettings() } returns source
+        val viewModel = buildViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.calculationLocationName.collect {}
+        }
+        advanceUntilIdle()
+        assertThat(viewModel.calculationLocationName.value).isEqualTo("Dublin, IE")
+
+        source.value = settings("Mecca", fallback = true)
+        advanceUntilIdle()
+        assertThat(viewModel.calculationLocationName.value).isNull()
     }
 
     @Test

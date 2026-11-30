@@ -360,6 +360,20 @@ class SettingsViewModel @Inject constructor(
             initialValue = null
         )
 
+    /**
+     * The place prayer times are worked out for, as the Settings list shows it (S18), or null
+     * while none is set. Read from the calculation settings rather than the `locations` table,
+     * which a GPS-located user has no row in — see [todayPrayerTimes].
+     */
+    val calculationLocationName: StateFlow<String?> = prayerUseCases.observeCalculationSettings()
+        .map { settings -> settings.location.takeUnless { it.isFallback }?.name?.takeIf { it.isNotBlank() } }
+        .catchAndReport(telemetry, "settings", "location_name") { emit(null) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
+
     fun clearAdhanPreviewError() {
         _adhanPreviewError.value = null
     }

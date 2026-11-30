@@ -533,7 +533,7 @@ private fun prayerLabel(type: PrayerType): String = stringResource(
 )
 
 @Composable
-private fun asrLabel(rule: AsrCalculation): String = stringResource(
+internal fun asrLabel(rule: AsrCalculation): String = stringResource(
     when (rule) {
         AsrCalculation.STANDARD -> R.string.asr_standard
         AsrCalculation.HANAFI -> R.string.asr_hanafi
@@ -556,7 +556,24 @@ private fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
  */
 @Composable
 private fun remindersSummary(summary: NotificationSummary): String {
-    val adhan = when {
+    val adhan = notificationsCountSummary(summary)
+    if (!summary.notificationsMasterEnabled) return adhan
+    val fajr = if (summary.reminderEnabled) {
+        stringResource(R.string.prayer_picker_fajr_at,
+            pluralStringResource(R.plurals.notif_reminder_minutes_before, summary.reminderMinutes, summary.reminderMinutes))
+    } else {
+        stringResource(R.string.prayer_settings_reminder_off)
+    }
+    return "$adhan · $fajr"
+}
+
+/**
+ * "Notifications off" / "All prayers enabled" / "3 of 5 prayers enabled" — shared by this
+ * screen's reminders row and the Settings list's Notifications row (S18).
+ */
+@Composable
+internal fun notificationsCountSummary(summary: NotificationSummary): String {
+    return when {
         !summary.notificationsMasterEnabled -> stringResource(R.string.prayer_settings_notifications_off)
         summary.enabledPrayerCount == NotificationSummary.TOTAL_PRAYER_COUNT ->
             stringResource(R.string.prayer_settings_all_prayers_enabled)
@@ -567,14 +584,6 @@ private fun remindersSummary(summary: NotificationSummary): String {
             NotificationSummary.TOTAL_PRAYER_COUNT,
         )
     }
-    if (!summary.notificationsMasterEnabled) return adhan
-    val fajr = if (summary.reminderEnabled) {
-        stringResource(R.string.prayer_picker_fajr_at,
-            pluralStringResource(R.plurals.notif_reminder_minutes_before, summary.reminderMinutes, summary.reminderMinutes))
-    } else {
-        stringResource(R.string.prayer_settings_reminder_off)
-    }
-    return "$adhan · $fajr"
 }
 
 /**

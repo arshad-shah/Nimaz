@@ -48,6 +48,7 @@ class FakeSettingsScreenViewModel {
     val todayPrayerTimes = MutableStateFlow<PrayerTimes?>(null)
     val widgetPreviewPreferences = MutableStateFlow<UserPreferences?>(null)
     val shouldRestart = MutableStateFlow(false)
+    val calculationLocationName = MutableStateFlow<String?>(null)
     val adhanPreviewError = MutableStateFlow<Int?>(null)
     val adhanDownloadState = MutableStateFlow<Map<AdhanSound, DownloadState>>(emptyMap())
     val isAdhanPlaying = MutableStateFlow(false)
@@ -74,6 +75,9 @@ class FakeSettingsScreenViewModel {
             widgetPreviewPreferences
         } returns this@FakeSettingsScreenViewModel.widgetPreviewPreferences
         every { shouldRestart } returns this@FakeSettingsScreenViewModel.shouldRestart
+        every {
+            calculationLocationName
+        } returns this@FakeSettingsScreenViewModel.calculationLocationName
         every { adhanPreviewError } returns this@FakeSettingsScreenViewModel.adhanPreviewError
         every { adhanDownloadState } returns this@FakeSettingsScreenViewModel.adhanDownloadState
         every { isAdhanPlaying } returns this@FakeSettingsScreenViewModel.isAdhanPlaying
