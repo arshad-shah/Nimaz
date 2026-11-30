@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
+import com.arshadshah.nimaz.core.common.LocaleHelper
 import kotlin.system.exitProcess
 import android.content.Intent
 import android.app.Activity
@@ -135,8 +136,10 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     taggedComposable<Route.SettingsLanguage>(ScreenTags.SettingsLanguage) {
+        val context = androidx.compose.ui.platform.LocalContext.current
         LanguageScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onLanguageApplied = { showAppliedLanguage(context) },
         )
     }
 
@@ -172,6 +175,24 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
         SearchSettingsScreen(
             onNavigateBack = { navController.popBackStack() }
         )
+    }
+}
+
+/**
+ * Show a language that has just been applied. From API 33 `LocaleManager` recreates every
+ * Activity itself; below it nothing does, so the Activity is recreated here — and
+ * `MainActivity.attachBaseContext` wraps the new one in the chosen locale (`LocaleHelper.wrap`).
+ * A recreate rather than [restartApp]: the back stack and the screen the user is on survive.
+ */
+internal fun showAppliedLanguage(context: Context) {
+    if (!LocaleHelper.needsManualRecreate) return
+    var current: Context? = context
+    while (current is android.content.ContextWrapper) {
+        if (current is Activity) {
+            current.recreate()
+            return
+        }
+        current = current.baseContext
     }
 }
 

@@ -95,6 +95,15 @@ class MainActivity : ComponentActivity() {
     // tapped worship reminder, which opens the screen its Home card opens.
     private var pendingRoute by mutableStateOf<Route?>(null)
 
+    /**
+     * Below API 33 the per-app locale is process-local, and a (re)created Activity would build its
+     * resources from the device configuration — so a language picked on Android 10–12 never
+     * showed until the process restarted (S10). From 33 this is a no-op.
+     */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.arshadshah.nimaz.core.common.LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)

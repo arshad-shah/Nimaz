@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,13 +47,27 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
+/**
+ * @param onLanguageApplied called once the chosen language is stored and applied. The host shows
+ *   it: [showAppliedLanguage] recreates the Activity below API 33 and does nothing from 33, where
+ *   the system recreates it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageScreen(
     onNavigateBack: () -> Unit,
+    onLanguageApplied: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val generalState by viewModel.generalState.collectAsStateWithLifecycle()
+
+    // The language has been stored and applied: let the host show it. The restart flag used to
+    // be observed only by the Settings list — a different ViewModel instance, not composed while
+    // this screen is up — so on Android 10–12 nothing changed until the app was closed (S10).
+    val languageApplied by viewModel.shouldRestart.collectAsStateWithLifecycle()
+    LaunchedEffect(languageApplied) {
+        if (languageApplied) onLanguageApplied()
+    }
 
     NimazScreenScaffold(
         topBar = {

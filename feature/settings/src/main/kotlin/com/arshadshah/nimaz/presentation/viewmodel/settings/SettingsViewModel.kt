@@ -483,6 +483,11 @@ class SettingsViewModel @Inject constructor(
                     event.language.code
                 )
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
+                    // The language already in use: nothing to store, apply or restart for (S10).
+                    // Read from the store, not this instance's state, which may be a snapshot.
+                    if (settingsRepository.appLanguage.first() == event.language.code) {
+                        return@launchSafely
+                    }
                     settingsRepository.setAppLanguage(event.language.code)
                     appLocale.apply(event.language.code)
                     _shouldRestart.value = true

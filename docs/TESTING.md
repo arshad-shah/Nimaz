@@ -549,9 +549,10 @@ absent. That is the module's only reason for a Robolectric dependency.
 | Widget clock and countdown | `common/FormattingEdgesTest` | an out-of-range hour clamped rather than thrown — a throw inside a Glance widget is not a crash anyone reports, the widget just stops updating |
 | Currency, grouping and date patterns | `common/FormattingEdgesTest` | a code with no symbol on this device rendering as itself rather than "Cayman Islands Dollar (KYD)", and a quoted Spanish pattern keeping its literals |
 
-**What is left uncovered, and why.** `LocaleHelper` (10 lines) switches the process locale through
-`resources.updateConfiguration`, which is a global side effect on the test JVM; it is left at zero
-rather than made to run in a way that leaks into every test after it.
+**What is left uncovered, and why.** `LocaleHelperTest` covers `wrap` (an Activity context in the
+chosen locale on API 31, untouched on 34) and restores `Locale.getDefault()` after itself. The
+`updateConfiguration` branch of `setLocale` is a global side effect on the test JVM's resources and
+is exercised only as that test's setup, not asserted on.
 
 ### The Islamic calendar (`:feature:calendar/src/test`)
 

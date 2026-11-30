@@ -603,7 +603,14 @@ live in Notification settings (toggle + 24-hour time picker).
 in `app/build.gradle.kts`). Settings lets the user pick an app language independently of the device
 locale (`core/common/LocaleHelper.kt`, in `:core:common`), but Play's default language splitting only delivers the
 resources matching the *device* locale — so on a Play install every other language would silently
-fall back to English. Disabling the split ships all locales in the base APK. This never reproduces
+fall back to English. Disabling the split ships all locales in the base APK.
+
+**Showing a newly picked language.** From API 33 `LocaleManager` recreates every Activity itself.
+Below it nothing does, and a recreated Activity builds its resources from the *device*
+configuration, so `MainActivity.attachBaseContext` wraps its base context in the chosen locale
+(`LocaleHelper.wrap`) and `LanguageScreen` calls `onLanguageApplied` once the language is stored,
+which recreates the Activity (`showAppliedLanguage`, below API 33 only). Picking the language
+already in use stores, applies and recreates nothing. This never reproduces
 on a locally built APK, only on an Play-installed build, so **do not re-enable it** without moving
 to Play Core's on-demand language download.
 

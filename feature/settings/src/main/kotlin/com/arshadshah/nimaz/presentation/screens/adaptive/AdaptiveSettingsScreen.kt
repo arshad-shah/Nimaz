@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
+import com.arshadshah.nimaz.presentation.screens.settings.showAppliedLanguage
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -49,6 +50,7 @@ fun AdaptiveSettingsScreen(
     } else {
         val navigator = rememberListDetailPaneScaffoldNavigator<SettingsDetailArgs>()
         val scope = rememberCoroutineScope()
+        val context = androidx.compose.ui.platform.LocalContext.current
 
         NavigableListDetailPaneScaffold(
             navigator = navigator,
@@ -175,7 +177,8 @@ fun AdaptiveSettingsScreen(
                             )
 
                             SettingsDetailPane.LANGUAGE -> LanguageScreen(
-                                onNavigateBack = { scope.launch { navigator.navigateBack() } }
+                                onNavigateBack = { scope.launch { navigator.navigateBack() } },
+                                onLanguageApplied = { showAppliedLanguage(context) },
                             )
 
                             SettingsDetailPane.WIDGETS -> WidgetsScreen(

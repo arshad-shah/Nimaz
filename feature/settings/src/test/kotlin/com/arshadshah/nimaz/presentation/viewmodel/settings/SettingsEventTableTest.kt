@@ -99,6 +99,21 @@ class SettingsEventTableTest {
         assertThat(viewModel.shouldRestart.value).isTrue()
     }
 
+    /**
+     * S10: picking the language already in use rewrote it, re-applied it and raised the restart
+     * flag — restarting (or recreating) the app for nothing.
+     */
+    @Test
+    fun `choosing the language already in use changes nothing and restarts nothing`() {
+        repo.appLanguage.value = "tr"
+
+        send(SettingsEvent.SetLanguage(AppLanguage.TURKISH))
+
+        coVerify(exactly = 0) { repo.mock.setAppLanguage(any()) }
+        coVerify(exactly = 0) { harness.appLocale.apply(any()) }
+        assertThat(viewModel.shouldRestart.value).isFalse()
+    }
+
     @Test
     fun `the language is also recorded as a user property`() {
         // Declared and never set, so every segmentation by language was empty.
