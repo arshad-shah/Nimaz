@@ -727,12 +727,14 @@ class BootReceiverTest {
         val receiver = BootReceiver()
         val pending = attachPendingResult(receiver)
         val postedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val listenerRan = java.util.concurrent.CountDownLatch(1)
         val finished = finishedFuture(pending)
         finished.addListener(
             {
                 postedWhenFinished.set(
                     shadowOf(notificationManager).getNotification("Dhuhr".hashCode()) != null
                 )
+                listenerRan.countDown()
             },
             Runnable::run,
         )
@@ -741,7 +743,10 @@ class BootReceiverTest {
         receiver.onReceive(context, prayerIntent(type = "DHUHR", name = "Dhuhr"))
 
         assertThat(shadowOf(receiver).wentAsync()).isTrue()
-        finished.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        // Wait for the *listener*, not the future. A future releases `get()` waiters before it
+        // runs its listeners, so `get()` could return while the listener had not yet written
+        // what it saw — and the assertion read null. That was this test's flake.
+        assertThat(listenerRan.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
         assertThat(postedWhenFinished.get()).isTrue()
     }
 
@@ -756,13 +761,18 @@ class BootReceiverTest {
             true
         }
         val reArmedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val listenerRan = java.util.concurrent.CountDownLatch(1)
         val finished = finishedFuture(pending)
-        finished.addListener({ reArmedWhenFinished.set(reArmed.get()) }, Runnable::run)
+        finished.addListener(
+            { reArmedWhenFinished.set(reArmed.get()); listenerRan.countDown() },
+            Runnable::run,
+        )
 
         receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertThat(shadowOf(receiver).wentAsync()).isTrue()
-        finished.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        // The listener, not the future: see the prayer-alarm test above for the race.
+        assertThat(listenerRan.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
         assertThat(reArmedWhenFinished.get()).isTrue()
     }
 
