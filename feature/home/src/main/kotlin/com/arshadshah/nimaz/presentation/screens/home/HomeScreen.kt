@@ -63,6 +63,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.components.molecules.AnnouncementBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -177,11 +178,7 @@ fun HomeScreen(
 
     // Date rollover: with the per-second ViewModel loop gone, nothing else notices midnight.
     // The ticker reads the system clock, so this also covers timezone and manual time changes.
-    val nowForDate by rememberNow(TickResolution.MINUTES)
-    val today = remember(nowForDate) {
-        java.time.Instant.ofEpochMilli(nowForDate.toEpochMilliseconds())
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-    }
+    val today by rememberToday()
     var lastSeenDate by remember { mutableStateOf(today) }
     LaunchedEffect(today) {
         if (today != lastSeenDate) {
@@ -340,9 +337,10 @@ private fun HomeCompactContent(
     viewModel: HomeViewModel,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(
@@ -473,9 +471,10 @@ private fun HomeTabletContent(
     viewModel: HomeViewModel,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(

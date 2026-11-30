@@ -58,6 +58,28 @@ class NimazClockTest {
         composeRule.waitForIdle()
     }
 
+    /** P9: a date read once stayed on the day the screen opened; this one follows midnight. */
+    @Test
+    fun `today moves to the next date at midnight`() {
+        composeRule.mainClock.autoAdvance = false
+        val zone = java.time.ZoneId.systemDefault()
+        val lateEvening = java.time.LocalDate.of(2026, 3, 14).atTime(23, 59).atZone(zone).toInstant()
+        var fakeNow = Instant.fromEpochMilliseconds(lateEvening.toEpochMilli())
+
+        composeRule.setThemedContent {
+            ProvideNimazClock(resolution = TickResolution.MINUTES, timeSource = { fakeNow }) {
+                val today by rememberToday()
+                Text(today.toString())
+            }
+        }
+        composeRule.onNodeWithText("2026-03-14").assertIsDisplayed()
+
+        fakeNow += 2.minutes
+        advance(2.minutes.inWholeMilliseconds)
+
+        composeRule.onNodeWithText("2026-03-15").assertIsDisplayed()
+    }
+
     /**
      * The regression test for the reported bug: a countdown must advance on its own, with no
      * navigation, no recomposition triggered from elsewhere, and no ViewModel emission.

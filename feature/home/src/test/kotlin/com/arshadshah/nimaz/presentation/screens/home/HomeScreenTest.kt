@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import android.app.Application
+import com.arshadshah.nimaz.core.common.formatFullDate
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Announcement
@@ -130,6 +131,46 @@ class HomeScreenTest {
         setContent()
 
         composeRule.onNodeWithTag(ScreenTags.HomeList).assertExists()
+    }
+
+    /**
+     * P9. The header's date was `remember { LocalDate.now() }`: left open overnight, Home kept
+     * naming the day it was opened.
+     */
+    @Test
+    fun `the header date follows midnight`() {
+        composeRule.mainClock.autoAdvance = false
+        state.value = loadedState()
+        val zone = java.time.ZoneId.systemDefault()
+        val day = java.time.LocalDate.of(2026, 3, 14)
+        var fakeNow = Instant.fromEpochMilliseconds(
+            day.atTime(23, 59).atZone(zone).toInstant().toEpochMilli()
+        )
+        composeRule.setThemedContent {
+            com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock(
+                timeSource = { fakeNow },
+            ) {
+                HomeScreen(
+                    onNavigateToAlKahf = {}, onNavigateToHadith = {}, onNavigateToDua = {},
+                    onNavigateToTasbih = {}, onNavigateToCalendar = {}, onNavigateToFasting = {},
+                    onNavigateToZakat = {}, onNavigateToPrayerTracker = {},
+                    onNavigateToSettings = {}, onNavigateToPrayerSettings = {},
+                    onNavigateToPrayerTimes = {}, onOpenHadith = {},
+                    onOpenAnnouncementRoute = {}, onOpenWorship = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText(day.formatFullDate()).assertExists()
+
+        fakeNow = Instant.fromEpochMilliseconds(
+            day.plusDays(1).atTime(0, 1).atZone(zone).toInstant().toEpochMilli()
+        )
+        composeRule.mainClock.advanceTimeBy(2 * 60_000L)
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithText(day.plusDays(1).formatFullDate()).assertExists()
     }
 
     // ── Banners ─────────────────────────────────────────────────────────────────
