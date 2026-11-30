@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.RadioButtonChecked
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -20,9 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -30,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TranslationLanguage
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
@@ -54,6 +58,10 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  * @param subtitleStyle overrides the subtitle's style. Needed where the subtitle is not Latin
  *   text: an Urdu endonym set in the body font falls back to a system Naskh face (see
  *   [com.arshadshah.nimaz.presentation.theme.asLanguageLabel]).
+ * @param selectionRole set this on the rows of a *picker* (e.g. `Role.RadioButton`): every row
+ *   then reports its role and its selected state, "selected" and "not selected" alike. Leave it
+ *   null on navigation rows, which only announce "selected" when they are the current one — a
+ *   plain row saying "not selected" is noise (D3).
  * @param trailing optional content rendered before [trailingIcon] — a status [NimazBadge], for
  *   instance, on a row whose state the reader needs at a glance. The row is the tap target, so
  *   anything interactive placed here handles its own taps.
@@ -71,8 +79,12 @@ fun NimazMenuItem(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     enabled: Boolean = true,
     selected: Boolean = false,
-    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
+    selectionRole: Role? = null,
 ) {
+    // A disabled row is the same transparent row with its content at the Material disabled
+    // alpha — not the disabled Card's grey fill under full-strength text (D4).
+    val contentAlpha = if (enabled) 1f else NimazMenuDefaults.DisabledContentAlpha
     NimazCard(
         style = NimazCardStyle.FILLED,
         onClick = onClick,
@@ -80,40 +92,50 @@ fun NimazMenuItem(
         selected = selected,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { this.selected = selected },
+            .semantics {
+                if (selectionRole != null) {
+                    role = selectionRole
+                    this.selected = selected
+                } else if (selected) {
+                    this.selected = true
+                }
+            },
         shape = RoundedCornerShape(0.dp),
         colors = NimazCardDefaults.selectable(
             container = Color.Transparent,
             content = MaterialTheme.colorScheme.onSurface,
             activeContainer = MaterialTheme.colorScheme.primaryContainer,
         ),
-        elevation = 0.dp
+        elevation = 0.dp,
     ) {
         val titleColor = if (selected) {
             MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurface
-        }
+        }.let { it.copy(alpha = it.alpha * contentAlpha) }
         val subtitleColor = if (selected) {
             MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        }.let { it.copy(alpha = it.alpha * contentAlpha) }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .heightIn(min = NimazMenuDefaults.RowMinHeight)
+                .padding(
+                    horizontal = NimazMenuDefaults.RowHorizontalPadding,
+                    vertical = NimazMenuDefaults.RowVerticalPadding,
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
-
                 NimazIconWell(
                     icon,
                     contentDescription = null,
-                    color = iconTint,
+                    color = iconTint.copy(alpha = iconTint.alpha * contentAlpha),
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
             }
 
             Column(modifier = Modifier.weight(1f)) {
@@ -138,9 +160,28 @@ fun NimazMenuItem(
             }
 
             when {
+                // A picker row shows a radio mark in both states; the row's own semantics already
+                // say "selected" / "not selected", so the mark itself is silent.
+                selectionRole == Role.RadioButton -> NimazIcon(
+                    imageVector = if (selected) {
+                        Icons.Default.RadioButtonChecked
+                    } else {
+                        Icons.Default.RadioButtonUnchecked
+                    },
+                    contentDescription = null,
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }.let { it.copy(alpha = it.alpha * contentAlpha) },
+                    iconSize = 22.dp
+                )
+
                 selected -> NimazIcon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(R.string.cd_selected),
+                    // The row's `selected` semantics already say it; a described check would
+                    // make TalkBack say "selected" twice.
+                    contentDescription = null,
                     tint = titleColor,
                     iconSize = 20.dp
                 )
@@ -149,7 +190,8 @@ fun NimazMenuItem(
                     imageVector = trailingIcon,
                     contentDescription = null,
                     variant = NimazIconVariant.MUTED,
-                    iconSize = 18.dp
+                    iconSize = 18.dp,
+                    modifier = Modifier.alpha(contentAlpha),
                 )
             }
         }
@@ -171,13 +213,36 @@ fun NimazMenuGroup(
     }
 }
 
-/** The measurements every [NimazMenuGroup] and its rows share. */
+/**
+ * The measurements every [NimazMenuGroup] and its rows share — [NimazMenuItem] *and*
+ * `NimazSettingsItem`, which sit in the same cards and used to differ by 4dp of height, 2dp of
+ * icon and a grey-versus-tinted well (D5). One geometry now: the same padding, the same 40dp
+ * [NimazIconWell], the same gap to the text.
+ */
 object NimazMenuDefaults {
+    /** Side padding of a row. */
+    val RowHorizontalPadding: Dp = 16.dp
+
+    /** Top and bottom padding of a row. */
+    val RowVerticalPadding: Dp = 14.dp
+
+    /** A row is never shorter than this, so a title-only row is still a comfortable target. */
+    val RowMinHeight: Dp = 56.dp
+
+    /** The leading icon well's size ([NimazIconWellSize.STANDARD]). */
+    val IconWellSize: Dp = 40.dp
+
+    /** Gap between the icon well and the text. */
+    val IconTextGap: Dp = 16.dp
+
+    /** Material's disabled-content alpha, applied to a disabled row's text and icons. */
+    const val DisabledContentAlpha: Float = 0.38f
+
     /**
-     * How far a [NimazMenuDivider] is pushed in on a row that carries a leading icon: the row's
-     * own 16dp of padding plus the 40dp icon well, so the line begins where the icon ends.
+     * How far a [NimazMenuDivider] is pushed in on a row that carries a leading icon: padding,
+     * icon well and gap, so the line begins where the **text** begins (72dp).
      */
-    val RowDividerInset: Dp = 56.dp
+    val RowDividerInset: Dp = RowHorizontalPadding + IconWellSize + IconTextGap
 
     /**
      * The symmetric inset for a divider between blocks that are *not* icon rows — a slider, a
@@ -195,7 +260,8 @@ object NimazMenuDefaults {
  * that behave identically, separated four different ways. There is one line now, at one weight,
  * and a group that wants no separation simply omits it.
  *
- * @param inset `true` (the default) starts the line past the leading icon well, which is what a
+ * @param inset `true` (the default) starts the line where the row's text starts — past the
+ *   padding, the icon well and the gap ([NimazMenuDefaults.RowDividerInset]) — which is what a
  *   group of [NimazMenuItem]/`NimazSettingsItem` rows wants. Pass `false` between blocks that
  *   have no icon column — a slider, a dropdown, a section of prose — where a start-inset line
  *   would hang off the content it is meant to divide.

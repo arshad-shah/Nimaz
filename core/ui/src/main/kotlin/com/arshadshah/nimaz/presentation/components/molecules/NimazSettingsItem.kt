@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconContainerShape
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -69,32 +72,39 @@ fun NimazSettingsItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f)
+            .alpha(if (enabled) 1f else NimazMenuDefaults.DisabledContentAlpha)
             .then(clickModifier)
-            .padding(16.dp),
+            .heightIn(min = NimazMenuDefaults.RowMinHeight)
+            // The same geometry as NimazMenuItem — the two share cards (D5).
+            .padding(
+                horizontal = NimazMenuDefaults.RowHorizontalPadding,
+                vertical = NimazMenuDefaults.RowVerticalPadding,
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            val resolvedBackground = when {
-                iconBackground != Color.Unspecified -> iconBackground
-                tintIcon -> iconTint.copy(alpha = 0.15f)
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+            if (iconBackground != Color.Unspecified) {
+                // A caller-chosen well colour: same 40dp well, same corner, its own fill.
+                NimazIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    type = NimazIconType.CONTAINED,
+                    containerShape = NimazIconContainerShape.ROUNDED_SQUARE,
+                    tint = if (tintIcon) iconTint else MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = iconBackground,
+                    containerSize = NimazMenuDefaults.IconWellSize,
+                    iconSize = NimazIconWellSize.STANDARD.icon,
+                    cornerRadius = NimazMenuDefaults.IconWellSize / 3,
+                )
+            } else {
+                // The same well NimazMenuItem draws: its default hue unless the caller tints it.
+                NimazIconWell(
+                    icon,
+                    contentDescription = null,
+                    color = if (tintIcon) iconTint else MaterialTheme.colorScheme.onPrimaryContainer,
+                )
             }
-            val resolvedTint =
-                if (tintIcon) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
-
-            NimazIcon(
-                imageVector = icon,
-                contentDescription = null,
-                type = NimazIconType.CONTAINED,
-                containerShape = NimazIconContainerShape.ROUNDED_SQUARE,
-                tint = resolvedTint,
-                containerColor = resolvedBackground,
-                containerSize = 42.dp,
-                iconSize = 22.dp,
-                cornerRadius = 12.dp,
-            )
-            Spacer(modifier = Modifier.width(15.dp))
+            Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
         }
 
         Column(modifier = Modifier.weight(1f)) {

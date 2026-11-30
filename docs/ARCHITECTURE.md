@@ -1376,12 +1376,20 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       Settings, `NimazDivider(Modifier.padding(horizontal = 16.dp))` at full strength in the
       Qur'an/prayer settings, and nothing at all on the Qur'an home — so four rows that behave
       identically were separated three different ways or not separated at all. Two shapes, both
-      measured from `NimazMenuDefaults`: the default `inset = true` starts the line past the 40dp
-      icon well (`RowDividerInset`, 56dp) for a group of icon rows, and `inset = false` insets it
+      measured from `NimazMenuDefaults`: the default `inset = true` starts the line where the
+      row's **text** starts — padding, 40dp icon well and gap (`RowDividerInset`, 72dp) — for a
+      group of icon rows, and `inset = false` insets it
       symmetrically (`SectionDividerInset`, 16dp) between blocks that have no icon column — a
       slider, a dropdown, a section of prose. A group of one row takes none; a group of two or
       more takes one between each pair, including where a row is drawn conditionally (guard the
       divider on what precedes it, as `SurahInfoSheet` does).
+    - **`NimazMenuItem` and `NimazSettingsItem` are one row geometry** (`NimazMenuDefaults`:
+      16dp side / 14dp vertical padding, 56dp minimum height, the same 40dp `NimazIconWell`, 16dp
+      to the text), so the two mix in one card without a step in height or text start. A
+      disabled row keeps its transparent container and dims its content to 0.38 — `NimazCard`'s
+      disabled colours are its own container and dimmed content, never Material's grey block. A
+      navigation `NimazMenuItem` reports `selected` only when it *is* selected; picker rows pass
+      `selectionRole = Role.RadioButton` and then report both states with a radio mark.
     - **every directional glyph comes from `NimazIcons`** (`components/atoms/NimazIcons.kt`) —
       `Forward` (row disclosure, and the rotated expander chevron), `Back`, `Previous`/`Next`
       (stepping a sequence), `Expand`/`Collapse` — **never** a `Icons.*.ArrowForward` /
