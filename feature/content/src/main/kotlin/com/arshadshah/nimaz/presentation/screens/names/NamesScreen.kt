@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -115,6 +116,17 @@ fun NamesScreen(
         // `ClearSearch` rather than `Search("")`: it is the event that exists for this, and
         // it also stops the debounced analytics flow from recording an empty query.
         dispatch(CatalogEvent.ClearSearch)
+    }
+
+    // The box text is saveable and the ViewModels' query is not, so after Android restores a
+    // killed app the box said "rahman" over every name (C11). Hand the restored text back to any
+    // catalogue that no longer has it; on an ordinary recomposition they all do, and nothing goes.
+    LaunchedEffect(Unit) {
+        if (query.isNotBlank()) {
+            if (allahState.searchQuery != query) asmaUlHusnaViewModel.onEvent(CatalogEvent.Search(query))
+            if (prophetNamesState.searchQuery != query) asmaUnNabiViewModel.onEvent(CatalogEvent.Search(query))
+            if (prophetsState.searchQuery != query) prophetViewModel.onEvent(CatalogEvent.Search(query))
+        }
     }
 
     val counts = listOf(
