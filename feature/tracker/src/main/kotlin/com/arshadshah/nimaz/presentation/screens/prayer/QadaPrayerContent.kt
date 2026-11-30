@@ -112,12 +112,10 @@ fun QadaPrayerList(
 /** How many prayers are outstanding, in one card. */
 @Composable
 private fun QadaSummaryCard(totalMissed: Int) {
-    val warningOrange = NimazColors.PrayerColors.Asr
-    val warningOrangeDark = NimazColors.OrangeDark
-
+    // White text needs the deeper oranges: Orange 500 -> 600 was 2.9-3.6:1 (U2).
     GradientCard(
         modifier = Modifier.fillMaxWidth(),
-        gradientColors = listOf(warningOrange, warningOrangeDark)
+        gradientColors = NimazColors.WarningCardGradient
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -154,7 +152,7 @@ private fun QadaSummaryCard(totalMissed: Int) {
                         )
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.9f)
+                    color = Color.White
                 )
             }
 

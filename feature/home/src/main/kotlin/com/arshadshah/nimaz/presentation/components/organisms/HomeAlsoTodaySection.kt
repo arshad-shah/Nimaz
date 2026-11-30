@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,7 +68,9 @@ fun HomeAlsoTodaySection(
                     title = worshipCard.name,
                     subtitle = stringResource(R.string.home_worship_subtitle),
                     icon = Icons.Default.Bedtime,
-                    iconTint = Color(0xFF7C4DFF),
+                    // A theme role, not a fixed #7C4DFF: that purple sat at under 3:1 on the
+                    // dark card (U2, U25). onTertiaryContainer is deep in light, soft in dark.
+                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = { onOpenWorship(worshipCard.type) },
                     // Same tag the tablet layout's WorshipEventCard carries: compact Home
                     // surfaces the next worship reminder as this row, and the behaviour test
@@ -97,7 +98,8 @@ fun HomeAlsoTodaySection(
             if (dailyHadith != null) {
                 NimazMenuItem(
                     title = stringResource(R.string.hadith_of_the_day),
-                    subtitle = dailyHadith.take(80) + if (dailyHadith.length > 80) "…" else "",
+                    subtitle = dailyHadith,
+                    subtitleMaxLines = 2,
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     iconTint = MaterialTheme.colorScheme.primary,
                     onClick = onOpenHadith,
@@ -107,9 +109,10 @@ fun HomeAlsoTodaySection(
             if (dailyDua != null) {
                 NimazMenuItem(
                     title = stringResource(R.string.dua_of_the_moment),
-                    subtitle = dailyDua.translation.take(60) + if (dailyDua.translation.length > 60) "…" else "",
+                    subtitle = dailyDua.translation,
+                    subtitleMaxLines = 2,
                     icon = Icons.Default.SelfImprovement,
-                    iconTint = Color(0xFF7C4DFF),
+                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = { onNavigateToDua(dailyDua.duaId) },
                 )
             }

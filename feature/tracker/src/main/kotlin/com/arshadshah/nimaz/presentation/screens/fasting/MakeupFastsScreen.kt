@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.NimazColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -251,13 +252,14 @@ internal fun MakeupSummaryCard(
     GradientCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        gradientColors = listOf(OrangeAccent, OrangeDark)
+        // White text needs the deeper oranges: Orange 500 -> 600 was 2.9-3.6:1 (U2).
+        gradientColors = NimazColors.WarningCardGradient
     ) {
         Column(modifier = Modifier.padding(25.dp)) {
             Text(
                 text = stringResource(R.string.fasting_fasts_to_makeup),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -272,7 +274,7 @@ internal fun MakeupSummaryCard(
             Text(
                 text = stringResource(R.string.fasting_remaining_to_complete),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White
             )
         }
     }

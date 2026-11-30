@@ -1443,7 +1443,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `selectionRole = Role.RadioButton` and then report both states with a radio mark (the
       Language picker is the model: one `selectableGroup`, native name first, and a
       `collectionInfo` so TalkBack says "Türkçe, selected, 2 of 6"). A leading element that is
-      not an icon (a language code) goes in `leadingContent`, in the same 40dp column.
+      not an icon (a language code) goes in `leadingContent`, in the same 40dp column. A long
+      subtitle is capped with **`subtitleMaxLines`** and ends in "…" at the row's real width —
+      never `text.take(80) + "…"`, which cut mid-word on a phone and early on a tablet (U25).
     - **every directional glyph comes from `NimazIcons`** (`components/atoms/NimazIcons.kt`) —
       `Forward` (row disclosure, and the rotated expander chevron), `Back`, `Previous`/`Next`
       (stepping a sequence), `Expand`/`Collapse` — **never** a `Icons.*.ArrowForward` /

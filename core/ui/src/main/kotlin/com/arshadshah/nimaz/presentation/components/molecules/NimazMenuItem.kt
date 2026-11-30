@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -86,6 +87,11 @@ fun NimazMenuItem(
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     selectionRole: Role? = null,
     leadingContent: (@Composable () -> Unit)? = null,
+    /**
+     * Cap the subtitle at this many lines, ending in "…". Cut by the layout, at the row's real
+     * width — not by character count, which cut mid-word on a phone and early on a tablet (U25).
+     */
+    subtitleMaxLines: Int = Int.MAX_VALUE,
 ) {
     // A disabled row is the same transparent row with its content at the Material disabled
     // alpha — not the disabled Card's grey fill under full-strength text (D4).
@@ -162,7 +168,9 @@ fun NimazMenuItem(
                     Text(
                         text = subtitle,
                         style = subtitleStyle,
-                        color = subtitleColor
+                        color = subtitleColor,
+                        maxLines = subtitleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -74,7 +74,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 // Colour constants shared with MakeupFastsScreen.kt, which was cut out of this file — hence
 // `internal` rather than `private`. They are aliases onto the palette, not literals (rule 7).
 internal val OrangeAccent = NimazColors.PrayerColors.Asr
-internal val OrangeDark = NimazColors.OrangeDark
 internal val GreenAccent = NimazColors.Success
 
 /**

@@ -55,6 +55,13 @@ object NimazColors {
     val Pink = P.Pink500
     val Amber = P.Amber400
     val OrangeDark = P.Orange600
+
+    /**
+     * The gradient behind a warning summary card's white text — fasts to make up, prayers to
+     * make up. Orange 700 -> 800 is 5.2:1 and up; the Orange 500 -> 600 it replaces was 2.9-3.6:1
+     * (U2). The card is the same in both themes, so one pair serves both.
+     */
+    val WarningCardGradient = listOf(P.Orange700, P.Orange800)
     val IndigoLight = P.Indigo400
     val Gray300 = P.Gray300
 
