@@ -2214,4 +2214,7 @@
     <string name="error_adhan_download_failed">Azan tidak dapat dimuat turun. Semak sambungan internet anda.</string>
     <string name="error_adhan_preview_failed">Pratonton azan tidak dapat dimainkan.</string>
     <string name="location_unnamed">Lokasi anda</string>
+    <string name="notif_permission_blocked_title">Pemberitahuan disekat</string>
+    <string name="notif_permission_blocked_message">Peringatan solat tidak dapat dipaparkan sehingga anda membenarkan pemberitahuan untuk Nimaz.</string>
+    <string name="notif_permission_allow">Benarkan</string>
 </resources>

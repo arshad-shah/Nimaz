@@ -1,5 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +70,9 @@ fun NotificationSettingsScreen(
     onNavigateToWeekly: () -> Unit = {},
     onNavigateToSound: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
+    // Seams for the two permission actions; null uses the real ones. Tests pass their own.
+    onRequestNotificationPermission: (() -> Unit)? = null,
+    onOpenNotificationSettings: (() -> Unit)? = null,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val notificationState by viewModel.notificationState.collectAsStateWithLifecycle()
@@ -82,6 +91,27 @@ fun NotificationSettingsScreen(
             null
         }
     }
+
+    // S17: someone who skipped the permission in onboarding could turn alerts on here and never
+    // be asked, and nothing would arrive. Turning them on asks (Android 13+); while they stay
+    // blocked a banner says so, with Allow opening the system's notification settings — the only
+    // way back once the user has said no twice.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* The resume that follows the dialog re-reads the diagnostics. */ }
+    val requestPermission = onRequestNotificationPermission ?: {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val openNotificationSettings = onOpenNotificationSettings ?: {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+    val notificationsBlocked = diagnostics?.notificationsPermitted == false
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -115,13 +145,25 @@ fun NotificationSettingsScreen(
                             checked = notificationState.notificationsEnabled,
                             onCheckedChange = {
                                 viewModel.onEvent(SettingsEvent.SetNotificationsEnabled(it))
+                                if (it && notificationsBlocked) requestPermission()
                             }
                         )
                     }
                 }
 
                 if (notificationState.notificationsEnabled) {
-                    if (diagnostics?.hasProblem == true) {
+                    if (notificationsBlocked) {
+                        item {
+                            NimazBanner(
+                                title = stringResource(R.string.notif_permission_blocked_title),
+                                message = stringResource(R.string.notif_permission_blocked_message),
+                                variant = NimazBannerVariant.ERROR,
+                                actionLabel = stringResource(R.string.notif_permission_allow),
+                                onAction = openNotificationSettings,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else if (diagnostics?.hasProblem == true) {
                         item {
                             NimazBanner(
                                 title = stringResource(R.string.notif_hub_delivery_warning),

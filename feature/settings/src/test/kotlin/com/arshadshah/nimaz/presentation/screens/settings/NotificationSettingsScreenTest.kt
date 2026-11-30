@@ -56,6 +56,8 @@ class NotificationSettingsScreenTest {
     private var weekly = 0
     private var sound = 0
     private var diagnostics = 0
+    private var permissionRequests = 0
+    private var notificationSettingsOpened = 0
 
     private fun setContent(
         state: NotificationSettingsUiState = NotificationSettingsUiState(),
@@ -71,6 +73,8 @@ class NotificationSettingsScreenTest {
                 onNavigateToWeekly = { weekly++ },
                 onNavigateToSound = { sound++ },
                 onNavigateToDiagnostics = { diagnostics++ },
+                onRequestNotificationPermission = { permissionRequests++ },
+                onOpenNotificationSettings = { notificationSettingsOpened++ },
                 viewModel = viewModel.mock,
             )
         }
@@ -289,6 +293,56 @@ class NotificationSettingsScreenTest {
         setContent(NotificationSettingsUiState(notificationsEnabled = false))
 
         composeRule.onNodeWithText(string(R.string.notif_hub_delivery_warning))
+            .assertDoesNotExist()
+    }
+
+    // ── The notification permission (S17) ───────────────────────────────────────
+
+    private fun notificationsBlocked(blocked: Boolean) {
+        shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+            .setNotificationsEnabled(!blocked)
+    }
+
+    @Test
+    fun `turning alerts on while notifications are blocked asks for the permission`() {
+        // Someone who skipped the permission in onboarding could switch alerts on here and
+        // never be asked — and nothing would arrive.
+        notificationsBlocked(true)
+        setContent(NotificationSettingsUiState(notificationsEnabled = false))
+
+        composeRule.settingsRow(string(R.string.notification_settings_enable)).performClick()
+
+        assertThat(viewModel.only<SettingsEvent.SetNotificationsEnabled>().enabled).isTrue()
+        assertThat(permissionRequests).isEqualTo(1)
+    }
+
+    @Test
+    fun `turning alerts on when notifications are allowed asks for nothing`() {
+        notificationsBlocked(false)
+        setContent(NotificationSettingsUiState(notificationsEnabled = false))
+
+        composeRule.settingsRow(string(R.string.notification_settings_enable)).performClick()
+
+        assertThat(permissionRequests).isEqualTo(0)
+    }
+
+    @Test
+    fun `while alerts are on but notifications are blocked, a banner offers Allow`() {
+        notificationsBlocked(true)
+        setContent(NotificationSettingsUiState(notificationsEnabled = true))
+
+        composeRule.onNodeWithText(string(R.string.notif_permission_blocked_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.notif_permission_allow)).performClick()
+
+        assertThat(notificationSettingsOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun `no permission banner when notifications are allowed`() {
+        notificationsBlocked(false)
+        setContent(NotificationSettingsUiState(notificationsEnabled = true))
+
+        composeRule.onNodeWithText(string(R.string.notif_permission_blocked_title))
             .assertDoesNotExist()
     }
 

@@ -2260,4 +2260,7 @@
     <string name="error_adhan_download_failed">Ezan indirilemedi. İnternet bağlantınızı kontrol edin.</string>
     <string name="error_adhan_preview_failed">Ezan önizlemesi oynatılamadı.</string>
     <string name="location_unnamed">Konumunuz</string>
+    <string name="notif_permission_blocked_title">Bildirimler engellendi</string>
+    <string name="notif_permission_blocked_message">Nimaz için bildirimlere izin verene kadar namaz uyarıları görünemez.</string>
+    <string name="notif_permission_allow">İzin ver</string>
 </resources>

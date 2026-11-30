@@ -2456,4 +2456,7 @@
     <string name="error_adhan_download_failed">Couldn\'t download the adhan. Check your internet connection.</string>
     <string name="error_adhan_preview_failed">Couldn\'t play the adhan preview.</string>
     <string name="location_unnamed">Your location</string>
+    <string name="notif_permission_blocked_title">Notifications are blocked</string>
+    <string name="notif_permission_blocked_message">Prayer alerts can\'t appear until you allow notifications for Nimaz.</string>
+    <string name="notif_permission_allow">Allow</string>
 </resources>

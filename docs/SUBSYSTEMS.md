@@ -736,7 +736,7 @@ Ramadan.
 **Gotchas.**
 - Declares `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and `SCHEDULE_EXACT_ALARM`, and still checks `canScheduleExactAlarms()` and catches `SecurityException` in `armAlarm`, falling back to inexact alarms: either permission can be withheld on some builds.
 - **Doze / battery optimization** is the main "fired late" failure mode; the code measures `deliveryLatencySeconds` for telemetry but doesn't request the battery exemption itself.
-- `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op.
+- `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op. The Notifications hub is where it is recovered: turning alerts on while notifications are blocked requests the permission, and while they stay blocked an error banner says so with **Allow**, which opens the system's app-notification settings (the only way back after two refusals).
 - Channels exist only once the scheduler singleton is first instantiated by DI.
 
 ---

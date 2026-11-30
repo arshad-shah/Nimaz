@@ -2297,4 +2297,7 @@
     <string name="error_adhan_download_failed">Impossible de télécharger l\'adhan. Vérifiez votre connexion Internet.</string>
     <string name="error_adhan_preview_failed">Impossible de lire l\'aperçu de l\'adhan.</string>
     <string name="location_unnamed">Votre position</string>
+    <string name="notif_permission_blocked_title">Les notifications sont bloquées</string>
+    <string name="notif_permission_blocked_message">Les alertes de prière ne peuvent pas s\'afficher tant que vous n\'autorisez pas les notifications de Nimaz.</string>
+    <string name="notif_permission_allow">Autoriser</string>
 </resources>

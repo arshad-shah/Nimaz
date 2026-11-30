@@ -2254,4 +2254,7 @@
     <string name="error_adhan_download_failed">Der Adhan konnte nicht heruntergeladen werden. Prüfen Sie Ihre Internetverbindung.</string>
     <string name="error_adhan_preview_failed">Die Adhan-Vorschau konnte nicht abgespielt werden.</string>
     <string name="location_unnamed">Ihr Standort</string>
+    <string name="notif_permission_blocked_title">Benachrichtigungen sind blockiert</string>
+    <string name="notif_permission_blocked_message">Gebetserinnerungen können erst erscheinen, wenn Sie Benachrichtigungen für Nimaz erlauben.</string>
+    <string name="notif_permission_allow">Erlauben</string>
 </resources>
