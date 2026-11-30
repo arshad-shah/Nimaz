@@ -492,6 +492,23 @@ class HomeScreenTest {
             .let { assertThat(it).isNotEmpty() }
     }
 
+    /**
+     * The state's default location name was the English literal "Location not set", shown as is
+     * in every language until the first location arrived. Blank now, so the header's own
+     * localised label is what shows.
+     */
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `before a location arrives the header names it in the app's language`() {
+        state.value = loadedState().copy(locationName = HomeUiState().locationName)
+
+        setContent()
+
+        composeRule.onNodeWithText("Location not set").assertDoesNotExist()
+        composeRule.onAllNodesWithText(string(R.string.location)).fetchSemanticsNodes()
+            .let { assertThat(it).isNotEmpty() }
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
     private fun announcement(
