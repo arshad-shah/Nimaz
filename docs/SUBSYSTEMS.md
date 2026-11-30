@@ -413,6 +413,7 @@ scans `widget/` for English prayer/weekday literals outside comments.
 
 **Gotchas.**
 - Default state is `Success(emptyData)`, not `Loading` → widgets show em-dash skeletons, not a spinner, before the first worker run. That is why retention asks `hasData` rather than "is it `Success`".
+- **Countdowns are whole minutes, rounded up** (`formatWidgetCountdown`, `WidgetUpdateScheduler.computeCountdown`): "2h 5m", "14m", and "<1m" under a minute. The tick is inexact and roughly once a minute, so a seconds figure ("14m 37s") sat still and was wrong by up to a minute; rounding up means the widget never claims less time than is left. Pinned in `FormattingEdgesTest` and `WidgetUpdateSchedulerTest`.
 - The 1-min tick only recomposes. The *values* — prayer times, the Hijri date, the tracker's ticks — only refresh on the worker; what the tick advances is the selection and countdown derived from stored instants.
 - NextPrayer and PrayerTimes share one AlarmManager request code (`9876`), so they share one alarm. `cancelIfUnused` is what keeps removing one from cancelling the other's tick: it checks `AppWidgetManager.getAppWidgetIds` for both providers and only cancels when neither is placed. `WidgetUpdateScheduler.schedule` is idempotent (`FLAG_UPDATE_CURRENT`), so the shared code is safe to re-arm from either side.
 - The alarm does not survive a reboot. `BootReceiver` calls `WidgetUpdateScheduler.ensureScheduled` on `BOOT_COMPLETED`, and `onUpdate` re-arms it as well; periodic work needs neither, because WorkManager persists it itself.

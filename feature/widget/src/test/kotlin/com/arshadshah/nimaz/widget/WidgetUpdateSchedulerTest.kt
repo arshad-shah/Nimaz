@@ -122,4 +122,17 @@ class WidgetUpdateSchedulerTest {
         assertThat(countdown).contains("2h")
         assertThat(countdown).doesNotContain("-")
     }
+
+    /** D8: minute precision, rounded up — including the part of a second the clock is into. */
+    @Test
+    fun `computeCountdown shows whole minutes and never less than is left`() {
+        val now = 1_000_000_000L
+
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 14 * 60_000 + 37_000, now))
+            .isEqualTo("15m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 60_500, now)).isEqualTo("2m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 60_000, now)).isEqualTo("1m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 400, now)).isEqualTo("<1m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now - 1, now)).isEqualTo("—")
+    }
 }

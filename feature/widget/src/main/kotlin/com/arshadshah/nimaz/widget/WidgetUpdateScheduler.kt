@@ -155,12 +155,17 @@ object WidgetUpdateScheduler {
 
     /**
      * Compute a live countdown string from a target epoch.
-     * Returns a formatted string like "2h 30m", "15m 42s", or "30s".
+     * Returns a formatted string like "2h 5m", "14m", or "<1m" — whole minutes, rounded up,
+     * because the widget only redraws about once a minute (D8).
      */
-    fun computeCountdown(targetEpochMillis: Long): String {
+    fun computeCountdown(
+        targetEpochMillis: Long,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): String {
         if (targetEpochMillis <= 0L) return "—"
-        val diff = targetEpochMillis - System.currentTimeMillis()
-        return formatWidgetCountdown(diff / 1000)
+        val diff = targetEpochMillis - nowMillis
+        // Round the milliseconds up as well, so 60.5 s left reads "2m", not "1m".
+        return formatWidgetCountdown(Math.floorDiv(diff + 999, 1000L))
     }
 
     private fun tickIntent(context: Context): PendingIntent {

@@ -67,20 +67,35 @@ class FormattingEdgesTest {
     }
 
     // ---- Widget countdown ----
+    //
+    // D8: the widgets redraw about once a minute, so a seconds figure ("14m 37s") sat still and
+    // was wrong by up to a minute. The countdown is whole minutes, rounded **up**, so it never
+    // claims less time than is left: it cannot say "0m" while a prayer is still ahead.
 
     @Test
-    fun `a countdown over an hour shows hours and minutes, and drops the seconds`() {
-        assertThat(formatWidgetCountdown(2 * 3600 + 30 * 60 + 15)).isEqualTo("2h 30m")
+    fun `a countdown over an hour shows hours and minutes, rounded up`() {
+        assertThat(formatWidgetCountdown(2 * 3600 + 30 * 60 + 15)).isEqualTo("2h 31m")
+        assertThat(formatWidgetCountdown(2 * 3600 + 5 * 60)).isEqualTo("2h 5m")
     }
 
     @Test
-    fun `a countdown under an hour shows minutes and seconds`() {
-        assertThat(formatWidgetCountdown(15 * 60 + 42)).isEqualTo("15m 42s")
+    fun `a countdown under an hour shows minutes alone, rounded up`() {
+        assertThat(formatWidgetCountdown(15 * 60 + 42)).isEqualTo("16m")
+        assertThat(formatWidgetCountdown(14 * 60)).isEqualTo("14m")
     }
 
     @Test
-    fun `a countdown under a minute shows seconds alone`() {
-        assertThat(formatWidgetCountdown(30)).isEqualTo("30s")
+    fun `a countdown never shows seconds`() {
+        listOf(1L, 30L, 59L, 61L, 15L * 60 + 42, 3599L, 2L * 3600 + 15).forEach {
+            assertThat(formatWidgetCountdown(it)).doesNotContain("s")
+        }
+    }
+
+    @Test
+    fun `a countdown under a minute reads less than a minute, never zero`() {
+        assertThat(formatWidgetCountdown(30)).isEqualTo("<1m")
+        assertThat(formatWidgetCountdown(1)).isEqualTo("<1m")
+        assertThat(formatWidgetCountdown(59)).isEqualTo("<1m")
     }
 
     @Test
@@ -90,11 +105,13 @@ class FormattingEdgesTest {
     }
 
     @Test
-    fun `the boundaries between the three shapes fall the right way`() {
+    fun `the boundaries between the shapes fall the right way`() {
         assertThat(formatWidgetCountdown(3600)).isEqualTo("1h 0m")
-        assertThat(formatWidgetCountdown(3599)).isEqualTo("59m 59s")
-        assertThat(formatWidgetCountdown(60)).isEqualTo("1m 0s")
-        assertThat(formatWidgetCountdown(59)).isEqualTo("59s")
+        assertThat(formatWidgetCountdown(3599)).isEqualTo("1h 0m")
+        assertThat(formatWidgetCountdown(3540)).isEqualTo("59m")
+        assertThat(formatWidgetCountdown(61)).isEqualTo("2m")
+        assertThat(formatWidgetCountdown(60)).isEqualTo("1m")
+        assertThat(formatWidgetCountdown(59)).isEqualTo("<1m")
     }
 
     // ---- Countdown decomposition ----
