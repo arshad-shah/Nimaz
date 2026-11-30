@@ -224,7 +224,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.AsmaUlHusnaDetail>()
         AsmaUlHusnaDetailScreen(
             nameId = args.nameId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
         )
     }
 
@@ -240,7 +241,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.ProphetDetail>()
         ProphetDetailScreen(
             prophetId = args.prophetId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
         )
     }
 }

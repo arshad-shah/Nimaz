@@ -49,6 +49,8 @@ fun <T : Any> CatalogDetailScreen(
     accent: NamesAccent,
     isFavorite: (T) -> Boolean,
     header: CatalogDetailHeader<T>,
+    /** Reads the entry again after a failed load (C12). */
+    onRetry: () -> Unit,
     sections: LazyListScope.(T) -> Unit,
 ) {
     NimazScreenScaffold(
@@ -66,7 +68,14 @@ fun <T : Any> CatalogDetailScreen(
         }
     ) { paddingValues ->
         val entry = state.item
-        if (state.isLoading || entry == null) {
+        if (!state.isLoading && entry == null && (state.notFound || state.failed)) {
+            CatalogDetailUnavailable(
+                failed = state.failed,
+                onBack = onNavigateBack,
+                onRetry = onRetry,
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else if (state.isLoading || entry == null) {
             NimazLoadingState(modifier = Modifier.padding(paddingValues))
         } else {
             val scrollbarState = rememberLazyListState()

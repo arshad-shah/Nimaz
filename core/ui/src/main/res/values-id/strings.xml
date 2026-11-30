@@ -497,6 +497,11 @@
     <string name="hint_other_liabilities">Kewajiban lainnya</string>
     <string name="calculation_breakdown">Rincian Perhitungan</string>
     <string name="name_detail">Detail Nama</string>
+    <string name="catalog_entry_not_found_title">Tidak ditemukan</string>
+    <string name="catalog_entry_not_found_message">Entri ini sudah tidak ada di perpustakaan Anda.</string>
+    <string name="catalog_entry_load_failed">Entri ini tidak dapat dibuka</string>
+    <string name="catalog_back_to_list">Kembali ke daftar</string>
+    <string name="catalog_open_verse_format">Buka %1$s di Al-Qur’an</string>
     <string name="prophet_detail">Detail Nabi</string>
     <string name="language_title">Bahasa</string>
     <string name="app_language_section">BAHASA APLIKASI</string>

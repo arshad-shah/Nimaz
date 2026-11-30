@@ -512,6 +512,11 @@
     <string name="hint_other_liabilities">Diğer yükümlülükler</string>
     <string name="calculation_breakdown">Hesaplama Detayları</string>
     <string name="name_detail">İsim Detayı</string>
+    <string name="catalog_entry_not_found_title">Bulunamadı</string>
+    <string name="catalog_entry_not_found_message">Bu kayıt artık kitaplığınızda yok.</string>
+    <string name="catalog_entry_load_failed">Bu kayıt açılamadı</string>
+    <string name="catalog_back_to_list">Listeye dön</string>
+    <string name="catalog_open_verse_format">%1$s ayetini Kur’an’da aç</string>
     <string name="prophet_detail">Peygamber Detayı</string>
     <string name="language_title">Dil</string>
     <string name="app_language_section">UYGULAMA DİLİ</string>

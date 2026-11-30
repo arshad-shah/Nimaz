@@ -61,12 +61,14 @@ class ProphetDetailScreenTest {
     }
 
     private var backs = 0
+    private val versesOpened = mutableListOf<Pair<Int, Int>>()
 
     private fun setContent(prophetId: Int = 1) {
         composeRule.setThemedContent {
             ProphetDetailScreen(
                 prophetId = prophetId,
                 onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
                 viewModel = viewModel,
             )
         }
@@ -139,6 +141,38 @@ class ProphetDetailScreenTest {
         composeRule.onNodeWithText(string(R.string.prophets_quran_mentions)).assertExists()
         composeRule.onNodeWithText("2:124").assertExists()
         composeRule.onNodeWithText("6:74").assertExists()
+    }
+
+    @Test
+    fun `tapping a mention opens the reader where the passage starts (U19)`() {
+        loaded(prophet(quranMentions = listOf("2:30-39", "6:74")))
+        setContent()
+
+        composeRule.onNodeWithText("2:30-39").performClick()
+        composeRule.onNodeWithText("6:74").performClick()
+
+        assertThat(versesOpened).containsExactly(2 to 30, 6 to 74).inOrder()
+    }
+
+    @Test
+    fun `a prophet that is not there says so instead of spinning (C12)`() {
+        detailState.value = CatalogDetailState(isLoading = false, notFound = true)
+        setContent(prophetId = 999)
+
+        composeRule.onNodeWithText(string(R.string.catalog_entry_not_found_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.catalog_back_to_list)).performClick()
+        assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun `a prophet that failed to load offers to try again`() {
+        detailState.value = CatalogDetailState(isLoading = false, failed = true)
+        setContent(prophetId = 5)
+        events.clear()
+
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(events).containsExactly(CatalogEvent.LoadDetail(5))
     }
 
     @Test

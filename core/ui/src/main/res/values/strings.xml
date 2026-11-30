@@ -882,6 +882,11 @@
 
     <!-- Detail screen fallbacks -->
     <string name="name_detail">Name Detail</string>
+    <string name="catalog_entry_not_found_title">Not found</string>
+    <string name="catalog_entry_not_found_message">This entry isn’t in your library any more.</string>
+    <string name="catalog_entry_load_failed">Couldn’t open this entry</string>
+    <string name="catalog_back_to_list">Back to list</string>
+    <string name="catalog_open_verse_format">Open %1$s in the Quran</string>
     <string name="prophet_detail">Prophet Detail</string>
 
     <!-- Language Screen -->

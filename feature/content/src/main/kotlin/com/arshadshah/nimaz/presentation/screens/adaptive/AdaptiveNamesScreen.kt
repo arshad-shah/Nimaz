@@ -92,13 +92,21 @@ fun AdaptiveNamesScreen(
                 val back = { scope.launch { navigator.navigateBack() }; Unit }
                 when (args.catalog) {
                     NameCatalog.ASMA_UL_HUSNA ->
-                        AsmaUlHusnaDetailScreen(nameId = args.id, onNavigateBack = back)
+                        AsmaUlHusnaDetailScreen(
+                            nameId = args.id,
+                            onNavigateBack = back,
+                            onOpenVerse = { surah, ayah -> onNavigate(Route.QuranReader(surah, ayah)) },
+                        )
 
                     NameCatalog.ASMA_UN_NABI ->
                         AsmaUnNabiDetailScreen(nameId = args.id, onNavigateBack = back)
 
                     NameCatalog.PROPHETS ->
-                        ProphetDetailScreen(prophetId = args.id, onNavigateBack = back)
+                        ProphetDetailScreen(
+                            prophetId = args.id,
+                            onNavigateBack = back,
+                            onOpenVerse = { surah, ayah -> onNavigate(Route.QuranReader(surah, ayah)) },
+                        )
                 }
             }
         },

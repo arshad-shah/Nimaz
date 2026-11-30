@@ -497,6 +497,11 @@
     <string name="hint_other_liabilities">Sebarang liabiliti lain</string>
     <string name="calculation_breakdown">Pecahan Pengiraan</string>
     <string name="name_detail">Perincian Nama</string>
+    <string name="catalog_entry_not_found_title">Tidak dijumpai</string>
+    <string name="catalog_entry_not_found_message">Entri ini tiada lagi dalam perpustakaan anda.</string>
+    <string name="catalog_entry_load_failed">Entri ini tidak dapat dibuka</string>
+    <string name="catalog_back_to_list">Kembali ke senarai</string>
+    <string name="catalog_open_verse_format">Buka %1$s dalam al-Quran</string>
     <string name="prophet_detail">Perincian Nabi</string>
     <string name="language_title">Bahasa</string>
     <string name="app_language_section">BAHASA APLIKASI</string>
