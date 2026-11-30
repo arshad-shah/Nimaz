@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,17 +35,14 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +79,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazAmountField
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatHeroStat
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatHeroStatus
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatSummaryHero
@@ -110,28 +111,30 @@ fun ZakatCalculatorScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(ZakatEvent.ClearAll) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.cd_reset)
+                    // At most two icons (U22): history stays an icon; settings and reset go in ⋮.
+                    NimazTopBarActions(
+                        listOf(
+                            NimazMenuAction(
+                                text = stringResource(R.string.cd_history),
+                                icon = Icons.Default.History,
+                                onClick = onNavigateToHistory,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(R.string.zakat_settings),
+                                icon = Icons.Default.Tune,
+                                onClick = onNavigateToSettings,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(R.string.cd_reset),
+                                icon = Icons.Default.Refresh,
+                                onClick = { viewModel.onEvent(ZakatEvent.ClearAll) },
+                            ),
                         )
-                    }
-                    IconButton(onClick = onNavigateToHistory) {
-                        NimazIcon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = stringResource(R.string.cd_history)
-                        )
-                    }
+                    )
                     // The nisab basis, the metal prices and the currency used to be an
                     // accordion in the middle of this form. They are persisted preferences,
                     // not figures typed per calculation, so they live on their own screen —
                     // reachable from here the same way the Quran reader reaches its settings.
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.zakat_settings)
-                        )
-                    }
                 }
             )
         }

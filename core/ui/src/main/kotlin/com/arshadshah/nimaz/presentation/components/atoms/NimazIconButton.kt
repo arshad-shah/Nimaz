@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -43,6 +45,10 @@ enum class NimazIconButtonSize(val containerSize: Dp, val iconSize: Dp) {
 
 /**
  * Primary icon button component for Nimaz app with multiple styles.
+ *
+ * Every size draws at its own [NimazIconButtonSize.containerSize] but **lays out and takes taps
+ * over at least 48dp** (U15): a SMALL or MEDIUM button is centred in a 48dp target, so swapping a
+ * raw `IconButton` for this one never shrinks what a thumb can hit.
  */
 @Composable
 fun NimazIconButton(
@@ -59,7 +65,7 @@ fun NimazIconButton(
         NimazIconButtonStyle.STANDARD -> {
             IconButton(
                 onClick = onClick,
-                modifier = modifier.size(size.containerSize),
+                modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
                 colors = colors ?: IconButtonDefaults.iconButtonColors()
             ) {
@@ -74,7 +80,7 @@ fun NimazIconButton(
         NimazIconButtonStyle.FILLED -> {
             FilledIconButton(
                 onClick = onClick,
-                modifier = modifier.size(size.containerSize),
+                modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
                 colors = colors ?: IconButtonDefaults.filledIconButtonColors()
             ) {
@@ -89,7 +95,7 @@ fun NimazIconButton(
         NimazIconButtonStyle.FILLED_TONAL -> {
             FilledTonalIconButton(
                 onClick = onClick,
-                modifier = modifier.size(size.containerSize),
+                modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
                 colors = colors ?: IconButtonDefaults.filledTonalIconButtonColors()
             ) {
@@ -104,7 +110,7 @@ fun NimazIconButton(
         NimazIconButtonStyle.OUTLINED -> {
             OutlinedIconButton(
                 onClick = onClick,
-                modifier = modifier.size(size.containerSize),
+                modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
                 colors = colors ?: IconButtonDefaults.outlinedIconButtonColors()
             ) {
@@ -178,3 +184,17 @@ private fun IconButtonSizesPreview() {
     }
 }
 
+/**
+ * At least 48dp in each direction, enforced regardless of
+ * `LocalMinimumInteractiveComponentSize` (which a parent may switch off), with the visual button
+ * centred inside it.
+ */
+private fun Modifier.touchTarget(): Modifier = this
+    .defaultMinSize(minWidth = NimazIconButtonDefaults.MinTouchTarget, minHeight = NimazIconButtonDefaults.MinTouchTarget)
+    .wrapContentSize(Alignment.Center)
+
+/** Measurements shared by every [NimazIconButton]. */
+object NimazIconButtonDefaults {
+    /** Android's minimum touch target; every icon button lays out at least this big. */
+    val MinTouchTarget: Dp = 48.dp
+}

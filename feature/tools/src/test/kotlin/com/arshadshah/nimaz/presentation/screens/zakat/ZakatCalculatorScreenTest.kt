@@ -345,7 +345,8 @@ class ZakatCalculatorScreenTest {
         state.value = ZakatCalculatorUiState(nisabType = NisabType.GOLD)
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
         composeRule.waitForIdle()
 
         assertThat(settingsOpens).isEqualTo(1)
@@ -632,18 +633,27 @@ class ZakatCalculatorScreenTest {
 
     @Test
     fun `the top bar offers reset, history and settings`() {
+        // U22: at most two icons. History stays an icon; settings and reset are in the ⋮ menu.
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(str(R.string.cd_history)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).assertDoesNotExist()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).assertIsDisplayed()
+    }
+
+    private fun openOverflow() {
+        composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
+        composeRule.waitForIdle()
     }
 
     @Test
     fun `reset clears the form through the ViewModel`() {
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).performClick()
         composeRule.waitForIdle()
 
         assertThat(events).contains(ZakatEvent.ClearAll)
@@ -656,7 +666,8 @@ class ZakatCalculatorScreenTest {
         render()
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_history)).performClick()
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
         composeRule.waitForIdle()
 
         assertThat(historyOpens).isEqualTo(1)

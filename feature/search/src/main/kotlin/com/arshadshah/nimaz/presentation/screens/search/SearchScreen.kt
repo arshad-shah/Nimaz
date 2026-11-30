@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,13 +197,11 @@ fun SearchScreen(
                             }
                         }
                     }
-                    IconButton(onClick = onNavigateToSearchSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.search_settings),
-                            size = NimazIconSize.MEDIUM
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Tune,
+                        onClick = onNavigateToSearchSettings,
+                        contentDescription = stringResource(R.string.search_settings),
+                    )
                 }
             )
         }

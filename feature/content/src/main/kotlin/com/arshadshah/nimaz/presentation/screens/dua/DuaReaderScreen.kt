@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,12 +30,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -57,8 +58,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -113,13 +112,12 @@ fun DuaReaderScreen(
                 title = currentDua?.titleEnglish ?: stringResource(R.string.dua_reader_loading),
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.dua_settings),
-                            variant = NimazIconVariant.MUTED
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Settings,
+                        onClick = onNavigateToSettings,
+                        contentDescription = stringResource(R.string.dua_settings),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
                 }
             )
         },

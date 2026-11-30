@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import androidx.compose.animation.AnimatedVisibility
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -27,16 +32,13 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,8 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.core.monitoring.AppAnalytics
-import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.share.ContentShareManager
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.core.util.PrayerTimesPdfExporter
@@ -161,12 +161,12 @@ fun MonthlyPrayerTimesScreen(
                 title = stringResource(R.string.monthly_prayer_times),
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = { exportMenuExpanded = true }, enabled = canExport) {
-                        NimazIcon(
-                            Icons.Default.Share,
-                            contentDescription = stringResource(R.string.export_as_pdf)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Share,
+                        onClick = { exportMenuExpanded = true },
+                        contentDescription = stringResource(R.string.export_as_pdf),
+                        enabled = canExport,
+                    )
                     // Short export chooser → anchored dropdown menu (was a bottom sheet).
                     NimazDropdownMenu(
                         expanded = exportMenuExpanded,

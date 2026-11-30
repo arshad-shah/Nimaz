@@ -166,9 +166,9 @@ class DuasCollectionScreenTest {
         loaded(*categories(5))
 
         setContent()
-        composeRule.onNodeWithContentDescription(
-            string(R.string.sort_categories_alphabetically)
-        ).performClick()
+        // The sort lives in the ⋮ menu (U22), where its label says which way it goes.
+        openOverflow()
+        composeRule.onNodeWithText(string(R.string.sort_categories_alphabetically)).performClick()
 
         assertThat(events).contains(DuaEvent.ToggleCategoriesSort)
     }
@@ -182,12 +182,11 @@ class DuasCollectionScreenTest {
         )
 
         setContent()
+        openOverflow()
 
-        composeRule.onNodeWithContentDescription(string(R.string.sort_categories_default))
-            .assertExists()
-        composeRule.onNodeWithContentDescription(
-            string(R.string.sort_categories_alphabetically)
-        ).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.sort_categories_default)).assertExists()
+        composeRule.onNodeWithText(string(R.string.sort_categories_alphabetically))
+            .assertDoesNotExist()
     }
 
     @Test
@@ -345,8 +344,27 @@ class DuasCollectionScreenTest {
 
         setContent()
         composeRule.onNodeWithContentDescription(string(R.string.search_title)).performClick()
-        composeRule.onNodeWithContentDescription(string(R.string.bookmarks)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(string(R.string.bookmarks)).performClick()
 
         assertThat(opened).containsExactly("search", "bookmarks").inOrder()
+    }
+
+    @Test
+    fun `the app bar shows at most two icons, so the title is not squeezed`() {
+        // U22: three icons cut "Duas & Adhkar" to "Dua…" on a 360dp phone. Search stays; the
+        // rest are in the ⋮ menu.
+        loaded(*categories(5))
+
+        setContent()
+
+        composeRule.onNodeWithContentDescription(string(R.string.search_title)).assertExists()
+        composeRule.onNodeWithContentDescription(string(R.string.cd_more_options)).assertExists()
+        composeRule.onNodeWithContentDescription(string(R.string.bookmarks)).assertDoesNotExist()
+    }
+
+    private fun openOverflow() {
+        composeRule.onNodeWithContentDescription(string(R.string.cd_more_options)).performClick()
+        composeRule.waitForIdle()
     }
 }

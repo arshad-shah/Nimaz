@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,14 +62,11 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -129,32 +129,30 @@ fun DuasCollectionScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(DuaEvent.ToggleCategoriesSort) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.SortByAlpha,
-                            contentDescription = stringResource(
-                                if (state.sortAlphabetical) R.string.sort_categories_default
-                                else R.string.sort_categories_alphabetically
+                    // At most two icons (U22): three squeezed the title to "Dua…" on a 360dp
+                    // phone. Search stays an icon; bookmarks and the sort order go in ⋮.
+                    NimazTopBarActions(
+                        listOf(
+                            NimazMenuAction(
+                                text = stringResource(R.string.search_title),
+                                icon = Icons.Default.Search,
+                                onClick = onNavigateToSearch,
                             ),
-                            tint = if (state.sortAlphabetical) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                LocalContentColor.current
-                            }
+                            NimazMenuAction(
+                                text = stringResource(R.string.bookmarks),
+                                icon = Icons.Default.Bookmark,
+                                onClick = onNavigateToBookmarks,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(
+                                    if (state.sortAlphabetical) R.string.sort_categories_default
+                                    else R.string.sort_categories_alphabetically
+                                ),
+                                icon = Icons.Default.SortByAlpha,
+                                onClick = { viewModel.onEvent(DuaEvent.ToggleCategoriesSort) },
+                            ),
                         )
-                    }
-                    IconButton(onClick = onNavigateToSearch) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.search_title)
-                        )
-                    }
-                    IconButton(onClick = onNavigateToBookmarks) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Bookmark,
-                            contentDescription = stringResource(R.string.bookmarks)
-                        )
-                    }
+                    )
                 }
             )
         }

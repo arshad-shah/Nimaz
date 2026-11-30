@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,17 +40,14 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -75,7 +76,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
@@ -308,16 +308,17 @@ private fun TasbihTopBar(
         )
         Spacer(Modifier.weight(1f))
         if (beadsMode) {
-            IconButton(onClick = onOpenDesign) {
-                NimazIcon(
-                    Icons.Default.Palette,
-                    contentDescription = stringResource(R.string.tasbih_bead_design)
-                )
-            }
+            NimazIconButton(
+                icon = Icons.Default.Palette,
+                onClick = onOpenDesign,
+                contentDescription = stringResource(R.string.tasbih_bead_design),
+            )
         }
-        IconButton(onClick = onNavigateToHistory) {
-            NimazIcon(Icons.Default.History, contentDescription = stringResource(R.string.history))
-        }
+        NimazIconButton(
+            icon = Icons.Default.History,
+            onClick = onNavigateToHistory,
+            contentDescription = stringResource(R.string.history),
+        )
     }
 }
 
@@ -691,34 +692,36 @@ private fun ControlButtons(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onReset, modifier = Modifier.size(44.dp)) {
-                NimazIcon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.reset_action),
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                    size = NimazIconSize.MEDIUM
-                )
-            }
+            NimazIconButton(
+                icon = Icons.Default.Refresh,
+                onClick = onReset,
+                contentDescription = stringResource(R.string.reset_action),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                ),
+            )
             VerticalDivider(
                 modifier = Modifier.height(20.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
-            IconButton(onClick = onToggleSound, modifier = Modifier.size(44.dp)) {
-                NimazIcon(
-                    if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                    contentDescription = stringResource(R.string.toggle_sound),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (soundEnabled) 0.9f else 0.35f),
-                    size = NimazIconSize.MEDIUM
-                )
-            }
-            IconButton(onClick = onToggleVibration, modifier = Modifier.size(44.dp)) {
-                NimazIcon(
-                    Icons.Default.PhoneAndroid,
-                    contentDescription = stringResource(R.string.toggle_vibration),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (vibrationEnabled) 0.9f else 0.35f),
-                    size = NimazIconSize.MEDIUM
-                )
-            }
+            NimazIconButton(
+                icon = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                onClick = onToggleSound,
+                contentDescription = stringResource(R.string.toggle_sound),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        .copy(alpha = if (soundEnabled) 0.9f else 0.35f),
+                ),
+            )
+            NimazIconButton(
+                icon = Icons.Default.PhoneAndroid,
+                onClick = onToggleVibration,
+                contentDescription = stringResource(R.string.toggle_vibration),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        .copy(alpha = if (vibrationEnabled) 0.9f else 0.35f),
+                ),
+            )
         }
     }
 }

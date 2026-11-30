@@ -1206,7 +1206,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       is the emphasis (`FILLED`/`TONAL`/`OUTLINED`/`TEXT`/`DESTRUCTIVE`), `size` is
       `SMALL`/`MEDIUM`/`LARGE`, `type` is `STANDARD` or `PILL`; `leadingIcon`/`trailingIcon`,
       `loading`, `fullWidth` and an `accent` escape-hatch (for Islamic feature-art colours the
-      Material scheme has no role for) round it out. Icon-only buttons are `NimazIconButton`.
+      Material scheme has no role for) round it out. Icon-only buttons are `NimazIconButton`,
+      which draws at its `size` but **always reserves a 48dp target in the layout** (U15) — a
+      raw `IconButton` reserves 48dp, and Material only *extends* a smaller button's touch area
+      into space nobody else claims, so the shared button used to shrink targets it replaced.
+    - **a top bar shows at most two action icons** (U22): pass `NimazTopBarActions(listOf(
+      NimazMenuAction(label, icon, onClick)))` as the bar's `actions`. Up to two show as icons;
+      with more, the first stays an icon and the rest go in the `⋮` `NimazOverflowMenu`
+      (`components/organisms/NimazOverflowMenu.kt`, shared with the saved-item cards). Three
+      icons squeezed "Duas & Adhkar" to "Dua…" at 360dp.
+<!-- design-system-bullets -->
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
