@@ -1219,6 +1219,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`components/molecules/NimazDetailPlaceholder.kt`, U12) — "Choose a surah / It opens
       here." — never a blank half. All seven `Adaptive*Screen`s use it in the `contentKey == null`
       arm.
+    - **no text below 11sp outside the widgets** (U24) — `TextSizeFloorGuardTest` (`:app`) scans
+      every presentation root for a literal `fontSize = N.sp` under 11; the one listed exception
+      is the Quran reader's khatam ring, owned by Q13.
 <!-- design-system-bullets -->
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).

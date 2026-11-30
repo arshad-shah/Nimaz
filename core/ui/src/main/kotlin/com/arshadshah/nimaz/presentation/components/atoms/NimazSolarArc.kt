@@ -130,7 +130,7 @@ fun NimazSolarArc(
     val showLabels = LocalDensity.current.fontScale <= LabelDropOutFontScale
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
-        fontSize = 9.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

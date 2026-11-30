@@ -249,7 +249,7 @@ private fun TimelineNode(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             fontWeight = FontWeight.SemiBold,
             color = if (isCurrent) {
                 MaterialTheme.colorScheme.secondary
@@ -261,7 +261,7 @@ private fun TimelineNode(
         )
         Text(
             text = time,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             maxLines = 1,
             textAlign = TextAlign.Center

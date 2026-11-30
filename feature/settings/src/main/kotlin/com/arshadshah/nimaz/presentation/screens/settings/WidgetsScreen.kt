@@ -845,7 +845,7 @@ private fun HijriCalendarWidgetPreview(
                             Text(
                                 text = type,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }

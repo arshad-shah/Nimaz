@@ -383,7 +383,7 @@ fun CompassLubberNotch(modifier: Modifier = Modifier) {
         drawPath(path = path, color = notchColor)
 
         val style = TextStyle(
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.sp,
             color = notchColor
