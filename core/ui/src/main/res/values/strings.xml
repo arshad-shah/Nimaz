@@ -1267,10 +1267,7 @@
     <string name="qaida_lesson_complete">Lesson complete!</string>
     <string name="qaida_lesson_learned">You learned %1$s.</string>
     <string name="qaida_new_lesson_unlocked">New lesson: %1$s</string>
-    <string name="qaida_map">Map</string>
     <string name="qaida_next_lesson">Next lesson</string>
-    <string name="qaida_previous_lesson">Previous</string>
-    <string name="qaida_resume_lesson">Continue</string>
     <string name="qaida_play_line">Play line</string>
 
     <!-- Quran Settings Screen -->
@@ -1851,7 +1848,6 @@
 
     <!-- Qaida screens -->
     <string name="qaida_letter_explorer">Letter explorer</string>
-    <string name="qaida_toggle_transliteration">Toggle transliteration</string>
     <string name="qaida_arabic_letters">The Arabic Letters</string>
     <string name="qaida_made_with_format">Made with %1$s</string>
     <string name="qaida_play_letter">Play letter</string>
@@ -1996,9 +1992,6 @@
     <string name="quran_page_marked_unread">Page marked as unread</string>
     <string name="picker_no_matches">No matches</string>
     <plurals name="qaida_a11y_stars_format"><item quantity="one">%1$d of %2$d star</item><item quantity="other">%1$d of %2$d stars</item></plurals>
-    <string name="qaida_continue_format">Continue · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, tap to hear</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, tap to hear, done</string>
     <string name="qaida_a11y_letter_format">Letter %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Letter %1$s, heard</string>
     <plurals name="qaida_a11y_lesson_complete_format"><item quantity="one">Lesson %1$d, %2$s, complete, %3$d of 3 star</item><item quantity="other">Lesson %1$d, %2$s, complete, %3$d of 3 stars</item></plurals>
@@ -2076,8 +2069,6 @@
     <plurals name="help_guide_steps_format"><item quantity="one">%1$d step</item><item quantity="other">%1$d steps</item></plurals>
     <string name="error_generic">An error occurred</string>
     <string name="dua_repeat_count_format">%1$dx</string>
-    <string name="qaida_journey_title">My Qaida Journey</string>
-    <string name="qaida_lesson">Lesson</string>
     <string name="ai_retry_minutes_format">%1$d min</string>
     <string name="ai_retry_hours_format">%1$d h</string>
 

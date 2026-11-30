@@ -906,10 +906,7 @@
     <string name="qaida_lesson_complete">Pelajaran selesai!</string>
     <string name="qaida_lesson_learned">Anda belajar %1$s.</string>
     <string name="qaida_new_lesson_unlocked">Pelajaran baharu: %1$s</string>
-    <string name="qaida_map">Peta</string>
     <string name="qaida_next_lesson">Pelajaran seterusnya</string>
-    <string name="qaida_previous_lesson">Sebelumnya</string>
-    <string name="qaida_resume_lesson">Teruskan</string>
     <string name="qaida_play_line">Main baris</string>
 
     <!-- Missing strings (ms) -->
@@ -1344,7 +1341,6 @@
     <string name="help_common_questions">Soalan lazim</string>
     <string name="help_step_by_step">Langkah demi langkah</string>
     <string name="qaida_letter_explorer">Penjelajah huruf</string>
-    <string name="qaida_toggle_transliteration">Togol transliterasi</string>
     <string name="qaida_arabic_letters">Huruf Arab</string>
     <string name="qaida_made_with_format">Dibuat dengan %1$s</string>
     <string name="qaida_play_letter">Main huruf</string>
@@ -1562,9 +1558,6 @@
     <plurals name="qaida_a11y_stars_format">
         <item quantity="other">%1$d daripada %2$d bintang</item>
     </plurals>
-    <string name="qaida_continue_format">Teruskan · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, ketik untuk mendengar</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, ketik untuk mendengar, selesai</string>
     <string name="qaida_a11y_letter_format">Huruf %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Huruf %1$s, telah didengar</string>
     <plurals name="qaida_a11y_lesson_complete_format">
@@ -1572,8 +1565,6 @@
     </plurals>
     <string name="qaida_a11y_lesson_current_format">Pelajaran %1$d, %2$s, sedang berjalan</string>
     <string name="qaida_a11y_lesson_locked_format">Pelajaran %1$d, %2$s, berkunci</string>
-    <string name="qaida_journey_title">Perjalanan Qaida Saya</string>
-    <string name="qaida_lesson">Pelajaran</string>
     <plurals name="prayer_times_upcoming_format">
         <item quantity="other">%1$d lagi</item>
     </plurals>

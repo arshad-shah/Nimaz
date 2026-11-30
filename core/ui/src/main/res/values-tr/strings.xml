@@ -928,10 +928,7 @@
     <string name="qaida_lesson_complete">Ders tamamlandı!</string>
     <string name="qaida_lesson_learned">%1$s öğrendin.</string>
     <string name="qaida_new_lesson_unlocked">Yeni ders: %1$s</string>
-    <string name="qaida_map">Harita</string>
     <string name="qaida_next_lesson">Sonraki ders</string>
-    <string name="qaida_previous_lesson">Önceki</string>
-    <string name="qaida_resume_lesson">Devam et</string>
     <string name="qaida_play_line">Satırı oynat</string>
 
     <!-- Missing strings (tr) -->
@@ -1369,7 +1366,6 @@
     <string name="help_common_questions">Sık sorulan sorular</string>
     <string name="help_step_by_step">Adım adım</string>
     <string name="qaida_letter_explorer">Harf gezgini</string>
-    <string name="qaida_toggle_transliteration">Transliterasyonu aç/kapat</string>
     <string name="qaida_arabic_letters">Arapça Harfler</string>
     <string name="qaida_made_with_format">%1$s ile yapıldı</string>
     <string name="qaida_play_letter">Harfi oynat</string>
@@ -1593,9 +1589,6 @@
         <item quantity="one">%2$d yıldızdan %1$d tanesi</item>
         <item quantity="other">%2$d yıldızdan %1$d tanesi</item>
     </plurals>
-    <string name="qaida_continue_format">Devam et · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, dinlemek için dokunun</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, dinlemek için dokunun, tamamlandı</string>
     <string name="qaida_a11y_letter_format">Harf %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Harf %1$s, dinlendi</string>
     <plurals name="qaida_a11y_lesson_complete_format">
@@ -1604,8 +1597,6 @@
     </plurals>
     <string name="qaida_a11y_lesson_current_format">Ders %1$d, %2$s, devam ediyor</string>
     <string name="qaida_a11y_lesson_locked_format">Ders %1$d, %2$s, kilitli</string>
-    <string name="qaida_journey_title">Qaida Yolculuğum</string>
-    <string name="qaida_lesson">Ders</string>
     <plurals name="prayer_times_upcoming_format">
         <item quantity="one">%1$d kaldı</item>
         <item quantity="other">%1$d kaldı</item>

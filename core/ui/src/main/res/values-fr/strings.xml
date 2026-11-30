@@ -944,10 +944,7 @@
     <string name="qaida_lesson_complete">Leçon terminée !</string>
     <string name="qaida_lesson_learned">Vous avez appris %1$s.</string>
     <string name="qaida_new_lesson_unlocked">Nouvelle leçon : %1$s</string>
-    <string name="qaida_map">Carte</string>
     <string name="qaida_next_lesson">Leçon suivante</string>
-    <string name="qaida_previous_lesson">Précédent</string>
-    <string name="qaida_resume_lesson">Continuer</string>
     <string name="qaida_play_line">Lire la ligne</string>
     <string name="arabic_font_size">Taille de police arabe</string>
     <string name="arabic_font_size_value">%1$dpx</string>
@@ -1386,7 +1383,6 @@
     <string name="help_common_questions">Questions fréquentes</string>
     <string name="help_step_by_step">Étape par étape</string>
     <string name="qaida_letter_explorer">Explorateur de lettres</string>
-    <string name="qaida_toggle_transliteration">Basculer la translittération</string>
     <string name="qaida_arabic_letters">Les lettres arabes</string>
     <string name="qaida_made_with_format">Fait avec %1$s</string>
     <string name="qaida_play_letter">Lire la lettre</string>
@@ -1616,9 +1612,6 @@
         <item quantity="many">%1$d étoiles sur %2$d</item>
         <item quantity="other">%1$d étoiles sur %2$d</item>
     </plurals>
-    <string name="qaida_continue_format">Continuer · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, appuyez pour écouter</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, appuyez pour écouter, terminé</string>
     <string name="qaida_a11y_letter_format">Lettre %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Lettre %1$s, écoutée</string>
     <plurals name="qaida_a11y_lesson_complete_format">
@@ -1628,8 +1621,6 @@
     </plurals>
     <string name="qaida_a11y_lesson_current_format">Leçon %1$d, %2$s, en cours</string>
     <string name="qaida_a11y_lesson_locked_format">Leçon %1$d, %2$s, verrouillée</string>
-    <string name="qaida_journey_title">Mon parcours Qaida</string>
-    <string name="qaida_lesson">Leçon</string>
     <plurals name="prayer_times_upcoming_format">
         <item quantity="one">%1$d restante</item>
         <item quantity="many">%1$d restantes</item>

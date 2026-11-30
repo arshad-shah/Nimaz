@@ -907,10 +907,7 @@
     <string name="qaida_lesson_complete">Pelajaran selesai!</string>
     <string name="qaida_lesson_learned">Kamu belajar %1$s.</string>
     <string name="qaida_new_lesson_unlocked">Pelajaran baru: %1$s</string>
-    <string name="qaida_map">Peta</string>
     <string name="qaida_next_lesson">Pelajaran berikutnya</string>
-    <string name="qaida_previous_lesson">Sebelumnya</string>
-    <string name="qaida_resume_lesson">Lanjutkan</string>
     <string name="qaida_play_line">Putar baris</string>
     <string name="arabic_font_size">Ukuran Font Arab</string>
     <string name="arabic_font_size_value">%1$dpx</string>
@@ -1343,7 +1340,6 @@
     <string name="help_common_questions">Pertanyaan umum</string>
     <string name="help_step_by_step">Langkah demi langkah</string>
     <string name="qaida_letter_explorer">Penjelajah huruf</string>
-    <string name="qaida_toggle_transliteration">Alihkan transliterasi</string>
     <string name="qaida_arabic_letters">Huruf-Huruf Arab</string>
     <string name="qaida_made_with_format">Dibuat dengan %1$s</string>
     <string name="qaida_play_letter">Putar huruf</string>
@@ -1561,9 +1557,6 @@
     <plurals name="qaida_a11y_stars_format">
         <item quantity="other">%1$d dari %2$d bintang</item>
     </plurals>
-    <string name="qaida_continue_format">Lanjutkan · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, ketuk untuk mendengar</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, ketuk untuk mendengar, selesai</string>
     <string name="qaida_a11y_letter_format">Huruf %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Huruf %1$s, sudah didengar</string>
     <plurals name="qaida_a11y_lesson_complete_format">
@@ -1571,8 +1564,6 @@
     </plurals>
     <string name="qaida_a11y_lesson_current_format">Pelajaran %1$d, %2$s, sedang berjalan</string>
     <string name="qaida_a11y_lesson_locked_format">Pelajaran %1$d, %2$s, terkunci</string>
-    <string name="qaida_journey_title">Perjalanan Qaida Saya</string>
-    <string name="qaida_lesson">Pelajaran</string>
     <plurals name="prayer_times_upcoming_format">
         <item quantity="other">%1$d lagi</item>
     </plurals>
