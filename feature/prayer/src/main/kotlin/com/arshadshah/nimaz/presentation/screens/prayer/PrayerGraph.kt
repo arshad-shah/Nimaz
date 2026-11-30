@@ -28,7 +28,8 @@ import com.arshadshah.nimaz.presentation.screens.worship.NightWorshipScreen
 fun NavGraphBuilder.prayerGraph(navController: NavController) {
     taggedComposable<Route.QiblaNav>(ScreenTags.QiblaNav) {
         QiblaScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenLocation = { navController.navigate(Route.SettingsLocation) },
         )
     }
 
@@ -58,7 +59,8 @@ fun NavGraphBuilder.prayerGraph(navController: NavController) {
     // Qibla
     taggedComposable<Route.Qibla>(ScreenTags.Qibla) {
         QiblaScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenLocation = { navController.navigate(Route.SettingsLocation) },
         )
     }
 }

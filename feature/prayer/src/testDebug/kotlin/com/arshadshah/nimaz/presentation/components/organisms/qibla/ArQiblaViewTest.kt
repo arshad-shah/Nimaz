@@ -21,7 +21,8 @@ import org.robolectric.annotation.Config
  * The AR view's chrome — everything drawn over the camera feed that is *not* the beam.
  *
  * The camera preview itself is not exercised: `ArQiblaView` is the app's only CameraX surface,
- * and binding a provider under Robolectric has no device to bind to. What is exercised is the
+ * and binding a provider under Robolectric has no device to bind to — so the preview slot is
+ * filled with nothing here. The bind-after-dispose rule is `CameraBindingTest`'s. What is exercised is the
  * layer the reader actually reads, and its one real decision:
  *
  * **When the Kaaba is outside the camera's 60° field of view, the overlay has to say so in
@@ -65,6 +66,8 @@ class ArQiblaViewTest {
                 isCompassReady = true,
                 compassAccuracy = CompassAccuracy.HIGH,
                 animatedAzimuth = 30f,
+                // No CameraX under Robolectric (see QiblaScreenTest): the overlay is the subject.
+                cameraPreview = {},
             )
         }
         composeRule.waitForIdle()

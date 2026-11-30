@@ -27,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -36,6 +39,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaCalibrationSheet
 import com.arshadshah.nimaz.presentation.components.organisms.qibla.ArQiblaView
+import com.arshadshah.nimaz.presentation.components.organisms.qibla.CameraXPreview
 import com.arshadshah.nimaz.presentation.components.organisms.qibla.CompassQiblaView
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaTopBar
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.QiblaEvent
@@ -50,15 +54,32 @@ import com.arshadshah.nimaz.presentation.viewmodel.prayer.QiblaViewModel
 @Composable
 fun QiblaScreen(
     onNavigateBack: () -> Unit,
-    viewModel: QiblaViewModel = hiltViewModel()
+    onOpenLocation: () -> Unit,
+    viewModel: QiblaViewModel = hiltViewModel(),
+    cameraPreview: @Composable (Modifier) -> Unit = { CameraXPreview(it) },
 ) {
     val state by viewModel.qiblaState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    DisposableEffect(Unit) {
-        viewModel.onEvent(QiblaEvent.StartCompass)
+    // The sensors follow the screen's *visibility*, not just its composition (P5). Pressing
+    // Home leaves this composable composed, and stopping only in `onDispose` kept the
+    // magnetometer and accelerometer running at game rate in the background.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.onEvent(QiblaEvent.StartCompass)
+                Lifecycle.Event.ON_STOP -> viewModel.onEvent(QiblaEvent.StopCompass)
+                else -> Unit
+            }
+        }
+        // Adding the observer replays ON_START if the screen is already visible.
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            viewModel.onEvent(QiblaEvent.StopCompass)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                viewModel.onEvent(QiblaEvent.StopCompass)
+            }
         }
     }
 
@@ -145,22 +166,25 @@ fun QiblaScreen(
             // is more use than a message about a refresh that failed.
             val error = state.error
             if (error != null && state.qiblaInfo == null) {
+                val noLocation = error.message == R.string.qibla_no_location
+                val setLocation = NimazErrorAction(
+                    label = stringResource(R.string.location_set_prompt),
+                    onClick = onOpenLocation,
+                )
                 NimazErrorState(
                     title = stringResource(error.message),
                     message = stringResource(R.string.qibla_no_location_body),
                     kind = error.kind,
                     details = error.details,
-                    // The screen offered no way out of this at all — a reader with no
-                    // location set saw a red sentence telling them to go to settings, and
-                    // no way to get there or to retry.
-                    primaryAction = NimazErrorDefaults.retry(
+                    // Both buttons used to be wired to nothing (P4): the retry was an empty
+                    // branch and "Set location" set a flag no composable read. With no location
+                    // there is nothing to retry, so the Location screen is the only action; a
+                    // resolve that *failed* can be retried, with the Location screen beside it.
+                    primaryAction = if (noLocation) setLocation else NimazErrorDefaults.retry(
                         onRetry = { viewModel.onEvent(QiblaEvent.RefreshLocation) },
                         label = stringResource(R.string.try_again),
                     ),
-                    secondaryAction = NimazErrorAction(
-                        label = stringResource(R.string.location_set_prompt),
-                        onClick = { viewModel.onEvent(QiblaEvent.ShowLocationPicker) },
-                    ),
+                    secondaryAction = if (noLocation) null else setLocation,
                     modifier = Modifier.padding(20.dp),
                 )
                 return@Box
@@ -180,6 +204,7 @@ fun QiblaScreen(
                         rotationToQibla = state.rotationToQibla,
                         isCompassReady = state.isCompassReady,
                         compassAccuracy = state.compassData.accuracy,
+                        cameraPreview = cameraPreview,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {

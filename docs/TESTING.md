@@ -855,18 +855,18 @@ numbers; the file is counted in full against both floors.
   ViewModel. Under Robolectric the render always fails, which makes this the one place the
   `onFailure` arm runs for real: the assertion is that a month whose PDF cannot be produced still
   reports, still leaves the timetable on screen, and never throws out of composition.
-- **`ArQiblaView` is the app's only camera surface, and CameraX does not clean up after itself.**
+- **`ArQiblaView` is the app's only camera surface, and no test starts CameraX.**
   `ProcessCameraProvider.getInstance()` cannot complete with no camera: it leaves a pending
-  listener on the main looper and a half-initialised provider behind it, and Robolectric runs a
-  module's classes in one JVM, so that state lands on whichever class launches an activity next —
-  as `FutureGarbageCollectedException: CameraX initInternal` raised from an unrelated screen's
-  test, or as `lightZ must be a finite positive, given=Infinity` out of `ThreadedRenderer.setup`
-  before that class runs a line of its own. Neither names CameraX; both depend on class order and
-  on when a GC happens to run. **This module therefore forks a JVM per test class**
-  (`unitTests.all { it.setForkEvery(1) }`), which is the only thing that actually contains it, at
-  a cost of about three minutes. No other module needs it, and none of them has a camera
-  dependency. Every activity-launching class here also pins its **density** in `@Config`, because
-  `lightZ` is a theme dimension resolved against `DisplayMetrics.density`.
+  listener on the main looper and a half-initialised provider behind it, which used to land on
+  whichever class launched an activity next — as `FutureGarbageCollectedException: CameraX
+  initInternal`, or as `lightZ must be a finite positive, given=Infinity` out of
+  `ThreadedRenderer.setup` — and made `QiblaScreenTest` itself intermittently red. The module
+  forked a JVM per test class to contain it. The preview is now a **slot**: `QiblaScreen` and
+  `ArQiblaView` take `cameraPreview: @Composable (Modifier) -> Unit`, defaulting to
+  `CameraXPreview`, and every test passes a stand-in. The fork is gone and the suite runs in
+  about a minute instead of four. Every activity-launching class here still pins its
+  **density** in `@Config`, because `lightZ` is a theme dimension resolved against
+  `DisplayMetrics.density`.
 - **The AR overlay's geometry is covered by drawing it, per the campaign's canvas technique.**
   `QiblaArtTest` asks the `ComposeView` to draw into a software `android.graphics.Canvas` under
   `@GraphicsMode(NATIVE)` and reads the pixels back; composing the tree alone runs `Canvas(modifier)`
@@ -889,8 +889,9 @@ numbers; the file is counted in full against both floors.
 | That no row is tappable | same | Prayer Times answers *when*; a row that looked tappable would promise logging the screen no longer performs |
 | That no event writes a prayer | `PrayerTimesViewModelTest` | asserted over *every* event rather than a removed one, so an event that writes fails here rather than shipping. This screen was #359's third tracking site, and it wrote a binary `PRAYED`/`NOT_PRAYED` that flattened a prayer recorded as `LATE` |
 | That the screen actually draws | `PrayerTimesScreenRenderTest` | both themes and a browsed day written to `build/reports/prayerTimes/`, failing on a blank bitmap. Four defects in this screen — doubled status-bar inset, a figure stated three times, an accent card swallowing the accent-drawn arc, and cards toned to the background colour — passed every assertion above and were caught by looking |
-| The compass lifecycle | `QiblaScreenTest` | `StartCompass` on entry and `StopCompass` on disposal. A screen that never sends stop leaves the magnetometer registered after the reader has left — a drain nobody can see |
-| The qibla error surface | same | shown only when there is no bearing to draw, and carrying both a retry and a route to setting a location. An error replacing a working compass is worse than the stale refresh behind it |
+| The compass lifecycle | `QiblaScreenTest` | `StartCompass` on entry and on return to the foreground, `StopCompass` on disposal **and when the app goes to the background** (P5). Stopping only on disposal kept the sensors running at game rate behind the Home screen |
+| The qibla error surface | same | shown only when there is no bearing to draw. With no location set, "Set location" opens the Location screen and there is no retry; a failed resolve offers a retry that re-reads the location (P4). Both buttons used to be wired to nothing |
+| A late camera provider | `CameraBindingTest` | a provider that arrives after the AR preview has gone is never bound (P10) — otherwise nothing unbinds it and the camera stays on until the reader leaves Qibla |
 | The camera gate | same | AR is `state.isArMode && cameraPermissionGranted`, held in local state no ViewModel test can reach. The permission is requested rather than assumed, a denial is explained, and a grant enters AR |
 | Where the compass thinks it is | `QiblaViewModelLocationTest` | a stored location yields bearing, distance and declination; 0,0 is an error rather than a compass pointing north; a nameless location still gets a name to show; an explicitly chosen location recomputes rather than only being stored |
 | The confirmation haptic | same | a rising edge — once on the way in, again only after turning away and back — and silent when vibration is off, without losing the reported alignment |
