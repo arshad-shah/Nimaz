@@ -986,6 +986,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `GlassColors` (glass-morphism auroras), and `ArtColors.kt` (`CardArtColors`,
       `CompassArtColors`, `NamesArtColors`, `OnboardingArtColors`, `MiscArtColors`, …). They
       reuse `NimazPalette` where a hue already exists.
+  - **Light-theme `primary` is Teal 700 (`#0F766E`), not Teal 500** — `onPrimary` (white) on it is
+    5.47:1, where Teal 500 gave 2.49:1 and every filled button in the light theme failed WCAG's
+    4.5:1. `PrimaryContrastTest` pins both themes' `primary`/`onPrimary` pair; the dark theme keeps
+    Teal 400. `NimazColors.Primary` (Teal 500) stays as an accent hue for art and dots.
   - Use `MaterialTheme.colorScheme.*` for themed surfaces, or `NimazColors.*` for brand/semantic
     values. **Never** write a `Color(0xFF…)` literal in a component or screen file — define it in
     the `theme/` package (a `NimazPalette`/`NimazColors` token, or the relevant art object) and

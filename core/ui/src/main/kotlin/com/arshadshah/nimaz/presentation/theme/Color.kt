@@ -302,7 +302,10 @@ object NimazColors {
 }
 
 // Light Theme Colors
-val md_theme_light_primary = NimazColors.Primary
+// Teal 700, not Teal 500: white text on Teal 500 is 2.49:1, under WCAG's 4.5:1, so every filled
+// button in the light theme was faint (U1). Teal 700 carries it at 5.47:1. The dark theme keeps
+// its own lighter teal.
+val md_theme_light_primary = NimazColors.Primary700
 val md_theme_light_onPrimary = NimazColors.OnPrimary
 val md_theme_light_primaryContainer = NimazColors.PrimaryContainer
 val md_theme_light_onPrimaryContainer = NimazColors.OnPrimaryContainer
