@@ -1384,6 +1384,14 @@ description, because people remember a calculation method by where it is used.
 `TranslationTypographyTest` (11) and the option sweeps for the components whose parameters no other
 test supplies.
 
+**The reader action pill** is pinned twice. `NimazActionPillTest` measures it — a regular pill
+is `48 + 6 + 6 = 60dp` tall, which is what "even padding" means, and a compact one 52dp — and
+asserts that a `toggle` button is a `Role.Switch` reading "On"/"Off" while a plain one is a button
+with no toggle state, and that the icon on a filled button reaches **4.5:1** on the primary, the
+reader gold and the favourite red in both themes. `NimazActionPillRenderTest` reads pixels: an on
+button is a filled circle in its colour, an off one is the bare pill, the 6dp above the buttons is
+pill, and a destructive action is error-tinted and never filled even when active.
+
 **160 test classes, 1,072 `@Test` methods.** No production code was changed, and **no
 `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked module,
 so widening it would move their numbers too.

@@ -69,7 +69,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
@@ -380,7 +379,7 @@ private fun DuaReaderBottomBar(
             contentDescription = stringResource(R.string.dua_reader_favorite),
             onClick = { viewModel.onEvent(DuaEvent.ToggleFavorite(dua.id, dua.categoryId)) },
             active = isFavorite,
-            activeColor = NimazColors.PrayerColors.Maghrib
+            toggle = true,
         )
         NimazPillActionButton(
             icon = Icons.Default.Add,

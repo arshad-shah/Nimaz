@@ -321,7 +321,7 @@ private fun HadithOfTheDayCard(
                         contentDescription = stringResource(R.string.bookmark),
                         onClick = onBookmarkClick,
                         active = isBookmarked,
-                        activeColor = NimazColors.Gold500
+                        toggle = true,
                     )
                     NimazPillActionButton(
                         icon = Icons.Default.Share,

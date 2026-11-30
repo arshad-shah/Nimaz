@@ -1424,6 +1424,19 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `NimazTimePicker`), Mushaf pages (a page fits the viewport), lists nested inside another
       scrolling list, the A–Z Topics index (its letter rail owns that edge) and short bottom-sheet
       grids.
+    - a **row of actions on a reader** — the Hadith, Dua and Tafseer bars, the hadith
+      collection card and the Quran verse popup — is **`NimazActionPill`** holding
+      **`NimazPillActionButton`**s (`components/atoms/NimazActionPill.kt`), never a hand-made
+      `Row` of `IconButton`s. The pill is a `surfaceContainerHigh` capsule with a 1dp
+      `outlineVariant` border and the **same padding on all four sides**: `NimazPillSize.REGULAR`
+      is 48dp buttons 4dp apart inside 6dp (a 60dp pill, the height `NimazReaderBottomBar` draws
+      its arrows at), `COMPACT` is 44dp inside 4dp for the foot of a card. A button that is
+      **on** is a filled circle — `primary`, or the caller's `activeColor` — with an icon
+      `NimazPillDefaults.activeContentColor` picks to reach 4.5:1 on it; tinting only the icon, as
+      it used to, made "on" a matter of spotting a slightly different grey. Pass `toggle = true`
+      for an on/off action and TalkBack hears a switch that is "On" or "Off". A destructive action
+      (Reset) is `NimazPillActionStyle.DESTRUCTIVE`: error-coloured, never filled. **There is no
+      divider inside the pill** — the owner ruled them out; colour sets Reset apart.
     - the line between two rows of a `NimazMenuGroup` is **`NimazMenuDivider()`**
       (`components/molecules/NimazMenuItem.kt`), **never** a hand-written `NimazDivider` with its
       own padding and alpha. The same hairline had been spelled out at ~55 call sites in three
@@ -1708,7 +1721,8 @@ feature *art*, not tones — the Material scheme has no role for "Meccan" — so
 fixed-size circular numeral.
 
 **Not consolidated, on purpose:** `NimazChip` (Material interactive filter/assist chips) and
-`NimazActionPill` (a button) do different jobs and were left untouched.
+`NimazActionPill` (a row of buttons — see §8, the `NimazActionPill` bullet) do different jobs and
+were left untouched.
 
 **Sanctioned raw-colour exceptions** — these are the only places colours are still passed
 explicitly, and they are deliberate:
