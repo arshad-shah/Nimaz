@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -368,6 +369,19 @@ class IslamicCalendarScreenTest {
         render()
 
         composeRule.onNodeWithText(str(R.string.events)).assertIsDisplayed()
+        // ...and says why it is empty, rather than a heading over nothing (U11).
+        composeRule.onNodeWithText(str(R.string.calendar_no_events_title)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun `on a landscape tablet the grid's last week can be reached`() {
+        // The left column did not scroll, and full-width square cells pushed the last week off
+        // an 800dp-tall screen (U11).
+        loaded()
+        render()
+
+        composeRule.onAllNodesWithText("30").onFirst().performScrollTo().assertIsDisplayed()
     }
 
     @Test

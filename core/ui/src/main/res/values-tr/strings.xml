@@ -2266,4 +2266,6 @@
     <string name="cd_state_expanded">Genişletildi</string>
     <string name="cd_state_collapsed">Daraltıldı</string>
     <string name="dialog_confirm">Onayla</string>
+    <string name="calendar_no_events_title">Etkinlik yok</string>
+    <string name="calendar_no_events_message">Bu günde veya yakın zamanda İslami bir etkinlik yok.</string>
 </resources>

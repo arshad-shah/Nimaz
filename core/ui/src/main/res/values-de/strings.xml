@@ -2260,4 +2260,6 @@
     <string name="cd_state_expanded">Ausgeklappt</string>
     <string name="cd_state_collapsed">Eingeklappt</string>
     <string name="dialog_confirm">Bestätigen</string>
+    <string name="calendar_no_events_title">Keine Ereignisse</string>
+    <string name="calendar_no_events_message">An diesem Tag und in nächster Zeit gibt es keine islamischen Ereignisse.</string>
 </resources>

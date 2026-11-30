@@ -2303,4 +2303,6 @@
     <string name="cd_state_expanded">Développé</string>
     <string name="cd_state_collapsed">Réduit</string>
     <string name="dialog_confirm">Confirmer</string>
+    <string name="calendar_no_events_title">Aucun événement</string>
+    <string name="calendar_no_events_message">Aucun événement islamique ce jour-là ni prochainement.</string>
 </resources>

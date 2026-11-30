@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EventBusy
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,7 +42,6 @@ import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.molecules.IslamicEventCard
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -83,12 +86,11 @@ fun IslamicCalendarScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(CalendarEvent.LoadToday) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Today,
-                            contentDescription = stringResource(R.string.today)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Today,
+                        onClick = { viewModel.onEvent(CalendarEvent.LoadToday) },
+                        contentDescription = stringResource(R.string.today),
+                    )
                 }
             )
         }
@@ -132,7 +134,7 @@ private fun CalendarCompactContent(
         LazyColumn(
             state = scrollbarState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
@@ -140,12 +142,7 @@ private fun CalendarCompactContent(
             }
             if (eventsState.eventsForSelectedDate.isNotEmpty()) {
                 item {
-                    Text(
-                        text = stringResource(R.string.events),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    NimazSectionHeader(title = stringResource(R.string.events))
                 }
                 items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
                     IslamicEventCard(event = event)
@@ -153,12 +150,7 @@ private fun CalendarCompactContent(
             }
             if (eventsState.upcomingEvents.isNotEmpty()) {
                 item {
-                    Text(
-                        text = stringResource(R.string.upcoming_events),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    NimazSectionHeader(title = stringResource(R.string.upcoming_events))
                 }
                 items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
                     IslamicEventCard(event = event)
@@ -178,12 +170,15 @@ private fun CalendarTabletContent(
 ) {
     Row(
         modifier = modifier
-            .padding(horizontal = 32.dp, vertical = 16.dp),
+            .padding(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Left: Hero card + Calendar
+        // Left: Hero card + Calendar. Scrolls, so a landscape tablet never cuts off the last week
+        // (U11) — the grid itself is width-capped inside NimazCalendar.
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             CalendarSection(state = state, viewModel = viewModel)
@@ -202,12 +197,7 @@ private fun CalendarTabletContent(
             ) {
                 if (eventsState.eventsForSelectedDate.isNotEmpty()) {
                     item {
-                        Text(
-                            text = stringResource(R.string.events),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        NimazSectionHeader(title = stringResource(R.string.events))
                     }
                     items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
                         IslamicEventCard(event = event)
@@ -216,12 +206,7 @@ private fun CalendarTabletContent(
                 if (eventsState.upcomingEvents.isNotEmpty()) {
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.upcoming_events),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        NimazSectionHeader(title = stringResource(R.string.upcoming_events))
                     }
                     items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
                         IslamicEventCard(event = event)
@@ -229,11 +214,15 @@ private fun CalendarTabletContent(
                 }
                 if (eventsState.eventsForSelectedDate.isEmpty() && eventsState.upcomingEvents.isEmpty()) {
                     item {
-                        Text(
-                            text = stringResource(R.string.events),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
+                        NimazSectionHeader(title = stringResource(R.string.events))
+                    }
+                    // The pane used to show only the word "Events" over nothing (U11).
+                    item {
+                        NimazEmptyState(
+                            title = stringResource(R.string.calendar_no_events_title),
+                            message = stringResource(R.string.calendar_no_events_message),
+                            icon = Icons.Default.EventBusy,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

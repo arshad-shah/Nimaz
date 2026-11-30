@@ -2462,4 +2462,6 @@
     <string name="cd_state_expanded">Expanded</string>
     <string name="cd_state_collapsed">Collapsed</string>
     <string name="dialog_confirm">Confirm</string>
+    <string name="calendar_no_events_title">No events</string>
+    <string name="calendar_no_events_message">There are no Islamic events on this day or coming up soon.</string>
 </resources>

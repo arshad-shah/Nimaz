@@ -2219,4 +2219,6 @@
     <string name="cd_state_expanded">Diperluas</string>
     <string name="cd_state_collapsed">Diciutkan</string>
     <string name="dialog_confirm">Konfirmasi</string>
+    <string name="calendar_no_events_title">Tidak ada acara</string>
+    <string name="calendar_no_events_message">Tidak ada acara Islam pada hari ini atau dalam waktu dekat.</string>
 </resources>
