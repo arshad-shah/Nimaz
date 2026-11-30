@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -329,5 +331,59 @@ class ChooseDhikrScreenTest {
         composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsNotSelected()
             .performClick()
         composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsSelected()
+    }
+
+    // ── U17 ─────────────────────────────────────────────────────────────────────
+
+    /** U17: an empty Favourites tab was a blank screen with nothing to say why. */
+    @Test
+    fun `an empty favourites tab says how to add one`() {
+        presetsState.value = presetsState.value.copy(favorites = emptySet())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.favorites)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.no_favorites_yet)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_favourites_empty_hint)).assertExists()
+    }
+
+    @Test
+    fun `an empty Mine tab says how to make one`() {
+        presetsState.value = presetsState.value.copy(customPresets = emptyList())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_mine_empty_title)).assertExists()
+    }
+
+    /** U17: the star said "Add to favorites" whether or not the dhikr already was one. */
+    @Test
+    fun `the star on a favourite offers to remove it`() {
+        setContent()
+
+        // Morning remembrance (id 2) is the favourite; the other three offer to add.
+        composeRule.onAllNodesWithContentDescription(string(R.string.remove_from_favorites))
+            .assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(string(R.string.add_to_favorites))
+            .assertCountEquals(3)
+    }
+
+    /** U17: deleting a custom dhikr was swipe-only, which TalkBack cannot do. */
+    @Test
+    fun `a custom dhikr offers Delete as an accessibility action`() {
+        setContent()
+
+        val actions = composeRule.onNode(hasText(mine.name) and hasClickAction())
+            .fetchSemanticsNode()
+            .config.getOrElse(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { emptyList() }
+        composeRule.runOnIdle {
+            actions.single { it.label == string(R.string.delete) }.action()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
     }
 }

@@ -1,5 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import androidx.compose.foundation.background
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
@@ -208,6 +213,29 @@ fun ChooseDhikrScreen(
                     contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    // An empty tab used to be a blank list with nothing to say why (U17).
+                    if (filtered.isEmpty()) {
+                        item(key = "empty") {
+                            val q = query.trim()
+                            val (title, message) = when {
+                                q.isNotEmpty() -> stringResource(R.string.no_results_format, q) to
+                                    stringResource(R.string.no_results_hint)
+                                tab.favorites -> stringResource(R.string.no_favorites_yet) to
+                                    stringResource(R.string.tasbih_favourites_empty_hint)
+                                tab.mine -> stringResource(R.string.tasbih_mine_empty_title) to
+                                    stringResource(R.string.tasbih_mine_empty_hint)
+                                else -> stringResource(R.string.tasbih_tab_empty_title) to
+                                    stringResource(R.string.no_results_hint)
+                            }
+                            NimazEmptyState(
+                                title = title,
+                                message = message,
+                                icon = if (tab.favorites) Icons.Default.StarBorder else Icons.Default.Search,
+                                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
                     items(filtered, key = { it.id }) { preset ->
                         val isCustom = preset.id in customIds
                         SwipeableDhikrRow(
@@ -277,6 +305,14 @@ private fun SwipeableDhikrRow(
         DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite)
         return
     }
+    // Swipe is not the only way to delete (U17): TalkBack cannot swipe a row, so Delete is also
+    // the row's accessibility action, behind the same confirmation.
+    val deleteLabel = stringResource(R.string.delete)
+    val deleteAction = Modifier.semantics {
+        customActions = listOf(
+            CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true }
+        )
+    }
     // Custom presets: swipe end→start to delete (with confirmation).
     // Pass the confirmValueChange lambda into the state so we can intercept
     // attempts to dismiss (EndToStart) and trigger the confirmation dialog
@@ -317,7 +353,7 @@ private fun SwipeableDhikrRow(
             }
         }
     ) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit)
+        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit, deleteAction)
     }
 }
 
@@ -371,9 +407,10 @@ private fun DhikrRow(
     onToggleFavorite: () -> Unit,
     /** Non-null only for a custom preset — the default adhkar are not the user's to change. */
     onEdit: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     NimazCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         style = if (selected) NimazCardStyle.OUTLINED else NimazCardStyle.FILLED,
         selected = selected,
         onClick = onClick,
@@ -422,7 +459,10 @@ private fun DhikrRow(
             NimazIconButton(
                 icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                 onClick = onToggleFavorite,
-                contentDescription = stringResource(R.string.add_to_favorites),
+                // Says what the tap will do: it read "Add to favorites" on a favourite too (U17).
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+                ),
                 size = NimazIconButtonSize.SMALL,
                 colors = IconButtonDefaults.iconButtonColors(
                     contentColor = if (isFavorite) NimazColors.TasbihColors.Milestone
