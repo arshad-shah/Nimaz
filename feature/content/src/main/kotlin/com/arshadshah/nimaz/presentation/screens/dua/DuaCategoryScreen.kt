@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -152,12 +155,27 @@ fun DuaCategoryScreen(
     }
 }
 
+/**
+ * The hero's gradient stops and the text colour on them (U2).
+ *
+ * The title was white on `primary`, which in dark theme is a light teal: about 1.9:1. The text is
+ * `onPrimary`, and the second stop moves away from it — darker when the text is light, lighter
+ * when it is dark — instead of fading `primary` toward the background, which in either theme
+ * moved it toward the text colour.
+ */
+internal fun categoryHeroColors(scheme: ColorScheme): Pair<List<Color>, Color> {
+    val text = scheme.onPrimary
+    val away = if (text.luminance() > 0.5f) Color.Black else Color.White
+    return listOf(scheme.primary, lerp(scheme.primary, away, 0.15f)) to text
+}
+
 @Composable
 private fun CategoryHeaderCard(
     nameArabic: String,
     description: String?,
     modifier: Modifier = Modifier
 ) {
+    val (heroStops, heroText) = categoryHeroColors(MaterialTheme.colorScheme)
     NimazCard(
         style = NimazCardStyle.FILLED,
         modifier = modifier.fillMaxWidth(),
@@ -168,12 +186,7 @@ private fun CategoryHeaderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                        )
-                    ),
+                    brush = Brush.linearGradient(colors = heroStops),
                     shape = RoundedCornerShape(20.dp)
                 )
                 .padding(24.dp)
@@ -188,7 +201,7 @@ private fun CategoryHeaderCard(
                 ArabicText(
                     text = nameArabic,
                     size = ArabicTextSize.LARGE,
-                    color = Color.White,
+                    color = heroText,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -199,7 +212,7 @@ private fun CategoryHeaderCard(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = heroText,
                         textAlign = TextAlign.Center,
                         lineHeight = 22.sp
                     )
