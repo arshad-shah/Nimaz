@@ -45,6 +45,11 @@ class NightWorshipRefreshTest {
     private val dispatcher = StandardTestDispatcher()
     private val today = LocalDate.of(2026, 3, 15)
 
+    /** Midday: tonight's window is ahead and nothing waits on a Fajr. */
+    private val noonClock: java.time.Clock = java.time.Clock.fixed(
+        today.atTime(12, 0).toInstant(java.time.ZoneOffset.UTC), java.time.ZoneOffset.UTC,
+    )
+
     private lateinit var prayers: FakePrayerTimetableRepository
 
     @Before
@@ -69,6 +74,7 @@ class NightWorshipRefreshTest {
             FakeTodayProvider(today),
             dispatcher,
             RecordingTelemetry(),
+            noonClock,
         )
         advanceUntilIdle()
 
@@ -106,6 +112,7 @@ class NightWorshipRefreshTest {
                 FakeTodayProvider(today),
                 dispatcher,
                 telemetry,
+                noonClock,
             )
             advanceUntilIdle()
 
@@ -134,6 +141,7 @@ class NightWorshipRefreshTest {
             FakeTodayProvider(today),
             dispatcher,
             telemetry,
+            noonClock,
         )
         advanceUntilIdle()
 

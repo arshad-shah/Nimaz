@@ -56,6 +56,12 @@ class NightWorshipViewModelTest {
      */
     private lateinit var prayers: FakePrayerTimetableRepository
 
+    /** Midday today: tonight's window is ahead and nothing waits on a Fajr. */
+    private val noonClock: java.time.Clock = java.time.Clock.fixed(
+        LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
+        java.time.ZoneId.systemDefault(),
+    )
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -84,6 +90,7 @@ class NightWorshipViewModelTest {
             FakeTodayProvider(LocalDate.now()),
             dispatcher,
             telemetry,
+            noonClock,
         )
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -101,6 +108,7 @@ class NightWorshipViewModelTest {
             FakeTodayProvider(LocalDate.now()),
             dispatcher,
             RecordingTelemetry(),
+            noonClock,
         )
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -123,6 +131,7 @@ class NightWorshipViewModelTest {
             FakeTodayProvider(LocalDate.now()),
             dispatcher,
             RecordingTelemetry(),
+            noonClock,
         )
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -137,6 +146,7 @@ class NightWorshipViewModelTest {
             FakeTodayProvider(LocalDate.now()),
             dispatcher,
             RecordingTelemetry(),
+            noonClock,
         )
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -148,6 +158,48 @@ class NightWorshipViewModelTest {
 
         viewModel.onEvent(NightWorshipEvent.ResetRakahs)
         assertEquals(0, viewModel.state.value.rakahCount)
+    }
+
+    /** A wall clock the test moves; coroutine time is moved separately. */
+    private class MovableClock(var at: java.time.Instant) : java.time.Clock() {
+        override fun getZone(): java.time.ZoneId = java.time.ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId?): java.time.Clock = this
+        override fun instant(): java.time.Instant = at
+    }
+
+    /**
+     * P6. Before Fajr the live night is the one that began yesterday. Nothing recomputed when
+     * Fajr arrived — the date had not changed, and the settings had not — so from Fajr until
+     * midnight the hub showed last night's window as "Closed" instead of tonight's.
+     */
+    @Test
+    fun `the window moves to tonight when Fajr passes`() = runTest(dispatcher) {
+        val day = LocalDate.of(2026, 3, 14)
+        val useCases = buildPrayerUseCases(prayers)
+        val settings = prayerCalculationSettings(
+            latitude = LONDON_LAT,
+            longitude = LONDON_LON,
+            highLatitudeRule = HighLatitudeRule.MIDDLE_OF_THE_NIGHT,
+        )
+        fun fajr(date: LocalDate) = useCases.getDaySchedule(date, settings)
+            .first { it.type == com.arshadshah.nimaz.domain.model.PrayerType.FAJR }.time
+        val fajrToday = fajr(day)
+        val clock = MovableClock(
+            java.time.Instant.ofEpochMilli(fajrToday.toEpochMilliseconds() - 60_000),
+        )
+
+        val viewModel = NightWorshipViewModel(
+            useCases, FakeTodayProvider(day), dispatcher, RecordingTelemetry(), clock,
+        )
+        dispatcher.scheduler.runCurrent()
+        assertEquals("before Fajr the night closes at this morning's Fajr", fajrToday, viewModel.state.value.fajrAt)
+
+        clock.at = java.time.Instant.ofEpochMilli(fajrToday.toEpochMilliseconds() + 60_000)
+        dispatcher.scheduler.advanceTimeBy(2 * 60_000L)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals("after Fajr the window is tonight's", fajr(day.plusDays(1)), viewModel.state.value.fajrAt)
+        assertTrue(viewModel.state.value.lastThirdAt!! > fajrToday)
     }
 
     private companion object {
