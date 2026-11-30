@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -321,6 +323,9 @@ internal fun QuranBrowseContent(
     }
 }
 
+/** Test tag of the row for the part of surah [surah] that starts at verse [firstAyah]. */
+internal fun browseCellTag(surah: Int, firstAyah: Int): String = "quran_browse_cell_${surah}_$firstAyah"
+
 /** Test tag of juz [juz]'s heading — the tappable line, not the gap above it. */
 internal fun juzHeaderTag(juz: Int): String = "quran_browse_juz_header_$juz"
 
@@ -426,11 +431,14 @@ private fun JuzRowsGroup(
         val lines = if (twoColumns) section.segments.chunked(2) else section.segments.map { listOf(it) }
         lines.forEachIndexed { index, line ->
             if (index > 0) NimazMenuDivider()
-            // No intrinsic height to even the pair out: it under-measures wrapped text, and a
-            // row that is cut short is worse than two that differ by a line.
-            Row(modifier = Modifier.fillMaxWidth()) {
+            val cells: @Composable () -> Unit = {
                 line.forEach { segment ->
-                    Box(modifier = Modifier.weight(1f)) {
+                    // Passes the line's height on to the row's card, so the whole band is the
+                    // tap target and the selected highlight fills it.
+                    Box(
+                        modifier = Modifier.testTag(browseCellTag(segment.surahNumber, segment.firstAyah)),
+                        propagateMinConstraints = true,
+                    ) {
                         BrowseRow(
                             segment = segment,
                             surah = surahsByNumber[segment.surahNumber],
@@ -441,8 +449,54 @@ private fun JuzRowsGroup(
                         )
                     }
                 }
+            }
+            if (twoColumns) {
                 // An odd last row keeps its half width.
-                if (line.size < 2 && twoColumns) Spacer(modifier = Modifier.weight(1f))
+                EqualHeightLine(columns = 2, modifier = Modifier.fillMaxWidth(), content = cells)
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) { cells() }
+            }
+        }
+    }
+}
+
+/**
+ * One line of a tablet's two-column list: [columns] equal-width cells, each at least as tall as
+ * the tallest, so a full surah row beside a slim "continued" one does not leave the line ragged.
+ *
+ * The cells' heights are a *minimum*, never a cap: each is measured with the tallest cell's
+ * intrinsic height as its floor and no ceiling, and the line takes the tallest measured height.
+ * If an intrinsic ever came out short of the real layout, the line would grow to fit and the
+ * pair would differ — it could not cut text off, which is what `Modifier.height(IntrinsicSize.Max)`
+ * would do in the same case.
+ */
+@Composable
+private fun EqualHeightLine(
+    columns: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val width = constraints.maxWidth
+        // Whole pixels, the remainder spread so the cells tile the line exactly.
+        val cellWidths = (0 until columns).map { width * (it + 1) / columns - width * it / columns }
+        val tallest = measurables.withIndex()
+            .maxOfOrNull { (i, measurable) -> measurable.maxIntrinsicHeight(cellWidths[i]) } ?: 0
+        val placeables = measurables.mapIndexed { i, measurable ->
+            measurable.measure(
+                Constraints(
+                    minWidth = cellWidths[i],
+                    maxWidth = cellWidths[i],
+                    minHeight = tallest,
+                ),
+            )
+        }
+        val height = maxOf(placeables.maxOfOrNull { it.height } ?: 0, constraints.minHeight)
+        layout(width, height) {
+            var x = 0
+            placeables.forEachIndexed { i, placeable ->
+                placeable.placeRelative(x, 0)
+                x += cellWidths[i]
             }
         }
     }

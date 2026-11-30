@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -431,6 +433,70 @@ class QuranBrowseScreenTest {
         val headerBounds = header(1).fetchSemanticsNode().boundsInRoot
         assertThat(headerBounds.left).isAtMost(fatiha.left)
         assertThat(headerBounds.right).isAtLeast(baqara.right)
+    }
+
+    /**
+     * On a tablet the two rows of a line are one height, so the line reads as one band and both
+     * tap targets (and the selected highlight) fill it — a full surah row beside a slim
+     * "continued" one used to stop a line short. Nothing may be cut to get there: every text in
+     * every cell is checked for dropped or ellipsized lines, over all 30 juz.
+     */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a tablet line's two rows are one height and nothing in them is cut`() =
+        assertTabletLinesEvenAndUncut()
+
+    /** The same at large text, where more meta lines wrap and the pairs differ the most. */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp", fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a tablet line's two rows stay one height at large text`() =
+        assertTabletLinesEvenAndUncut()
+
+    private fun assertTabletLinesEvenAndUncut() {
+        render(loaded)
+
+        val uneven = mutableListOf<String>()
+        loaded.sections.forEach { section ->
+            list().performScrollToKey("juz_rows_${section.juz}")
+            section.segments.chunked(2).filter { it.size == 2 }.forEach { (a, b) ->
+                val tagA = browseCellTag(a.surahNumber, a.firstAyah)
+                val tagB = browseCellTag(b.surahNumber, b.firstAyah)
+                val left = composeRule.onNodeWithTag(tagA).fetchSemanticsNode().boundsInRoot
+                val right = composeRule.onNodeWithTag(tagB).fetchSemanticsNode().boundsInRoot
+                assertThat(right.top).isEqualTo(left.top)
+                if (left.height != right.height) {
+                    uneven += "juz ${section.juz}: $tagA ${left.height} vs $tagB ${right.height}"
+                }
+                listOf(tagA, tagB).forEach { tag ->
+                    composeRule.onAllNodes(
+                        hasAnyAncestor(hasTestTag(tag)),
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes()
+                        .filter { SemanticsActions.GetTextLayoutResult in it.config }
+                        .forEach { node ->
+                            // Dropped, ellipsized or cut-off lines. (Not `assertNotClipped`'s
+                            // line-right check: a centred right-to-left name is laid out in a
+                            // paragraph wider than its box, so that check misfires on it.)
+                            val text = node.config[SemanticsProperties.Text].joinToString("")
+                            val layout = node.textLayout()
+                            assertWithMessage("$tag '$text': lines dropped")
+                                .that(layout.multiParagraph.didExceedMaxLines).isFalse()
+                            assertWithMessage("$tag '$text': too tall")
+                                .that(layout.didOverflowHeight).isFalse()
+                            (0 until layout.lineCount).forEach { line ->
+                                assertWithMessage("$tag '$text': line $line ellipsized")
+                                    .that(layout.isLineEllipsized(line)).isFalse()
+                            }
+                            assertWithMessage("$tag '$text': cut off by its cell")
+                                .that(node.boundsInRoot.bottom)
+                                .isAtMost(composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom + 0.5f)
+                        }
+                }
+            }
+        }
+        assertWithMessage("tablet lines whose two rows differ in height").that(uneven).isEmpty()
     }
 
     @Test
