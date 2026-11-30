@@ -2219,4 +2219,5 @@
     <string name="notif_permission_allow">Benarkan</string>
     <string name="cd_state_expanded">Dikembangkan</string>
     <string name="cd_state_collapsed">Dikuncupkan</string>
+    <string name="dialog_confirm">Sahkan</string>
 </resources>
