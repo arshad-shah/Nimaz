@@ -162,6 +162,31 @@ class NotificationContentHelperTest {
         assertThat(summary.bigText).contains("Isha")
     }
 
+    // ── getTimeBasedGreeting ────────────────────────────────────────
+
+    private fun at(hour: Int, minute: Int = 0): () -> java.time.Clock {
+        val zone = java.time.ZoneId.of("Europe/London")
+        val fixed = java.time.Clock.fixed(
+            java.time.LocalDate.of(2026, 10, 14).atTime(hour, minute).atZone(zone).toInstant(),
+            zone,
+        )
+        return { fixed }
+    }
+
+    @Test
+    fun `the greeting follows the hour, at each boundary`() {
+        fun greetingAt(hour: Int, minute: Int = 0) =
+            NotificationContentHelper.getTimeBasedGreeting(context, at(hour, minute))
+        fun s(id: Int) = context.getString(id)
+
+        assertThat(greetingAt(5, 59)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_predawn))
+        assertThat(greetingAt(6)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_morning))
+        assertThat(greetingAt(11, 59)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_morning))
+        assertThat(greetingAt(12)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_afternoon))
+        assertThat(greetingAt(17)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_evening))
+        assertThat(greetingAt(20)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_night))
+    }
+
     // ── Language (D10) ──────────────────────────────────────────────
 
     @Test

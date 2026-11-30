@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.core.util
 import android.content.Context
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.KhatamPace
+import java.time.Clock
 import java.time.LocalTime
 
 /**
@@ -145,9 +146,17 @@ object NotificationContentHelper {
 
     /**
      * Get a contextual greeting based on time of day.
+     *
+     * @param clock where "now" comes from — the same seam `PrayerNotificationScheduler` takes.
+     *   Read from the wall clock, a test of this exercised one of the five branches depending on
+     *   the hour it ran, so `:app`'s coverage moved with the time of day. Tests pass a fixed
+     *   clock; callers leave the default, which is read fresh on every call.
      */
-    fun getTimeBasedGreeting(context: Context): String {
-        val hour = LocalTime.now().hour
+    fun getTimeBasedGreeting(
+        context: Context,
+        clock: () -> Clock = { Clock.systemDefaultZone() },
+    ): String {
+        val hour = LocalTime.now(clock()).hour
         return when {
             hour < 6 -> context.getString(R.string.notif_greeting_predawn)
             hour < 12 -> context.getString(R.string.notif_greeting_morning)
