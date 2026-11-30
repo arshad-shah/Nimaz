@@ -1852,9 +1852,9 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   for it — the khatam pill, this icon and `⋮` left the surah's name as "T…" at 360dp and 1.3x
   text — `readerTopBarFit` (in `QuranReaderScreen.kt`) measures the title and the pill against
   the bar's width and gives the title six characters first: both modes move into the `⋮`
-  `NimazOverflowMenu` (current one `selected`), and if that is still not enough the khatam pill
-  drops its icon (it keeps its "Khatam N% complete" description). `QuranReaderKhatamPillTest`
-  pins both the six characters and the mode being reachable from `⋮`.
+  `NimazOverflowMenu` (current one `selected`). That is the only step: the khatam pill has had
+  no icon to drop since it became a `NimazProgressPill`. `QuranReaderKhatamPillTest` pins the six
+  characters, the mode being reachable from `⋮`, and "Al Quran" whole at 411dp.
 
 ### 8.3 Segmented control (`NimazSegmentedControl`) and tree rows (`NimazTreeRow`)
 
@@ -1887,14 +1887,22 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   `NimazIconWell`, `NimazAssistChip`, `NimazProgressTrack`, `NimazAccordion` and `CitationRow`.
   `NimazAssistChip` grew `trailingText` (a count set in the brand colour) and `swatch` (a colour
   dot keyed to a chart above it) for the Themes card's branch chips, rather than the card
-  hand-rolling a chip. It also grew `tonal` (a `primaryContainer` fill, no outline) for the Quran
-  reader's khatam pill (Q13): the active khatam's percentage in the top bar, read out as
-  "Khatam 13% complete", that opens `KhatamDetail` — a 32dp pill whose touch area Material pads
-  to 48dp. The tonal chip is a `Surface` rather than Material's `AssistChip`, whose 8dp-before-
-  the-icon, 16dp-after-the-label padding is right for a rectangle and lopsided on a pill: it pads
-  both ends 12dp and centres icon and label. In the reader's glass action group the pill sits
-  14dp from the group's edge and 14dp from the next icon — the overflow icon's inset at the other
-  end (`QuranReaderKhatamPillTest` measures all three).
+  hand-rolling a chip. (Its `tonal` variant, made for the reader's khatam pill, went when the
+  pill became `NimazProgressPill`; nothing else used it.)
+- **`NimazProgressPill`** (atom, `components/atoms/NimazProgressPill.kt`) is a pill that **is**
+  its own progress bar: a `surfaceContainerHighest` track (one step above the reader's
+  `surfaceContainer` glass group, which `surfaceContainerHigh` matches on the light theme) filling from the start with
+  `primaryContainer` in proportion to `progress`, a straight fill edge clipped by the rounding,
+  and the label — a percentage, bold `labelLarge` with tabular figures — on top. At 100% it is
+  solid `primary` reading the localised `done` in `onPrimary`. The label colour is whichever of
+  `onPrimaryContainer` and `onSurface` has the better *worst* contrast over fill and track
+  (`NimazProgressPillDefaults.contentColor`), since a label straddles the fill edge; the tests
+  hold all three pairings to 4.5:1 in both themes. 32dp tall, at least 72dp wide, a 48dp touch
+  target, no icon. Its one user is the Quran reader's khatam pill (Q13, then owner-approved
+  option A): the active khatam's progress in the top bar, read out as "Khatam 13% complete",
+  that opens `KhatamDetail`. In the reader's glass action group it sits 14dp from the group's
+  edge and 14dp from the next icon — the overflow icon's inset at the other end
+  (`QuranReaderKhatamPillTest` measures all three).
 - **`NimazIndexRail`** (molecule) is the A–Z strip beside a long alphabetical list. It follows the
   list (the `current` letter is filled, its neighbours swell) and scrubs: a drag hands each letter
   passed to `onSelect` with a haptic tick, skipping letters not in `available`, while a teardrop

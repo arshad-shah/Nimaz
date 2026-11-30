@@ -1,10 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
@@ -123,56 +121,6 @@ class NimazChipTest {
         }
         composeRule.onNodeWithText("Assist icon").performClick()
         assertThat(clicked).isTrue()
-    }
-
-    @Test
-    fun `tonal assist chip is clickable and keeps the 48dp touch target`() {
-        var clicked = false
-        composeRule.setThemedContent {
-            NimazAssistChip(
-                onClick = { clicked = true },
-                label = "Tonal",
-                leadingIcon = Icons.Default.Star,
-                shape = CircleShape,
-                tonal = true,
-            )
-        }
-        val chip = composeRule.onNodeWithText("Tonal")
-        // The visible chip is 32dp; Material pads its touch area out to 48dp.
-        val touchHeight = with(composeRule.density) {
-            chip.fetchSemanticsNode().touchBoundsInRoot.height.toDp()
-        }
-        assertThat(touchHeight.value).isAtLeast(48f)
-        chip.performClick()
-        assertThat(clicked).isTrue()
-    }
-
-    /**
-     * Material's assist chip pads 8dp before the icon and 16dp after the label, which on a pill
-     * leaves the icon against the left edge. The tonal pill pads both ends the same.
-     */
-    @Test
-    fun `tonal assist chip pads its icon and its label evenly`() {
-        composeRule.setThemedContent {
-            NimazAssistChip(
-                onClick = {},
-                label = "Tonal",
-                leadingIcon = Icons.Default.Star,
-                shape = CircleShape,
-                tonal = true,
-            )
-        }
-        val d = composeRule.density.density
-        val chip = composeRule.onNodeWithText("Tonal").fetchSemanticsNode().boundsInRoot
-        val icon = composeRule.onNode(hasTestTag(NimazAssistChipLeadingIconTag), useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val label = composeRule.onNodeWithText("Tonal", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-
-        val iconInset = (icon.left - chip.left) / d
-        val labelInset = (chip.right - label.right) / d
-        assertThat(iconInset).isWithin(1f).of(labelInset)
-        assertThat(icon.center.y / d).isWithin(1f).of(label.center.y / d)
     }
 
     // ── NimazInputChip ──────────────────────────────────────────────────────

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -56,8 +54,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -83,7 +79,7 @@ import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazAssistChip
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -593,7 +589,6 @@ fun QuranReaderScreen(
     val canToggleView = usePageView ||
             state.readingMode == ReadingMode.SURAH ||
             state.readingMode == ReadingMode.JUZ
-    val khatamPercent = khatamPercent(state.khatamReadAyahIds.size)
     val passagesLabel = stringResource(R.string.surah_info_passages)
     val subjectsSurah = state.surahWithAyahs?.surah?.number
     // Scoped to the surah on screen where there is one, and labelled as such. "Topics" opening
@@ -613,13 +608,13 @@ fun QuranReaderScreen(
         topBar = {
           BoxWithConstraints {
             // At 360dp and 1.3x text the khatam pill, the mode icon and ⋮ left the surah's name
-            // as "T…". The bar gives the title room for six characters first: the mode control
-            // moves into ⋮, then the pill drops its icon (it keeps its spoken description).
+            // as "T…". The bar gives the title room for six characters first: when it cannot,
+            // the mode control moves into ⋮. The pill has no icon left to drop.
             val fit = readerTopBarFit(
                 barWidth = maxWidth,
                 title = headerTitle,
                 khatamLabel = state.activeKhatamId?.let {
-                    stringResource(R.string.quran_khatam_progress_percent, khatamPercent)
+                    khatamPillLabel(state.khatamReadAyahIds.size)
                 },
                 hasModeIcon = canToggleView,
             )
@@ -631,14 +626,12 @@ fun QuranReaderScreen(
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
                 actions = {
-                    // Khatam progress: a tonal pill with the percentage at labelLarge, read by
-                    // TalkBack as one phrase, that opens the khatam. It was 7sp text squeezed
-                    // inside a 28dp ring, said nothing to a screen reader and did nothing on tap.
+                    // Khatam progress: a pill that fills with teal as the khatam does, with the
+                    // percentage on top, read by TalkBack as one phrase, that opens the khatam.
                     state.activeKhatamId?.let { khatamId ->
                         KhatamProgressBadge(
                             readAyahs = state.khatamReadAyahIds.size,
                             onClick = { onNavigateToKhatam(khatamId) },
-                            showIcon = fit != ReaderTopBarFit.CompactPill,
                             // The group pads 2dp and each icon sits 12dp inside its 48dp button,
                             // so 12 + 2 puts the pill 14dp from the group's edge and 14dp from
                             // the next icon — the overflow icon's inset at the other end.
@@ -1540,49 +1533,51 @@ private fun ReaderMushafPage(
 }
 
 /**
- * The active khatam's progress in the reader's top bar: a tonal pill with a progress icon and
- * the percentage at labelLarge, announced as "Khatam 13% complete". Tapping it opens the khatam
- * through [onClick]. The visible pill is a 32dp chip; Material pads its touch area to 48dp.
- * [showIcon] false drops the progress icon on a bar too narrow for it ([ReaderTopBarFit]).
+ * The active khatam's progress in the reader's top bar: a [NimazProgressPill] that fills from
+ * the left as the khatam does, with the percentage on top — "Done" on solid teal once every
+ * verse is read — announced as "Khatam 13% complete". Tapping it opens the khatam through
+ * [onClick]. The visible pill is 32dp; Material pads its touch area to 48dp.
  */
 @Composable
 internal fun KhatamProgressBadge(
     readAyahs: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showIcon: Boolean = true,
 ) {
     val percent = khatamPercent(readAyahs)
-    val description = stringResource(R.string.quran_khatam_progress_cd, percent)
-    NimazAssistChip(
-        onClick = onClick,
+    NimazProgressPill(
+        progress = khatamFraction(readAyahs),
         label = stringResource(R.string.quran_khatam_progress_percent, percent),
-        leadingIcon = if (showIcon) Icons.Default.DonutLarge else null,
-        shape = CircleShape,
-        tonal = true,
-        modifier = modifier
-            .testTag(KHATAM_PILL_TAG)
-            .semantics { contentDescription = description },
+        onClick = onClick,
+        contentDescription = stringResource(R.string.quran_khatam_progress_cd, percent),
+        modifier = modifier.testTag(KHATAM_PILL_TAG),
     )
 }
 
-/** Whole-number khatam progress for [readAyahs] of the Quran's verses. */
-private fun khatamPercent(readAyahs: Int): Int {
-    val progress = (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
+/** What the pill shows: the percentage, or "Done" once the khatam is complete. */
+@Composable
+private fun khatamPillLabel(readAyahs: Int): String =
+    if (khatamFraction(readAyahs) >= 1f) {
+        stringResource(R.string.done)
+    } else {
+        stringResource(R.string.quran_khatam_progress_percent, khatamPercent(readAyahs))
+    }
+
+/** The khatam's progress as a fraction of the Quran's verses. */
+private fun khatamFraction(readAyahs: Int): Float =
+    (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
         .coerceIn(0f, 1f)
-    return (progress * 100).toInt()
-}
+
+/** Whole-number khatam progress for [readAyahs] of the Quran's verses. */
+private fun khatamPercent(readAyahs: Int): Int = (khatamFraction(readAyahs) * 100).toInt()
 
 /** How much the reader's top bar keeps inline, from roomiest to tightest. */
 internal enum class ReaderTopBarFit {
-    /** Khatam pill with its icon, the reading-mode icon, and ⋮. */
+    /** Khatam pill, the reading-mode icon, and ⋮. */
     Full,
 
     /** The reading mode moves into ⋮. */
     ModeInOverflow,
-
-    /** The reading mode is in ⋮ and the khatam pill drops its icon. */
-    CompactPill,
 }
 
 /**
@@ -1591,8 +1586,10 @@ internal enum class ReaderTopBarFit {
  *
  * The sums mirror the bar's own layout: `NimazTopAppBar` pads 12dp a side, holds a 48dp back
  * pill and spaces its three slots 10dp apart; the title pill pads 18dp a side; the actions group
- * pads 2dp a side around 48dp icon buttons; the tonal chip pads 12dp a side, with a 16dp icon and
- * 8dp gap, and the reader insets it 12dp + 2dp. `QuranReaderKhatamPillTest` holds the result to
+ * pads 2dp a side around 48dp icon buttons; the progress pill pads its label 12dp a side and is
+ * never narrower than 72dp, and the reader insets it 12dp + 2dp. With the pill's icon gone there
+ * is one step left: when even the mode icon's removal does not free six characters, the title
+ * ellipsizes further, which is the least bad of the options. `QuranReaderKhatamPillTest` holds the result to
  * the screen as drawn, so a drift in any of these shows up there.
  */
 @Composable
@@ -1605,7 +1602,10 @@ private fun readerTopBarFit(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-    val pillStyle = MaterialTheme.typography.labelLarge
+    val pillStyle = MaterialTheme.typography.labelLarge.copy(
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum",
+    )
     return remember(barWidth, title, khatamLabel, hasModeIcon, density, titleStyle, pillStyle) {
         with(density) {
             val shownTitle = if (title.length > MinTitleChars) {
@@ -1616,17 +1616,11 @@ private fun readerTopBarFit(
             val titleNeed = measurer.measure(shownTitle, titleStyle).size.width.toDp() +
                     TitlePillPadding
             val pillText = khatamLabel?.let { measurer.measure(it, pillStyle).size.width.toDp() }
-            fun need(modeIcon: Boolean, pillIcon: Boolean): Dp {
-                val pill = pillText?.let { it + PillChrome + if (pillIcon) PillIcon else 0.dp }
-                    ?: 0.dp
-                val mode = if (modeIcon) TopBarIconButton else 0.dp
-                return BarChrome + titleNeed + ActionsGroupPadding + pill + mode + TopBarIconButton
-            }
-            when {
-                need(modeIcon = hasModeIcon, pillIcon = true) <= barWidth -> ReaderTopBarFit.Full
-                need(modeIcon = false, pillIcon = true) <= barWidth -> ReaderTopBarFit.ModeInOverflow
-                else -> ReaderTopBarFit.CompactPill
-            }
+            val pill = pillText?.let { maxOf(it + PillLabelPadding, PillMinWidth) + PillInset }
+                ?: 0.dp
+            val mode = if (hasModeIcon) TopBarIconButton else 0.dp
+            val need = BarChrome + titleNeed + ActionsGroupPadding + pill + mode + TopBarIconButton
+            if (need <= barWidth) ReaderTopBarFit.Full else ReaderTopBarFit.ModeInOverflow
         }
     }
 }
@@ -1637,8 +1631,9 @@ private val BarChrome = 12.dp * 2 + 48.dp + 10.dp * 2
 private val TitlePillPadding = 18.dp * 2
 private val ActionsGroupPadding = 2.dp * 2
 private val TopBarIconButton = 48.dp
-private val PillChrome = 12.dp * 2 + 12.dp + 2.dp
-private val PillIcon = 16.dp + 8.dp
+private val PillLabelPadding = 12.dp * 2
+private val PillMinWidth = 72.dp
+private val PillInset = 12.dp + 2.dp
 
 internal const val KHATAM_PILL_TAG = "quran_reader_khatam_pill"
 

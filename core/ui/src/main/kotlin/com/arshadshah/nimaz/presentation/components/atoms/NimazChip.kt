@@ -35,12 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.Surface
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.foundation.layout.defaultMinSize
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -234,8 +228,6 @@ object NimazFilterChipDefaults {
  * branch chip — set in the brand colour so a row of chips reads as names *and* sizes.
  * [swatch] replaces the leading icon with a small colour dot, for chips that key into a chart
  * drawn above them (the Themes card's proportion bar).
- * [tonal] fills the chip with `primaryContainer` (content `onPrimaryContainer`) and drops the
- * outline: a status that is also a door, such as the Quran reader's khatam pill in the top bar.
  */
 @Composable
 fun NimazAssistChip(
@@ -248,7 +240,6 @@ fun NimazAssistChip(
     shape: Shape = RoundedCornerShape(8.dp),
     trailingText: String? = null,
     swatch: Color? = null,
-    tonal: Boolean = false,
 ) {
     val leadingIconContent: (@Composable () -> Unit)? = when {
         swatch != null -> {
@@ -290,15 +281,6 @@ fun NimazAssistChip(
             leadingIcon = leadingIconContent,
             shape = shape
         )
-    } else if (tonal) {
-        TonalAssistChip(
-            onClick = onClick,
-            label = labelContent,
-            modifier = modifier,
-            enabled = enabled,
-            leadingIcon = leadingIconContent,
-            shape = shape,
-        )
     } else {
         AssistChip(
             onClick = onClick,
@@ -310,61 +292,6 @@ fun NimazAssistChip(
         )
     }
 }
-
-/**
- * The `tonal` [NimazAssistChip]: a `primaryContainer` pill with no outline.
- *
- * Not Material's `AssistChip`, because that pads 8dp before a leading icon and 16dp after the
- * label — the spec for a rectangular chip, and visibly lopsided on a pill: the Quran reader's
- * khatam pill had its progress icon against the left edge and twice the room after "31%". This
- * pads both ends by [TonalChipPadding] and centres icon and label on one line. It keeps what the
- * Material chip gave: 32dp tall, a 48dp touch target, a button role and the disabled alphas.
- */
-@Composable
-private fun TonalAssistChip(
-    onClick: () -> Unit,
-    label: @Composable () -> Unit,
-    modifier: Modifier,
-    enabled: Boolean,
-    leadingIcon: (@Composable () -> Unit)?,
-    shape: Shape,
-) {
-    val container = MaterialTheme.colorScheme.primaryContainer
-    val content = MaterialTheme.colorScheme.onPrimaryContainer
-    Surface(
-        onClick = onClick,
-        modifier = modifier.semantics { role = Role.Button },
-        enabled = enabled,
-        shape = shape,
-        color = if (enabled) container else container.copy(alpha = DisabledContainerAlpha),
-        contentColor = if (enabled) content else content.copy(alpha = DisabledContentAlpha),
-    ) {
-        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-            Row(
-                modifier = Modifier
-                    .defaultMinSize(minHeight = TonalChipHeight)
-                    .padding(horizontal = TonalChipPadding),
-                horizontalArrangement = Arrangement.spacedBy(TonalChipGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                leadingIcon?.invoke()
-                label()
-            }
-        }
-    }
-}
-
-/** The tonal pill's inset at both ends: the icon from the left, the label from the right. */
-private val TonalChipPadding = 12.dp
-
-/** Material's chip height. */
-private val TonalChipHeight = 32.dp
-
-/** Between the icon and the label — Material's own chip gap. */
-private val TonalChipGap = 8.dp
-
-private const val DisabledContainerAlpha = 0.12f
-private const val DisabledContentAlpha = 0.38f
 
 /** The leading icon of a [NimazAssistChip] — tests measure the chip's padding against it. */
 const val NimazAssistChipLeadingIconTag = "nimaz_assist_chip_leading_icon"

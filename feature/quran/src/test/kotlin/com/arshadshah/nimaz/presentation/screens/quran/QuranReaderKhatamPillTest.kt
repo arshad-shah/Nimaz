@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasText
@@ -27,6 +28,7 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.components.atoms.NimazAssistChipLeadingIconTag
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPillFillTag
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBarActionsTag
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
@@ -50,7 +52,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Q13: the khatam progress in the reader's top bar is the approved pill — "13%" at a readable
  * size, read out as "Khatam 13% complete", a 48dp target that opens the active khatam, and it
- * keeps its place on a narrow phone at large text by letting the title ellipsize instead.
+ * keeps its place on a narrow phone at large text by letting the title ellipsize instead. Since
+ * option A the pill is its own progress bar, with no icon, and "Done" when the khatam is.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h900dp")
@@ -87,32 +90,36 @@ class QuranReaderKhatamPillTest {
         translation = "verse $n",
     )
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
-        every { readerState } returns MutableStateFlow(
-            QuranReaderUiState(
-                isLoading = false,
-                readingMode = ReadingMode.SURAH,
-                surahWithAyahs = SurahWithAyahs(surah, (1..3).map { ayah(it) }),
-                activeKhatamId = 7L,
-                khatamReadAyahIds = (1..811).toSet(), // 811 / 6236 = 13%
+    private fun viewModel(readingMode: ReadingMode, readAyahs: Int): QuranViewModel =
+        mockk(relaxed = true) {
+            every { readerState } returns MutableStateFlow(
+                QuranReaderUiState(
+                    isLoading = false,
+                    readingMode = readingMode,
+                    surahWithAyahs = SurahWithAyahs(surah, (1..3).map { ayah(it) }),
+                    activeKhatamId = 7L,
+                    khatamReadAyahIds = (1..readAyahs).toSet(),
+                )
             )
-        )
-        every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
-        every { audioState } returns MutableStateFlow(AudioState())
-        every { homeState } returns MutableStateFlow(QuranHomeUiState())
-    }
+            every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
+            every { audioState } returns MutableStateFlow(AudioState())
+            every { homeState } returns MutableStateFlow(QuranHomeUiState())
+        }
 
     private val opened = mutableListOf<Long>()
 
     private lateinit var fontFamilyResolver: FontFamily.Resolver
     private lateinit var titleStyle: TextStyle
 
-    private fun show() {
+    /** 811 of 6236 verses read is 13%. */
+    private fun show(readingMode: ReadingMode = ReadingMode.SURAH, readAyahs: Int = 811) {
+        val viewModel = viewModel(readingMode, readAyahs)
         composeRule.setThemedContent {
             fontFamilyResolver = LocalFontFamilyResolver.current
             titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             QuranReaderScreen(
-                surahNumber = 3,
+                surahNumber = 3.takeIf { readingMode == ReadingMode.SURAH },
+                pageNumber = 50.takeIf { readingMode == ReadingMode.PAGE },
                 onNavigateBack = {},
                 onNavigateToKhatam = { opened += it },
                 viewModel = viewModel,
@@ -228,28 +235,53 @@ class QuranReaderKhatamPillTest {
     }
 
     /**
-     * The owner's photo: the progress icon hugged the pill's left edge while "31%" had twice the
-     * room on the right. Material's assist chip pads 8dp before a leading icon and 16dp after
-     * the label — right for a rectangular chip, lopsided on a pill.
+     * Option A: the pill is the progress bar, so the progress icon it used to lead with is gone
+     * — nothing in the pill but its fill and "13%", and the label sits in the pill's centre.
      */
     @Test
-    fun `the pill pads its icon and its text evenly, and centres them`() {
+    fun `the pill has no icon and centres its percentage`() {
         show()
+        composeRule.onNode(
+            androidx.compose.ui.test.hasTestTag(NimazAssistChipLeadingIconTag),
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
+        val children = composeRule.onNodeWithTag(KHATAM_PILL_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().children
+        assertThat(children.map { it.config.getOrNull(SemanticsProperties.TestTag) })
+            .containsExactly(NimazProgressPillFillTag, null)
         val pill = boundsDp(pill())
-        val icon = boundsDp(
+        val text = boundsDp(composeRule.onNodeWithText("13%", useUnmergedTree = true))
+        assertThat(text.center.x).isWithin(1f).of(pill.center.x)
+        assertThat(text.center.y).isWithin(1f).of(pill.center.y)
+        // 13% of the pill is filled.
+        val fill = boundsDp(
             composeRule.onNode(
-                androidx.compose.ui.test.hasTestTag(NimazAssistChipLeadingIconTag),
+                androidx.compose.ui.test.hasTestTag(NimazProgressPillFillTag),
                 useUnmergedTree = true,
             )
         )
-        val text = boundsDp(composeRule.onNodeWithText("13%", useUnmergedTree = true))
+        assertThat(fill.width).isWithin(1f).of(pill.width * 811f / 6236f)
+    }
 
-        val iconInset = icon.left - pill.left
-        val textInset = pill.right - text.right
-        assertThat(iconInset).isWithin(1f).of(textInset)
-        assertThat(iconInset).isIn(com.google.common.collect.Range.closed(10f, 12f))
-        assertThat(icon.center.y).isWithin(1f).of(text.center.y)
-        assertThat(icon.center.y).isWithin(1f).of(pill.center.y)
+    @Test
+    fun `a finished khatam reads Done`() {
+        show(readAyahs = 6236)
+        assertThat(pill().fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text })
+            .containsExactly(str(R.string.done))
+        assertThat(pill().fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
+            .containsExactly(str(R.string.quran_khatam_progress_cd, 100))
+    }
+
+    /** The owner saw "Al Qur…" on a 411dp phone at normal text size. */
+    @Test
+    fun `in the mushaf the title reads Al Quran in full at 411dp`() {
+        show(readingMode = ReadingMode.PAGE, readAyahs = 1934) // 31%
+        val title = composeRule.onNode(hasText(str(R.string.al_quran)) and isHeading())
+        val layout = layoutOf(title)
+        assertThat(layout.isLineEllipsized(0)).isFalse()
+        assertThat(layout.lineCount).isEqualTo(1)
+        assertThat(title.fetchSemanticsNode().boundsInRoot.right)
+            .isAtMost(pill().fetchSemanticsNode().boundsInRoot.left)
     }
 
     /**
