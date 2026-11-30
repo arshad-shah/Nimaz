@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Paging a commentary block, and the things that hang off the page it is on.
@@ -79,6 +80,7 @@ class TafseerPageContentPagingTest {
     private var ayahMoves = mutableListOf<String>()
 
     private fun render(
+        ayah: Ayah = ayah(),
         tafseer: TafseerText? = longCommentary(),
         currentContentPage: Int = 0,
         highlights: List<TafseerHighlight> = emptyList(),
@@ -88,7 +90,7 @@ class TafseerPageContentPagingTest {
     ) {
         composeRule.setThemedContent {
             TafseerPageContent(
-                ayah = ayah(),
+                ayah = ayah,
                 tafseer = tafseer,
                 highlights = highlights,
                 selectedSource = TafseerSource.IBN_KATHIR,
@@ -220,6 +222,26 @@ class TafseerPageContentPagingTest {
     @Test
     fun `a reader with no highlights is told how to make one`() {
         render(highlights = emptyList())
+
+        composeRule.onNodeWithText(str(R.string.tafseer_highlight_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real font metrics, so the page is as tall as on a device
+    fun `on a phone the hint shows without scrolling, above a commentary that fills the screen`() {
+        // The hint used to sit after the commentary. Once the bar grew verse arrows and a
+        // "255 / 286" line, a full page of commentary pushed it below the fold, and the only
+        // sign that commentary can be highlighted was gone from the first screen.
+        // Ayat al-Kursi's opening as the render showed it: three lines of Arabic, a four-line
+        // translation and one full page (under 800 characters) of commentary.
+        val verse = ayah(number = 255, surah = 2, translation = "Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth.")
+            .copy(textArabic = "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ")
+        val commentary = longCommentary(ayahStart = 255, ayahEnd = 255).copy(
+            surahNumber = 2,
+            text = "This is Ayat al-Kursi, and great virtues have been narrated about it. ".repeat(11).trim(),
+        )
+        render(ayah = verse, tafseer = commentary, highlights = emptyList(), ayahIndex = 254, ayahCount = 286)
 
         composeRule.onNodeWithText(str(R.string.tafseer_highlight_hint)).assertIsDisplayed()
     }

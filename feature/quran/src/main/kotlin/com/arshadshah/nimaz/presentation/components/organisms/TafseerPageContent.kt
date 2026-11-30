@@ -307,6 +307,13 @@ fun TafseerPageContent(
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(bottom = 6.dp)
                                 )
+                                // Discoverability hint for the long-press gesture. It sits above
+                                // the commentary, not after it: once the bar grew verse arrows,
+                                // a full page of commentary pushed a trailing hint off a phone's
+                                // first screen.
+                                if (highlights.isEmpty() && !hasSelection) {
+                                    TafseerHighlightHint()
+                                }
                                 AnimatedContent(
                                     targetState = safeContentPage,
                                     transitionSpec = {
@@ -370,10 +377,6 @@ fun TafseerPageContent(
                                 )
                             }
 
-                            // Discoverability hint for the long-press gesture.
-                            if (tafseerPages.isNotEmpty() && highlights.isEmpty() && !hasSelection) {
-                                TafseerHighlightHint()
-                            }
                         }
                     }
 
@@ -503,7 +506,7 @@ private fun TafseerHighlightHint() {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)
+            .padding(bottom = 8.dp)
     ) {
         NimazIcon(
             imageVector = Icons.Outlined.TouchApp,
