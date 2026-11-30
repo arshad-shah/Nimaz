@@ -62,7 +62,11 @@ sealed interface SettingsEvent {
     data class SetWorshipReminderEnabled(val key: String, val enabled: Boolean) : SettingsEvent
     data class SetWorshipReminderOffset(val key: String, val minutes: Int) : SettingsEvent
     data class SetWorshipReminderMode(val key: String, val mode: String) : SettingsEvent
-    data object PreviewAdhanSound : SettingsEvent
+    /**
+     * Plays [sound] as a preview **without choosing it** (S9). Auditioning a voice used to make
+     * it the user's adhan, and Cancel then kept it.
+     */
+    data class PreviewAdhanSound(val sound: String) : SettingsEvent
     data object StopAdhanPreview : SettingsEvent
 
     // Quran

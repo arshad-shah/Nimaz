@@ -828,8 +828,9 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
-            SettingsEvent.PreviewAdhanSound -> {
-                val sound = AdhanSound.fromName(_notificationState.value.selectedAdhanSound)
+            is SettingsEvent.PreviewAdhanSound -> {
+                // The voice the button belongs to, not the stored one: a preview never selects.
+                val sound = AdhanSound.fromName(event.sound)
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
                     try {
                         // Ensure both variants are downloaded

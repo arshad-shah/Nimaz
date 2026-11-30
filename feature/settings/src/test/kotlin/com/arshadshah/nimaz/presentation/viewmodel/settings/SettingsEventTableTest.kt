@@ -500,10 +500,25 @@ class SettingsEventTableTest {
     }
 
     @Test
+    fun `previewing a voice plays that voice and does not choose it`() {
+        // S9: the stored voice stays put; only the auditioned one plays.
+        coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns true
+        val stored = viewModel.notificationState.value.selectedAdhanSound
+        val other = AdhanSound.entries.first { it.name != stored }
+
+        send(SettingsEvent.PreviewAdhanSound(other.name))
+
+        coVerify { harness.adhanAudioManager.preview(other, false) }
+        coVerify(exactly = 0) { repo.mock.setSelectedAdhanSound(any()) }
+        coVerify(exactly = 0) { harness.adhanDownloader.download(any()) }
+        assertThat(viewModel.notificationState.value.selectedAdhanSound).isEqualTo(stored)
+    }
+
+    @Test
     fun `previewing an adhan already on disk plays it without downloading`() {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns true
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         coVerify { harness.adhanAudioManager.preview(any(), false) }
         assertThat(viewModel.adhanPreviewError.value).isNull()
@@ -516,7 +531,7 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns false
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed)
         coVerify(exactly = 0) { harness.adhanAudioManager.preview(any(), any()) }
@@ -527,7 +542,7 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns true
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         coVerify { harness.adhanAudioManager.preview(any(), false) }
         assertThat(viewModel.adhanPreviewError.value).isNull()
@@ -539,7 +554,7 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.preview(any(), any()) } throws
             IllegalStateException("codec missing")
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         // S16: no raw exception text ("codec missing") reaches the screen.
         assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_preview_failed)
@@ -550,7 +565,7 @@ class SettingsEventTableTest {
     fun `the preview error can be dismissed`() {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns false
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
         assertThat(viewModel.adhanPreviewError.value).isNotNull()
 
         viewModel.clearAdhanPreviewError()

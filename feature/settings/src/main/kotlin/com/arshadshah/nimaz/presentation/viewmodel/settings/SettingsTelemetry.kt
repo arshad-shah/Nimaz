@@ -111,7 +111,7 @@ internal fun SettingsEvent.asSettingChange(): Pair<String, String>? = when (this
     is SettingsEvent.ToggleLocationFavorite -> "saved_locations" to "favourite_toggled"
 
     // -- Not setting changes ---------------------------------------------------
-    SettingsEvent.PreviewAdhanSound,
+    is SettingsEvent.PreviewAdhanSound,
     SettingsEvent.StopAdhanPreview,
     SettingsEvent.StopReciterPreview,
     SettingsEvent.TestNotification,

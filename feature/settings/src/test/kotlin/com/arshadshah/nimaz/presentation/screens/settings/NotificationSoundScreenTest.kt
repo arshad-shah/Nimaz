@@ -40,8 +40,8 @@ import org.robolectric.shadows.ShadowToast
  *
  * The preview button carries the same double duty. It plays, and it *stops* when the sound it
  * names is the one playing — a button that only ever started playback would give the user no way
- * to interrupt a two-minute recitation. It also selects the sound before previewing it, so what
- * you last auditioned is what you have chosen.
+ * to interrupt a two-minute recitation. It does **not** choose the voice (S9): the row does, and
+ * Cancel puts back the voice stored when the sheet opened.
  *
  * The failure path is a Toast rather than a banner, and it is cleared after showing so it cannot
  * repeat on the next recomposition.
@@ -154,9 +154,9 @@ class NotificationSoundScreenTest {
     }
 
     @Test
-    fun `the preview button selects the voice before playing it`() {
-        // Otherwise the sound you last auditioned is not the one you end up with, and there is
-        // nothing on screen to tell you that.
+    fun `the preview button plays that voice without choosing it`() {
+        // S9: pressing play used to make the voice your adhan (and download it twice). A
+        // preview only plays; the row is what chooses.
         setContent(
             NotificationSettingsUiState(adhanEnabled = true, selectedAdhanSound = mishary.name)
         )
@@ -165,8 +165,28 @@ class NotificationSoundScreenTest {
         composeRule.onAllNodesWithContentDescription(string(R.string.notification_settings_preview))
             .onLast().performClick()
 
-        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetAdhanSound>()).isNotEmpty()
-        assertThat(viewModel.events).contains(SettingsEvent.PreviewAdhanSound)
+        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetAdhanSound>()).isEmpty()
+        assertThat(viewModel.events)
+            .contains(SettingsEvent.PreviewAdhanSound(AdhanSound.entries.last().name))
+    }
+
+    @Test
+    fun `Cancel puts back the voice that was stored when the picker opened`() {
+        // Stored Mishary, choose another, Cancel: the stored voice must still be Mishary.
+        setContent(
+            NotificationSettingsUiState(adhanEnabled = true, selectedAdhanSound = mishary.name)
+        )
+
+        openVoicePicker()
+        composeRule.onAllNodesWithText(other.displayName).onLast().performClick()
+        composeRule.runOnIdle {
+            viewModel.notificationState.value =
+                viewModel.notificationState.value.copy(selectedAdhanSound = other.name)
+        }
+        composeRule.onNodeWithText(string(R.string.cancel)).performClick()
+
+        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetAdhanSound>().last().sound)
+            .isEqualTo(mishary.name)
     }
 
     @Test
@@ -183,7 +203,7 @@ class NotificationSoundScreenTest {
             .onFirst().performClick()
 
         assertThat(viewModel.events).contains(SettingsEvent.StopAdhanPreview)
-        assertThat(viewModel.events).doesNotContain(SettingsEvent.PreviewAdhanSound)
+        assertThat(viewModel.events.filterIsInstance<SettingsEvent.PreviewAdhanSound>()).isEmpty()
     }
 
     @Test
@@ -200,7 +220,7 @@ class NotificationSoundScreenTest {
         composeRule.onAllNodesWithContentDescription(string(R.string.notification_settings_preview))
             .onFirst().performClick()
 
-        assertThat(viewModel.events).doesNotContain(SettingsEvent.PreviewAdhanSound)
+        assertThat(viewModel.events.filterIsInstance<SettingsEvent.PreviewAdhanSound>()).isEmpty()
     }
 
     @Test

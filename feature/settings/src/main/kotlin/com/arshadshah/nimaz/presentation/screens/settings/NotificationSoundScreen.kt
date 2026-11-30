@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -181,11 +182,19 @@ fun NotificationSoundScreen(
     }
 
     if (voicePickerOpen) {
+        // The voice stored when the sheet opened, so Cancel can put it back (S9).
+        val voiceWhenOpened = rememberSaveable { selectedAdhanName }
         // Dismissal is funnelled through one lambda so the preview stops whichever way the
         // sheet closes — Done, Cancel, a swipe down, or the back gesture.
         val closePicker = {
             viewModel.onEvent(SettingsEvent.StopAdhanPreview)
             voicePickerOpen = false
+        }
+        val cancelPicker = {
+            if (selectedAdhanName != voiceWhenOpened) {
+                viewModel.onEvent(SettingsEvent.SetAdhanSound(voiceWhenOpened))
+            }
+            closePicker()
         }
 
         NimazListPicker(
@@ -200,6 +209,7 @@ fun NotificationSoundScreen(
             selected = selectedAdhanName,
             onSelected = { viewModel.onEvent(SettingsEvent.SetAdhanSound(it)) },
             onDismiss = closePicker,
+            onCancel = cancelPicker,
             // You audition several voices before settling on one, so the sheet stays open
             // on selection rather than closing under the person listening.
             autoDismiss = false,
@@ -220,8 +230,8 @@ fun NotificationSoundScreen(
                         if (isThisPlaying) {
                             viewModel.onEvent(SettingsEvent.StopAdhanPreview)
                         } else {
-                            viewModel.onEvent(SettingsEvent.SetAdhanSound(sound.name))
-                            viewModel.onEvent(SettingsEvent.PreviewAdhanSound)
+                            // A preview only plays; tapping the row is what chooses it.
+                            viewModel.onEvent(SettingsEvent.PreviewAdhanSound(sound.name))
                         }
                     }
                 )
