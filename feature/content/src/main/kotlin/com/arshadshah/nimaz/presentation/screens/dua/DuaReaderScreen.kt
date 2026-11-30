@@ -1,6 +1,5 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
@@ -34,6 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -81,8 +84,11 @@ fun DuaReaderScreen(
     duaId: String,
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
+    /** The "Open" on the added-to-Tasbih snackbar: switch to the Tasbih tab. */
+    onOpenTasbih: () -> Unit = {},
     viewModel: DuaViewModel = hiltViewModel(),
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.readerState.collectAsStateWithLifecycle()
     val duas = state.duas
     val scope = rememberCoroutineScope()
@@ -106,6 +112,7 @@ fun DuaReaderScreen(
     val currentDua = duas.getOrNull(pagerState.currentPage)
 
     NimazScreenScaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = currentDua?.titleEnglish ?: stringResource(R.string.dua_reader_loading),
@@ -162,6 +169,8 @@ fun DuaReaderScreen(
                             DuaReaderBottomBar(
                                 dua = dua,
                                 viewModel = viewModel,
+                                snackbarHostState = snackbarHostState,
+                                onOpenTasbih = onOpenTasbih,
                                 currentPage = pagerState.currentPage,
                                 pageCount = duas.size,
                                 onPrev = {
@@ -345,15 +354,16 @@ private fun VirtueCard(
 
 /**
  * The consolidated bottom bar: prev/next chevrons flanking the action pill
- * (Favourite · Add-to-Tasbih · Share) in a single row, with the page indicator
- * directly beneath. Reuses the shared [NimazActionPill] so it matches the Quran
- * reader exactly. Chevrons disable at the ends of the collection; the indicator
- * falls back to a "current / total" counter when there are too many duas for dots.
+ * (Favourite · Add-to-Tasbih · Share) in a single row, with "current / total"
+ * directly beneath. Reuses the shared [NimazReaderBottomBar], so it matches the Hadith and
+ * Tafseer readers exactly. Favourite is a toggle and fills when on.
  */
 @Composable
 private fun DuaReaderBottomBar(
     dua: Dua,
     viewModel: DuaViewModel,
+    snackbarHostState: SnackbarHostState,
+    onOpenTasbih: () -> Unit,
     currentPage: Int,
     pageCount: Int,
     onPrev: () -> Unit,
@@ -365,6 +375,7 @@ private fun DuaReaderBottomBar(
     val isFavorite by favoriteFlow.collectAsStateWithLifecycle(initialValue = false)
 
     val addedToTasbihMsg = stringResource(R.string.dua_reader_added_tasbih)
+    val openTasbihLabel = stringResource(R.string.dua_reader_open_tasbih)
     val shareLabel = stringResource(R.string.dua_reader_share)
     NimazReaderBottomBar(
         currentPage = currentPage,
@@ -386,7 +397,17 @@ private fun DuaReaderBottomBar(
             contentDescription = stringResource(R.string.dua_reader_add_tasbih),
             onClick = {
                 viewModel.onEvent(DuaEvent.AddToTasbih(dua))
-                Toast.makeText(context, addedToTasbihMsg, Toast.LENGTH_SHORT).show()
+                // The app's snackbar rather than a toast, because it carries the way there: the
+                // dhikr was just added to a screen the reader cannot see from here.
+                shareScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = addedToTasbihMsg,
+                        actionLabel = openTasbihLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) onOpenTasbih()
+                }
             }
         )
         NimazPillActionButton(

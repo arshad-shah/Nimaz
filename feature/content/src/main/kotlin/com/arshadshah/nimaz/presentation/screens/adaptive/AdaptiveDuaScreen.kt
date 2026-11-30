@@ -71,6 +71,7 @@ fun AdaptiveDuaScreen(
                                 duaId = args.duaId,
                                 onNavigateBack = { scope.launch { navigator.navigateBack() } },
                                 onNavigateToSettings = { onNavigate(Route.DuaSettings) },
+                                onOpenTasbih = { onNavigate(Route.Tasbih) },
                             )
                         } else {
                             DuaCategoryScreen(
