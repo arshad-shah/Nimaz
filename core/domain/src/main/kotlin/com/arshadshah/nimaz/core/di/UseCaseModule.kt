@@ -224,6 +224,7 @@ import com.arshadshah.nimaz.domain.usecase.UpdatePresetUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateQuranBookmarkUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateReadingPositionUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionCountUseCase
+import com.arshadshah.nimaz.domain.usecase.UpdateSessionTargetUseCase
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildHijriMonthUseCase
@@ -428,6 +429,7 @@ object UseCaseModule {
             getSessionById = GetSessionByIdUseCase(repository),
             insertSession = InsertSessionUseCase(repository),
             updateSessionCount = UpdateSessionCountUseCase(repository),
+            updateSessionTarget = UpdateSessionTargetUseCase(repository),
             completeSession = CompleteSessionUseCase(repository),
             getTasbihStats = GetTasbihStatsUseCase(repository),
             getTotalCountInRange = GetTotalCountInRangeUseCase(repository),

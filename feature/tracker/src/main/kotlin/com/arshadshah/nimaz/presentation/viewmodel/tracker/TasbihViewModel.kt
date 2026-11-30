@@ -302,30 +302,23 @@ class TasbihViewModel @Inject constructor(
         val safeTarget = newTarget.coerceAtLeast(1)
 
         _counterState.update { state ->
-            val currentCount = state.count
-            var newCount = currentCount
-            var newLaps = state.laps
-
-            // If count >= new target and autoLap is on, convert overflow into laps
-            if (state.autoLap && currentCount >= safeTarget) {
-                val extraLaps = currentCount / safeTarget
-                newLaps += extraLaps
-                newCount = currentCount % safeTarget
+            // The total is what must survive (P3). Laps already counted were laps of the *old*
+            // target: keeping them and re-pricing at the new one turned 76 at 33 into 210 at 100.
+            val total = state.count + state.laps * state.targetCount
+            val (newLaps, newCount) = if (state.autoLap) {
+                total / safeTarget to total % safeTarget
+            } else {
+                0 to total
             }
-
-            state.copy(
-                targetCount = safeTarget,
-                count = newCount,
-                laps = newLaps
-            )
+            state.copy(targetCount = safeTarget, count = newCount, laps = newLaps)
         }
 
-        // Persist the updated state to the database
+        // Persist the count with the target: the row's total is `currentCount + laps × target`,
+        // so leaving its target at the old value prices every later lap at that value.
         _counterState.value.currentSession?.let { session ->
             launchSafely(telemetry, DOMAIN, "set_target_count") {
                 val state = _counterState.value
-                // Store the within-lap count; the DB sums currentCount + laps*target.
-                tasbihUseCases.updateSessionCount(session.id, state.count, state.laps)
+                tasbihUseCases.updateSessionTarget(session.id, state.count, state.laps, state.targetCount)
             }
         }
     }

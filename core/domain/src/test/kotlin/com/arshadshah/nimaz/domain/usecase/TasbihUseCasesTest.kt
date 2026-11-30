@@ -53,6 +53,7 @@ class TasbihUseCasesTest {
             getSessionById = GetSessionByIdUseCase(repo),
             insertSession = InsertSessionUseCase(repo),
             updateSessionCount = UpdateSessionCountUseCase(repo),
+            updateSessionTarget = UpdateSessionTargetUseCase(repo),
             completeSession = CompleteSessionUseCase(repo),
             getTasbihStats = GetTasbihStatsUseCase(repo),
             getTotalCountInRange = GetTotalCountInRangeUseCase(repo),
@@ -131,6 +132,12 @@ class TasbihUseCasesTest {
         val id = useCases.insertSession(session)
 
         assertThat(id).isEqualTo(10L)
+    }
+
+    @Test
+    fun `updateSessionTarget delegates to repo`() = runTest {
+        useCases.updateSessionTarget(1L, 76, 0, 100)
+        coVerify { repo.updateSessionTarget(1L, 76, 0, 100) }
     }
 
     @Test

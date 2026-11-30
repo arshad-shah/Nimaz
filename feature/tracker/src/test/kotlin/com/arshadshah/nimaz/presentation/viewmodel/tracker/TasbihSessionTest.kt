@@ -214,6 +214,46 @@ class TasbihSessionTest {
         assertThat(vm.counterState.value.count).isEqualTo(1)
     }
 
+    /**
+     * P3. At 76 counted against 33 the state is two laps and ten over. Changing the target to
+     * 100 kept the two laps and re-priced them at 100 — the screen read 210 — and the row kept
+     * its target of 33, so every later round of 100 was totalled as 33.
+     */
+    @Test
+    fun `changing the target after laps keeps the total on screen and in the database`() = runTest {
+        // Behave like the row: the DAO sums currentCount + totalLaps × targetCount.
+        coEvery { useCases.updateSessionCount(any(), any(), any()) } answers {
+            val id = firstArg<Long>()
+            inserted[id] = inserted.getValue(id).copy(currentCount = secondArg(), totalLaps = thirdArg())
+        }
+        coEvery { useCases.updateSessionTarget(any(), any(), any(), any()) } answers {
+            val id = firstArg<Long>()
+            inserted[id] = inserted.getValue(id).copy(
+                currentCount = secondArg(),
+                totalLaps = thirdArg(),
+                targetCount = arg(3),
+            )
+        }
+        fun dbTotal() = inserted.values.single().let { it.currentCount + it.totalLaps * it.targetCount }
+
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(TasbihEvent.SelectPreset(preset(1, target = 33)))
+        advanceUntilIdle()
+        repeat(76) { vm.onEvent(TasbihEvent.Increment); advanceUntilIdle() }
+
+        vm.onEvent(TasbihEvent.SetTargetCount(100))
+        advanceUntilIdle()
+
+        val state = vm.counterState.value
+        assertThat(state.count + state.laps * state.targetCount).isEqualTo(76)
+        assertThat(dbTotal()).isEqualTo(76)
+
+        // A full round at the new target is worth 100, not 33.
+        repeat(100) { vm.onEvent(TasbihEvent.Increment); advanceUntilIdle() }
+        assertThat(dbTotal()).isEqualTo(176)
+    }
+
     @Test
     fun `a target below one is refused`() = runTest {
         val vm = viewModel()

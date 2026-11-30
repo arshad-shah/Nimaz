@@ -101,6 +101,10 @@ class TasbihRepositoryImpl @Inject constructor(
         sessionDao.updateSessionCount(id, count, laps)
     }
 
+    override suspend fun updateSessionTarget(id: Long, count: Int, laps: Int, target: Int) {
+        sessionDao.updateSessionTarget(id, count, laps, target)
+    }
+
     override suspend fun completeSession(id: Long, completedAt: Long, duration: Long) {
         sessionDao.completeSession(id, completedAt, duration)
     }
