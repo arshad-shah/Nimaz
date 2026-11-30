@@ -43,6 +43,8 @@ fun Modifier.nimazContentWidth(maxWidth: Dp): Modifier =
             .fillMaxWidth()
             .wrapContentWidth(Alignment.CenterHorizontally)
             .widthIn(max = maxWidth)
+            // ...and the content takes the whole capped width, whatever it would measure to.
+            .fillMaxWidth()
     }
 
 /**

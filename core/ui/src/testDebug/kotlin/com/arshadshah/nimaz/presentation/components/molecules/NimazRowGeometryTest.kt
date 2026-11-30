@@ -21,6 +21,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -144,6 +145,34 @@ class NimazRowGeometryTest {
         val disabledColour = textColour("Qibla")
         assertThat(enabledColour.alpha).isWithin(0.01f).of(1f)
         assertThat(disabledColour.alpha).isLessThan(0.5f)
+    }
+
+    @Test
+    fun `a disabled picker row keeps its radio semantics and cannot be chosen`() {
+        var picked = 0
+        composeRule.setThemedContent {
+            Column {
+                NimazMenuItem(
+                    title = "On",
+                    onClick = { picked++ },
+                    selected = true,
+                    enabled = false,
+                    selectionRole = Role.RadioButton,
+                    icon = Icons.Filled.Palette,
+                )
+                NimazMenuItem(
+                    title = "Off",
+                    onClick = { picked++ },
+                    enabled = false,
+                    selectionRole = Role.RadioButton,
+                    leadingContent = { androidx.compose.material3.Text("TR") },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("On").assertIsSelected().assertIsNotEnabled()
+        composeRule.onNodeWithText("Off").assertIsNotSelected().performClick()
+        assertThat(picked).isEqualTo(0)
     }
 
     private fun textColour(text: String): Color {

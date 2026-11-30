@@ -65,4 +65,38 @@ class NimazDialogLayoutTest {
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertWidthIsAtLeast(1.dp)
     }
+
+    @Test
+    fun `an unwrapped body with no actions still scrolls and renders`() {
+        composeRule.setThemedContent {
+            NimazDialog(
+                title = "Pick one",
+                onDismiss = {},
+                wrapContent = false,
+                showCloseButton = false,
+                accentColor = androidx.compose.ui.graphics.Color.Red,
+                subtitle = "From the list",
+            ) {
+                repeat(40) { Text("Option $it") }
+            }
+        }
+
+        composeRule.onNodeWithText("Pick one").assertIsDisplayed()
+        composeRule.onNodeWithText("From the list").assertIsDisplayed()
+        composeRule.onNodeWithText("Option 0").assertIsDisplayed()
+    }
+
+    @Test
+    fun `confirm and info dialogs take their default labels from resources`() {
+        composeRule.setThemedContent {
+            NimazConfirmDialog(title = "Reset?", message = "Sure?", onConfirm = {}, onDismiss = {})
+        }
+
+        val context = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.content.Context>()
+        composeRule.onNodeWithText(context.getString(com.arshadshah.nimaz.core.ui.R.string.cancel))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(com.arshadshah.nimaz.core.ui.R.string.dialog_confirm))
+            .assertIsDisplayed()
+    }
 }

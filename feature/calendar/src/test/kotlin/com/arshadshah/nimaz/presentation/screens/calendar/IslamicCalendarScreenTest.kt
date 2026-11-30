@@ -386,6 +386,23 @@ class IslamicCalendarScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet a day with events shows them and no empty state`() {
+        loaded()
+        eventsState.value = EventsUiState(
+            eventsForSelectedDate = listOf(
+                islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT),
+            ),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText("Laylat al-Qadr").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.calendar_no_events_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.upcoming_events)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
     fun `the tablet layout caps its upcoming list at five too`() {
         loaded()
         eventsState.value = EventsUiState(

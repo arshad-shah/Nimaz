@@ -196,6 +196,21 @@ class TasbihScreenTest {
     }
 
     @Test
+    fun `with sound on and vibration off the toggles flip the other way`() {
+        // The controls are NimazIconButtons now (U15): their state still reaches the event.
+        counterState.value = counterState.value.copy(soundEnabled = true, vibrationEnabled = false)
+        setContent()
+
+        composeRule.onNodeWithContentDescription(string(R.string.toggle_sound)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.toggle_vibration)).performClick()
+
+        assertThat(events).containsExactly(
+            TasbihEvent.ToggleSound(false),
+            TasbihEvent.ToggleVibration(true),
+        ).inOrder()
+    }
+
+    @Test
     fun `the three controls raise reset, sound and vibration`() {
         setContent()
 

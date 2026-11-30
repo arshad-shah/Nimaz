@@ -30,4 +30,9 @@ class NimazGridCellsTest {
     fun `screen gutter is the one 16dp margin`() {
         assertThat(NimazLayout.ScreenGutter).isEqualTo(16.dp)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `a grid needs at least one column`() {
+        NimazGridCells(phoneColumns = 0, maxCellWidth = 200.dp)
+    }
 }
