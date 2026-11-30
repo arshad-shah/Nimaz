@@ -156,6 +156,16 @@ fun TafseerPageContent(
     onNotesClick: () -> Unit = {},
     onSelectionActive: (Boolean) -> Unit = {},
     textSize: Float = 16f,
+    /**
+     * The verse's place in the surah, for verse-by-verse arrows. With [ayahCount] > 0 the bar's
+     * arrows step through this commentary's pages and then on to the neighbouring verse
+     * ([onPreviousAyah]/[onNextAyah]), and its position reads "255 / 286". Left at 0 the arrows
+     * page the commentary only, as they did before.
+     */
+    ayahIndex: Int = 0,
+    ayahCount: Int = 0,
+    onPreviousAyah: () -> Unit = {},
+    onNextAyah: () -> Unit = {},
 ) {
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
 
@@ -373,15 +383,42 @@ fun TafseerPageContent(
         }
 
         // ── Bottom bar (page nav + actions) — matches the Dua/Hadith readers ──
+        // With a surah to move through, the arrows are the reader's way through the tafseer:
+        // a long commentary's pages first, then on to the next verse, so a reader never has to
+        // go back to the Quran to read the following ayah's commentary.
+        val byAyah = ayahCount > 0
+        val pageBack = safeContentPage > 0
+        val pageOn = safeContentPage < totalContentPages - 1
+        val pagePosition = stringResource(R.string.quran_home_page_format, safeContentPage + 1)
         NimazReaderBottomBar(
-            currentPage = safeContentPage,
-            pageCount = totalContentPages,
-            onPrev = { if (safeContentPage > 0) onContentPageChanged(safeContentPage - 1) },
-            onNext = {
-                if (safeContentPage < totalContentPages - 1) onContentPageChanged(safeContentPage + 1)
+            currentPage = if (byAyah) ayahIndex else safeContentPage,
+            pageCount = if (byAyah) ayahCount else totalContentPages,
+            onPrev = {
+                when {
+                    pageBack -> onContentPageChanged(safeContentPage - 1)
+                    byAyah && ayahIndex > 0 -> onPreviousAyah()
+                }
             },
-            prevContentDescription = stringResource(R.string.cd_previous_page),
-            nextContentDescription = stringResource(R.string.cd_next_page)
+            onNext = {
+                when {
+                    pageOn -> onContentPageChanged(safeContentPage + 1)
+                    byAyah && ayahIndex < ayahCount - 1 -> onNextAyah()
+                }
+            },
+            prevContentDescription = stringResource(
+                if (!byAyah || pageBack) R.string.cd_previous_page else R.string.cd_previous_ayah_audio
+            ),
+            nextContentDescription = stringResource(
+                if (!byAyah || pageOn) R.string.cd_next_page else R.string.cd_next_ayah_audio
+            ),
+            canGoPrevious = pageBack || (byAyah && ayahIndex > 0),
+            canGoNext = pageOn || (byAyah && ayahIndex < ayahCount - 1),
+            indicator = if (byAyah) {
+                val verse = "${ayah.ayahNumber} / $ayahCount"
+                if (totalContentPages > 1) "$verse · $pagePosition" else verse
+            } else {
+                null
+            },
         ) {
             NimazPillActionButton(
                 icon = Icons.Outlined.EditNote,

@@ -217,6 +217,18 @@ fun TafseerScreen(
                         textSize = textSize,
                         onNotesClick = { showNotes = true },
                         onSelectionActive = { selecting = it },
+                        // The arrows move the same pager a swipe does, so the ViewModel hears
+                        // about it the one way it already does: the settled-page sync above.
+                        ayahIndex = page,
+                        ayahCount = state.ayahs.size,
+                        onPreviousAyah = {
+                            scope.launch { pagerState.animateScrollToPage((page - 1).coerceAtLeast(0)) }
+                        },
+                        onNextAyah = {
+                            scope.launch {
+                                pagerState.animateScrollToPage((page + 1).coerceAtMost(state.ayahs.lastIndex))
+                            }
+                        },
                     )
                 }
             } else {

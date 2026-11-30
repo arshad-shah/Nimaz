@@ -455,6 +455,7 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 | The reader screens | `screens/quran/QuranReaderScreenRenderTest`, `QuranReaderPageModeTest`, `QuranReaderActionsTest` | what renders in each reading mode, and which event each action emits |
 | The route graph | `screens/quran/QuranGraphTest` | all 19 destinations registered |
 | Tajweed colouring | `components/organisms/QuranAyahItemTajweedTest` | the second renderer; tap-to-explain resolving a coloured word to its rule; a surah-opening verse not printing the bismillah the header already prints |
+| Reading the tafseer verse by verse | `components/organisms/TafseerPageContentPagingTest` | with a surah to move through, the bar reads "81 / 89"; a one-page commentary's arrows go to the neighbouring verses, a long one is paged first and its first page's Previous goes back a verse; the first verse cannot go back. Without a surah the arrows page the commentary only, as before |
 | Selecting commentary | `components/molecules/TafseerHighlightableTextGesturesTest` | a long press seeding a whole word, a tap inside a highlight reopening it, a tap outside one clearing the selection |
 | The saved-item card | `components/organisms/SwipeableSavedCardTest` | the overflow menu closing *before* its action fires; a card opted out of swiping not deleting itself |
 | The note editor | `components/molecules/NoteEditorSheetTest` | an emptied field saving `null` rather than `""`; the draft keyed on the subject so a different verse starts blank |

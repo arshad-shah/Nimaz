@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -74,11 +76,15 @@ class TafseerPageContentPagingTest {
         text = (1..400).joinToString(" ") { "word$it" },
     )
 
+    private var ayahMoves = mutableListOf<String>()
+
     private fun render(
         tafseer: TafseerText? = longCommentary(),
         currentContentPage: Int = 0,
         highlights: List<TafseerHighlight> = emptyList(),
         topics: List<QuranTopic> = emptyList(),
+        ayahIndex: Int = 0,
+        ayahCount: Int = 0,
     ) {
         composeRule.setThemedContent {
             TafseerPageContent(
@@ -96,6 +102,10 @@ class TafseerPageContentPagingTest {
                 onShare = { shared = true },
                 onNotesClick = { notesOpened = true },
                 topics = topics,
+                ayahIndex = ayahIndex,
+                ayahCount = ayahCount,
+                onPreviousAyah = { ayahMoves += "previous" },
+                onNextAyah = { ayahMoves += "next" },
             )
         }
     }
@@ -292,5 +302,46 @@ class TafseerPageContentPagingTest {
         composeRule.waitForIdle()
 
         assertThat(offset()).isEqualTo(0f)
+    }
+
+    // ---- Verse by verse ----
+
+    private fun shortCommentary() = longCommentary().copy(text = "A short commentary.")
+
+    @Test
+    fun `with a surah to move through, the bar says which verse of how many`() {
+        render(tafseer = shortCommentary(), ayahIndex = 80, ayahCount = 89)
+
+        composeRule.onNodeWithText("81 / 89").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a one-page commentary's arrows move to the neighbouring verses`() {
+        render(tafseer = shortCommentary(), ayahIndex = 80, ayahCount = 89)
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_ayah_audio)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).performClick()
+
+        assertThat(ayahMoves).containsExactly("next", "previous").inOrder()
+        assertThat(contentPage).isNull()
+    }
+
+    @Test
+    fun `a long commentary is paged first, and its last page moves on to the next verse`() {
+        render(currentContentPage = 0, ayahIndex = 80, ayahCount = 89)
+
+        // Page one: Next turns the page, Previous goes back a verse.
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_page)).performClick()
+        assertThat(contentPage).isEqualTo(1)
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).performClick()
+        assertThat(ayahMoves).containsExactly("previous")
+    }
+
+    @Test
+    fun `the last verse cannot go on, and the first cannot go back`() {
+        render(tafseer = shortCommentary(), ayahIndex = 0, ayahCount = 1 + 1)
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_ayah_audio)).assertIsEnabled()
     }
 }
