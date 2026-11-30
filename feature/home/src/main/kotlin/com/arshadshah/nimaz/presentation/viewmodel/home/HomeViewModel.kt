@@ -26,6 +26,7 @@ import com.arshadshah.nimaz.domain.model.WorshipReminderOccurrence
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.WidgetRefresher
+import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.DuaUseCases
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -72,6 +74,7 @@ class HomeViewModel @Inject constructor(
     private val hadithUseCases: HadithUseCases,
     private val duaUseCases: DuaUseCases,
     private val locationSettings: LocationSettings,
+    private val hijriSettings: HijriSettings,
     private val announcementUseCases: AnnouncementUseCases,
     private val observeEventCards: ObserveEventCardsUseCase,
     private val nextWorshipResolver: NextWorshipResolver,
@@ -184,6 +187,23 @@ class HomeViewModel @Inject constructor(
         observeCelebrationCards()
         scheduleWorshipRefresh()
         observeDateRollover()
+        observeHijriDate()
+    }
+
+    /**
+     * Today's Hijri date with the user's moon-sighting adjustment (P7).
+     *
+     * It used to be built inside `publishPrayerDisplays()` with offset 0, so with +1 set Home
+     * named a different day from the widget and the calendar, which both apply it. It depends on
+     * the day and the offset only, so it is its own collector rather than riding the prayer-time
+     * recompute.
+     */
+    private fun observeHijriDate() {
+        launchSafely(telemetry, AppAnalytics.Feature.HOME, "observe_hijri_date") {
+            combine(hijriSettings.hijriDayOffset, todayProvider.todayChanges) { offset, today ->
+                HijriDateCalculator.toHijri(today.plusDays(offset.toLong())).formatted()
+            }.collect { hijri -> _state.update { it.copy(hijriDate = hijri) } }
+        }
     }
 
     /**
@@ -635,7 +655,6 @@ class HomeViewModel @Inject constructor(
                 tomorrowFajrAt = tomorrowFajr,
                 sunriseFraction = sunriseFraction,
                 sunsetFraction = sunsetFraction,
-                hijriDate = calculateHijriDate(),
                 isFriday = isFriday,
                 jumuahAt = if (isFriday) dhuhrInstant else null,
             )
@@ -715,11 +734,6 @@ class HomeViewModel @Inject constructor(
     // No `use24HourFormat` mirror here on purpose. The theme already publishes
     // `LocalUse24HourFormat`, and prayer/worship times are formatted at the leaf from it, so
     // toggling the preference is a pure recomposition instead of a full astronomical recompute.
-
-    private fun calculateHijriDate(): String {
-        val hijriDate = HijriDateCalculator.today()
-        return hijriDate.formatted()
-    }
 
     /**
      * Map an already-resolved worship occurrence into card data. The card carries **instants**

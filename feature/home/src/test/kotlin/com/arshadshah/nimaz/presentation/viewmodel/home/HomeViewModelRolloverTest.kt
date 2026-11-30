@@ -85,6 +85,10 @@ class HomeViewModelRolloverTest {
     private lateinit var hadithRepository: HadithRepository
     private lateinit var duaRepository: DuaRepository
     private lateinit var settingsRepository: SettingsRepository
+    private val hijriOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val hijriSettings = object : com.arshadshah.nimaz.domain.repository.settings.HijriSettings {
+        override val hijriDayOffset: kotlinx.coroutines.flow.Flow<Int> = hijriOffset
+    }
     private lateinit var announcementRepository: AnnouncementRepository
     private lateinit var nextWorshipResolver: NextWorshipResolver
 
@@ -149,6 +153,7 @@ class HomeViewModelRolloverTest {
             hadithUseCases = buildHadithUseCases(hadithRepository),
             duaUseCases = buildDuaUseCases(duaRepository),
             locationSettings = settingsRepository,
+            hijriSettings = hijriSettings,
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases, local),
             nextWorshipResolver = nextWorshipResolver,
