@@ -826,6 +826,12 @@ scoped to today is an ordinary flow collection rather than a check each feature 
 remember to write. Tests use `FakeTodayProvider`, whose `now` a test can move to roll the
 date over without waiting for one. The backing `java.time.Clock` is provided by `TimeModule`.
 
+The midnight wait is a coroutine `delay`, and on Android that runs on uptime — it stops while the
+phone sleeps, so a screen opened at 22:00 and woken at 07:00 would still think it was yesterday
+for two hours (P2). `MainActivity.onStart` therefore calls **`todayProvider.recheck()`**, which
+wakes every `todayChanges` collector to re-read the date; the flow is `distinctUntilChanged`, so a
+recheck on the same day sends nothing. `SystemTodayProviderTest` pins both.
+
 **Guard a rollover on the day you last armed for, not on a cache another path also stamps.**
 Home has two midnight checks — the screen's minute ticker (`RefreshPrayerTimes`) and
 `todayChanges` — and used to skip the re-arm when `dayTimesDate` already said "today". The

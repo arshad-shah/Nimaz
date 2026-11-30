@@ -24,6 +24,7 @@ import com.arshadshah.nimaz.data.announcement.AnnouncementPayloadMapper
 import com.arshadshah.nimaz.data.audio.AdhanPlaybackService
 import com.arshadshah.nimaz.data.audio.QuranAudioManager
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPatternBackground
 import com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock
@@ -65,6 +66,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var announcementPayloadMapper: AnnouncementPayloadMapper
+
+    @Inject
+    lateinit var todayProvider: TodayProvider
 
     private lateinit var inAppUpdateManager: InAppUpdateManager
 
@@ -196,6 +200,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The midnight timer behind `todayChanges` does not run while the phone sleeps (P2);
+        // coming back to the foreground is when a screen left open overnight must hear the date.
+        todayProvider.recheck()
     }
 
     override fun onResume() {
