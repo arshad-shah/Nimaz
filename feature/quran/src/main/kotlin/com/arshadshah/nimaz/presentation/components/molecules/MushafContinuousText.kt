@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -84,7 +84,7 @@ fun MushafContinuousText(
     tajweedUnderline: Boolean = false,
     onRuleTap: (String) -> Unit = {}
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
 
     // Ayah end-marker: gold brackets + teal number, matching the ornament language.
     val markerBracketColor = NimazColors.Gold500
