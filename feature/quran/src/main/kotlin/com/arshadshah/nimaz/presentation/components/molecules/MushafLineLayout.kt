@@ -322,7 +322,6 @@ private const val REFERENCE_FONT_SIZE = 28f
 private const val MIN_FONT_SIZE = 10f
 
 /** The structural signs a printed Mushaf carries around the text. */
-private const val RUB_EL_HIZB = "۞"
 private const val SAJDA_SIGN = "۩"
 private const val RUKU_SIGN = "ع"
 
@@ -344,9 +343,6 @@ private fun Rect.unionWith(other: Rect) = Rect(
     bottom = maxOf(bottom, other.bottom),
 )
 
-/** Words are 1-based within their ayah, so this is the verse's opening word. */
-private const val FIRST_WORD = 1
-
 /**
  * The end-of-verse glyphs the IndoPak text closes every ayah with — the small rounded zero,
  * alone or with the ornament that follows a surah's final verse.
@@ -357,11 +353,13 @@ internal val VERSE_END_GLYPHS = charArrayOf('۟', '۠')
 internal fun String.endsOfVerse(): Boolean = any { it in VERSE_END_GLYPHS }
 
 /**
- * Which structural signs a verse carries. Resolved once per page by the host rather than per
+ * Which structural signs the renderer sets beside a verse. Not the hizb quarter's ۞: that is the
+ * text's own glyph where the edition has one, and drawing a second one printed two stars side by
+ * side (14:10 on page 256). The IndoPak text carries none, so the 16-line pages show no ۞.
+ * Resolved once per page by the host rather than per
  * word: a page is ~15 lines of ~8 words, and the lookup behind this reads the database.
  */
 data class MushafDivisionMarks(
-    val opensQuarter: Boolean = false,
     val closesRuku: Boolean = false,
     val hasSajda: Boolean = false,
 ) {
@@ -488,16 +486,6 @@ private fun MushafAyahLine(
         ) {
             words.forEachIndexed { wordIndex, word ->
                 val marks = divisionMarks(word.ayahId)
-
-                // ۞ opens a hizb quarter, so it precedes the verse's first word.
-                if (marks.opensQuarter && word.position == FIRST_WORD) {
-                    MushafDivisionSign(
-                        sign = RUB_EL_HIZB,
-                        arabicFontSize = arabicFontSize,
-                        arabicFontFamily = arabicFontFamily,
-                        color = divisionMarkerColor,
-                    )
-                }
 
                 BasicText(
                     text = word.text,

@@ -325,9 +325,8 @@ private const val WORDS_TAG = "AYAH_WORDS"
  * The page reader showed none of them: a reader following a hizb, looking for the end of a
  * rukūʿ, or checking whether a verse takes a prostration had to leave the page to find out.
  * They are the actual Unicode signs rather than drawn substitutes, so they inherit the
- * Quran font and scale with it.
+ * Quran font and scale with it. The hizb quarter's ۞ is not among them: it is the text's own.
  */
-private const val RUB_EL_HIZB = "۞"  // ۞ — opens a hizb quarter
 private const val SAJDA_SIGN = "۩"   // ۩ — a verse of prostration
 private const val RUKU_SIGN = "ع"    // ع — closes a rukūʿ
 
@@ -354,13 +353,9 @@ private fun buildMushafAnnotatedString(
             val start = length
 
             // Pre-parsed tajweed (already bismillah-stripped) if available for
-            // this ayah, else the plain bismillah-stripped Arabic text.
-            // ۞ opens a hizb quarter, so it sits before the verse's first word — the same
-            // place a printed Mushaf puts it.
-            if (ayah.isRubStart) {
-                appendDivisionMarker(RUB_EL_HIZB, divisionMarkerColor)
-                append(" ")
-            }
+            // this ayah, else the plain bismillah-stripped Arabic text. No ۞ is added for a
+            // verse that opens a hizb quarter: the Uthmani text carries its own, and adding one
+            // printed two stars side by side (14:10 on page 256).
 
             val wordsStart = length
             val tajweed = tajweedByAyahId[ayah.id]

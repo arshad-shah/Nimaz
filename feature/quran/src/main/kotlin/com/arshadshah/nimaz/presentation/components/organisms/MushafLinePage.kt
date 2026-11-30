@@ -91,7 +91,6 @@ fun MushafLinePage(
             .mapNotNull { id ->
                 val ayah = ayahLookup(id) ?: return@mapNotNull null
                 val marks = MushafDivisionMarks(
-                    opensQuarter = ayah.isRubStart,
                     closesRuku = ayah.isRukuEnd,
                     hasSajda = ayah.sajdaType != null,
                 )
