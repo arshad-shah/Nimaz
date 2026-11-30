@@ -1942,10 +1942,23 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   recited verse — a light wash of `primary`) and `ayahSelectedFill` (the verse whose popup is
   open — a stronger wash of the same `primary`; it was `tertiary`, a blue-violet that clashed with
   the teal page). Both renderers paint **one continuous band per line**, from the verse's
-  first word on that line to its last, with no outline: the flowing one from the text's range,
-  the 16-line one from its laid-out words (it used to box each word, so a justified line showed
-  the verse as separate tiles with the gaps between them). The old flat `primaryContainer` barely
-  showed on the dark paper.
+  first word on that line to its last, with no outline, behind the text (a new verse is a redraw,
+  never a relayout). The words are dev's per-word mapping — every word whose verse is the one
+  highlighted, plus its end marker ﴿n﴾, and never the ۩ / ع signs set beside it — and the band
+  spans exactly those words' left-most to right-most edges; a verse is contiguous, so nothing else
+  lies between them. The 16-line renderer reads the edges from its laid-out word boxes. The
+  flowing one **cannot ask the platform**: Android stretches a justified line's spaces only when
+  it draws, while `getPathForRange`, `getBoundingBox` and `getOffsetForPosition` measure the line
+  unjustified (API 34's `Layout.getHorizontal` never calls `TextLine.justify`), so on a
+  right-to-left line they fall short on the left. On 3.0.159 that left "غَيْرِ" — the last word
+  of 1:7's first line — outside the band, laid the band over the previous verse's words, painted a
+  strip under the page where the ع had wrapped, and sent a tap on 1:6's last word to 1:7.
+  `MushafJustifiedGeometry` puts the stretch back (the line's spare width over its spaces, added
+  once per space before each word; zero where a platform already reports justified positions),
+  and both the band and the tap go through it. `MushafContinuousHighlightTest` holds the band to
+  dev's per-word background spans on the real pages 1 and 50; `MushafLineHighlightTest` does the
+  same for the 16-line pages 1 and 3. The old flat `primaryContainer` barely showed on the dark
+  paper.
 
 ---
 

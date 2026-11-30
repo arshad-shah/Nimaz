@@ -18,7 +18,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,9 +59,11 @@ private val MushafLineColor = NimazColors.Primary700.copy(alpha = 0.5f)
  * Reports where the verse was touched and where its highlight is, in **window** coordinates, so
  * the host can place the verse popup beside the verse rather than over it.
  *
- * Two highlight modes:
- * - [highlightedAyahId]: Audio playback highlight (a wash of the theme's primary)
- * - [selectedAyahId]: Tooltip selection highlight (a wash of the theme's tertiary)
+ * Two highlight modes, each one band per line behind the verse's words (its text and end marker,
+ * not the division signs beside it), placed by [verseBands] where the justified text is really
+ * drawn:
+ * - [highlightedAyahId]: Audio playback highlight ([QuranSurfaceColors.ayahHighlightFill])
+ * - [selectedAyahId]: Tooltip selection highlight ([QuranSurfaceColors.ayahSelectedFill])
  *
  * @param ayahs List of ayahs to render
  * @param onAyahClick Callback with the tapped ayah and an [AyahTap]: the touch position and the
@@ -139,8 +144,9 @@ fun MushafContinuousText(
             divisionMarkerColor = divisionMarkerColor
         )
     }
-    val rangeByAyahId = remember(annotatedText) {
-        annotatedText.getStringAnnotations(AYAH_TAG, 0, annotatedText.length)
+    // Each verse's words — its text and end marker, not the division signs set beside it.
+    val wordsByAyahId = remember(annotatedText) {
+        annotatedText.getStringAnnotations(WORDS_TAG, 0, annotatedText.length)
             .associate { it.item.toIntOrNull() to (it.start until it.end) }
     }
 
@@ -150,6 +156,19 @@ fun MushafContinuousText(
     val textCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // Read through a state so a caller passing a fresh lambda does not swap BasicText's callback.
     val currentOnTextLayout by rememberUpdatedState(onTextLayout)
+
+    // The verse's band on each line it runs over, where the justified text is really drawn
+    // (see MushafJustifiedGeometry). Audio highlight takes priority over the popup's selection.
+    // Worked out once per verse and layout; drawing it is a redraw, never a relayout.
+    val activeAyahId = highlightedAyahId ?: selectedAyahId
+    val activeBands = remember(textLayoutResult, activeAyahId, wordsByAyahId) {
+        val layout = textLayoutResult
+        val words = activeAyahId?.let { wordsByAyahId[it] }
+        if (layout == null || words == null) emptyList() else layout.verseBands(words)
+    }
+    val activeColour = if (highlightedAyahId != null) highlightColor else selectedColor
+    val bandPadding = with(LocalDensity.current) { 2.dp.toPx() }
+    val bandCorner = with(LocalDensity.current) { 4.dp.toPx() }
 
     val intoView = remember { BringIntoViewRequester() }
     LaunchedEffect(followHighlight, highlightedAyahId, textLayoutResult) {
@@ -187,23 +206,22 @@ fun MushafContinuousText(
                     .bringIntoViewRequester(intoView)
                     .onGloballyPositioned { textCoordinates[0] = it }
                     .drawBehind {
-                        val layout = textLayoutResult ?: return@drawBehind
-                        // Audio highlight takes priority over the tooltip selection.
-                        val (ayahId, colour) = when {
-                            highlightedAyahId != null -> highlightedAyahId to highlightColor
-                            selectedAyahId != null -> selectedAyahId to selectedColor
-                            else -> return@drawBehind
+                        // One band per line, first word to last, no border.
+                        for (band in activeBands) {
+                            drawRoundRect(
+                                color = activeColour,
+                                topLeft = Offset(band.left - bandPadding, band.top),
+                                size = Size(band.width + bandPadding * 2, band.height),
+                                cornerRadius = CornerRadius(bandCorner, bandCorner),
+                            )
                         }
-                        val range = rangeByAyahId[ayahId] ?: return@drawBehind
-                        if (range.isEmpty() || range.last >= layout.layoutInput.text.length) {
-                            return@drawBehind
-                        }
-                        drawPath(layout.getPathForRange(range.first, range.last + 1), colour)
                     }
                     .pointerInput(annotatedText, ayahs) {
                         detectTapGestures { position ->
                             val layout = textLayoutResult ?: return@detectTapGestures
-                            val offset = layout.getOffsetForPosition(position)
+                            // Not getOffsetForPosition(position): on a justified line that
+                            // answers for where the word would be unjustified — the next verse.
+                            val offset = layout.offsetForTouch(position.x, position.y)
                             // A tap on a coloured tajweed span explains the rule;
                             // taps elsewhere fall through to ayah selection (#294).
                             val ruleTag = annotatedText.getStringAnnotations(
@@ -223,14 +241,13 @@ fun MushafContinuousText(
                                         (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f
                                     // The verse's whole highlight — every line it runs over — so
                                     // the popup can be kept off all of it, not just this line.
-                                    val range = rangeByAyahId[ayahId]
-                                    val bounds = if (range != null && !range.isEmpty() &&
-                                        range.last < layout.layoutInput.text.length
-                                    ) {
-                                        layout.getPathForRange(range.first, range.last + 1).getBounds()
-                                    } else {
-                                        Rect(0f, layout.getLineTop(line), size.width.toFloat(), layout.getLineBottom(line))
-                                    }
+                                    val bands = wordsByAyahId[ayahId]?.let(layout::verseBands).orEmpty()
+                                    val bounds = bands.reduceOrNull { a, b ->
+                                        Rect(
+                                            minOf(a.left, b.left), minOf(a.top, b.top),
+                                            maxOf(a.right, b.right), maxOf(a.bottom, b.bottom),
+                                        )
+                                    } ?: Rect(0f, layout.getLineTop(line), size.width.toFloat(), layout.getLineBottom(line))
                                     val toWindow = textCoordinates[0]?.localToWindow(Offset.Zero) ?: Offset.Zero
                                     onAyahClick(ayah, AyahTap(position.x, tapY, bounds).translate(toWindow))
                                 }
@@ -300,6 +317,7 @@ fun MushafContinuousText(
 }
 
 private const val AYAH_TAG = "AYAH"
+private const val WORDS_TAG = "AYAH_WORDS"
 
 /**
  * The structural signs a printed Mushaf carries in and around the text.
@@ -344,6 +362,7 @@ private fun buildMushafAnnotatedString(
                 append(" ")
             }
 
+            val wordsStart = length
             val tajweed = tajweedByAyahId[ayah.id]
             if (tajweed != null) {
                 append(tajweed)
@@ -353,6 +372,7 @@ private fun buildMushafAnnotatedString(
 
             append(" ")
             appendAyahEndMarker(ayah.ayahNumber, markerBracketColor, markerNumberColor)
+            val wordsEnd = length
 
             // ۩ marks a verse of prostration, and the ʿayn closes a rukūʿ — both belong
             // after the verse rather than before it.
@@ -372,6 +392,14 @@ private fun buildMushafAnnotatedString(
                 annotation = ayah.id.toString(),
                 start = start,
                 end = end
+            )
+            // What the highlight covers: the verse and its end marker. The ۞, ۩ and ع beside it
+            // are apparatus — and ع, closing a rukūʿ, can wrap onto a line of its own.
+            addStringAnnotation(
+                tag = WORDS_TAG,
+                annotation = ayah.id.toString(),
+                start = wordsStart,
+                end = wordsEnd
             )
 
             if (index < ayahs.size - 1) {
