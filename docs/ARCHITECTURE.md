@@ -1964,6 +1964,10 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   evenly to the frame's height (`scaleDownToFitHeight`) rather than scrolling the last line under
   the frame's foot; it scrolls only when the reader asks for larger text than the page holds.
   `MushafLinePageFitTest` holds page 3's sixteen lines inside the frame at 411×891dp.
+  The verse list uses the same popup and the same wash: the verse whose popup is open gets
+  `ayahSelectedFill` behind its whole row (`AyahItem(isSelected)`, also announced as selected),
+  and the popup is placed against that row's bounds by the same `popupPlacement` rule — above
+  it when it fits, else below, never over it (`QuranReaderListPopupTest`).
 
 ---
 

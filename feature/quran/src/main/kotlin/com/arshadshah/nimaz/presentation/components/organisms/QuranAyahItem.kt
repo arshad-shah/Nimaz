@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
@@ -97,6 +100,11 @@ internal fun AyahItem(
     translationLanguage: TranslationLanguage = TranslationLanguage.ENGLISH,
     fontSize: Float,
     isHighlighted: Boolean = false,
+    /**
+     * The verse whose quick popup is open: washed like the selected verse on a Mushaf page, so
+     * the popup visibly belongs to it. The recitation highlight wins when both apply.
+     */
+    isSelected: Boolean = false,
     isAudioPlaying: Boolean = false,
     isFavorite: Boolean = false,
     /** Whether a note has been written on this verse — drawn as a third marker. */
@@ -126,10 +134,11 @@ internal fun AyahItem(
     val isDarkTheme = LocalIsDarkTheme.current
 
     val bgColor by animateColorAsState(
-        targetValue = if (isHighlighted)
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        else
-            Color.Transparent,
+        targetValue = when {
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            isSelected -> QuranSurfaceColors.ayahSelectedFill
+            else -> Color.Transparent
+        },
         animationSpec = tween(300),
         label = "ayah_highlight"
     )
@@ -144,6 +153,9 @@ internal fun AyahItem(
         modifier = modifier
             .fillMaxWidth()
             .background(bgColor)
+            // Said only of the one verse it is true of: "not selected" on every other verse
+            // would be noise on a screen of a hundred rows.
+            .then(if (isSelected) Modifier.semantics { selected = true } else Modifier)
             .onGloballyPositioned { rowCoordinates[0] = it }
             .pointerInput(Unit) {
                 awaitEachGesture {

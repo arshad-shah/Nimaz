@@ -1158,6 +1158,7 @@ fun QuranReaderScreen(
                                     translationLanguage = state.translationLanguage,
                                     fontSize = state.fontSize,
                                     isHighlighted = isHighlighted,
+                                    isSelected = listPopup.tooltipAyah?.id == ayah.id,
                                     isAudioPlaying = isAudioPlaying,
                                     isFavorite = ayah.id in favoriteAyahIds,
                                     hasNote = ayah.id in state.ayahNotes,
