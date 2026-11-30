@@ -22,6 +22,13 @@ interface HadithRepository {
     fun searchChapters(bookId: String, query: String): Flow<List<HadithChapter>>
 
     // Hadith operations
+
+    /**
+     * One book's chapter, by its composite [chapterId] `"{bookId}_{chapterId}"` — the
+     * [HadithChapter.id] the chapter list hands out and [Hadith.chapterKey] builds. The book is
+     * half of the identity: the same chapter number exists in several books, so a bare chapter
+     * number opens nothing rather than all of them.
+     */
     fun getHadithsByChapter(chapterId: String): Flow<List<Hadith>>
     fun getHadithsByBook(bookId: String): Flow<List<Hadith>>
     suspend fun getHadithById(hadithId: String): Hadith?
