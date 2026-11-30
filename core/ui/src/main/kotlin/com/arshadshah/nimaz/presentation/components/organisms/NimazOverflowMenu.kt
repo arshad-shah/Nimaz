@@ -22,6 +22,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 /**
  * A single command in a [NimazOverflowMenu] or a top bar's [NimazTopBarActions].
  * [destructive] tints irreversible actions (delete, remove) with the error colour.
+ * [selected] marks the current choice when the menu holds a set of options — the Quran reader's
+ * reading mode, when a narrow bar moves it into the menu.
  */
 data class NimazMenuAction(
     val text: String,
@@ -29,6 +31,7 @@ data class NimazMenuAction(
     val onClick: () -> Unit,
     val destructive: Boolean = false,
     val enabled: Boolean = true,
+    val selected: Boolean = false,
 )
 
 /**
@@ -63,6 +66,7 @@ fun NimazOverflowMenu(
                     leadingIcon = action.icon,
                     destructive = action.destructive,
                     enabled = action.enabled,
+                    selected = action.selected,
                     onClick = {
                         expanded = false
                         action.onClick()

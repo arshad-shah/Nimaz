@@ -12,7 +12,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AudioState
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -97,8 +104,13 @@ class QuranReaderKhatamPillTest {
 
     private val opened = mutableListOf<Long>()
 
+    private lateinit var fontFamilyResolver: FontFamily.Resolver
+    private lateinit var titleStyle: TextStyle
+
     private fun show() {
         composeRule.setThemedContent {
+            fontFamilyResolver = LocalFontFamilyResolver.current
+            titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             QuranReaderScreen(
                 surahNumber = 3,
                 onNavigateBack = {},
@@ -168,10 +180,45 @@ class QuranReaderKhatamPillTest {
         assertThat(percentBounds.left).isAtLeast(pillBounds.left)
         assertThat(percentBounds.right).isAtMost(pillBounds.right)
 
-        // The title is the one that gives way.
+        // The title is the one that gives way — but it still reads: at least its first six
+        // characters and the ellipsis fit, where the owner's screenshot showed "T…".
         val title = composeRule.onNode(hasText("The Family of Imran") and isHeading())
-        assertThat(layoutOf(title).isLineEllipsized(0)).isTrue()
+        val titleLayout = layoutOf(title)
+        assertThat(titleLayout.isLineEllipsized(0)).isTrue()
+        val sixAndEllipsis = TextMeasurer(fontFamilyResolver, composeRule.density, LayoutDirection.Ltr)
+            .measure("The Fa\u2026", titleStyle).size.width
+        assertThat(titleLayout.size.width).isAtLeast(sixAndEllipsis)
         assertThat(title.fetchSemanticsNode().boundsInRoot.right).isAtMost(pillBounds.left)
+    }
+
+    /**
+     * To make room for the title the reading-mode control leaves the bar for the ⋮ menu, where
+     * it is still one tap away — both modes, with the current one marked.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 1.3f)
+    fun `at 360dp and large text the reading mode moves into the overflow menu`() {
+        show()
+        composeRule.onNodeWithContentDescription(str(R.string.reader_mode)).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.reader_mode_translation)).assertExists()
+        composeRule.onNodeWithText(str(R.string.reader_mode_mushaf))
+            .assertHasClickAction()
+            .performClick()
+        composeRule.waitForIdle()
+        // The menu closes itself once a mode is picked.
+        composeRule.onNodeWithText(str(R.string.reader_mode_translation)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `with room to spare the reading mode keeps its own icon`() {
+        show()
+        composeRule.onNodeWithContentDescription(str(R.string.reader_mode)).assertExists()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.reader_mode_mushaf)).assertDoesNotExist()
     }
 
     private fun boundsDp(node: SemanticsNodeInteraction): Rect {

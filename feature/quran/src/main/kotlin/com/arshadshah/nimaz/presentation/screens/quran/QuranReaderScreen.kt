@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DonutLarge
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -62,6 +61,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import com.arshadshah.nimaz.presentation.components.organisms.NimazOverflowMenu
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
@@ -583,8 +589,41 @@ fun QuranReaderScreen(
         }
     }
 
+    // Only offered where switching is meaningful: dedicated page mode has nothing to toggle to.
+    val canToggleView = usePageView ||
+            state.readingMode == ReadingMode.SURAH ||
+            state.readingMode == ReadingMode.JUZ
+    val khatamPercent = khatamPercent(state.khatamReadAyahIds.size)
+    val passagesLabel = stringResource(R.string.surah_info_passages)
+    val subjectsSurah = state.surahWithAyahs?.surah?.number
+    // Scoped to the surah on screen where there is one, and labelled as such. "Topics" opening
+    // the whole index from inside a surah was the reader asking a question about these verses
+    // and being handed the table of contents for all 114.
+    val subjectsLabel = if (subjectsSurah != null) {
+        stringResource(R.string.surah_info_subjects)
+    } else {
+        stringResource(R.string.quran_topics_title)
+    }
+    val tajweedLabel = stringResource(R.string.tajweed_colour_guide)
+    val settingsLabel = stringResource(R.string.cd_settings)
+    val translationModeLabel = stringResource(R.string.reader_mode_translation)
+    val mushafModeLabel = stringResource(R.string.reader_mode_mushaf)
+
     NimazScreenScaffold(
         topBar = {
+          BoxWithConstraints {
+            // At 360dp and 1.3x text the khatam pill, the mode icon and ⋮ left the surah's name
+            // as "T…". The bar gives the title room for six characters first: the mode control
+            // moves into ⋮, then the pill drops its icon (it keeps its spoken description).
+            val fit = readerTopBarFit(
+                barWidth = maxWidth,
+                title = headerTitle,
+                khatamLabel = state.activeKhatamId?.let {
+                    stringResource(R.string.quran_khatam_progress_percent, khatamPercent)
+                },
+                hasModeIcon = canToggleView,
+            )
+            val modeInOverflow = canToggleView && fit != ReaderTopBarFit.Full
             NimazBackTopAppBar(
                 title = headerTitle,
                 // Where you are is said once, in the anchor bar below, which is also the control
@@ -599,30 +638,23 @@ fun QuranReaderScreen(
                         KhatamProgressBadge(
                             readAyahs = state.khatamReadAyahIds.size,
                             onClick = { onNavigateToKhatam(khatamId) },
+                            showIcon = fit != ReaderTopBarFit.CompactPill,
                             // The group pads 2dp and each icon sits 12dp inside its 48dp button,
                             // so 12 + 2 puts the pill 14dp from the group's edge and 14dp from
                             // the next icon — the overflow icon's inset at the other end.
                             modifier = Modifier.padding(start = 12.dp, end = 2.dp),
                         )
                     }
-                    // Reader controls collapsed into one overflow menu so the bar stays
-                    // minimal and nothing floats over the Arabic text. The view toggle is
-                    // only offered where switching is meaningful (dedicated page mode has
-                    // nothing to toggle to).
-                    var menuExpanded by remember { mutableStateOf(false) }
                     var modeMenuExpanded by remember { mutableStateOf(false) }
-                    val canToggleView = usePageView ||
-                            state.readingMode == ReadingMode.SURAH ||
-                            state.readingMode == ReadingMode.JUZ
 
                     // Reading mode gets its own control rather than a row buried in the
-                    // overflow next to Passages and Settings. Two modes, not three: the
-                    // 16-line edition is a *script* (`MushafScript`, a persisted
-                    // `SettingsQuran` preference that also changes the page count), not a view
-                    // of the same page, so it stays in reader settings — putting it here would
-                    // mean two places writing one preference. The icon shows the mode you are
-                    // in, which nothing on the screen said before.
-                    if (canToggleView) {
+                    // overflow next to Passages and Settings — while the bar has room for it.
+                    // Two modes, not three: the 16-line edition is a *script* (`MushafScript`,
+                    // a persisted `SettingsQuran` preference that also changes the page count),
+                    // not a view of the same page, so it stays in reader settings — putting it
+                    // here would mean two places writing one preference. The icon shows the
+                    // mode you are in, which nothing on the screen said before.
+                    if (canToggleView && !modeInOverflow) {
                         NimazIconButton(
                             icon = if (usePageView) Icons.Default.AutoStories
                             else Icons.AutoMirrored.Filled.ViewList,
@@ -635,7 +667,7 @@ fun QuranReaderScreen(
                             onDismissRequest = { modeMenuExpanded = false },
                         ) {
                             NimazDropdownRow(
-                                text = stringResource(R.string.reader_mode_translation),
+                                text = translationModeLabel,
                                 leadingIcon = Icons.AutoMirrored.Filled.ViewList,
                                 selected = !usePageView,
                                 onClick = {
@@ -644,7 +676,7 @@ fun QuranReaderScreen(
                                 },
                             )
                             NimazDropdownRow(
-                                text = stringResource(R.string.reader_mode_mushaf),
+                                text = mushafModeLabel,
                                 leadingIcon = Icons.Default.AutoStories,
                                 selected = usePageView,
                                 onClick = {
@@ -655,80 +687,81 @@ fun QuranReaderScreen(
                         }
                     }
 
-                    NimazIconButton(
-                        icon = Icons.Default.MoreVert,
-                        onClick = { menuExpanded = true },
-                        contentDescription = stringResource(R.string.cd_more_options),
-                    )
-                    NimazDropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
+                    // Reader controls collapsed into one overflow menu so the bar stays
+                    // minimal and nothing floats over the Arabic text.
+                    val overflow = buildList {
+                        if (modeInOverflow) {
+                            add(
+                                NimazMenuAction(
+                                    text = translationModeLabel,
+                                    icon = Icons.AutoMirrored.Filled.ViewList,
+                                    onClick = { usePageView = false },
+                                    selected = !usePageView,
+                                )
+                            )
+                            add(
+                                NimazMenuAction(
+                                    text = mushafModeLabel,
+                                    icon = Icons.Default.AutoStories,
+                                    onClick = { usePageView = true },
+                                    selected = usePageView,
+                                )
+                            )
+                        }
                         // The surah's table of contents, opened at the verse being read.
                         // Reachable here and not only from surah info, because "what is this
                         // passage about, and what comes next" is a question you have while
                         // reading, not one you back out to an info screen to ask.
-                        if (state.passages.isNotEmpty()) {
-                            val readingSurah = state.surahWithAyahs?.surah?.number
-                            val readingAyah = state.surahWithAyahs?.ayahs
-                                ?.getOrNull(
-                                    ayahIndexForListItem(
-                                        itemIndex = currentAyahIndex,
-                                        readingMode = state.readingMode,
-                                        hasBanner = true,
-                                        ayahCount = state.surahWithAyahs?.ayahs?.size ?: 0,
-                                    )
-                                )
-                                ?.numberInSurah
-                            if (readingSurah != null) {
-                                NimazDropdownRow(
-                                    text = stringResource(R.string.surah_info_passages),
-                                    leadingIcon = Icons.AutoMirrored.Filled.List,
+                        val readingSurah = state.surahWithAyahs?.surah?.number
+                        if (state.passages.isNotEmpty() && readingSurah != null) {
+                            add(
+                                NimazMenuAction(
+                                    text = passagesLabel,
+                                    icon = Icons.AutoMirrored.Filled.List,
                                     onClick = {
-                                        menuExpanded = false
+                                        val readingAyah = state.surahWithAyahs?.ayahs
+                                            ?.getOrNull(
+                                                ayahIndexForListItem(
+                                                    itemIndex = currentAyahIndex,
+                                                    readingMode = state.readingMode,
+                                                    hasBanner = true,
+                                                    ayahCount = state.surahWithAyahs?.ayahs?.size ?: 0,
+                                                )
+                                            )
+                                            ?.numberInSurah
                                         onNavigateToPassages(readingSurah, readingAyah ?: 1)
                                     },
                                 )
-                            }
-                        }
-                        // Scoped to the surah on screen where there is one, and labelled as
-                        // such. "Topics" opening the whole index from inside a surah was the
-                        // reader asking a question about these verses and being handed the
-                        // table of contents for all 114.
-                        val subjectsSurah = state.surahWithAyahs?.surah?.number
-                        NimazDropdownRow(
-                            text = if (subjectsSurah != null) {
-                                stringResource(R.string.surah_info_subjects)
-                            } else {
-                                stringResource(R.string.quran_topics_title)
-                            },
-                            leadingIcon = Icons.Default.AccountTree,
-                            onClick = {
-                                menuExpanded = false
-                                onNavigateToSubjects(subjectsSurah)
-                            },
-                        )
-                        if (state.showTajweed) {
-                            NimazDropdownRow(
-                                text = stringResource(R.string.tajweed_colour_guide),
-                                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
-                                onClick = {
-                                    menuExpanded = false
-                                    showTajweedLegend = true
-                                },
                             )
                         }
-                        NimazDropdownRow(
-                            text = stringResource(R.string.cd_settings),
-                            leadingIcon = Icons.Default.Settings,
-                            onClick = {
-                                menuExpanded = false
-                                onNavigateToQuranSettings()
-                            },
+                        add(
+                            NimazMenuAction(
+                                text = subjectsLabel,
+                                icon = Icons.Default.AccountTree,
+                                onClick = { onNavigateToSubjects(subjectsSurah) },
+                            )
+                        )
+                        if (state.showTajweed) {
+                            add(
+                                NimazMenuAction(
+                                    text = tajweedLabel,
+                                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                                    onClick = { showTajweedLegend = true },
+                                )
+                            )
+                        }
+                        add(
+                            NimazMenuAction(
+                                text = settingsLabel,
+                                icon = Icons.Default.Settings,
+                                onClick = onNavigateToQuranSettings,
+                            )
                         )
                     }
+                    NimazOverflowMenu(actions = overflow)
                 },
             )
+          }
         },
         bottomBar = {
             AudioBottomBar(
@@ -1510,21 +1543,21 @@ private fun ReaderMushafPage(
  * The active khatam's progress in the reader's top bar: a tonal pill with a progress icon and
  * the percentage at labelLarge, announced as "Khatam 13% complete". Tapping it opens the khatam
  * through [onClick]. The visible pill is a 32dp chip; Material pads its touch area to 48dp.
+ * [showIcon] false drops the progress icon on a bar too narrow for it ([ReaderTopBarFit]).
  */
 @Composable
 internal fun KhatamProgressBadge(
     readAyahs: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showIcon: Boolean = true,
 ) {
-    val progress = (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
-        .coerceIn(0f, 1f)
-    val percent = (progress * 100).toInt()
+    val percent = khatamPercent(readAyahs)
     val description = stringResource(R.string.quran_khatam_progress_cd, percent)
     NimazAssistChip(
         onClick = onClick,
         label = stringResource(R.string.quran_khatam_progress_percent, percent),
-        leadingIcon = Icons.Default.DonutLarge,
+        leadingIcon = if (showIcon) Icons.Default.DonutLarge else null,
         shape = CircleShape,
         tonal = true,
         modifier = modifier
@@ -1532,6 +1565,80 @@ internal fun KhatamProgressBadge(
             .semantics { contentDescription = description },
     )
 }
+
+/** Whole-number khatam progress for [readAyahs] of the Quran's verses. */
+private fun khatamPercent(readAyahs: Int): Int {
+    val progress = (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
+        .coerceIn(0f, 1f)
+    return (progress * 100).toInt()
+}
+
+/** How much the reader's top bar keeps inline, from roomiest to tightest. */
+internal enum class ReaderTopBarFit {
+    /** Khatam pill with its icon, the reading-mode icon, and ⋮. */
+    Full,
+
+    /** The reading mode moves into ⋮. */
+    ModeInOverflow,
+
+    /** The reading mode is in ⋮ and the khatam pill drops its icon. */
+    CompactPill,
+}
+
+/**
+ * The roomiest [ReaderTopBarFit] that still leaves the title pill [MinTitleChars] characters
+ * plus an ellipsis, on a bar [barWidth] wide at the current font scale.
+ *
+ * The sums mirror the bar's own layout: `NimazTopAppBar` pads 12dp a side, holds a 48dp back
+ * pill and spaces its three slots 10dp apart; the title pill pads 18dp a side; the actions group
+ * pads 2dp a side around 48dp icon buttons; the tonal chip pads 12dp a side, with a 16dp icon and
+ * 8dp gap, and the reader insets it 12dp + 2dp. `QuranReaderKhatamPillTest` holds the result to
+ * the screen as drawn, so a drift in any of these shows up there.
+ */
+@Composable
+private fun readerTopBarFit(
+    barWidth: Dp,
+    title: String,
+    khatamLabel: String?,
+    hasModeIcon: Boolean,
+): ReaderTopBarFit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val pillStyle = MaterialTheme.typography.labelLarge
+    return remember(barWidth, title, khatamLabel, hasModeIcon, density, titleStyle, pillStyle) {
+        with(density) {
+            val shownTitle = if (title.length > MinTitleChars) {
+                title.take(MinTitleChars) + "\u2026"
+            } else {
+                title
+            }
+            val titleNeed = measurer.measure(shownTitle, titleStyle).size.width.toDp() +
+                    TitlePillPadding
+            val pillText = khatamLabel?.let { measurer.measure(it, pillStyle).size.width.toDp() }
+            fun need(modeIcon: Boolean, pillIcon: Boolean): Dp {
+                val pill = pillText?.let { it + PillChrome + if (pillIcon) PillIcon else 0.dp }
+                    ?: 0.dp
+                val mode = if (modeIcon) TopBarIconButton else 0.dp
+                return BarChrome + titleNeed + ActionsGroupPadding + pill + mode + TopBarIconButton
+            }
+            when {
+                need(modeIcon = hasModeIcon, pillIcon = true) <= barWidth -> ReaderTopBarFit.Full
+                need(modeIcon = false, pillIcon = true) <= barWidth -> ReaderTopBarFit.ModeInOverflow
+                else -> ReaderTopBarFit.CompactPill
+            }
+        }
+    }
+}
+
+/** The fewest characters of the surah's name the top bar keeps before giving up icons. */
+private const val MinTitleChars = 6
+private val BarChrome = 12.dp * 2 + 48.dp + 10.dp * 2
+private val TitlePillPadding = 18.dp * 2
+private val ActionsGroupPadding = 2.dp * 2
+private val TopBarIconButton = 48.dp
+private val PillChrome = 12.dp * 2 + 12.dp + 2.dp
+private val PillIcon = 16.dp + 8.dp
 
 internal const val KHATAM_PILL_TAG = "quran_reader_khatam_pill"
 

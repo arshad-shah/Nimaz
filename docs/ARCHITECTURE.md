@@ -1227,7 +1227,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       NimazMenuAction(label, icon, onClick)))` as the bar's `actions`. Up to two show as icons;
       with more, the first stays an icon and the rest go in the `⋮` `NimazOverflowMenu`
       (`components/organisms/NimazOverflowMenu.kt`, shared with the saved-item cards). Three
-      icons squeezed "Duas & Adhkar" to "Dua…" at 360dp.
+      icons squeezed "Duas & Adhkar" to "Dua…" at 360dp. `NimazMenuAction(selected = true)`
+      marks the current option when the menu holds a set of choices.
     - **a two-pane screen's empty detail pane shows `NimazDetailPlaceholder(title, icon)`**
       (`components/molecules/NimazDetailPlaceholder.kt`, U12) — "Choose a surah / It opens
       here." — never a blank half. All seven `Adaptive*Screen`s use it in the `contentKey == null`
@@ -1831,7 +1832,13 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   and 15-line IndoPak editions are a *script* (`MushafScript`, a persisted `SettingsQuran`
   preference that also changes the page count), not a view of the same page, so script stays in
   reader settings. Offering it here as a third "mode" would mean two places writing one
-  preference. `ScreenTags.QuranReaderModeMenu` tags the control.
+  preference. `ScreenTags.QuranReaderModeMenu` tags the control. **When the bar is too narrow**
+  for it — the khatam pill, this icon and `⋮` left the surah's name as "T…" at 360dp and 1.3x
+  text — `readerTopBarFit` (in `QuranReaderScreen.kt`) measures the title and the pill against
+  the bar's width and gives the title six characters first: both modes move into the `⋮`
+  `NimazOverflowMenu` (current one `selected`), and if that is still not enough the khatam pill
+  drops its icon (it keeps its "Khatam N% complete" description). `QuranReaderKhatamPillTest`
+  pins both the six characters and the mode being reachable from `⋮`.
 
 ### 8.3 Segmented control (`NimazSegmentedControl`) and tree rows (`NimazTreeRow`)
 
