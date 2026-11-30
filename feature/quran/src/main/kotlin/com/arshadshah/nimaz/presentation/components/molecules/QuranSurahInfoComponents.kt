@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,14 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +35,9 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -235,49 +234,36 @@ internal fun SurahAudioControlBar(
                 }
             }
 
-            // Play/Pause button
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onPlayPauseClick),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isDownloading || isPreparing) {
+            // Play/Pause, then Stop: design-system buttons, so TalkBack calls them buttons and
+            // reads the label in the reader's language. Pause used to say the English word in
+            // every language, and Stop drew a close (X) icon.
+            if (isDownloading || isPreparing) {
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    NimazIcon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Resume",
-                        variant = NimazIconVariant.ON_ACCENT,
-                        iconSize = 28.dp
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
+            } else {
+                NimazIconButton(
+                    icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    onClick = onPlayPauseClick,
+                    contentDescription = if (isPlaying) stringResource(R.string.cd_pause)
+                    else stringResource(R.string.cd_play),
+                    style = NimazIconButtonStyle.FILLED,
+                    size = NimazIconButtonSize.LARGE,
+                )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Stop button
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f))
-                    .clickable(onClick = onStopClick),
-                contentAlignment = Alignment.Center
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_stop),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    size = NimazIconSize.MEDIUM
-                )
-            }
+            NimazIconButton(
+                icon = Icons.Default.Stop,
+                onClick = onStopClick,
+                contentDescription = stringResource(R.string.cd_stop),
+                style = NimazIconButtonStyle.FILLED_TONAL,
+            )
         }
     }
 }

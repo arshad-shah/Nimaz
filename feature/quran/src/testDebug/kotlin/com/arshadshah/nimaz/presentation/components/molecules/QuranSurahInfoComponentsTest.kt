@@ -72,7 +72,7 @@ class QuranSurahInfoComponentsTest {
     }
 
     @Test
-    fun audioControlBar_paused_showsPaused_andResumeIcon() {
+    fun audioControlBar_paused_showsPaused_andPlayIcon() {
         composeRule.setThemedContent {
             SurahAudioControlBar(
                 isPlaying = false,
@@ -90,7 +90,7 @@ class QuranSurahInfoComponentsTest {
         }
 
         composeRule.onNodeWithText("Paused").assertExists()
-        composeRule.onNodeWithContentDescription("Resume").assertExists()
+        composeRule.onNodeWithContentDescription("Play").assertExists()
     }
 
     @Test
@@ -120,7 +120,7 @@ class QuranSurahInfoComponentsTest {
         composeRule.onNodeWithText("50% complete").assertExists()
         // Spinner shown instead of play/pause icon
         composeRule.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Resume").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Play").assertDoesNotExist()
     }
 
     @Test
