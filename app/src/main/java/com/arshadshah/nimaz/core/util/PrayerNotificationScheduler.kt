@@ -26,6 +26,7 @@ import com.arshadshah.nimaz.domain.worship.DayWorshipTimes
 import com.arshadshah.nimaz.domain.worship.HijriDayInfo
 import com.arshadshah.nimaz.domain.worship.WorshipReminderCalculator
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -41,11 +42,30 @@ import kotlinx.coroutines.runBlocking
  * Handles scheduling, rescheduling, and cancellation of prayer notification alarms.
  */
 @Singleton
-class PrayerNotificationScheduler @Inject constructor(
-    @ApplicationContext private val context: Context,
+class PrayerNotificationScheduler internal constructor(
+    private val context: Context,
     private val prayerTimeCalculator: PrayerTimeCalculator,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    /**
+     * Where "now" comes from. Every alarm here is "the next one after now", so a test that
+     * reads the wall clock tests a different scheduler depending on the hour it runs: after
+     * Isha nothing is left to arm today and the prayer-alarm code never runs. Tests pass a
+     * fixed clock; the app uses the system one.
+     *
+     * A function rather than a `Clock`, so the app's clock is taken fresh on every read: this
+     * is a singleton, and a `Clock.systemDefaultZone()` captured once would keep the zone the
+     * process started in after the phone moves to another one.
+     */
+    private val clock: () -> Clock,
 ) : PrayerAlarmScheduler, PrayerNotificationTester {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        prayerTimeCalculator: PrayerTimeCalculator,
+        settingsRepository: SettingsRepository,
+    ) : this(context, prayerTimeCalculator, settingsRepository, { Clock.systemDefaultZone() })
+
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -276,13 +296,13 @@ class PrayerNotificationScheduler @Inject constructor(
         val prayerTimes = prayerTimeCalculator.getPrayerTimes(
             latitude = latitude,
             longitude = longitude,
-            date = LocalDate.now(),
+            date = LocalDate.now(clock()),
             calculationMethod = calculationMethod,
             asrCalculation = asrCalculation,
             highLatitudeRule = highLatitudeRule,
             adjustments = adjustments
         )
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock())
         var scheduledCount = 0
 
         prayerTimes.forEach { prayerTime ->
@@ -381,12 +401,12 @@ class PrayerNotificationScheduler @Inject constructor(
         )
 
         // Schedule for 11:00 PM today (or tomorrow if already past 11 PM)
-        val now = LocalDateTime.now()
-        var summaryTime = LocalDate.now().atTime(23, 0) // 11:00 PM
+        val now = LocalDateTime.now(clock())
+        var summaryTime = LocalDate.now(clock()).atTime(23, 0) // 11:00 PM
 
         if (now.isAfter(summaryTime)) {
             // If it's already past 11 PM, schedule for tomorrow
-            summaryTime = LocalDate.now().plusDays(1).atTime(23, 0)
+            summaryTime = LocalDate.now(clock()).plusDays(1).atTime(23, 0)
         }
 
         val triggerTimeMillis = summaryTime
@@ -421,8 +441,8 @@ class PrayerNotificationScheduler @Inject constructor(
         if (!enabled) return
         if (!isLocationSet(latitude, longitude)) return
 
-        val now = LocalDateTime.now()
-        val today = LocalDate.now()
+        val now = LocalDateTime.now(clock())
+        val today = LocalDate.now(clock())
 
         // Find the reminder time for the upcoming Friday; if this week's has already
         // passed, roll to next Friday.
@@ -489,10 +509,10 @@ class PrayerNotificationScheduler @Inject constructor(
         val reminderAt = runCatching { LocalTime.parse(timeString) }
             .getOrDefault(LocalTime.of(6, 0))
 
-        val now = LocalDateTime.now()
-        var trigger = LocalDate.now().atTime(reminderAt)
+        val now = LocalDateTime.now(clock())
+        var trigger = LocalDate.now(clock()).atTime(reminderAt)
         if (now.isAfter(trigger)) {
-            trigger = LocalDate.now().plusDays(1).atTime(reminderAt)
+            trigger = LocalDate.now(clock()).plusDays(1).atTime(reminderAt)
         }
 
         val intent = Intent(context, BootReceiver::class.java).apply {
@@ -595,7 +615,7 @@ class PrayerNotificationScheduler @Inject constructor(
             HijriDayInfo(month = h.month, day = h.day)
         }
 
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock())
         WorshipReminderType.entries.forEach { type ->
             if (enabledMap[type] != true) return@forEach
             val occ = worshipCalculator.nextOccurrence(
@@ -878,7 +898,7 @@ class PrayerNotificationScheduler @Inject constructor(
         )
 
         // Schedule for 12:01 AM tomorrow
-        val tomorrow = LocalDate.now().plusDays(1)
+        val tomorrow = LocalDate.now(clock()).plusDays(1)
         val midnight = tomorrow.atTime(0, 1)
             .atZone(ZoneId.systemDefault())
             .toInstant()

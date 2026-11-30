@@ -14,10 +14,13 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +56,24 @@ class PrayerNotificationSchedulerTest {
     // or wrong-order bug straight through, and this is the one place the two meet.
     private val calculator = PrayerTimeCalculator()
 
+    // A fixed "now", not the wall clock. Every alarm the scheduler arms is "the next one after
+    // now", so against the real clock this class tested a different scheduler depending on the
+    // hour CI happened to run: after Isha there is nothing left to arm today, the prayer-alarm
+    // path never runs, the assertions below pass over an empty list, and `:app` lost 53 covered
+    // lines — enough to drop it under its floor in an evening run and back over it by morning.
+    // 03:00 on an ordinary Wednesday: before Fajr, outside Ramadan, clear of a DST change.
+    //
+    // In London, and the JVM's default zone is pinned to London for the same reason (see
+    // `setUp`): the scheduler reads "today" and converts prayer instants through
+    // `ZoneId.systemDefault()`, so on a machine set to another zone London's prayers land on
+    // other local hours — 03:00 in São Paulo is already after London's Fajr.
+    private val london: ZoneId = ZoneId.of("Europe/London")
+    private val clock: Clock = Clock.fixed(
+        LocalDate.of(2026, 10, 14).atTime(3, 0).atZone(london).toInstant(),
+        london,
+    )
+    private val originalTimeZone: TimeZone = TimeZone.getDefault()
+
     private val khatamEnabled = MutableStateFlow(false)
     private val khatamTime = MutableStateFlow("06:00")
     private val hijriOffset = MutableStateFlow(0)
@@ -62,6 +83,7 @@ class PrayerNotificationSchedulerTest {
 
     @Before
     fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone(london))
         context = ApplicationProvider.getApplicationContext()
         alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         notificationManager =
@@ -90,8 +112,13 @@ class PrayerNotificationSchedulerTest {
         }
     }
 
+    @After
+    fun restoreTimeZone() {
+        TimeZone.setDefault(originalTimeZone)
+    }
+
     private fun scheduler() =
-        PrayerNotificationScheduler(context, calculator, settings)
+        PrayerNotificationScheduler(context, calculator, settings) { clock }
 
     private fun schedule(
         latitude: Double = LONDON_LAT,
@@ -211,7 +238,7 @@ class PrayerNotificationSchedulerTest {
         // and if the chain breaks the app goes quiet the following day.
         schedule()
 
-        val expected = LocalDate.now().plusDays(1).atTime(0, 1)
+        val expected = LocalDate.now(clock).plusDays(1).atTime(0, 1)
         assertThat(scheduledTriggers()).contains(expected)
     }
 
@@ -219,9 +246,9 @@ class PrayerNotificationSchedulerTest {
     fun `the daily summary lands at eleven at night, today or tomorrow`() {
         schedule()
 
-        val elevenToday = LocalDate.now().atTime(23, 0)
+        val elevenToday = LocalDate.now(clock).atTime(23, 0)
         val expected =
-            if (LocalDateTime.now().isAfter(elevenToday)) elevenToday.plusDays(1) else elevenToday
+            if (LocalDateTime.now(clock).isAfter(elevenToday)) elevenToday.plusDays(1) else elevenToday
         assertThat(scheduledTriggers()).contains(expected)
     }
 
@@ -231,8 +258,32 @@ class PrayerNotificationSchedulerTest {
         // notification on every reschedule for the rest of the day.
         schedule(preReminders = PrayerType.entries.associateWith { 15 })
 
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         assertThat(scheduledAlarms().map { it.triggerAtTime }.filter { it < now }).isEmpty()
+    }
+
+    @Test
+    fun `before fajr every prayer of the day is armed, at its own time`() {
+        // The path the wall clock used to hide: a scheduling pass that runs while the day's
+        // prayers are still ahead arms one alarm per prayer, sunrise excepted by default.
+        schedule()
+
+        val today = LocalDate.now(clock)
+        val expected = calculator.getPrayerTimes(
+            latitude = LONDON_LAT,
+            longitude = LONDON_LON,
+            date = today,
+            calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = null,
+            adjustments = emptyMap(),
+        ).filter { it.type != PrayerType.SUNRISE }.map {
+            java.time.Instant.ofEpochMilli(it.time.toEpochMilliseconds())
+                .atZone(ZoneId.systemDefault()).toLocalDateTime().withSecond(0).withNano(0)
+        }
+        assertThat(expected).hasSize(5)
+        assertThat(scheduledTriggers().map { it.withSecond(0).withNano(0) })
+            .containsAtLeastElementsIn(expected)
     }
 
     @Test
@@ -254,7 +305,7 @@ class PrayerNotificationSchedulerTest {
         // individual prayer, or re-enabling one tomorrow never takes effect.
         schedule(enabledPrayers = emptySet())
 
-        val expected = LocalDate.now().plusDays(1).atTime(0, 1)
+        val expected = LocalDate.now(clock).plusDays(1).atTime(0, 1)
         assertThat(scheduledTriggers()).contains(expected)
     }
 
@@ -264,7 +315,7 @@ class PrayerNotificationSchedulerTest {
     fun `a pre-reminder is armed its own lead time before the prayer, per prayer`() {
         // The lead time is per prayer and travels with the alarm; reading a global value back at
         // fire time is the bug that put "15 minutes" in a notification armed 45 minutes out.
-        val tomorrow = LocalDate.now().plusDays(1)
+        val tomorrow = LocalDate.now(clock).plusDays(1)
         val leads = mapOf(PrayerType.FAJR to 45, PrayerType.ISHA to 10)
         schedule(preReminders = leads)
 
@@ -272,13 +323,13 @@ class PrayerNotificationSchedulerTest {
         val prayerTimes = calculator.getPrayerTimes(
             latitude = LONDON_LAT,
             longitude = LONDON_LON,
-            date = LocalDate.now(),
+            date = LocalDate.now(clock),
             calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
             asrCalculation = AsrCalculation.STANDARD,
             highLatitudeRule = null,
             adjustments = emptyMap(),
         )
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         val futurePairs = prayerTimes
             .filter { it.type in leads.keys }
             .map {
@@ -288,8 +339,10 @@ class PrayerNotificationSchedulerTest {
             }
             .filter { (_, at) -> at.isAfter(now) }
 
-        // Whatever time of day this test runs at, every still-future prayer in the map must have
-        // both its own alarm and a lead alarm exactly `leads[type]` minutes earlier.
+        // Every still-future prayer in the map must have both its own alarm and a lead alarm
+        // exactly `leads[type]` minutes earlier. At the fixed 03:00 both are still ahead, so
+        // this cannot pass over an empty list.
+        assertThat(futurePairs.map { it.first }).containsExactly(PrayerType.FAJR, PrayerType.ISHA)
         futurePairs.forEach { (type, at) ->
             val lead = at.minusMinutes(leads.getValue(type).toLong())
             if (lead.isAfter(now)) {
@@ -349,8 +402,8 @@ class PrayerNotificationSchedulerTest {
 
         schedule()
 
-        val expected = LocalDate.now().atTime(7, 15).let {
-            if (LocalDateTime.now().isAfter(it)) it.plusDays(1) else it
+        val expected = LocalDate.now(clock).atTime(7, 15).let {
+            if (LocalDateTime.now(clock).isAfter(it)) it.plusDays(1) else it
         }
         assertThat(scheduledTriggers()).contains(expected)
     }
@@ -364,8 +417,8 @@ class PrayerNotificationSchedulerTest {
 
         schedule()
 
-        val expected = LocalDate.now().atTime(6, 0).let {
-            if (LocalDateTime.now().isAfter(it)) it.plusDays(1) else it
+        val expected = LocalDate.now(clock).atTime(6, 0).let {
+            if (LocalDateTime.now(clock).isAfter(it)) it.plusDays(1) else it
         }
         assertThat(scheduledTriggers()).contains(expected)
     }
@@ -377,7 +430,7 @@ class PrayerNotificationSchedulerTest {
 
         schedule()
 
-        val sevenFifteen = LocalDate.now().atTime(7, 15)
+        val sevenFifteen = LocalDate.now(clock).atTime(7, 15)
         assertThat(scheduledTriggers()).containsNoneOf(sevenFifteen, sevenFifteen.plusDays(1))
     }
 
@@ -403,7 +456,7 @@ class PrayerNotificationSchedulerTest {
 
         schedule()
 
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         assertThat(scheduledAlarms().map { it.triggerAtTime }.filter { it <= now }).isEmpty()
     }
 
@@ -558,8 +611,8 @@ class PrayerNotificationSchedulerTest {
 
     /** 11 PM today, or tomorrow if this test runs after it. */
     private fun dailySummaryTime(): LocalDateTime {
-        val elevenToday = LocalDate.now().atTime(23, 0)
-        return if (LocalDateTime.now().isAfter(elevenToday)) elevenToday.plusDays(1) else elevenToday
+        val elevenToday = LocalDate.now(clock).atTime(23, 0)
+        return if (LocalDateTime.now(clock).isAfter(elevenToday)) elevenToday.plusDays(1) else elevenToday
     }
 
     private companion object {

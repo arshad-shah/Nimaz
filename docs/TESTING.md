@@ -340,7 +340,7 @@ split, and should say so where it sets its floors.
 | `:feature:tracker` | 91.9% | 81.3% | **locked** at 80/80 (#613) |
 | `:feature:content` | 85.1% | 80.4% | **locked** at 80/80 (#612) |
 | `:feature:settings` | 94.2% | 82.6% | **locked** at 80/80 (#615) |
-| `:app` | 82.6% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
+| `:app` | 82.8% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
 
 **`:app` is the one module gated on lines only, and that is the finding rather than an
 omission.** It was outside the campaign because its own suite needs the private content artifact:
@@ -1485,11 +1485,34 @@ and then reports that class as **0% however thoroughly it is tested**. Three cla
 were affected, and the signature is a file at 50% whose outer class is at 0% while its nested
 lambdas report normally. `:app` now measures the transformed root instead; no other module has an
 `@AndroidEntryPoint` class a unit test constructs, so the fix is in `app/build.gradle.kts` rather
-than in `build-logic`.
+than in `build-logic`. The merged `jacocoTestReport` (the PR coverage comment) reads the same
+`appTestedClassTree` for `:app`: it kept reading the compiler output after `moduleCoverage` was
+fixed, so every PR log carried the five *"does not match"* lines — `BootReceiver`,
+`AdhanDownloadService`, `AdhanPlaybackService`, `QuranAudioService`, `NimazMessagingService` —
+and the comment showed all five at 0% while the gate counted them. Those warnings came from the
+report step, never from `coverageFloor`.
+
+**A coverage number that depends on the time of day is the other trap, and it failed PR #672.**
+`PrayerNotificationScheduler` asked the wall clock for "now", and its alarms are all "the next
+one after now". After Isha nothing is left to arm today, so the prayer-alarm and pre-reminder
+code never runs and the tests that check it pass over an empty list. `:app` read 82.6% in a run
+after midnight and 79.7% in the 22:40 UTC CI run, with no source changed. The scheduler now takes
+a `java.time.Clock` (the injected constructor passes the system clock), and
+`PrayerNotificationSchedulerTest` fixes it at 03:00 on 14 October 2026 in `Europe/London` and pins
+the JVM default zone to match, because the scheduler converts prayer instants through
+`ZoneId.systemDefault()`. `:app` now reads 2,300 / 2,778 whether the suite runs in UTC,
+`America/Sao_Paulo` or `Asia/Tokyo`. Any test of "the next X after now" should take a clock the
+same way.
+
+One swing is left, and it is a race, not a clock: `QuranAudioManagerTest` starts
+`playAyahsSequentially`, whose download runs off the test dispatcher, and the test can finish
+before or after the download step. 30 lines of `QuranAudioManager` are covered in some runs and
+not others (82.8% or 81.9%), which the 80% floor absorbs. Four lines of
+`NotificationContentHelper`, reached through the `BootReceiver` tests, still follow the wall clock.
 
 | File | Pins |
 |---|---|
-| `core/util/PrayerNotificationSchedulerTest` (29) | Every alarm the app lives by, read back off `shadowOf(alarmManager).scheduledAlarms` rather than verified as a call. Nothing in the UI shows that an alarm was expected, so this class was at 1% while notifications were the app's headline feature. It pins that the midnight chain — the whole recurrence mechanism, since every other alarm is a one-shot — is armed for 00:01 tomorrow; that turning notifications off *cancels* rather than silently leaving yesterday's alarms armed; that no alarm is ever armed in the past, because Android delivers a past trigger immediately and the notification then re-posts on every reschedule for the rest of the day; and that a malformed stored khatam time falls back to 06:00 rather than throwing and taking every prayer alarm with it. Also the deliberate asymmetry `cancelAllPrayerNotifications` leaves behind: the daily summary is a recap rather than a prayer alert and survives it. |
+| `core/util/PrayerNotificationSchedulerTest` (30) | Every alarm the app lives by, at a fixed 03:00 `Clock` in a pinned London zone so the result does not depend on when the suite runs, read back off `shadowOf(alarmManager).scheduledAlarms` rather than verified as a call. Nothing in the UI shows that an alarm was expected, so this class was at 1% while notifications were the app's headline feature. It pins that the midnight chain — the whole recurrence mechanism, since every other alarm is a one-shot — is armed for 00:01 tomorrow; that turning notifications off *cancels* rather than silently leaving yesterday's alarms armed; that no alarm is ever armed in the past, because Android delivers a past trigger immediately and the notification then re-posts on every reschedule for the rest of the day; and that a malformed stored khatam time falls back to 06:00 rather than throwing and taking every prayer alarm with it. Also the deliberate asymmetry `cancelAllPrayerNotifications` leaves behind: the daily summary is a recap rather than a prayer alert and survives it. |
 | `core/util/BootReceiverTest` (31), `BootReceiverEdgesTest` (16) | Where every prayer notification is actually produced. The alert style decides sound, and the tests assert on the *channel* because that is what Android reads: a silenced prayer lands on the muted channel at low priority, vibration off lands on the no-vibration sibling, and sunrise cannot be silenced at all because it is the end of Fajr's window rather than a prayer. The adhan path pins the rule that matters religiously — a missing variant falls back to the beep and **never** to the other variant, because playing the Fajr adhan at Dhuhr is wrong — and that Do Not Disturb gates the audio only, so a reader in a meeting is still told a prayer came in. Every handler is wrapped in `catch (e: Exception)`, which is right for a receiver with nowhere to propagate to and is also why each arm needs a test to exist at all: a handler that throws on its first line looks exactly like a quiet day. |
 | `core/init/AppInitializerTest` (15) | The five startup tasks and the 5-second budget that lets the UI open regardless. A slow migration must not hold a reader at the splash screen when they opened the app to check Maghrib, and a task that throws must not stop the other four. Also that today's alarms are re-armed on every start — nothing else does it — and that an install which already has the audio does not re-download it on every cold start. |
 | `core/util/InAppUpdateManagerTest` (20) | The update banner's state machine, driven through a stubbed `AppUpdateManagerFactory`. The recoveries are the point: a failed check, a cancelled Play dialog and a flow Play refuses to launch each have to leave the banner interactive, because a banner stuck on a spinner is a dead control with no other route to the update. Play's callbacks post to the main looper, so every assertion idles it first — without that the whole class passes reading `Checking`. |
