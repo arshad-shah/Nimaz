@@ -1612,6 +1612,7 @@
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
     <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
+    <string name="mushaf_page_progress_description" tools:ignore="PluralsCandidate">Page %1$d of %2$d in the mushaf</string>
 
     <!-- Common nav labels -->
     <string name="previous">Previous</string>

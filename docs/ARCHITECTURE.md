@@ -1548,6 +1548,15 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `fillColor` / `trackColor` escape the tone for a bar on a coloured backdrop, which is what
       the white-on-gradient Ramadan banner needs. Seven files still hand-roll
       `LinearProgressIndicator` — see §9 Open; do not add an eighth.
+    - a **progress line along a container's edge** — the 3dp, square-ended line across the top
+      of the recitation player and along the bottom of the Mushaf page bar — is
+      `NimazProgressLine(progress, contentDescription = …)`
+      (`components/atoms/NimazProgressLine.kt`), placed flush against that edge with no padding.
+      Not `NimazProgressTrack`, which is a rounded pill sitting *inside* content. Pass
+      `contentDescription` and the line also reports a determinate `ProgressBarRangeInfo`, so
+      TalkBack reads it as a progress bar (the page bar: "Page 255 of 604 in the mushaf"); leave
+      it `null` where the same number is spoken beside it, as the player's "-24:31" is — the
+      compact player must not expose a range node, which its layout test pins.
     - a **labelled span with a "now" marker** — two named, differently-tinted ends and a position
       between them — is `NimazWindowTrack(startLabel, startValue, endLabel, endValue,
       progress = …)` (`components/atoms/NimazWindowTrack.kt`). Deliberately not `NimazProgressTrack`

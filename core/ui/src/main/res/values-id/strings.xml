@@ -1177,6 +1177,7 @@
     <string name="juz_page_dot_format">Juz %1$d • Halaman %2$d</string>
     <string name="page_range_format">Halaman %1$d–%2$d</string>
     <string name="page_single_format">Halaman %1$d</string>
+    <string name="mushaf_page_progress_description">Halaman %1$d dari %2$d dalam mushaf</string>
     <string name="previous">Sebelumnya</string>
     <string name="next">Berikutnya</string>
     <string name="today_uppercase">HARI INI</string>

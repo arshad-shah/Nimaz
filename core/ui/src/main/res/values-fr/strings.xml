@@ -1218,6 +1218,7 @@
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
     <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
+    <string name="mushaf_page_progress_description">Page %1$d sur %2$d du mushaf</string>
     <string name="previous">Précédent</string>
     <string name="next">Suivant</string>
     <string name="today_uppercase">AUJOURD\'HUI</string>

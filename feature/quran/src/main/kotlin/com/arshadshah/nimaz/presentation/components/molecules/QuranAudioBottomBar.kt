@@ -59,6 +59,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressLine
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -219,7 +220,9 @@ private fun CompactPlayerBar(
                     progress = state.downloadProgress,
                 )
             } else {
-                ProgressLine(progress = state.progress)
+                // The shared edge line; decorative here, because "-24:31" beside it already says
+                // how far in, and the compact bar must not expose a seek bar of its own.
+                NimazProgressLine(progress = state.progress)
             }
             Row(
                 modifier = Modifier
@@ -463,24 +466,6 @@ private fun positionLine(state: PlayerBarState): String = listOfNotNull(
     state.pageNumber.takeIf { it > 0 }
         ?.let { stringResource(R.string.audio_position_page_format, it) },
 ).joinToString(" · ")
-
-/** The thin line across the top of the compact bar: how far through the recitation. */
-@Composable
-private fun ProgressLine(progress: Float) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(3.dp)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(progress)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.primary)
-        )
-    }
-}
 
 /** The one big control: a filled 48dp circle. */
 @Composable
