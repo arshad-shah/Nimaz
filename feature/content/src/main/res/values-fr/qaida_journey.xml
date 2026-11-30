@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Rappels de translittération</string>
     <string name="qaida_settings_transliteration_hint">Affichez les rappels pendant l’écoute. En pratique, vous lisez toujours d’abord.</string>
     <string name="qaida_settings_slow">Audio ralenti</string>
-    <string name="qaida_settings_slow_hint">Lecture à 75 % de la vitesse. Modifiable pendant la leçon.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">Lecture à 75 % de la vitesse. Modifiable pendant la leçon.</string>
     <string name="qaida_settings_storage">Audio et stockage</string>
     <string name="qaida_settings_progress">Historique d’apprentissage</string>
     <string name="qaida_settings_local">Vos préférences et votre historique restent sur cet appareil. L’apparence suit vos réglages Nimaz.</string>

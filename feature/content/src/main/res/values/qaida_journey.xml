@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Transliteration reminders</string>
     <string name="qaida_settings_transliteration_hint">Show reading reminders while listening. Practice still asks you to read first.</string>
     <string name="qaida_settings_slow">Slower audio</string>
-    <string name="qaida_settings_slow_hint">Play at 75% speed. You can change this while learning.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">Play at 75% speed. You can change this while learning.</string>
     <string name="qaida_settings_storage">Audio and storage</string>
     <string name="qaida_settings_progress">Learning history</string>
     <string name="qaida_settings_local">Your preferences and learning history stay on this device. App appearance follows your existing Nimaz settings.</string>

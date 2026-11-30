@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Pengingat transliterasi</string>
     <string name="qaida_settings_transliteration_hint">Tampilkan pengingat saat mendengarkan. Dalam latihan, tetap baca terlebih dahulu.</string>
     <string name="qaida_settings_slow">Audio lebih lambat</string>
-    <string name="qaida_settings_slow_hint">Putar dengan kecepatan 75%. Dapat diubah saat belajar.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">Putar dengan kecepatan 75%. Dapat diubah saat belajar.</string>
     <string name="qaida_settings_storage">Audio dan penyimpanan</string>
     <string name="qaida_settings_progress">Riwayat belajar</string>
     <string name="qaida_settings_local">Preferensi dan riwayat belajar tetap di perangkat ini. Tampilan mengikuti pengaturan Nimaz yang ada.</string>

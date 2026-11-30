@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Peringatan transliterasi</string>
     <string name="qaida_settings_transliteration_hint">Tunjukkan peringatan semasa mendengar. Dalam latihan, baca dahulu.</string>
     <string name="qaida_settings_slow">Audio lebih perlahan</string>
-    <string name="qaida_settings_slow_hint">Mainkan pada kelajuan 75%. Boleh diubah semasa belajar.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">Mainkan pada kelajuan 75%. Boleh diubah semasa belajar.</string>
     <string name="qaida_settings_storage">Audio dan storan</string>
     <string name="qaida_settings_progress">Sejarah pembelajaran</string>
     <string name="qaida_settings_local">Pilihan dan sejarah pembelajaran kekal pada peranti ini. Paparan mengikut tetapan Nimaz sedia ada.</string>

@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Çevriyazı hatırlatıcıları</string>
     <string name="qaida_settings_transliteration_hint">Dinlerken okuma hatırlatıcılarını göster. Çalışmada önce kendin okursun.</string>
     <string name="qaida_settings_slow">Daha yavaş ses</string>
-    <string name="qaida_settings_slow_hint">%75 hızda çal. Öğrenirken değiştirebilirsin.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">%75 hızda çal. Öğrenirken değiştirebilirsin.</string>
     <string name="qaida_settings_storage">Ses ve depolama</string>
     <string name="qaida_settings_progress">Öğrenme geçmişi</string>
     <string name="qaida_settings_local">Tercihlerin ve öğrenme geçmişin bu cihazda kalır. Görünüm, mevcut Nimaz ayarlarını izler.</string>

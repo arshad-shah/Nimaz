@@ -84,7 +84,7 @@
     <string name="qaida_settings_transliteration">Umschrift als Merkhilfe</string>
     <string name="qaida_settings_transliteration_hint">Zeige Merkhilfen beim Hören. Beim Üben liest du weiterhin zuerst selbst.</string>
     <string name="qaida_settings_slow">Langsameres Audio</string>
-    <string name="qaida_settings_slow_hint">Mit 75 % Geschwindigkeit abspielen. Beim Lernen jederzeit änderbar.</string>
+    <string name="qaida_settings_slow_hint" formatted="false">Mit 75 % Geschwindigkeit abspielen. Beim Lernen jederzeit änderbar.</string>
     <string name="qaida_settings_storage">Audio und Speicher</string>
     <string name="qaida_settings_progress">Lernverlauf</string>
     <string name="qaida_settings_local">Deine Einstellungen und dein Lernverlauf bleiben auf diesem Gerät. Das Aussehen folgt deinen Nimaz-Einstellungen.</string>
