@@ -152,15 +152,20 @@ fun HadithReaderScreen(
 
     NimazScreenScaffold(
         topBar = {
+            // The book names the reader and the chapter goes underneath it. The chapter's own
+            // name used to be the title, and some collections ship it as just "Chapter 1" — so
+            // the bar read "Chapter 1" twice.
+            val chapterLabel = state.chapter?.let { hadithChapterLabel(it) }
+            val bookName = state.book?.nameEnglish
             NimazBackTopAppBar(
-                title = state.chapter?.nameEnglish
+                title = bookName
+                    ?: chapterLabel
                     ?: gradeTitle(grade)
                     ?: stringResource(R.string.loading),
-                subtitle = state.chapter?.let {
-                    stringResource(R.string.hadith_chapter_format, it.chapterNumber)
-                } ?: grade?.let {
-                    stringResource(R.string.hadith_count_format, hadiths.size.toString())
-                },
+                subtitle = chapterLabel?.takeIf { bookName != null }
+                    ?: grade?.let {
+                        stringResource(R.string.hadith_count_format, hadiths.size.toString())
+                    },
                 onBackClick = onNavigateBack,
                 actions = {
                     NimazIconButton(
@@ -335,7 +340,7 @@ private fun HadithPage(
                 if (!reference.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.height(20.dp))
                     NimazBadge(
-                        text = reference,
+                        text = hadithReferenceLabel(reference),
                         icon = Icons.Default.Book,
                         size = NimazBadgeSize.MEDIUM
                     )
@@ -491,6 +496,8 @@ private fun HadithReaderBottomBar(
     // non-composable text builder below), then format it per narrator name.
     val narratedByTemplate = stringResource(R.string.hadith_narrated_by_format)
     val narratedByFmt = { name: String -> String.format(narratedByTemplate, name) }
+    // Cited the way the page shows it ("Bukhari 299"), not as the data's "bukhari:299".
+    val referenceLabel = hadith.reference?.takeIf { it.isNotBlank() }?.let { hadithReferenceLabel(it) }
 
     fun buildHadithText(): String = buildString {
         appendLine(hadith.textArabic)
@@ -500,7 +507,7 @@ private fun HadithReaderBottomBar(
             appendLine()
             appendLine(narratedByFmt(it))
         }
-        hadith.reference?.takeIf { it.isNotBlank() }?.let {
+        referenceLabel?.let {
             appendLine()
             appendLine(it)
         }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hadith_chapter_titled_format">Bölüm %1$d · %2$s</string>
+    <string name="hadith_reference_bukhari">Buhârî %1$s</string>
+    <string name="hadith_reference_muslim">Müslim %1$s</string>
+    <string name="hadith_reference_abudawud">Ebû Dâvûd %1$s</string>
+    <string name="hadith_reference_tirmidhi">Tirmizî %1$s</string>
+    <string name="hadith_reference_nasai">Nesâî %1$s</string>
+    <string name="hadith_reference_ibnmajah">İbn Mâce %1$s</string>
+</resources>

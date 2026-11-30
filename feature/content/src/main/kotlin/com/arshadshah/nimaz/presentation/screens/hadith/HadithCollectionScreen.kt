@@ -65,6 +65,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
@@ -315,7 +316,8 @@ private fun HadithOfTheDayCard(
                     fontWeight = FontWeight.Medium
                 )
 
-                NimazActionPill {
+                // Compact at the foot of a card: a 60dp pill would outweigh the reference beside it.
+                NimazActionPill(size = NimazPillSize.COMPACT) {
                     NimazPillActionButton(
                         icon = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = stringResource(R.string.bookmark),
