@@ -13,7 +13,18 @@ import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +56,20 @@ fun AdaptiveQuranScreen(
     onNavigateToSaved: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToKhatam: () -> Unit,
+    /** The tablet's list pane. A seam so a test can see what it is handed. */
+    browsePane: @Composable (QuranBrowsePane) -> Unit = { pane ->
+        QuranBrowseScreen(
+            onNavigateBack = pane.onBack,
+            onNavigateToSurah = pane.onOpenSurah,
+            onNavigateToJuz = pane.onOpenJuz,
+            onNavigateToPage = pane.onOpenPage,
+            onOpenBackground = pane.onOpenBackground,
+            onOpenPassages = pane.onOpenPassages,
+            onOpenSubjects = pane.onOpenSubjects,
+            selectedSurahNumber = pane.selectedSurahNumber,
+            topBarActions = pane.shortcuts,
+        )
+    },
 ) {
     val windowSizeClass = currentWindowSizeClass()
 
@@ -100,33 +125,52 @@ fun AdaptiveQuranScreen(
                     // The list pane is Browse, not home: a two-pane layout wants a *list* on
                     // the left, and home stopped being one when its 114-row browse tab became
                     // a destination. Home's other content is a phone-shaped front door.
-                    QuranBrowseScreen(
-                        onNavigateBack = { onBack() },
-                        onNavigateToSurah = { surahNumber ->
-                            scope.launch {
-                                navigator.navigateTo(
-                                    ListDetailPaneScaffoldRole.Detail,
-                                    QuranDetailArgs(surahNumber = surahNumber)
+                    browsePane(
+                        QuranBrowsePane(
+                            onBack = { onBack() },
+                            onOpenSurah = { surahNumber ->
+                                scope.launch {
+                                    navigator.navigateTo(
+                                        ListDetailPaneScaffoldRole.Detail,
+                                        QuranDetailArgs(surahNumber = surahNumber)
+                                    )
+                                }
+                            },
+                            onOpenJuz = { juzNumber ->
+                                scope.launch {
+                                    navigator.navigateTo(
+                                        ListDetailPaneScaffoldRole.Detail,
+                                        QuranDetailArgs(juzNumber = juzNumber)
+                                    )
+                                }
+                            },
+                            onOpenPage = { pageNumber ->
+                                scope.launch {
+                                    navigator.navigateTo(
+                                        ListDetailPaneScaffoldRole.Detail,
+                                        QuranDetailArgs(pageNumber = pageNumber)
+                                    )
+                                }
+                            },
+                            // Surah info's three doors. They were left at Browse's do-nothing
+                            // defaults here, so on a tablet all three did nothing.
+                            onOpenBackground = { onNavigate(Route.SurahBackground(it)) },
+                            onOpenPassages = { onNavigate(Route.SurahPassages(it)) },
+                            onOpenSubjects = { onNavigate(Route.SurahSubjects(it)) },
+                            selectedSurahNumber = currentArgs?.surahNumber,
+                            // The tablet shows Browse instead of Quran home, so home's ways
+                            // out — search, saved verses, khatam, subjects, settings — have to
+                            // be offered here or a tablet has no way to reach them.
+                            shortcuts = {
+                                QuranTabletShortcuts(
+                                    onSearch = onNavigateToSearch,
+                                    onSaved = onNavigateToSaved,
+                                    onKhatam = onNavigateToKhatam,
+                                    onTopics = onNavigateToTopics,
+                                    onSettings = onNavigateToSettings,
                                 )
-                            }
-                        },
-                        onNavigateToJuz = { juzNumber ->
-                            scope.launch {
-                                navigator.navigateTo(
-                                    ListDetailPaneScaffoldRole.Detail,
-                                    QuranDetailArgs(juzNumber = juzNumber)
-                                )
-                            }
-                        },
-                        onNavigateToPage = { pageNumber ->
-                            scope.launch {
-                                navigator.navigateTo(
-                                    ListDetailPaneScaffoldRole.Detail,
-                                    QuranDetailArgs(pageNumber = pageNumber)
-                                )
-                            }
-                        },
-                        selectedSurahNumber = currentArgs?.surahNumber,
+                            },
+                        )
                     )
                 }
             },
@@ -195,3 +239,65 @@ data class QuranDetailArgs(
     val pageNumber: Int? = null,
     val ayahNumber: Int = 1,
 ) : android.os.Parcelable
+
+/** What the tablet's list pane is handed. */
+data class QuranBrowsePane(
+    val onBack: () -> Unit,
+    val onOpenSurah: (Int) -> Unit,
+    val onOpenJuz: (Int) -> Unit,
+    val onOpenPage: (Int) -> Unit,
+    val onOpenBackground: (Int) -> Unit,
+    val onOpenPassages: (Int) -> Unit,
+    val onOpenSubjects: (Int) -> Unit,
+    val selectedSurahNumber: Int?,
+    val shortcuts: @Composable RowScope.() -> Unit = {},
+)
+
+/**
+ * Quran home's ways out, for the tablet's list pane: Search as its own button, the rest in an
+ * overflow so the pane's title keeps its room.
+ */
+@Composable
+internal fun QuranTabletShortcuts(
+    onSearch: () -> Unit,
+    onSaved: () -> Unit,
+    onKhatam: () -> Unit,
+    onTopics: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    NimazIconButton(
+        icon = Icons.Default.Search,
+        onClick = onSearch,
+        contentDescription = stringResource(R.string.quran_home_search),
+    )
+    Box {
+        NimazIconButton(
+            icon = Icons.Default.MoreVert,
+            onClick = { expanded = true },
+            contentDescription = stringResource(R.string.cd_more_options),
+        )
+        NimazDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            NimazDropdownRow(
+                text = stringResource(R.string.saved),
+                leadingIcon = Icons.Default.Bookmark,
+                onClick = { expanded = false; onSaved() },
+            )
+            NimazDropdownRow(
+                text = stringResource(R.string.khatam),
+                leadingIcon = Icons.Default.DonutLarge,
+                onClick = { expanded = false; onKhatam() },
+            )
+            NimazDropdownRow(
+                text = stringResource(R.string.quran_home_browse_subjects),
+                leadingIcon = Icons.Default.AccountTree,
+                onClick = { expanded = false; onTopics() },
+            )
+            NimazDropdownRow(
+                text = stringResource(R.string.quran_home_quran_settings),
+                leadingIcon = Icons.Default.Settings,
+                onClick = { expanded = false; onSettings() },
+            )
+        }
+    }
+}

@@ -461,8 +461,9 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 
 **What is left uncovered, and why.** `TafseerPdfExporter` and `PageWriter` (209 lines) cannot run
 under Robolectric — its `PdfDocument` shadow throws *"document is closed!"* on the first
-`startPage`. `AdaptiveQuranScreen`/`AdaptiveKhatamScreen` (134 lines) embed `hiltViewModel()`
-screens, so composing them needs Hilt. `QuranGraph`'s destination lambdas are bodies that only
+`startPage`. `AdaptiveKhatamScreen` embeds `hiltViewModel()` screens, so composing it needs Hilt.
+`AdaptiveQuranScreen`'s list pane is a `browsePane` slot, so `AdaptiveQuranScreenTest` composes the
+tablet layout without Hilt and checks what the pane is handed (U3). `QuranGraph`'s destination lambdas are bodies that only
 run when a destination is actually navigated to. The `@Preview` and `*Showcase` functions across
 the module are tooling, not behaviour, and are deliberately not driven.
 

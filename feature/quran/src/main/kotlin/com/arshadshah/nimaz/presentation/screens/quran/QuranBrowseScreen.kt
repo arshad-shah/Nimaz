@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -83,6 +84,8 @@ fun QuranBrowseScreen(
     onOpenSubjects: (Int) -> Unit = {},
     /** Highlighted row on a tablet's list pane; null on a phone. */
     selectedSurahNumber: Int? = null,
+    /** Extra top-bar actions — the tablet's shortcuts to search, saved verses and khatam. */
+    topBarActions: @Composable RowScope.() -> Unit = {},
     viewModel: QuranBrowseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,6 +103,7 @@ fun QuranBrowseScreen(
         onOpenPassages = onOpenPassages,
         onOpenSubjects = onOpenSubjects,
         selectedSurahNumber = selectedSurahNumber,
+        topBarActions = topBarActions,
         modifier = modifier,
     )
 }
@@ -120,6 +124,7 @@ internal fun QuranBrowseContent(
     onOpenPassages: (Int) -> Unit = {},
     onOpenSubjects: (Int) -> Unit = {},
     selectedSurahNumber: Int? = null,
+    topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
     var infoForSurah by rememberSaveable { mutableStateOf(initialInfoForSurah) }
     val listState = rememberLazyListState()
@@ -130,6 +135,7 @@ internal fun QuranBrowseContent(
             NimazBackTopAppBar(
                 title = stringResource(R.string.quran_home_tab_browse),
                 onBackClick = onNavigateBack,
+                actions = topBarActions,
             )
         }
     ) { paddingValues ->

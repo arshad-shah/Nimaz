@@ -237,7 +237,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | Route | Args | Screen |
 |-------|------|--------|
 | `Home` | — | HomeScreen |
-| `Quran` | — | QuranHomeScreen |
+| `Quran` | — | QuranHomeScreen on a phone. On a tablet (`AdaptiveQuranScreen`) the list pane is Browse, which carries Quran home's ways out in its top bar (Search, then Saved, Khatam, Subjects and Quran settings in an overflow) and passes surah info's Background, Passages and Subjects on to `SurahBackground` / `SurahPassages` / `SurahSubjects` |
 | `Tasbih` | — | TasbihHomeScreen |
 | `QiblaNav` → `Qibla` | — | QiblaScreen |
 | `More` | — | MoreScreen (hub) |
