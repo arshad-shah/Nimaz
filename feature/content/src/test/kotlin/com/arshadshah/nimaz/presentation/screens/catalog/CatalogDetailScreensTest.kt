@@ -9,6 +9,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AsmaUlHusna
@@ -114,6 +117,24 @@ class CatalogDetailScreensTest {
         setAllahContent(nameId = 42)
 
         assertThat(allahEvents).containsExactly(CatalogEvent.LoadDetail(42))
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `on a phone, scrolled to the end, the favourite button covers none of the last section`() {
+        // The heart floats over the list; the list must be able to carry "Usage in Dua" clear of it.
+        allahDetail.value = CatalogDetailState(isLoading = false, item = divineName(1))
+        setAllahContent()
+
+        repeat(6) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val fab = composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites))
+            .fetchSemanticsNode().boundsInRoot
+        listOf(string(R.string.asma_ul_husna_usage_in_dua), "Ya Rahman, have mercy on me").forEach { text ->
+            val last = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            assertThat(last.overlaps(fab)).isFalse()
+        }
     }
 
     @Test

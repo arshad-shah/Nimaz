@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.common.formatCurrency
 import com.arshadshah.nimaz.core.ui.R
@@ -101,6 +104,31 @@ class ZakatHistoryScreenTest {
         isPaid = isPaid,
         paidAt = paidAt,
     )
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `on a phone, scrolled to the end, the new-calculation button covers no delete icon`() {
+        // Three cards, the last unpaid, as in the render: its delete icon sits in the card's
+        // bottom-right corner, exactly where the + button floats.
+        state.value = ZakatHistoryUiState(
+            isLoading = false,
+            history = listOf(
+                entry(id = 1, isPaid = true, paidAt = marchTwentieth),
+                entry(id = 2, isPaid = true, paidAt = marchTwentieth),
+                entry(id = 3),
+            ),
+        )
+        render()
+
+        repeat(6) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val fab = composeRule.onNodeWithContentDescription(str(R.string.cd_new_calculation))
+            .fetchSemanticsNode().boundsInRoot
+        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete)).fetchSemanticsNodes().forEach {
+            assertThat(it.boundsInRoot.overlaps(fab)).isFalse()
+        }
+    }
 
     // ------------------------------------------------------------------
     // The three states, in the order that matters
