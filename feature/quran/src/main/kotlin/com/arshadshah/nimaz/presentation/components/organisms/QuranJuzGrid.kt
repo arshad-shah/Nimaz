@@ -17,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.domain.model.JuzHeading
 import com.arshadshah.nimaz.domain.model.KhatamConstants
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
@@ -37,23 +39,18 @@ import com.arshadshah.nimaz.presentation.components.atoms.ShamsaMedallion
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
-/** Traditional Juz names — the Arabic first-word(s) of each of the 30 juz. */
-internal val juzNames = listOf(
-    "الم", "سَيَقُولُ", "تِلْكَ الرُّسُلُ", "لَنْ تَنَالُوا", "وَالْمُحْصَنَاتُ",
-    "لَا يُحِبُّ اللَّهُ", "وَإِذَا سَمِعُوا", "وَلَوْ أَنَّنَا", "قَالَ الْمَلَأُ", "وَاعْلَمُوا",
-    "يَعْتَذِرُونَ", "وَمَا مِنْ دَابَّةٍ", "وَمَا أُبَرِّئُ", "رُبَمَا", "سُبْحَانَ الَّذِي",
-    "قَالَ أَلَمْ", "اقْتَرَبَ لِلنَّاسِ", "قَدْ أَفْلَحَ", "وَقَالَ الَّذِينَ", "أَمَّنْ خَلَقَ",
-    "اتْلُ مَا أُوحِيَ", "وَمَنْ يَقْنُتْ", "وَمَا لِيَ", "فَمَنْ أَظْلَمُ", "إِلَيْهِ يُرَدُّ",
-    "حم", "قَالَ فَمَا خَطْبُكُمْ", "قَدْ سَمِعَ اللَّهُ", "تَبَارَكَ الَّذِي", "عَمَّ"
-)
-
-/** Name of a juz (Arabic first-word), 1-based. */
-internal fun getJuzName(juz: Int): String = juzNames.getOrElse(juz - 1) { "" }
+/** Test tag of the name shown on juz [juz]'s card. */
+internal fun juzGridNameTag(juz: Int): String = "juz_grid_name_$juz"
 
 /**
  * @param pagination the active edition's page mapping — the juz page badges follow it, so
  *   they show IndoPak-16 page numbers when that layout is selected rather than the Madani
  *   ones they were previously hardcoded to (#325).
+ * @param juzHeadings the 30 juz headings from `GetJuzHeadingsUseCase`: each card is named by
+ *   its heading's opening words — the first two words of the juz's first verse in the shipped
+ *   text, which is what Browse's juz headers show too. There is no hand-typed fallback: the
+ *   list that used to be one named juz 4, 7, 11, 14, 20, 21 and 23 by a verse other than the
+ *   one the juz opens on. Until the headings load, a card shows its number and pages only.
  */
 @Composable
 internal fun JuzGrid(
@@ -62,9 +59,11 @@ internal fun JuzGrid(
     khatamReadAyahIds: Set<Int> = emptySet(),
     isKhatamActive: Boolean = false,
     selectedJuzNumber: Int? = null,
+    juzHeadings: List<JuzHeading> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val juzNumbers = (1..30).toList()
+    val namesByJuz = remember(juzHeadings) { juzHeadings.associate { it.juz to it.openingWords } }
 
     // Pre-compute juz progress
     val juzProgress = remember(khatamReadAyahIds, isKhatamActive) {
@@ -119,9 +118,11 @@ internal fun JuzGrid(
                                 }
                                 ShamsaMedallion(number = juzNumber, size = 46.dp)
                             }
-                            // Juz name — Arabic first-word, gold to match the ornament language
+                            // Juz name — its first verse's opening words, gold to match the
+                            // ornament language
                             ArabicText(
-                                text = getJuzName(juzNumber),
+                                text = namesByJuz[juzNumber].orEmpty(),
+                                modifier = Modifier.testTag(juzGridNameTag(juzNumber)),
                                 size = ArabicTextSize.MEDIUM,
                                 color = NimazColors.GoldDark,
                                 maxLines = 1
