@@ -113,8 +113,13 @@ object QuranSurfaceColors {
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f)
 
-    /** The verse whose action tooltip is open — the theme's tertiary, so it never reads as playback. */
+    /**
+     * The verse whose action popup is open: the same teal as the recited verse, at a stronger
+     * wash, so a tapped verse reads as part of the page rather than a second colour, and still
+     * stands apart from playback. It used to be the theme's tertiary, a blue-violet that clashed
+     * with the teal mushaf page.
+     */
     val ayahSelectedFill: Color
         @Composable @ReadOnlyComposable
-        get() = MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.18f else 0.12f)
+        get() = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
 }

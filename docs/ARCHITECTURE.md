@@ -1923,7 +1923,8 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   ground so the page doesn't glare at night.
   It also carries the **verse highlight** for both mushaf renderers: `ayahHighlightFill` (the
   recited verse — a light wash of `primary`) and `ayahSelectedFill` (the verse whose popup is
-  open, in `tertiary`). Both renderers paint **one continuous band per line**, from the verse's
+  open — a stronger wash of the same `primary`; it was `tertiary`, a blue-violet that clashed with
+  the teal page). Both renderers paint **one continuous band per line**, from the verse's
   first word on that line to its last, with no outline: the flowing one from the text's range,
   the 16-line one from its laid-out words (it used to box each word, so a justified line showed
   the verse as separate tiles with the gaps between them). The old flat `primaryContainer` barely

@@ -70,6 +70,31 @@ class QuranSurfaceColorsTest {
     }
 
     /** WCAG relative-luminance contrast ratio. */
+    private fun verseFills(dark: Boolean): Triple<Color, Color, Color> {
+        lateinit var fills: Triple<Color, Color, Color>
+        runComposeUiTest {
+            setContent {
+                NimazTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
+                    fills = Triple(
+                        QuranSurfaceColors.ayahSelectedFill,
+                        QuranSurfaceColors.ayahHighlightFill,
+                        androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        return fills
+    }
+
+    @Test
+    fun `the selected verse is a teal wash, stronger than the recited verse`() {
+        for (dark in listOf(false, true)) {
+            val (selected, recited, primary) = verseFills(dark)
+            assertThat(selected.copy(alpha = 1f)).isEqualTo(primary)
+            assertThat(selected.alpha).isGreaterThan(recited.alpha)
+        }
+    }
+
     private fun contrastRatio(a: Color, b: Color): Double {
         fun channel(c: Float): Double {
             val v = c.toDouble()
