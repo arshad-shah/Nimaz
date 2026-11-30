@@ -1222,6 +1222,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
     - **no text below 11sp outside the widgets** (U24) — `TextSizeFloorGuardTest` (`:app`) scans
       every presentation root for a literal `fontSize = N.sp` under 11; the one listed exception
       is the Quran reader's khatam ring, owned by Q13.
+    - **a single-line value that may not fit is never silently clipped** (U23): give a
+      `maxLines = 1` `Text` an `overflow = TextOverflow.Ellipsis`, and a figure the reader must
+      see whole (zakat amounts) uses autosize down to 11sp first — `ZakatSummaryHero`'s
+      `FittedLine`, whose tiles may also break after the currency onto a second line.
 <!-- design-system-bullets -->
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).

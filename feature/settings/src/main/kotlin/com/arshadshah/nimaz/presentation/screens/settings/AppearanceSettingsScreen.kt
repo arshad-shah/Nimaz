@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextOverflow
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.foundation.border
@@ -532,6 +533,7 @@ private fun PatternSwatch(
             },
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

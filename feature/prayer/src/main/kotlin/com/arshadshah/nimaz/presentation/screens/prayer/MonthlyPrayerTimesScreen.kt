@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import androidx.compose.ui.text.style.TextOverflow
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.Star
@@ -613,6 +614,7 @@ private fun DayBadge(
                 fontWeight = FontWeight.Medium,
                 color = hijriColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
