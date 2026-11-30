@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +26,23 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+
+/**
+ * What is playing, for the top of [RecitationSheet]: the phone's bar is one slim row, so the
+ * seek bar, the clocks and the transport live here, opened by tapping the bar.
+ */
+data class RecitationNowPlaying(
+    val title: String,
+    val subtitle: String,
+    val isPlaying: Boolean,
+    val isBusy: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+    val onPlayPause: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onNext: () -> Unit,
+    val onSeek: (Long) -> Unit,
+)
 
 /**
  * How the recitation is played, rather than what is played.
@@ -52,11 +71,14 @@ fun RecitationSheet(
     onStop: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** What is playing; when given, the sheet opens with its seek bar and transport. */
+    nowPlaying: RecitationNowPlaying? = null,
 ) {
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        title = stringResource(R.string.recitation_settings),
+        title = nowPlaying?.title ?: stringResource(R.string.recitation_settings),
+        subtitle = nowPlaying?.subtitle,
         icon = Icons.Default.GraphicEq,
         onClose = onDismiss,
         footer = {
@@ -72,6 +94,42 @@ fun RecitationSheet(
         // its controls in a raised group beneath it. The trailing spacer keeps the last group
         // off the footer's divider.
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            nowPlaying?.let { playing ->
+                NimazMenuGroup {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (playing.durationMs > 0) {
+                            SeekRow(
+                                positionMs = playing.positionMs,
+                                durationMs = playing.durationMs,
+                                onSeek = playing.onSeek,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            TransportButton(
+                                icon = Icons.Default.SkipPrevious,
+                                description = stringResource(R.string.cd_previous_ayah_audio),
+                                onClick = playing.onPrevious,
+                            )
+                            PlayPauseButton(
+                                isPlaying = playing.isPlaying,
+                                isBusy = playing.isBusy,
+                                onClick = playing.onPlayPause,
+                            )
+                            TransportButton(
+                                icon = Icons.Default.SkipNext,
+                                description = stringResource(R.string.cd_next_ayah_audio),
+                                onClick = playing.onNext,
+                            )
+                        }
+                    }
+                }
+            }
             NimazMenuGroup {
                 NimazMenuItem(
                     title = reciterName,

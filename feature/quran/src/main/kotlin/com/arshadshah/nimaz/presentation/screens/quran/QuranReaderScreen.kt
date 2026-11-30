@@ -89,6 +89,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NoteEditorSheet
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderAnchorBar
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderGoToSheet
+import com.arshadshah.nimaz.presentation.components.molecules.RecitationNowPlaying
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationSheet
 import com.arshadshah.nimaz.presentation.components.molecules.SurahHeaderCartouche
 import com.arshadshah.nimaz.presentation.components.organisms.AyahItem
@@ -470,6 +471,99 @@ fun QuranReaderScreen(
         }
     }
 
+    // What the player is about, worked out once for the bar and for the recitation sheet.
+    // In page mode, use current page's ayahs for audio playback. In 16-line mode the
+    // pager index is an IndoPak page number (1-548) — an unrelated scheme from the
+    // Madani-keyed pageCache (populated via QuranEvent.LoadPage) — so it must be
+    // resolved from the IndoPak layout cache instead, or the bar shows/plays the wrong
+    // ayah (#280 review).
+    val currentPageAyahsForAudio = if (pagerState != null) {
+        val currentQuranPageForAudio = if (isDualPageMode) {
+            pagerState.settledPage * 2 + 1 // right page of current spread
+        } else {
+            pagerState.settledPage + 1
+        }
+        if (state.useLineAccurateLayout) {
+            state.mushafPageLayoutCache[currentQuranPageForAudio]
+                ?.let { buildOrderedPageAyahsFromLayout(it, ayahById) }
+                ?: displayAyahs
+        } else {
+            state.pageCache[currentQuranPageForAudio] ?: displayAyahs
+        }
+    } else {
+        displayAyahs
+    }
+
+    // When audio is active, the bar should track the highlighted (audible)
+    // ayah — sourced from audioState so it matches the highlight without
+    // depending on the auto-scroll animation settling. Scroll position is
+    // only the right source for "play from here" before playback starts.
+    val playingAyah = if (audioState.isActive && audioState.currentAyahId > 0) {
+        displayAyahs.find { it.id == audioState.currentAyahId }
+    } else null
+
+    val currentReaderAyah = playingAyah ?: when {
+        pagerState != null -> currentPageAyahsForAudio.firstOrNull()
+        displayAyahs.isNotEmpty() -> displayAyahs[
+            ayahIndexForListItem(
+                itemIndex = listState.firstVisibleItemIndex,
+                readingMode = state.readingMode,
+                hasBanner = state.surahWithAyahs != null,
+                ayahCount = displayAyahs.size,
+            )
+        ]
+
+        else -> null
+    }
+
+    // While audio is active the bar describes the **recitation**, not the reader. Open
+    // surah 15 with surah 2 playing and `displayAyahs` no longer contains the recited
+    // verse, so `playingAyah` is null and the bar fell back to the reader's position —
+    // it kept playing Al-Baqarah while announcing Al-Hijr. `audioState` knows which
+    // surah and how far in whether or not that verse is on screen.
+    val audioSurah = audioState.currentSurahNumber
+        .takeIf { audioState.isActive && it > 0 }
+        ?.let { surahByNumber[it] }
+
+    val readerSurah = audioSurah
+        ?: currentReaderAyah?.let { surahByNumber[it.surahNumber] }
+    val readerSurahName = readerSurah?.nameEnglish
+        ?: audioState.currentTitle.takeIf { audioState.isActive && it.isNotBlank() }
+        ?: state.surahWithAyahs?.surah?.nameEnglish
+        ?: ""
+    val readerTotalAyahs = when {
+        audioSurah != null -> audioSurah.ayahCount
+        audioState.isActive && audioState.totalAyahs > 0 -> audioState.totalAyahs
+        else -> readerSurah?.ayahCount ?: 0
+    }
+
+    // The recited verse where it is resolvable, the playlist's own index where it is not — a
+    // verse from another surah is not in `displayAyahs` to look up.
+    val playerAyahInSurah = playingAyah?.numberInSurah
+        ?: audioState.currentAyahIndex.takeIf { audioState.isActive }?.plus(1)
+        ?: currentReaderAyah?.numberInSurah ?: 0
+    // Page and juz only for a verse actually in hand: guessing them for an off-screen verse
+    // would be inventing a coordinate.
+    val playerPage = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })?.page ?: 0
+    val playerJuz = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })?.juz ?: 0
+    val onPlayerPlayClick: () -> Unit = {
+        if (audioState.isPlaying) {
+            viewModel.onEvent(QuranEvent.PauseAudio)
+        } else if (audioState.isActive && !audioState.isPreparing) {
+            viewModel.onEvent(QuranEvent.ResumeAudio)
+        } else if (!audioState.isPreparing && currentReaderAyah != null) {
+            // Start audio from the currently displayed ayah, not the
+            // surah's first — preserves the reader's context.
+            viewModel.onEvent(
+                QuranEvent.PlayAyahAudio(
+                    ayahGlobalId = currentReaderAyah.id,
+                    surahNumber = currentReaderAyah.surahNumber,
+                    ayahNumber = currentReaderAyah.numberInSurah
+                )
+            )
+        }
+    }
+
     NimazScreenScaffold(
         topBar = {
             NimazBackTopAppBar(
@@ -618,71 +712,6 @@ fun QuranReaderScreen(
             )
         },
         bottomBar = {
-            // In page mode, use current page's ayahs for audio playback. In 16-line mode the
-            // pager index is an IndoPak page number (1-548) — an unrelated scheme from the
-            // Madani-keyed pageCache (populated via QuranEvent.LoadPage) — so it must be
-            // resolved from the IndoPak layout cache instead, or the bar shows/plays the wrong
-            // ayah (#280 review).
-            val currentPageAyahsForAudio = if (pagerState != null) {
-                val currentQuranPageForAudio = if (isDualPageMode) {
-                    pagerState.settledPage * 2 + 1 // right page of current spread
-                } else {
-                    pagerState.settledPage + 1
-                }
-                if (state.useLineAccurateLayout) {
-                    state.mushafPageLayoutCache[currentQuranPageForAudio]
-                        ?.let { buildOrderedPageAyahsFromLayout(it, ayahById) }
-                        ?: displayAyahs
-                } else {
-                    state.pageCache[currentQuranPageForAudio] ?: displayAyahs
-                }
-            } else {
-                displayAyahs
-            }
-
-            // When audio is active, the bar should track the highlighted (audible)
-            // ayah — sourced from audioState so it matches the highlight without
-            // depending on the auto-scroll animation settling. Scroll position is
-            // only the right source for "play from here" before playback starts.
-            val playingAyah = if (audioState.isActive && audioState.currentAyahId > 0) {
-                displayAyahs.find { it.id == audioState.currentAyahId }
-            } else null
-
-            val currentReaderAyah = playingAyah ?: when {
-                pagerState != null -> currentPageAyahsForAudio.firstOrNull()
-                displayAyahs.isNotEmpty() -> displayAyahs[
-                    ayahIndexForListItem(
-                        itemIndex = listState.firstVisibleItemIndex,
-                        readingMode = state.readingMode,
-                        hasBanner = state.surahWithAyahs != null,
-                        ayahCount = displayAyahs.size,
-                    )
-                ]
-
-                else -> null
-            }
-
-            // While audio is active the bar describes the **recitation**, not the reader. Open
-            // surah 15 with surah 2 playing and `displayAyahs` no longer contains the recited
-            // verse, so `playingAyah` is null and the bar fell back to the reader's position —
-            // it kept playing Al-Baqarah while announcing Al-Hijr. `audioState` knows which
-            // surah and how far in whether or not that verse is on screen.
-            val audioSurah = audioState.currentSurahNumber
-                .takeIf { audioState.isActive && it > 0 }
-                ?.let { surahByNumber[it] }
-
-            val readerSurah = audioSurah
-                ?: currentReaderAyah?.let { surahByNumber[it.surahNumber] }
-            val readerSurahName = readerSurah?.nameEnglish
-                ?: audioState.currentTitle.takeIf { audioState.isActive && it.isNotBlank() }
-                ?: state.surahWithAyahs?.surah?.nameEnglish
-                ?: ""
-            val readerTotalAyahs = when {
-                audioSurah != null -> audioSurah.ayahCount
-                audioState.isActive && audioState.totalAyahs > 0 -> audioState.totalAyahs
-                else -> readerSurah?.ayahCount ?: 0
-            }
-
             AudioBottomBar(
                 isAudioActive = audioState.isActive,
                 isPlaying = audioState.isPlaying,
@@ -692,35 +721,11 @@ fun QuranReaderScreen(
                 downloadedCount = audioState.downloadedCount,
                 totalToDownload = audioState.totalToDownload,
                 surahName = readerSurahName,
-                // The recited verse where it is resolvable, the playlist's own index where it
-                // is not — a verse from another surah is not in `displayAyahs` to look up.
-                currentAyahInSurah = playingAyah?.numberInSurah
-                    ?: audioState.currentAyahIndex.takeIf { audioState.isActive }?.plus(1)
-                    ?: currentReaderAyah?.numberInSurah ?: 0,
+                currentAyahInSurah = playerAyahInSurah,
                 totalAyahsInSurah = readerTotalAyahs,
-                // Page and juz only for a verse actually in hand: guessing them for an
-                // off-screen verse would be inventing a coordinate.
-                pageNumber = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })
-                    ?.page ?: 0,
-                juzNumber = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })
-                    ?.juz ?: 0,
-                onPlayClick = {
-                    if (audioState.isPlaying) {
-                        viewModel.onEvent(QuranEvent.PauseAudio)
-                    } else if (audioState.isActive && !audioState.isPreparing) {
-                        viewModel.onEvent(QuranEvent.ResumeAudio)
-                    } else if (!audioState.isPreparing && currentReaderAyah != null) {
-                        // Start audio from the currently displayed ayah, not the
-                        // surah's first — preserves the reader's context.
-                        viewModel.onEvent(
-                            QuranEvent.PlayAyahAudio(
-                                ayahGlobalId = currentReaderAyah.id,
-                                surahNumber = currentReaderAyah.surahNumber,
-                                ayahNumber = currentReaderAyah.numberInSurah
-                            )
-                        )
-                    }
-                },
+                pageNumber = playerPage,
+                juzNumber = playerJuz,
+                onPlayClick = onPlayerPlayClick,
                 positionMs = audioState.position,
                 durationMs = audioState.duration,
                 reciterName = audioState.reciterName,
@@ -743,6 +748,17 @@ fun QuranReaderScreen(
 
                     RecitationRepeat.Surah ->
                         stringResource(R.string.recitation_repeat_summary_surah)
+                },
+                repeatShort = when (val repeat = audioState.repeat) {
+                    is RecitationRepeat.Ayah -> stringResource(
+                        R.string.recitation_speed_label, repeat.times.toString()
+                    )
+
+                    is RecitationRepeat.Range -> stringResource(
+                        R.string.surah_info_number_range, repeat.fromAyah, repeat.toAyah
+                    )
+
+                    else -> null
                 },
                 onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
                 onNextAyah = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
@@ -1197,6 +1213,30 @@ fun QuranReaderScreen(
                 showRecitationSheet = false
             },
             onDismiss = { showRecitationSheet = false },
+            // The phone's bar is one slim row; the seek bar, the clocks and the transport are
+            // here, at the top of the sheet the bar opens.
+            nowPlaying = RecitationNowPlaying(
+                title = readerSurahName,
+                subtitle = listOfNotNull(
+                    stringResource(
+                        R.string.audio_position_ayah_format,
+                        playerAyahInSurah,
+                        readerTotalAyahs,
+                    ),
+                    playerJuz.takeIf { it > 0 }
+                        ?.let { stringResource(R.string.audio_position_juz_format, it) },
+                    playerPage.takeIf { it > 0 }
+                        ?.let { stringResource(R.string.audio_position_page_format, it) },
+                ).joinToString(" · "),
+                isPlaying = audioState.isPlaying,
+                isBusy = audioState.isDownloading || audioState.isPreparing,
+                positionMs = audioState.position,
+                durationMs = audioState.duration,
+                onPlayPause = onPlayerPlayClick,
+                onPrevious = { viewModel.onEvent(QuranEvent.PreviousAyahAudio) },
+                onNext = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
+                onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
+            ).takeIf { audioState.isActive || audioState.isPreparing },
         )
     }
 
