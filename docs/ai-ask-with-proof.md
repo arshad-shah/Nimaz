@@ -276,6 +276,13 @@ use case now:
 - exposes `byTerms(terms)` — the same union+rank over the AI's related terms,
 - dedupes per source, caps results, and keeps the UI responsive.
 
+A word is letters, digits **and combining marks** (`\p{M}`, C10), so pasted vocalised Arabic
+(ٱلرَّحْمَٰنِ ٱلرَّحِيمِ) splits into its two words rather than at every vowel mark. Each pass's
+database reads (Qur'an, surah names, hadith, duas) run concurrently, and the passes themselves run
+together and are merged in pass order (C13): a broad five-word query was up to 105 reads one after
+another. `AskWithProofUseCase` resolves cited refs only until each cap is met, loading each cited
+surah once however many of its verses are cited.
+
 `SearchViewModel` uses it for search-as-you-type, submits, and `ApplyAiTerms`.
 
 ### What the user controls (`SearchPreferences`)
@@ -306,8 +313,10 @@ box and one favourites area, so they are one switch and one source filter option
 catalogues in memory: they are 99 + 99 + 25 rows, already loaded by whatever screen is showing
 them, and none of the three repositories has a search method — a `LIKE` round trip would be
 slower than the filter *and* would need three new DAO queries to exist first. It matches the
-same fields the Names screen's own filter does, so a query typed into either box finds the same
-names. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
+same fields the Names screen's own filter does, both through `domain/search/matchesFolded` (C7),
+so a query typed into either box finds the same names — and folded, the way the database sources
+already were: الرحمن finds ٱلرَّحْمَٰنُ and "rahman" finds "Ar-Raḥmān". `forTerms` reads the three
+catalogues **once per search** for every pass (C13), where each pass used to read all three again. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
 why `LibrarySearchResults` carries one `names` list rather than three.
 
 Two invariants are enforced in `SearchPreferences.sanitised` rather than trusted, because a
