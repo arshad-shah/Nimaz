@@ -76,11 +76,13 @@ class QiblaScreenTest {
     private val events = mutableListOf<QiblaEvent>()
 
     private val viewModel: QiblaViewModel = mockk(relaxed = true) {
-        every { qiblaState } returns this@QiblaScreenTest.state
+        // Counted: the root reads `qiblaState` once per recomposition of the whole screen.
+        every { qiblaState } answers { rootRecompositions++; this@QiblaScreenTest.state }
         every { onEvent(any()) } answers { events += firstArg<QiblaEvent>() }
     }
 
     private var backs = 0
+    private var rootRecompositions = 0
     private var locationOpens = 0
 
     /** The screen's lifecycle, driven by the test: Home button = STARTED -> CREATED. */
@@ -140,6 +142,29 @@ class QiblaScreenTest {
         isCompassReady = true,
         isLoading = false,
     )
+
+    /**
+     * P12. The compass publishes about fifty readings a second, and the screen's root read every
+     * one — so the top bar, the error arm and the scaffold recomposed fifty times a second for a
+     * needle that is one composable deep.
+     */
+    @Test
+    fun `compass readings recompose the compass, not the whole screen`() {
+        state.value = pointing()
+        render()
+        val before = rootRecompositions
+
+        repeat(50) { i ->
+            state.value = state.value.copy(
+                animatedAzimuth = i.toFloat(),
+                compassData = state.value.compassData.copy(azimuth = i.toFloat()),
+                rotationToQibla = 119f - i,
+            )
+            composeRule.waitForIdle()
+        }
+
+        assertThat(rootRecompositions - before).isEqualTo(0)
+    }
 
     @Test
     fun `the compass is started on entry and stopped when the screen leaves`() {

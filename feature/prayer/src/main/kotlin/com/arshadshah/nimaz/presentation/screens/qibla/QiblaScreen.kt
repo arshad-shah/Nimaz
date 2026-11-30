@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +44,10 @@ import com.arshadshah.nimaz.presentation.components.organisms.qibla.CameraXPrevi
 import com.arshadshah.nimaz.presentation.components.organisms.qibla.CompassQiblaView
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaTopBar
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.QiblaEvent
+import com.arshadshah.nimaz.presentation.viewmodel.prayer.QiblaUiState
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.QiblaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.UiError
+import com.arshadshah.nimaz.domain.model.CompassAccuracy
 
 /**
  * Qibla screen — screen-level logic only. It owns the compass lifecycle, the
@@ -58,7 +62,14 @@ fun QiblaScreen(
     viewModel: QiblaViewModel = hiltViewModel(),
     cameraPreview: @Composable (Modifier) -> Unit = { CameraXPreview(it) },
 ) {
-    val state by viewModel.qiblaState.collectAsStateWithLifecycle()
+    // The compass publishes ~50 readings a second. The root reads only the slices that change
+    // rarely — through `derivedStateOf`, so a reading that moves just the needle does not
+    // recompose the top bar, the error arm and the scaffold (P12). The needle's own state is
+    // read inside the compass content below.
+    val qiblaState = viewModel.qiblaState.collectAsStateWithLifecycle()
+    val chrome by remember(qiblaState) {
+        derivedStateOf { QiblaChrome.of(qiblaState.value) }
+    }
     val context = LocalContext.current
 
     // The sensors follow the screen's *visibility*, not just its composition (P5). Pressing
@@ -82,12 +93,6 @@ fun QiblaScreen(
             }
         }
     }
-
-    val animatedAzimuth by animateFloatAsState(
-        targetValue = state.animatedAzimuth,
-        animationSpec = tween(150),
-        label = "compass_rotation"
-    )
 
     // Camera permission state
     var cameraPermissionGranted by remember {
@@ -118,9 +123,9 @@ fun QiblaScreen(
         }
     }
 
-    if (state.showCalibrationDialog) {
+    if (chrome.showCalibrationDialog) {
         QiblaCalibrationSheet(
-            accuracy = state.compassData.accuracy,
+            accuracy = chrome.accuracy,
             onDismiss = { viewModel.onEvent(QiblaEvent.DismissCalibrationDialog) }
         )
     }
@@ -137,13 +142,13 @@ fun QiblaScreen(
         )
     }
 
-    val isArMode = state.isArMode && cameraPermissionGranted
+    val isArMode = chrome.isArMode && cameraPermissionGranted
 
     NimazScreenScaffold(
         topBar = {
             QiblaTopBar(
-                locationName = state.qiblaInfo?.locationName,
-                accuracy = state.compassData.accuracy,
+                locationName = chrome.locationName,
+                accuracy = chrome.accuracy,
                 isArMode = isArMode,
                 onCameraToggle = {
                     if (isArMode) viewModel.onEvent(QiblaEvent.SetArMode(false))
@@ -164,8 +169,8 @@ fun QiblaScreen(
         ) {
             // Only when there is no direction to draw: a compass already pointing somewhere
             // is more use than a message about a refresh that failed.
-            val error = state.error
-            if (error != null && state.qiblaInfo == null) {
+            val error = chrome.error
+            if (error != null && !chrome.hasQiblaInfo) {
                 val noLocation = error.message == R.string.qibla_no_location
                 val setLocation = NimazErrorAction(
                     label = stringResource(R.string.location_set_prompt),
@@ -195,6 +200,13 @@ fun QiblaScreen(
                 animationSpec = tween(400),
                 label = "qibla_mode_crossfade"
             ) { arMode ->
+                // The needle's state, read here so that only the compass follows each reading.
+                val state by qiblaState
+                val animatedAzimuth by animateFloatAsState(
+                    targetValue = state.animatedAzimuth,
+                    animationSpec = tween(150),
+                    label = "compass_rotation"
+                )
                 if (arMode) {
                     ArQiblaView(
                         azimuth = state.compassData.azimuth,
@@ -222,5 +234,26 @@ fun QiblaScreen(
                 }
             }
         }
+    }
+}
+
+/** What the screen's frame reads from the state: everything except the per-reading needle. */
+private data class QiblaChrome(
+    val locationName: String?,
+    val accuracy: CompassAccuracy,
+    val isArMode: Boolean,
+    val error: UiError?,
+    val hasQiblaInfo: Boolean,
+    val showCalibrationDialog: Boolean,
+) {
+    companion object {
+        fun of(state: QiblaUiState) = QiblaChrome(
+            locationName = state.qiblaInfo?.locationName,
+            accuracy = state.compassData.accuracy,
+            isArMode = state.isArMode,
+            error = state.error,
+            hasQiblaInfo = state.qiblaInfo != null,
+            showCalibrationDialog = state.showCalibrationDialog,
+        )
     }
 }

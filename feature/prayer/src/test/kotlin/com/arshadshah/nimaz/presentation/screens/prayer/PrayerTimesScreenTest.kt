@@ -64,10 +64,13 @@ class PrayerTimesScreenTest {
     private val events = mutableListOf<PrayerTimesEvent>()
 
     private val viewModel: PrayerTimesViewModel = mockk(relaxed = true) {
-        every { this@mockk.state } returns this@PrayerTimesScreenTest.state
+        // Counted: the screen's root reads `viewModel.state` once per recomposition, so this is
+        // how many times the whole screen was recomposed.
+        every { this@mockk.state } answers { rootRecompositions++; this@PrayerTimesScreenTest.state }
         every { onEvent(any()) } answers { events += firstArg<PrayerTimesEvent>() }
     }
 
+    private var rootRecompositions = 0
     private var backs = 0
     private var settingsOpens = 0
 
@@ -130,6 +133,29 @@ class PrayerTimesScreenTest {
             daylight = "10h 36m",
             methodLabel = "MWL · Standard",
         )
+    }
+
+    /**
+     * P12. Within a quarter-hour of a prayer the hero's countdown ticks every second, and it was
+     * read at the screen's root — so the whole screen, rail, arc, rows and all, recomposed every
+     * second. Only the countdown should.
+     */
+    @Test
+    fun `the countdown ticking near a prayer does not recompose the screen`() {
+        composeRule.mainClock.autoAdvance = false
+        nowAt = at(today, 15, 10) // Asr at 15:15: inside the per-second window
+        show()
+        render()
+        composeRule.mainClock.advanceTimeByFrame()
+        val before = rootRecompositions
+
+        repeat(10) {
+            nowAt = kotlin.time.Instant.fromEpochMilliseconds(nowAt.toEpochMilliseconds() + 1_000)
+            composeRule.mainClock.advanceTimeBy(1_000)
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+
+        assertThat(rootRecompositions - before).isEqualTo(0)
     }
 
     @Test

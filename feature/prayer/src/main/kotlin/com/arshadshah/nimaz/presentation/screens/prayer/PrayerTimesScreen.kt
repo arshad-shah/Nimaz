@@ -105,7 +105,6 @@ private data class PrayerSky(
     val prayers: List<PrayerTimeDisplay>,
     val timeOfDay: Float,
     val timeLabel: String,
-    val statusLabel: String,
 )
 
 /**
@@ -132,10 +131,6 @@ private fun rememberPrayerSky(state: PrayerTimesUiState, selectedDate: LocalDate
     val prayers = remember(state.prayers, state.isToday, now) {
         prayersAsOf(state.prayers, state.isToday, now)
     }
-    val next = prayers.firstOrNull { it.isNext }
-    val nextAt = if (state.isToday) next?.timeAt ?: state.tomorrowFajrAt else null
-    val nextName = if (state.isToday) (next?.type ?: PrayerType.FAJR).displayName else ""
-
     val nowLocal = remember(now) {
         java.time.Instant.ofEpochMilli(now.toEpochMilliseconds())
             .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
@@ -144,10 +139,27 @@ private fun rememberPrayerSky(state: PrayerTimesUiState, selectedDate: LocalDate
 
     val timeLabel =
         if (state.isToday) clockTimeText(now) else selectedDate.formatWeekdayDayMonth()
+    return PrayerSky(prayers, timeOfDay, timeLabel)
+}
 
-    // The sky keeps the *moment*; the solar card owns the *window*. They used to say the same
-    // sentence — both wanted "Asr in 2h 41m" — so one of them was always redundant.
-    val statusLabel = if (state.isToday && nextAt != null) {
+/**
+ * The hero's "Asr in 2h 41m". Read only inside the hero's own item (P12): within a quarter-hour
+ * of a prayer this ticks every second, and read at the screen's root it recomposed the whole
+ * screen — rail, arc and rows — every second.
+ *
+ * The sky keeps the *moment*; the solar card owns the *window*. They used to say the same
+ * sentence — both wanted "Asr in 2h 41m" — so one of them was always redundant.
+ */
+@Composable
+private fun skyStatusLabel(
+    state: PrayerTimesUiState,
+    selectedDate: LocalDate,
+    prayers: List<PrayerTimeDisplay>,
+): String {
+    val next = prayers.firstOrNull { it.isNext }
+    val nextAt = if (state.isToday) next?.timeAt ?: state.tomorrowFajrAt else null
+    val nextName = if (state.isToday) (next?.type ?: PrayerType.FAJR).displayName else ""
+    return if (state.isToday && nextAt != null) {
         val parts by rememberCountdownTo(nextAt)
         stringResource(
             R.string.prayer_sky_status_format,
@@ -159,7 +171,6 @@ private fun rememberPrayerSky(state: PrayerTimesUiState, selectedDate: LocalDate
     } else {
         relativeLabel(selectedDate)
     }
-    return PrayerSky(prayers, timeOfDay, timeLabel, statusLabel)
 }
 
 /**
@@ -235,7 +246,7 @@ fun PrayerTimesScreen(
                     PrayerSkyScene(
                         timeOfDay = sky.timeOfDay,
                         timeLabel = sky.timeLabel,
-                        statusLabel = sky.statusLabel,
+                        statusLabel = skyStatusLabel(state, selectedDate, sky.prayers),
                         moonFraction = state.moonFraction,
                         sunriseFraction = state.sunriseFraction,
                         sunsetFraction = state.sunsetFraction,
