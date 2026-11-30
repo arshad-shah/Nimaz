@@ -4,6 +4,18 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTouchInput
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihPresetsUiState
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isToggleable
@@ -58,15 +70,25 @@ class TasbihScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val counterState = MutableStateFlow(TasbihCounterUiState(isActive = true))
+    private val counterState: MutableStateFlow<TasbihCounterUiState> = MutableStateFlow(TasbihCounterUiState(isActive = true))
     private val statsState = MutableStateFlow(TasbihStatsUiState(isLoading = false))
+    private val presetsState = MutableStateFlow(TasbihPresetsUiState(isLoading = false))
     private val events = mutableListOf<TasbihEvent>()
     private val navigations = mutableListOf<String>()
 
     private val viewModel: TasbihViewModel = mockk(relaxed = true) {
         every { this@mockk.counterState } returns this@TasbihScreenTest.counterState
         every { this@mockk.statsState } returns this@TasbihScreenTest.statsState
-        every { onEvent(any()) } answers { events += firstArg<TasbihEvent>() }
+        every { this@mockk.presetsState } returns this@TasbihScreenTest.presetsState
+        every { onEvent(any()) } answers {
+            val event = firstArg<TasbihEvent>()
+            events += event
+            // Enough of the ViewModel to see the header follow a choice made in the sheet.
+            if (event is TasbihEvent.SelectPreset) {
+                this@TasbihScreenTest.counterState.value =
+                    this@TasbihScreenTest.counterState.value.copy(selectedPreset = event.preset)
+            }
+        }
     }
 
     private val preset = TasbihPreset(
@@ -88,8 +110,8 @@ class TasbihScreenTest {
         composeRule.setThemedContent {
             TasbihScreen(
                 onNavigateToHistory = { navigations += "history" },
-                onNavigateToChooseDhikr = { navigations += "choose" },
                 onNavigateToAddPreset = { navigations += "add" },
+                onEditPreset = { navigations += "edit:$it" },
                 onNavigateToSettings = { navigations += "settings" },
                 viewModel = viewModel,
             )
@@ -189,8 +211,10 @@ class TasbihScreenTest {
             .performClick()
         composeRule.waitForIdle()
         // The row's label is not the control — the switch beside it is, and it is the only
-        // toggleable node in the sheet.
-        composeRule.onNode(isToggleable()).performClick()
+        // toggleable node in the sheet (Sound and Vibration in the pill are toggles too).
+        composeRule.onNode(
+            isToggleable() and !hasAnyAncestor(hasTestTag(TasbihTags.Controls))
+        ).performClick()
 
         // The strand advances the other way for a left-handed user; nothing else on the screen
         // says which way it currently goes.
@@ -229,72 +253,134 @@ class TasbihScreenTest {
         ).inOrder()
     }
 
-    @Test
-    fun `the peek card names the selected dhikr and its target`() {
-        counterState.value = counterState.value.copy(selectedPreset = preset, targetCount = 33)
-        setContent()
+    // ── The header: the dhikr being counted, and the way to change it ────────────
 
-        composeRule.onNodeWithText(preset.name).assertExists()
-        composeRule.onNodeWithText(
-            "${preset.translation} · ${string(R.string.target_format, 33)}"
-        ).assertExists()
-    }
+    private val alhamdulillah = preset.copy(
+        id = 8L,
+        name = "Alhamdulillah",
+        arabicText = "ٱلْحَمْدُ لِلَّٰهِ",
+        translation = "All praise is for Allah",
+    )
 
     @Test
-    fun `with no dhikr chosen the peek card reads as a free count`() {
-        counterState.value = counterState.value.copy(selectedPreset = null, targetCount = 100)
-        setContent()
-
-        composeRule.onNodeWithText(string(R.string.free_count_label)).assertExists()
-        composeRule.onNodeWithText(string(R.string.target_format, 100)).assertExists()
-    }
-
-    @Test
-    fun `a dhikr saved without Arabic or a translation still names itself`() {
-        val bare = preset.copy(arabicText = null, translation = null, transliteration = null)
-        counterState.value = counterState.value.copy(selectedPreset = bare, targetCount = 7)
-        setContent()
-
-        // A custom dhikr typed with only a name is the common case, and every optional line here
-        // is a separate arm. An empty Arabic line renders as a gap in the peek card, which reads
-        // as a rendering fault rather than as an absent field.
-        composeRule.onNodeWithText(bare.name).assertExists()
-        composeRule.onNodeWithText(string(R.string.target_format, 7)).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = "w1000dp-h1200dp")
-    fun `the tablet info card also copes with a dhikr that has only a name`() {
-        val bare = preset.copy(arabicText = null, translation = null, transliteration = null)
-        counterState.value = counterState.value.copy(selectedPreset = bare, targetCount = 7)
-        setContent()
-
-        composeRule.onNodeWithText(bare.name).assertExists()
-        composeRule.onNodeWithText(string(R.string.target_format, 7)).assertExists()
-    }
-
-    @Test
-    fun `the peek card opens the current sheet, which offers a way to change dhikr`() {
+    fun `the header names the selected dhikr in Arabic and by name`() {
         counterState.value = counterState.value.copy(selectedPreset = preset)
         setContent()
 
-        composeRule.onNodeWithText(preset.name).performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText(string(R.string.tasbih_change_dhikr)).assertExists()
+        composeRule.onNodeWithText(preset.name, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(preset.arabicText!!, useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
-    fun `changing dhikr from the sheet closes it and navigates`() {
+    fun `with no dhikr chosen the header reads as a free count`() {
+        counterState.value = counterState.value.copy(selectedPreset = null)
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.free_count_label), useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a dhikr saved without Arabic still names itself in the header`() {
+        val bare = preset.copy(arabicText = null, translation = null, transliteration = null)
+        counterState.value = counterState.value.copy(selectedPreset = bare)
+        setContent()
+
+        composeRule.onNodeWithText(bare.name, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the header is one 48dp Change dhikr control`() {
         counterState.value = counterState.value.copy(selectedPreset = preset)
         setContent()
 
-        composeRule.onNodeWithText(preset.name).performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText(string(R.string.tasbih_change_dhikr)).performClick()
+        val header = composeRule.onNodeWithTag(TasbihTags.DhikrHeader)
+        header.assertHasClickAction()
+        header.assert(hasContentDescription(string(R.string.tasbih_change_dhikr)))
+        val b = header.getUnclippedBoundsInRoot()
+        assertThat((b.bottom - b.top).value).isAtLeast(48f)
+    }
+
+    @Test
+    fun `the header opens the dhikr list as a sheet over the counter`() {
+        presetsState.value = presetsState.value.copy(
+            defaultPresets = listOf(preset, alhamdulillah),
+            recentPresetIds = listOf(8L),
+        )
+        counterState.value = counterState.value.copy(selectedPreset = preset)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.DhikrHeader).performClick()
         composeRule.waitForIdle()
 
-        assertThat(navigations).containsExactly("choose")
+        // The list's own parts: search, the category chips, Recent first, and New tasbih.
+        composeRule.onNodeWithText(string(R.string.tasbih_search_dhikr)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_category_after_prayer)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_recent)).assertExists()
+        composeRule.onNodeWithText(string(R.string.new_tasbih)).assertExists()
+        // And the counter is still behind it: nothing navigated away.
+        assertThat(navigations).isEmpty()
+    }
+
+    @Test
+    fun `choosing a dhikr in the sheet selects it, closes the sheet and updates the header`() {
+        presetsState.value = presetsState.value.copy(defaultPresets = listOf(preset, alhamdulillah))
+        counterState.value = counterState.value.copy(selectedPreset = preset)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.DhikrHeader).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(alhamdulillah.name).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).contains(TasbihEvent.SelectPreset(alhamdulillah))
+        assertThat(navigations).isEmpty()
+        composeRule.onNodeWithText(string(R.string.tasbih_search_dhikr)).assertDoesNotExist()
+        composeRule.onNodeWithText(alhamdulillah.name, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `free count in the sheet clears the dhikr and closes the sheet`() {
+        counterState.value = counterState.value.copy(selectedPreset = preset)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.DhikrHeader).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.free_count_label)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).contains(TasbihEvent.ClearPreset)
+        composeRule.onNodeWithText(string(R.string.tasbih_search_dhikr)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `New tasbih in the sheet closes it and opens the form`() {
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.DhikrHeader).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.new_tasbih)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(navigations).containsExactly("add")
+        composeRule.onNodeWithText(string(R.string.tasbih_search_dhikr)).assertDoesNotExist()
+    }
+
+    // ── The count chip and its sheet ────────────────────────────────────────────
+
+    @Test
+    fun `the count chip opens the target sheet with Target, Today and Laps`() {
+        counterState.value = counterState.value.copy(selectedPreset = preset, count = 26, targetCount = 33)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.CountChip)
+            .assert(hasContentDescription(string(R.string.tasbih_target_and_today)))
+            .performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_stat_target)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_stat_today)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_stat_laps)).assertExists()
     }
 
     @Test
@@ -311,10 +397,44 @@ class TasbihScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(preset.name).performClick()
+        composeRule.onNodeWithTag(TasbihTags.CountChip).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("111").assertExists()
+    }
+
+    @Test
+    fun `the target stepper and its quick picks change the target`() {
+        counterState.value = counterState.value.copy(selectedPreset = preset, targetCount = 33)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.CountChip).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(
+            string(R.string.cd_increase_named, string(R.string.tasbih_stat_target))
+        ).performClick()
+        composeRule.onNodeWithText("1000").performClick()
+
+        assertThat(events).containsAtLeast(
+            TasbihEvent.SetTargetCount(34),
+            TasbihEvent.SetTargetCount(1000),
+        ).inOrder()
+    }
+
+    // ── No peek sheet ───────────────────────────────────────────────────────────
+
+    @Test
+    fun `there is no bottom peek sheet any more`() {
+        counterState.value = counterState.value.copy(selectedPreset = preset, targetCount = 33)
+        setContent()
+
+        // The peek read "<name>\n<translation> · Target: 33" with an up-chevron and opened a
+        // sheet holding a Change Dhikr button. None of it is on the counter now.
+        composeRule.onAllNodesWithText(string(R.string.target_format, 33), substring = true)
+            .assertCountEquals(0)
+        composeRule.onAllNodesWithText(preset.translation!!, substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(string(R.string.tasbih_change_dhikr)).assertCountEquals(0)
     }
 
     @Test
@@ -327,17 +447,85 @@ class TasbihScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1000dp-h1200dp")
-    fun `at tablet width the dhikr card and the counter share the screen`() {
-        counterState.value = counterState.value.copy(selectedPreset = preset, count = 3)
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `on a tablet the frame is one centred column, not a stretched one`() {
+        counterState.value = counterState.value.copy(
+            selectedPreset = preset,
+            count = 3,
+            counterStyle = TasbihCounterStyle.BEADS,
+        )
         setContent()
 
-        // The expanded layout replaces the bottom peek with a left-hand info card, so the
-        // translation appears as its own line rather than folded into the peek's subtitle.
-        composeRule.onNodeWithText(preset.translation!!).assertExists()
-        composeRule.onNodeWithText(string(R.string.target_format, 33)).assertExists()
-        composeRule.onNodeWithTag(ScreenTags.TasbihCount, useUnmergedTree = true)
-            .assertTextEquals("3")
+        val stage = composeRule.onNodeWithTag(TasbihTags.Stage).getUnclippedBoundsInRoot()
+        val width = (stage.right - stage.left).value
+        assertThat(width).isAtMost(640f)
+        // Centred: the same margin either side of an 840dp window.
+        assertThat(stage.left.value).isWithin(1f).of(840f - stage.right.value)
+        composeRule.onNodeWithTag(TasbihTags.DhikrHeader).assertIsDisplayed()
+        composeRule.onNodeWithTag(TasbihTags.CountChip).assertIsDisplayed()
+    }
+
+    // ── The pill ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `the pill holds exactly Reset, Sound and Vibration, the last two as toggles`() {
+        counterState.value = counterState.value.copy(soundEnabled = true, vibrationEnabled = false)
+        setContent()
+
+        val inPill = hasAnyAncestor(hasTestTag(TasbihTags.Controls))
+        composeRule.onAllNodes(inPill and hasClickAction()).assertCountEquals(3)
+        composeRule.onAllNodes(inPill and isToggleable()).assertCountEquals(2)
+        composeRule.onNode(inPill and hasContentDescription(string(R.string.tasbih_sound))).assertIsOn()
+        composeRule.onNode(inPill and hasContentDescription(string(R.string.tasbih_vibration))).assertIsOff()
+        composeRule.onNode(inPill and hasContentDescription(string(R.string.reset_action)))
+            .assert(androidx.compose.ui.test.SemanticsMatcher.keyNotDefined(
+                androidx.compose.ui.semantics.SemanticsProperties.ToggleableState
+            ))
+    }
+
+    // ── The stage ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun `in beads mode a tap near a corner of the stage counts exactly one`() {
+        counterState.value = counterState.value.copy(counterStyle = TasbihCounterStyle.BEADS)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.Stage).performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(left + 6f, bottom - 6f))
+        }
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(TasbihEvent.Increment)
+    }
+
+    @Test
+    fun `in beads mode one long drag along the string counts exactly one`() {
+        counterState.value = counterState.value.copy(counterStyle = TasbihCounterStyle.BEADS)
+        setContent()
+
+        composeRule.onNodeWithTag(TasbihTags.Stage).performTouchInput {
+            swipe(
+                start = androidx.compose.ui.geometry.Offset(left + width * 0.1f, bottom - height * 0.15f),
+                end = androidx.compose.ui.geometry.Offset(right - width * 0.1f, top + height * 0.15f),
+                durationMillis = 400,
+            )
+        }
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(TasbihEvent.Increment)
+    }
+
+    @Test
+    fun `in beads mode the count chip carries the live region`() {
+        counterState.value = counterState.value.copy(counterStyle = TasbihCounterStyle.BEADS, count = 4)
+        setContent()
+
+        // The ring is not on screen in beads mode, so the chip is what TalkBack announces.
+        composeRule.onNodeWithText("4 / 33", useUnmergedTree = true).assert(
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+            )
+        )
     }
 
     // ── P14 / U27 ───────────────────────────────────────────────────────────────

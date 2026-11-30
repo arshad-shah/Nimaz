@@ -135,6 +135,34 @@ class ChooseDhikrScreenTest {
     }
 
     @Test
+    fun `the dhikr counted most recently lead the All tab under Recent`() {
+        presetsState.value = presetsState.value.copy(recentPresetIds = listOf(3L, 1L))
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_recent)).assertExists()
+        // Each recent dhikr appears twice: once under Recent, once in its place in the list.
+        composeRule.onAllNodesWithText(eveningDua.name).assertCountEquals(2)
+        composeRule.onAllNodesWithText(subhanAllah.name).assertCountEquals(2)
+        composeRule.onAllNodesWithText(morningDua.name).assertCountEquals(1)
+        // Recent comes first.
+        val recentTop = composeRule.onNodeWithText(string(R.string.tasbih_recent))
+            .fetchSemanticsNode().boundsInRoot.top
+        val listTop = composeRule.onAllNodesWithText(morningDua.name)[0]
+            .fetchSemanticsNode().boundsInRoot.top
+        assertThat(recentTop).isLessThan(listTop)
+    }
+
+    @Test
+    fun `Recent stays out of a filtered tab`() {
+        presetsState.value = presetsState.value.copy(recentPresetIds = listOf(3L))
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_category_morning)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_recent)).assertDoesNotExist()
+    }
+
+    @Test
     fun `a category tab keeps only that category`() {
         setContent()
 

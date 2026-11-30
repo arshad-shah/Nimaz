@@ -2354,6 +2354,8 @@
     <string name="tasbih_mine_empty_title">Aucun dhikr personnel pour l\'instant</string>
     <string name="tasbih_mine_empty_hint">Créez-en un avec « Nouveau tasbih » ci-dessous.</string>
     <string name="tasbih_tab_empty_title">Rien ici pour l\'instant</string>
+    <string name="tasbih_recent">Récents</string>
+    <string name="tasbih_target_and_today">Objectif et compte du jour</string>
     <string name="qaida_path_unlock_hint">Termine la leçon %1$d</string>
     <string name="qaida_path_you_are_here">Tu es ici</string>
 </resources>

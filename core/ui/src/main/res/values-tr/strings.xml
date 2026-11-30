@@ -2316,6 +2316,8 @@
     <string name="tasbih_mine_empty_title">Henüz kendi zikriniz yok</string>
     <string name="tasbih_mine_empty_hint">Aşağıdaki Yeni tesbih ile bir tane oluşturun.</string>
     <string name="tasbih_tab_empty_title">Burada henüz bir şey yok</string>
+    <string name="tasbih_recent">Son kullanılanlar</string>
+    <string name="tasbih_target_and_today">Hedef ve bugünkü sayım</string>
     <string name="qaida_path_unlock_hint">%1$d. dersi bitir</string>
     <string name="qaida_path_you_are_here">Buradasın</string>
 </resources>

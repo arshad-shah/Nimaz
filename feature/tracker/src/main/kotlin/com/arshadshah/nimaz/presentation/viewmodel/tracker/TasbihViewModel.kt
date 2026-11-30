@@ -617,6 +617,7 @@ class TasbihViewModel @Inject constructor(
                 }
                 .collect { weekSessions ->
                     _historyState.update { it.copy(weekSessions = weekSessions, isLoading = false) }
+                    _presetsState.update { it.copy(recentPresetIds = recentPresetIds(weekSessions)) }
                 }
         }
     }

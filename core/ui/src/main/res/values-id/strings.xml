@@ -2268,6 +2268,8 @@
     <string name="tasbih_mine_empty_title">Belum ada dzikir buatan Anda</string>
     <string name="tasbih_mine_empty_hint">Buat dengan Tasbih baru di bawah.</string>
     <string name="tasbih_tab_empty_title">Belum ada apa-apa di sini</string>
+    <string name="tasbih_recent">Terbaru</string>
+    <string name="tasbih_target_and_today">Target dan hitungan hari ini</string>
     <string name="qaida_path_unlock_hint">Selesaikan pelajaran %1$d</string>
     <string name="qaida_path_you_are_here">Kamu di sini</string>
 </resources>

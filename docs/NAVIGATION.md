@@ -326,7 +326,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `TasbihHome` | — | TasbihHomeScreen |
 | `TasbihCounter` | `presetId: Long? = null` | TasbihCounterScreen |
-| `TasbihPresets` | — | TasbihPresetsScreen |
+| `TasbihPresets` | — | TasbihPresetsScreen (`ChooseDhikrScreen`). The counter itself no longer navigates here: its dhikr header opens the same `ChooseDhikrContent` as a sheet over the counter (`ChooseDhikrSheet`), so choosing a dhikr never leaves Tasbih. The route stays for its deep link (`tasbih/presets`) and any other entry point |
 | `TasbihStats` | — | TasbihHistoryScreen (its stats header) |
 | `TasbihHistory` | — | TasbihHistoryScreen |
 | `TasbihAddPreset` | `presetId: Long? = null` | AddPresetScreen — creates a custom dhikr when `presetId` is null, edits that one when it is set. One destination rather than two near-identical forms |

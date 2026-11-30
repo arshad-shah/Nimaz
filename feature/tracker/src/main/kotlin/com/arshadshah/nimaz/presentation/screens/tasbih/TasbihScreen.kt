@@ -1,23 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.IconButtonDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,30 +21,36 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -75,6 +64,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,38 +75,67 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.navigation.ScreenTags
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazActionPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedWidth
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.tasbih.BeadDesignPickerSheet
-import com.arshadshah.nimaz.presentation.components.molecules.tasbih.CurrentTasbihSheet
+import com.arshadshah.nimaz.presentation.components.molecules.tasbih.TasbihTargetSheet
 import com.arshadshah.nimaz.presentation.theme.NimazColors
-import com.arshadshah.nimaz.presentation.theme.currentWindowSizeClass
-import com.arshadshah.nimaz.presentation.theme.isExpandedWidth
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihCounterStyle
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihCounterUiState
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import kotlinx.coroutines.launch
 
+/** Test tags for the parts of the Tasbih frame that have no text of their own to find them by. */
+internal object TasbihTags {
+    const val Stage = "tasbih_stage"
+    const val DhikrHeader = "tasbih_dhikr_header"
+    const val CountChip = "tasbih_count_chip"
+    const val Controls = "tasbih_controls"
+}
+
+/** On a tablet the frame stays a phone-like column in the middle rather than a stretched one. */
+private val TasbihMaxWidth = 640.dp
+
+/** The pill (48dp buttons + padding) and the space under it, which the snackbar sits above. */
+private val SnackbarClearance = 76.dp
+
+/**
+ * The tasbih counter. One frame for both modes, top to bottom:
+ *
+ * - the top bar — Beads/Classic, bead colours (beads only) and History;
+ * - the **dhikr header** — its Arabic and name over a down-chevron. One "Change dhikr" control
+ *   that opens the dhikr list as a sheet over the counter ([ChooseDhikrSheet]);
+ * - the **count chip** ("26 / 33") — a button that opens [TasbihTargetSheet]: Target, Today,
+ *   Rounds and the target stepper;
+ * - the **stage** — the bead string edge to edge, or the classic ring — which counts;
+ * - the **pill** — Reset, Sound and Vibration, and nothing else.
+ *
+ * The bottom peek sheet this replaced is gone: what it showed is the chip's sheet now, and its
+ * Change Dhikr button is the header.
+ */
 @Composable
 fun TasbihScreen(
     onNavigateToHistory: () -> Unit,
-    onNavigateToChooseDhikr: () -> Unit = {},
     onNavigateToAddPreset: () -> Unit = {},
+    onEditPreset: (Long) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     viewModel: TasbihViewModel = hiltViewModel(),
     /** A preset to start counting, from `Route.TasbihCounter(presetId)`; null keeps the current one. */
@@ -124,9 +146,11 @@ fun TasbihScreen(
     }
     val counterState by viewModel.counterState.collectAsStateWithLifecycle()
     val statsState by viewModel.statsState.collectAsStateWithLifecycle()
+    val presetsState by viewModel.presetsState.collectAsStateWithLifecycle()
 
     var showDesignSheet by remember { mutableStateOf(false) }
-    var showCurrentSheet by remember { mutableStateOf(false) }
+    var showDhikrSheet by remember { mutableStateOf(false) }
+    var showTargetSheet by remember { mutableStateOf(false) }
 
     val beadsMode = counterState.counterStyle == TasbihCounterStyle.BEADS
     val liveTotalToday = statsState.baseTotalToday +
@@ -141,49 +165,42 @@ fun TasbihScreen(
             onDismiss = { showDesignSheet = false }
         )
     }
-    if (showCurrentSheet) {
-        CurrentTasbihSheet(
+    if (showDhikrSheet) {
+        ChooseDhikrSheet(
+            presetsState = presetsState,
+            selectedPresetId = counterState.selectedPreset?.id,
+            onSelectPreset = { preset ->
+                viewModel.onEvent(TasbihEvent.SelectPreset(preset))
+                showDhikrSheet = false
+            },
+            onSelectFreeCount = {
+                viewModel.onEvent(TasbihEvent.ClearPreset)
+                showDhikrSheet = false
+            },
+            onToggleFavorite = { viewModel.onEvent(TasbihEvent.ToggleFavorite(it)) },
+            onDeletePreset = { viewModel.onEvent(TasbihEvent.DeleteCustomPreset(it)) },
+            onEditPreset = { id ->
+                showDhikrSheet = false
+                onEditPreset(id)
+            },
+            onNewTasbih = {
+                showDhikrSheet = false
+                onNavigateToAddPreset()
+            },
+            onDismiss = { showDhikrSheet = false },
+        )
+    }
+    if (showTargetSheet) {
+        TasbihTargetSheet(
             preset = counterState.selectedPreset,
             targetCount = counterState.targetCount,
             totalToday = liveTotalToday,
             laps = counterState.laps,
-            onChangeDhikr = {
-                showCurrentSheet = false
-                onNavigateToChooseDhikr()
-            },
             onTargetChange = { viewModel.onEvent(TasbihEvent.SetTargetCount(it)) },
-            onDismiss = { showCurrentSheet = false }
+            onDismiss = { showTargetSheet = false }
         )
     }
 
-    val expandedWidth = currentWindowSizeClass().isExpandedWidth
-
-    // Shared callbacks/builders so both layouts reuse identical logic.
-    val topBar: @Composable (Modifier) -> Unit = { mod ->
-        TasbihTopBar(
-            modifier = mod,
-            beadsMode = beadsMode,
-            onSelectStyle = { style -> viewModel.onEvent(TasbihEvent.SetCounterStyle(style)) },
-            onOpenDesign = { showDesignSheet = true },
-            onNavigateToHistory = onNavigateToHistory
-        )
-    }
-    val capsule: @Composable () -> Unit = {
-        TasbihCountCapsule(
-            count = counterState.count,
-            target = counterState.targetCount,
-            laps = counterState.laps,
-            autoLap = counterState.autoLap
-        )
-    }
-    val counter: @Composable (Modifier) -> Unit = { mod ->
-        TasbihCounterArea(
-            modifier = mod,
-            beadsMode = beadsMode,
-            counterState = counterState,
-            onIncrement = { viewModel.onEvent(TasbihEvent.Increment) }
-        )
-    }
     // Reset clears the count at once, so it offers the way back (P14).
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -203,113 +220,79 @@ fun TasbihScreen(
             }
         }
     }
-    val controls: @Composable () -> Unit = {
-        ControlButtons(
-            soundEnabled = counterState.soundEnabled,
-            vibrationEnabled = counterState.vibrationEnabled,
-            onReset = onReset,
-            onToggleSound = { viewModel.onEvent(TasbihEvent.ToggleSound(!counterState.soundEnabled)) },
-            onToggleVibration = { viewModel.onEvent(TasbihEvent.ToggleVibration(!counterState.vibrationEnabled)) }
-        )
-    }
 
     NimazScreenScaffold(
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // Above the pill, not over it: the Undo snackbar stays up for a while, and covering Reset,
+        // Sound and Vibration for that long would take them away right after a reset.
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, Modifier.padding(bottom = SnackbarClearance))
+        },
     ) { padding ->
-        val rootModifier = Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .statusBarsPadding()
-            .background(MaterialTheme.colorScheme.background)
-
-        if (expandedWidth) {
-            // Tablet / expanded-width two-pane layout.
-            Column(modifier = rootModifier) {
-                topBar(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-
-                Row(modifier = Modifier.fillMaxSize()) {
-                    // LEFT pane (~40%): current-tasbih info + count capsule.
-                    val scrollbarScrollState = rememberScrollState()
-                    NimazScrollbarBox(
-                        state = scrollbarScrollState,
-                        modifier = Modifier.weight(0.4f).fillMaxHeight(),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            CurrentTasbihInfoCard(
-                                arabic = counterState.selectedPreset?.arabicText,
-                                name = counterState.selectedPreset?.name
-                                    ?: stringResource(R.string.free_count_label),
-                                translation = counterState.selectedPreset?.translation,
-                                target = counterState.targetCount,
-                                onClick = { showCurrentSheet = true }
-                            )
-                            capsule()
-                        }
-                    }
-
-                    // RIGHT pane (~60%): the counter + controls.
-                    Column(
-                        modifier = Modifier
-                            .weight(0.6f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 12.dp, vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        counter(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        )
-                        controls()
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
-            }
-        } else {
-            // Phone / compact single-column layout (unchanged).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .statusBarsPadding()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Column(
-                modifier = rootModifier,
+                modifier = Modifier
+                    .widthIn(max = TasbihMaxWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                topBar(
-                    Modifier
+                TasbihTopBar(
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    beadsMode = beadsMode,
+                    onSelectStyle = { style -> viewModel.onEvent(TasbihEvent.SetCounterStyle(style)) },
+                    onOpenDesign = { showDesignSheet = true },
+                    onNavigateToHistory = onNavigateToHistory
+                )
+
+                DhikrHeader(
+                    arabic = counterState.selectedPreset?.arabicText,
+                    name = counterState.selectedPreset?.name
+                        ?: stringResource(R.string.free_count_label),
+                    onClick = { showDhikrSheet = true },
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
 
                 Spacer(Modifier.height(4.dp))
 
-                capsule()
-
-                counter(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                TasbihCountChip(
+                    count = counterState.count,
+                    target = counterState.targetCount,
+                    laps = counterState.laps,
+                    autoLap = counterState.autoLap,
+                    // The classic ring already announces its count; in beads mode the chip is
+                    // the only number on screen, so it carries the live region (U27).
+                    announce = beadsMode,
+                    onClick = { showTargetSheet = true },
                 )
 
-                controls()
+                TasbihStage(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    beadsMode = beadsMode,
+                    counterState = counterState,
+                    onIncrement = { viewModel.onEvent(TasbihEvent.Increment) }
+                )
+
+                TasbihControls(
+                    soundEnabled = counterState.soundEnabled,
+                    vibrationEnabled = counterState.vibrationEnabled,
+                    onReset = onReset,
+                    onToggleSound = { viewModel.onEvent(TasbihEvent.ToggleSound(!counterState.soundEnabled)) },
+                    onToggleVibration = { viewModel.onEvent(TasbihEvent.ToggleVibration(!counterState.vibrationEnabled)) }
+                )
 
                 Spacer(Modifier.height(12.dp))
-
-                // Current-tasbih peek card → opens the detail sheet
-                CurrentTasbihPeek(
-                    arabic = counterState.selectedPreset?.arabicText,
-                    name = counterState.selectedPreset?.name
-                        ?: stringResource(R.string.free_count_label),
-                    translation = counterState.selectedPreset?.translation,
-                    target = counterState.targetCount,
-                    onClick = { showCurrentSheet = true }
-                )
             }
         }
     }
@@ -358,8 +341,130 @@ private fun TasbihTopBar(
     }
 }
 
+/**
+ * The dhikr being counted, as one control: its Arabic over its name and a down-chevron. It reads
+ * "Change dhikr" to TalkBack and opens the dhikr list as a sheet.
+ */
 @Composable
-private fun TasbihCounterArea(
+private fun DhikrHeader(
+    arabic: String?,
+    name: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.tasbih_change_dhikr)
+    NimazCard(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag(TasbihTags.DhikrHeader)
+            .semantics { contentDescription = label },
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = NimazCardDefaults.colors(
+            container = Color.Transparent,
+            content = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!arabic.isNullOrEmpty()) {
+                ArabicText(
+                    text = arabic,
+                    size = ArabicTextSize.MEDIUM,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = name,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NimazIcon(
+                    imageVector = NimazIcons.Expand,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    iconSize = 18.dp,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "26 / 33" — and a button: it opens the target sheet. Gold until the goal is reached (manual
+ * laps only), then the completion colour.
+ */
+@Composable
+private fun TasbihCountChip(
+    count: Int,
+    target: Int,
+    laps: Int,
+    autoLap: Boolean,
+    announce: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val goalReached = !autoLap && count >= target
+    val accent = if (goalReached) NimazColors.TasbihColors.Complete
+    else NimazColors.TasbihColors.Milestone
+    val label = stringResource(R.string.tasbih_target_and_today)
+
+    NimazCard(
+        modifier = modifier
+            .testTag(TasbihTags.CountChip)
+            .semantics { contentDescription = label },
+        style = NimazCardStyle.OUTLINED,
+        selected = goalReached,
+        onClick = onClick,
+        shape = RoundedCornerShape(percent = 50),
+        colors = NimazCardDefaults.selectable(
+            container = NimazColors.TasbihColors.Milestone.copy(alpha = 0.12f),
+            content = NimazColors.TasbihColors.Milestone,
+            border = NimazColors.TasbihColors.Milestone.copy(alpha = 0.45f),
+            activeContainer = NimazColors.TasbihColors.Complete.copy(alpha = 0.12f),
+            activeContent = NimazColors.TasbihColors.Complete,
+            activeBorder = NimazColors.TasbihColors.Complete.copy(alpha = 0.45f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "$count / $target",
+                modifier = if (announce) {
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                } else Modifier,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+            if (laps > 0) {
+                Text(
+                    text = pluralStringResource(R.plurals.laps_format, laps, laps),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Where counting happens: the bead string across the whole stage, or the classic ring in the
+ * middle of it. In beads mode the **whole stage** is the tap target.
+ */
+@Composable
+private fun TasbihStage(
     beadsMode: Boolean,
     counterState: TasbihCounterUiState,
     onIncrement: () -> Unit,
@@ -379,206 +484,19 @@ private fun TasbihCounterArea(
                     design = BeadDesigns.byKey(counterState.beadDesignKey),
                     leftHanded = counterState.leftHanded,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
+                        .fillMaxSize()
+                        .testTag(TasbihTags.Stage)
                 )
             } else {
-                CounterCircle(
-                    count = counterState.count,
-                    targetCount = counterState.targetCount,
-                    laps = counterState.laps,
-                    onIncrement = onIncrement
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TasbihCountCapsule(
-    count: Int,
-    target: Int,
-    laps: Int,
-    autoLap: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val goalReached = !autoLap && count >= target
-    val accent = if (goalReached) NimazColors.TasbihColors.Complete
-    else NimazColors.TasbihColors.Milestone
-
-    NimazCard(
-        modifier = modifier,
-        style = NimazCardStyle.OUTLINED,
-        selected = goalReached,
-        shape = RoundedCornerShape(percent = 50),
-        colors = NimazCardDefaults.selectable(
-            container = NimazColors.TasbihColors.Milestone.copy(alpha = 0.12f),
-            content = NimazColors.TasbihColors.Milestone,
-            border = NimazColors.TasbihColors.Milestone.copy(alpha = 0.45f),
-            activeContainer = NimazColors.TasbihColors.Complete.copy(alpha = 0.12f),
-            activeContent = NimazColors.TasbihColors.Complete,
-            activeBorder = NimazColors.TasbihColors.Complete.copy(alpha = 0.45f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(accent, CircleShape)
-            )
-            Text(
-                text = "$count / $target",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = accent
-            )
-            if (laps > 0) {
-                Text(
-                    text = pluralStringResource(R.plurals.laps_format, laps, laps),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CurrentTasbihPeek(
-    arabic: String?,
-    name: String,
-    translation: String?,
-    target: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.ELEVATED,
-        onClick = onClick,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        tone = NimazTone.NEUTRAL
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(bottom = 8.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .background(
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                        RoundedCornerShape(2.dp)
-                    )
-                    .align(Alignment.CenterHorizontally)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (!arabic.isNullOrEmpty()) {
-                    ArabicText(
-                        text = arabic,
-                        size = ArabicTextSize.SMALL,
-                        color = NimazColors.TasbihColors.Milestone,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CounterCircle(
+                        count = counterState.count,
+                        targetCount = counterState.targetCount,
+                        laps = counterState.laps,
+                        onIncrement = onIncrement
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = translation?.let {
-                            "$it · ${
-                                stringResource(
-                                    R.string.target_format,
-                                    target
-                                )
-                            }"
-                        }
-                            ?: stringResource(R.string.target_format, target),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                NimazIcon(
-                    imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = null,
-                    variant = NimazIconVariant.MUTED
-                )
             }
-        }
-    }
-}
-
-@Composable
-private fun CurrentTasbihInfoCard(
-    arabic: String?,
-    name: String,
-    translation: String?,
-    target: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.OUTLINED,
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = NimazCardDefaults.colors(
-            container = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = NimazColors.TasbihColors.Milestone.copy(alpha = 0.25f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (!arabic.isNullOrEmpty()) {
-                ArabicText(
-                    text = arabic,
-                    size = ArabicTextSize.MEDIUM,
-                    color = NimazColors.TasbihColors.Milestone,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-            if (!translation.isNullOrEmpty()) {
-                Text(
-                    text = translation,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Text(
-                text = stringResource(R.string.target_format, target),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = NimazColors.TasbihColors.Milestone
-            )
         }
     }
 }
@@ -720,8 +638,13 @@ private fun CounterCircle(
     }
 }
 
+/**
+ * Reset, Sound and Vibration — the pill below the stage, and only those three. Reset is
+ * destructive (error-coloured, never filled); Sound and Vibration are toggles that fill when on
+ * and read "On"/"Off" to TalkBack. History and bead colours live in the top bar.
+ */
 @Composable
-private fun ControlButtons(
+private fun TasbihControls(
     soundEnabled: Boolean,
     vibrationEnabled: Boolean,
     onReset: () -> Unit,
@@ -729,72 +652,28 @@ private fun ControlButtons(
     onToggleVibration: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 48dp buttons (P14). Sound and vibration were told apart from off only by a faded
-            // icon; on is now a filled button, and each says "Sound, on" / "Sound, off".
-            NimazIconButton(
-                icon = Icons.Default.Refresh,
-                onClick = onReset,
-                contentDescription = stringResource(R.string.reset_action),
-                size = NimazIconButtonSize.LARGE,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-            )
-            VerticalDivider(
-                modifier = Modifier.height(24.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            ToggleIconButton(
-                on = soundEnabled,
-                onIcon = Icons.AutoMirrored.Filled.VolumeUp,
-                offIcon = Icons.AutoMirrored.Filled.VolumeOff,
-                label = stringResource(R.string.tasbih_sound),
-                onClick = onToggleSound,
-            )
-            ToggleIconButton(
-                on = vibrationEnabled,
-                onIcon = Icons.Default.Vibration,
-                offIcon = Icons.Default.PhoneAndroid,
-                label = stringResource(R.string.tasbih_vibration),
-                onClick = onToggleVibration,
-            )
-        }
+    NimazActionPill(modifier = modifier.testTag(TasbihTags.Controls)) {
+        NimazPillActionButton(
+            icon = Icons.Default.Refresh,
+            contentDescription = stringResource(R.string.reset_action),
+            onClick = onReset,
+            style = NimazPillActionStyle.DESTRUCTIVE,
+        )
+        NimazPillActionButton(
+            icon = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+            contentDescription = stringResource(R.string.tasbih_sound),
+            onClick = onToggleSound,
+            active = soundEnabled,
+            activeColor = NimazColors.TasbihColors.Milestone,
+            toggle = true,
+        )
+        NimazPillActionButton(
+            icon = if (vibrationEnabled) Icons.Default.Vibration else Icons.Default.PhoneAndroid,
+            contentDescription = stringResource(R.string.tasbih_vibration),
+            onClick = onToggleVibration,
+            active = vibrationEnabled,
+            activeColor = NimazColors.TasbihColors.Milestone,
+            toggle = true,
+        )
     }
-}
-
-/**
- * An on/off icon button: filled while on, plain while off, and announced with its state
- * ("Sound, on") rather than only a faded icon.
- */
-@Composable
-private fun ToggleIconButton(
-    on: Boolean,
-    onIcon: androidx.compose.ui.graphics.vector.ImageVector,
-    offIcon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-) {
-    val state = stringResource(if (on) R.string.state_on else R.string.state_off)
-    NimazIconButton(
-        icon = if (on) onIcon else offIcon,
-        onClick = onClick,
-        contentDescription = label,
-        size = NimazIconButtonSize.LARGE,
-        style = if (on) NimazIconButtonStyle.FILLED_TONAL else NimazIconButtonStyle.STANDARD,
-        colors = if (on) null else IconButtonDefaults.iconButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        modifier = Modifier.semantics { stateDescription = state },
-    )
 }

@@ -1285,7 +1285,7 @@ missed Ramadan day creates exactly **one** make-up fast however many times its s
 
 #### The tasbih
 
-`TasbihScreenTest` (17) and `TasbihSessionTest` (21) split the counter between what it shows and
+`TasbihScreenTest` (30) and `TasbihSessionTest` (21) split the counter between what it shows and
 what it stores. The count lives in Room, so a lost tap is a permanently wrong total: the session
 test pins the two-taps-during-the-insert race that used to leave an orphan session and a counter
 reading 1, that a lap writes the **within-lap** count (the database sums `currentCount + laps ×
@@ -1304,8 +1304,13 @@ those pictures without a canvas: the curve's ends lie **outside** the stage, the
 between the stacks on a phone, a tablet and a landscape stage, and `BeadGesture` gives at most
 one count per gesture.
 
-`ChooseDhikrScreenTest` (15) pins that the tab and the search box narrow **together**, and
-that deleting a custom dhikr asks first and keeps it on cancel. `AddPresetScreenTest` (10) pins
+`TasbihScreenTest` also pins the frame both modes share since the redesign: the dhikr header is
+one 48dp "Change dhikr" control that opens the list **as a sheet** and closes it on a choice
+without navigating; the count chip opens the target sheet, whose stepper and 33/99/100/1000 quick
+picks raise `SetTargetCount`; the pill holds exactly Reset and two toggles; and the old bottom
+peek is gone. `TasbihRecentDhikrTest` (3) pins the list's Recent section — newest first, each
+dhikr once, free counts skipped. `ChooseDhikrScreenTest` (22) pins that the tab and the search box narrow **together**, that
+Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. `AddPresetScreenTest` (10) pins
 the edit form's seeding rule: the fields are copied from the loaded preset **once**, because the
 presets flow re-emits on any write to that table and re-seeding would discard whatever the user
 had typed. `TasbihHistoryScreenTest` (9) pins the live today total and the `%d:%02d` session

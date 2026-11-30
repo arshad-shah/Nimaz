@@ -34,6 +34,9 @@ class TasbihCountLargeTextTest {
         val viewModel: TasbihViewModel = mockk(relaxed = true) {
             every { counterState } returns MutableStateFlow(TasbihCounterUiState(isActive = true, count = 1000))
             every { statsState } returns MutableStateFlow(TasbihStatsUiState(isLoading = false))
+            every { presetsState } returns MutableStateFlow(
+                com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihPresetsUiState()
+            )
         }
         composeRule.setThemedContent {
             TasbihScreen(onNavigateToHistory = {}, viewModel = viewModel)
