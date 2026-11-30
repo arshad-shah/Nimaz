@@ -91,6 +91,22 @@ class ZakatSettingsScreenTest {
     }
 
     @Test
+    fun `prices left in the old currency are flagged (C4)`() {
+        setContent(ZakatSettingsUiState(currency = "PKR", stalePricesCurrency = "USD"))
+
+        composeRule.onNodeWithText(string(R.string.zakat_prices_stale_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.zakat_prices_stale_message, "USD", "PKR"))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `prices in the chosen currency raise no flag`() {
+        setContent(ZakatSettingsUiState(currency = "PKR"))
+
+        composeRule.onNodeWithText(string(R.string.zakat_prices_stale_title)).assertDoesNotExist()
+    }
+
+    @Test
     fun `the hero shows the threshold the calculator will actually use`() {
         val uiState = ZakatSettingsUiState(
             nisabType = NisabType.GOLD,

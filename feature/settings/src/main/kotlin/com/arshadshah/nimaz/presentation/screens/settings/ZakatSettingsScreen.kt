@@ -43,6 +43,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAmountField
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.organisms.NimazListPicker
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
@@ -118,6 +120,18 @@ fun ZakatSettingsScreen(
 
                 // ── 1. The threshold these settings produce ──────────────────────────────────
                 item { NisabPreviewHero(state = state) }
+
+                // C4: a currency change leaves the prices in the old one until they are re-entered.
+                state.stalePricesCurrency?.let { stale ->
+                    item {
+                        NimazBanner(
+                            title = stringResource(R.string.zakat_prices_stale_title),
+                            message = stringResource(R.string.zakat_prices_stale_message, stale, state.currency),
+                            variant = NimazBannerVariant.WARNING,
+                            maxMessageLines = Int.MAX_VALUE,
+                        )
+                    }
+                }
 
                 // ── 2. Which basis ──────────────────────────────────────────────────────────
                 item {

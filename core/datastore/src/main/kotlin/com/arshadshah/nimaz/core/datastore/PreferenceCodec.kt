@@ -109,6 +109,8 @@ internal object PreferenceCodec {
         "zakat_silver_price_per_gram" to PrefType.DOUBLE,
         "zakat_currency" to PrefType.STRING,
         "zakat_nisab_type" to PrefType.STRING,
+        "zakat_gold_price_currency" to PrefType.STRING,
+        "zakat_silver_price_currency" to PrefType.STRING,
         "continuous_reading" to PrefType.BOOLEAN,
         "keep_screen_on" to PrefType.BOOLEAN,
         "show_tajweed" to PrefType.BOOLEAN,

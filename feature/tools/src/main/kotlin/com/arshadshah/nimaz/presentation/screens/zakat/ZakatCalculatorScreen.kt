@@ -78,6 +78,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAmountField
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
@@ -147,6 +149,7 @@ fun ZakatCalculatorScreen(
             ZakatCompactContent(
                 state = state,
                 viewModel = viewModel,
+                onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
                     .fillMaxSize()
@@ -156,6 +159,7 @@ fun ZakatCalculatorScreen(
             ZakatTabletContent(
                 state = state,
                 viewModel = viewModel,
+                onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
                     .fillMaxSize()
@@ -169,6 +173,7 @@ fun ZakatCalculatorScreen(
 private fun ZakatCompactContent(
     state: ZakatCalculatorUiState,
     viewModel: ZakatViewModel,
+    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -231,6 +236,9 @@ private fun ZakatCompactContent(
                 contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                state.stalePricesCurrency?.let { stale ->
+                    item { StalePricesBanner(stale, state.currency, onNavigateToSettings) }
+                }
                 // Each accordion header carries its running subtotal, so the shape of the
                 // calculation is legible before anything is opened.
                 item {
@@ -379,6 +387,22 @@ private fun rememberZakatShareAction(state: ZakatCalculatorUiState): () -> Unit 
     }
 }
 
+/**
+ * The metal prices are still in the currency used before the last switch (C4), so the nisab
+ * this screen judges against is wrong until they are re-entered on the settings screen.
+ */
+@Composable
+private fun StalePricesBanner(staleCurrency: String, currency: String, onOpenSettings: () -> Unit) {
+    NimazBanner(
+        title = stringResource(R.string.zakat_prices_stale_title),
+        message = stringResource(R.string.zakat_prices_stale_message, staleCurrency, currency),
+        variant = NimazBannerVariant.WARNING,
+        actionLabel = stringResource(R.string.zakat_settings),
+        onAction = onOpenSettings,
+        maxMessageLines = Int.MAX_VALUE,
+    )
+}
+
 /** A running subtotal in an accordion header. */
 @Composable
 private fun SubtotalLabel(amount: Double, currency: String, color: Color) {
@@ -435,6 +459,7 @@ private fun ZakatActionBar(
 private fun ZakatTabletContent(
     state: ZakatCalculatorUiState,
     viewModel: ZakatViewModel,
+    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val onShareCalculation = rememberZakatShareAction(state)
@@ -465,6 +490,10 @@ private fun ZakatTabletContent(
                 nisabType = state.nisabType,
                 currency = state.currency
             )
+
+            state.stalePricesCurrency?.let { stale ->
+                StalePricesBanner(stale, state.currency, onNavigateToSettings)
+            }
 
             // Two columns: Assets left, Liabilities right
             Row(

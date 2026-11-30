@@ -676,6 +676,37 @@ class ZakatCalculatorScreenTest {
     }
 
     @Test
+    fun `prices left in another currency are flagged, with a way to settings (C4)`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR", stalePricesCurrency = "USD")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_message, "USD", "PKR")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
+
+        assertThat(settingsOpens).isEqualTo(1)
+    }
+
+    @Test
+    fun `prices in the current currency raise no flag`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1400dp")
+    fun `the tablet layout flags stale prices too`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR", stalePricesCurrency = "USD")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
+        assertThat(settingsOpens).isEqualTo(1)
+    }
+
+    @Test
     fun `back leaves the calculator`() {
         render()
 

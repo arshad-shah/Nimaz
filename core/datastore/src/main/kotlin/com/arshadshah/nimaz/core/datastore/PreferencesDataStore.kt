@@ -165,6 +165,10 @@ class PreferencesDataStore @Inject constructor(
         // NisabType enum name ("GOLD"/"SILVER"). It used to live only in the calculator's
         // SavedStateHandle, so the basis a user follows was forgotten on every cold start.
         val ZAKAT_NISAB_TYPE = stringPreferencesKey("zakat_nisab_type")
+
+        // The currency each metal price was typed in, so a currency change can flag them (C4).
+        val ZAKAT_GOLD_PRICE_CURRENCY = stringPreferencesKey("zakat_gold_price_currency")
+        val ZAKAT_SILVER_PRICE_CURRENCY = stringPreferencesKey("zakat_silver_price_currency")
         val CONTINUOUS_READING = booleanPreferencesKey("continuous_reading")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val SHOW_TAJWEED = booleanPreferencesKey("show_tajweed")
@@ -738,6 +742,18 @@ class PreferencesDataStore @Inject constructor(
 
     override suspend fun setZakatNisabType(type: String) =
         put(PreferencesKeys.ZAKAT_NISAB_TYPE, type)
+
+    override val zakatGoldPriceCurrency: Flow<String> =
+        preference(PreferencesKeys.ZAKAT_GOLD_PRICE_CURRENCY, "")
+
+    override suspend fun setZakatGoldPriceCurrency(currency: String) =
+        put(PreferencesKeys.ZAKAT_GOLD_PRICE_CURRENCY, currency)
+
+    override val zakatSilverPriceCurrency: Flow<String> =
+        preference(PreferencesKeys.ZAKAT_SILVER_PRICE_CURRENCY, "")
+
+    override suspend fun setZakatSilverPriceCurrency(currency: String) =
+        put(PreferencesKeys.ZAKAT_SILVER_PRICE_CURRENCY, currency)
 
     override val continuousReading: Flow<Boolean> =
         preference(PreferencesKeys.CONTINUOUS_READING, true)

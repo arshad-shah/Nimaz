@@ -101,6 +101,8 @@ worship_${key}_enabled	boolean
 worship_${key}_mode	string
 worship_${key}_offset	int
 zakat_currency	string
+zakat_gold_price_currency	string
 zakat_gold_price_per_gram	double
 zakat_nisab_type	string
+zakat_silver_price_currency	string
 zakat_silver_price_per_gram	double

@@ -2102,6 +2102,8 @@
     <string name="zakat_settings">Zakat Settings</string>
     <string name="zakat_settings_subtitle">Nisab basis, metal prices and currency</string>
     <string name="zakat_metal_prices">Metal prices</string>
+    <string name="zakat_prices_stale_title">Update gold and silver prices</string>
+    <string name="zakat_prices_stale_message">These prices were entered in %1$s. Enter today’s prices in %2$s, or the nisab will be wrong.</string>
     <string name="zakat_settings_nisab_hint">Choose the basis your school of thought follows — the silver nisab works out lower than the gold one, so it applies to more people.</string>
     <string name="fasting_log_on_subtitle">Logged — tap to undo</string>
     <string name="fasting_log_off_subtitle">Not logged yet</string>

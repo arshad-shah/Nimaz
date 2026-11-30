@@ -16,6 +16,8 @@ data class ZakatCalculatorUiState(
     val goldPricePerGram: Double = ZakatDefaults.GOLD_PRICE_PER_GRAM,
     val silverPricePerGram: Double = ZakatDefaults.SILVER_PRICE_PER_GRAM,
     val currency: String = ZakatDefaults.CURRENCY,
+    /** The currency the metal prices are still in when it is not [currency] (C4); else null. */
+    val stalePricesCurrency: String? = null,
     val calculation: ZakatCalculation? = null,
     val isCalculating: Boolean = false,
     /**

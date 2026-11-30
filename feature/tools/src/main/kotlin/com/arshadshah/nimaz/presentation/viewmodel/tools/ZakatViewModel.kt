@@ -13,6 +13,8 @@ import com.arshadshah.nimaz.domain.model.ZakatAssets
 import com.arshadshah.nimaz.domain.model.ZakatCalculator
 import com.arshadshah.nimaz.domain.model.ZakatHistoryEntry
 import com.arshadshah.nimaz.domain.model.ZakatLiabilities
+import com.arshadshah.nimaz.domain.model.priceCurrencies
+import com.arshadshah.nimaz.domain.model.stalePricesCurrency
 import com.arshadshah.nimaz.domain.repository.settings.ZakatSettings
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
@@ -70,8 +72,12 @@ class ZakatViewModel @Inject constructor(
             zakatSettings.zakatSilverPricePerGram,
             zakatSettings.zakatCurrency,
             zakatSettings.zakatNisabType,
-        ) { gold, silver, currency, nisab ->
-            ZakatBasis(gold, silver, currency, NisabType.fromName(nisab))
+            zakatSettings.priceCurrencies(),
+        ) { gold, silver, currency, nisab, priceCurrencies ->
+            ZakatBasis(
+                gold, silver, currency, NisabType.fromName(nisab),
+                stalePricesCurrency(currency, priceCurrencies),
+            )
         }
             .onEach { basis ->
                 _calculatorState.update {
@@ -80,6 +86,7 @@ class ZakatViewModel @Inject constructor(
                         silverPricePerGram = basis.silverPricePerGram,
                         currency = basis.currency,
                         nisabType = basis.nisabType,
+                        stalePricesCurrency = basis.stalePricesCurrency,
                     )
                 }
                 recalculate()
@@ -94,6 +101,7 @@ class ZakatViewModel @Inject constructor(
         val silverPricePerGram: Double,
         val currency: String,
         val nisabType: NisabType,
+        val stalePricesCurrency: String?,
     )
 
     fun onEvent(event: ZakatEvent) {
@@ -241,6 +249,7 @@ class ZakatViewModel @Inject constructor(
                 // The basis is a persisted setting like the prices: dropping it here put a
                 // silver user back on gold's ~10x threshold until the next settings emission (C2).
                 nisabType = it.nisabType,
+                stalePricesCurrency = it.stalePricesCurrency,
             )
         }
         // Clearing has to reach the saved state too, or a cleared form comes back on the

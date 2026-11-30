@@ -377,6 +377,26 @@ class ZakatPersistenceTest {
     }
 
     @Test
+    fun `prices typed in another currency reach the calculator as stale, and survive Reset (C4)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatGoldPriceCurrency("USD")
+        settings.setZakatSilverPriceCurrency("USD")
+        settings.setZakatCurrency("PKR")
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isEqualTo("USD")
+
+        vm.onEvent(ZakatEvent.ClearAll)
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isEqualTo("USD")
+
+        settings.setZakatGoldPriceCurrency("PKR")
+        settings.setZakatSilverPriceCurrency("PKR")
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isNull()
+    }
+
+    @Test
     fun `the breakdown toggle flips both ways`() = runTest {
         // It starts open, and it is ViewModel state rather than local `remember` precisely so
         // that a rotation does not silently re-open what the user closed.

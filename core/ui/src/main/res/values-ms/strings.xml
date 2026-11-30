@@ -1813,6 +1813,8 @@
     <string name="zakat_settings">Tetapan Zakat</string>
     <string name="zakat_settings_subtitle">Asas nisab, harga logam dan mata wang</string>
     <string name="zakat_metal_prices">Harga logam</string>
+    <string name="zakat_prices_stale_title">Kemas kini harga emas dan perak</string>
+    <string name="zakat_prices_stale_message">Harga ini dimasukkan dalam %1$s. Masukkan harga hari ini dalam %2$s, atau nisab akan salah.</string>
     <string name="zakat_settings_nisab_hint">Pilih asas yang diikuti mazhab anda — nisab perak lebih rendah daripada nisab emas, jadi ia terpakai kepada lebih ramai orang.</string>
     <string name="fasting_log_on_subtitle">Direkod — ketik untuk batalkan</string>
     <string name="fasting_log_off_subtitle">Belum direkod</string>

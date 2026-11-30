@@ -125,6 +125,16 @@ interface ZakatSettings {
     suspend fun setZakatCurrency(currency: String)
     val zakatNisabType: Flow<String>
     suspend fun setZakatNisabType(type: String)
+
+    /**
+     * The currency each metal price was last entered in (C4), or `""` when never recorded —
+     * which means "the same as [zakatCurrency]", so an install from before this existed is
+     * not flagged. Switching currency used to keep a dollar gold price and read it as rupees.
+     */
+    val zakatGoldPriceCurrency: Flow<String>
+    suspend fun setZakatGoldPriceCurrency(currency: String)
+    val zakatSilverPriceCurrency: Flow<String>
+    suspend fun setZakatSilverPriceCurrency(currency: String)
 }
 
 /**

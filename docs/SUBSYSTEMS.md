@@ -1202,7 +1202,12 @@ Getters expose `Flow<…>` only (never `MutableStateFlow`/`LiveData`); writes ar
 **Zakat basis.** `zakat_gold_price_per_gram: Double` (default 65.0),
 `zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default `USD`) and
 `zakat_nisab_type: String` (a `NisabType` enum name, default `GOLD`), with the defaults themselves
-in `domain/model/ZakatDefaults` and `NisabType.DEFAULT`. The three prices were previously literals
+in `domain/model/ZakatDefaults` and `NisabType.DEFAULT`. Two more, `zakat_gold_price_currency` and
+`zakat_silver_price_currency` (`String`, default `""` = "same as `zakat_currency`"), record the
+currency each price was typed in (C4): `ZakatSettingsViewModel` pins them to the old currency when
+the currency changes and to the current one when a price is entered, and `stalePricesCurrency()`
+(`domain/model/ZakatPriceCurrency.kt`) turns a mismatch into a warning banner on both the settings
+screen and the calculator — a switch from USD to PKR used to read a dollar gold price as rupees. The three prices were previously literals
 on `ZakatCalculatorUiState` that **no screen could change** — the events existed but nothing
 emitted them — so every zakat figure the app produced was wrong by however stale they had become.
 It was not only the amount: `ZakatCalculator` derives the **nisab threshold** from the basis and
@@ -1288,7 +1293,7 @@ the same trap applies the moment one is added.)
 
 `core/datastore/PreferenceCodec.kt` now holds the declared type of every named key plus shape patterns for the runtime-composed ones — `worship_<type>_{enabled,offset,mode}` and the per-prayer `<prayer>_{alert_style,reminder_enabled,reminder_minutes}` ([§4](#4-prayer-time--adhan-notifications)). Sets are joined on the ASCII unit separator rather than `Set.toString()` (`[a, b]` cannot be split back safely), with the bracket form still accepted so payloads from older builds land. An unknown key from a newer sender is kept as a string rather than dropped. `onboarding_completed` is never imported. `PreferenceCodecTest` reads the key declarations straight out of `PreferencesDataStore.kt` and fails if the registry drifts from them, so a new preference cannot be added without registering its type.
 
-**A renamed key is silent, permanent data loss**, and `PreferenceCodecTest` alone does not catch it: it asserts that two files in this repo agree with each other, and an IDE "rename symbol" updates both in lockstep. Two files agreeing is not evidence that either agrees with what is on a device. So `:core:datastore` also carries **`src/test/resources/preference-keys.golden`** — 106 `name<TAB>type` lines, a third copy that nothing automatic updates — and `PreferenceKeyGoldenTest` compares the whole list rather than checking containment, so a rename surfaces as one removal plus one addition.
+**A renamed key is silent, permanent data loss**, and `PreferenceCodecTest` alone does not catch it: it asserts that two files in this repo agree with each other, and an IDE "rename symbol" updates both in lockstep. Two files agreeing is not evidence that either agrees with what is on a device. So `:core:datastore` also carries **`src/test/resources/preference-keys.golden`** — 108 `name<TAB>type` lines, a third copy that nothing automatic updates — and `PreferenceKeyGoldenTest` compares the whole list rather than checking containment, so a rename surfaces as one removal plus one addition.
 
 The asymmetry is what makes it reviewable: **additions regenerate freely, removals require an entry in `retired-preference-keys.txt`** with a versionCode and a reason. A new key is harmless because nothing has it stored yet; a removed one resets that setting for every existing user on their next launch.
 

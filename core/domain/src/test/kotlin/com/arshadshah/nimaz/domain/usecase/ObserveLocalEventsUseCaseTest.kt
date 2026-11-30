@@ -80,6 +80,10 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override suspend fun setZakatCurrency(currency: String) {}
     override val zakatNisabType: Flow<String> = flowOf("GOLD")
     override suspend fun setZakatNisabType(type: String) {}
+    override val zakatGoldPriceCurrency: Flow<String> = flowOf("")
+    override suspend fun setZakatGoldPriceCurrency(currency: String) {}
+    override val zakatSilverPriceCurrency: Flow<String> = flowOf("")
+    override suspend fun setZakatSilverPriceCurrency(currency: String) {}
     override val pinnedShortcuts: Flow<List<PinnedShortcut>> = flowOf(PinnedShortcut.DEFAULTS)
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) {}
     override suspend fun clearAllData() {}
