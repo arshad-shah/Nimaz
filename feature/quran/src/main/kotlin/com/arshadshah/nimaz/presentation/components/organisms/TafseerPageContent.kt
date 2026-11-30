@@ -206,6 +206,10 @@ fun TafseerPageContent(
         // ── Scrollable Content ──
         Box(modifier = Modifier.weight(1f)) {
             val scrollbarScrollState = rememberScrollState()
+            // A new page, or a new block, starts at its top. The scroll position used to carry
+            // over, so reading to the end of a page and tapping Next opened the next one at its
+            // end.
+            LaunchedEffect(safeContentPage, tafseer?.id) { scrollbarScrollState.scrollTo(0) }
             NimazScrollbarBox(
                 state = scrollbarScrollState,
                 modifier = Modifier.fillMaxSize(),

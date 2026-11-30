@@ -4,6 +4,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.QuranTopic
@@ -242,4 +247,50 @@ class TafseerPageContentPagingTest {
         createdAt = 0,
         updatedAt = 0,
     )
+
+    // ---- Q11: a new page starts at its top ----
+
+    @Test
+    fun `the next page opens at its top, not where the last page was scrolled to`() {
+        var page by androidx.compose.runtime.mutableIntStateOf(0)
+        composeRule.setThemedContent {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.size(width = 400.dp, height = 300.dp)
+            ) {
+                TafseerPageContent(
+                    ayah = ayah(),
+                    tafseer = longCommentary(),
+                    highlights = emptyList(),
+                    selectedSource = TafseerSource.IBN_KATHIR,
+                    availableSources = setOf(TafseerSource.IBN_KATHIR),
+                    currentContentPage = page,
+                    onContentPageChanged = { page = it },
+                    onSourceSwitch = {},
+                    onHighlightCreated = { _, _, _, _ -> },
+                    onHighlightUpdated = { _, _, _ -> },
+                    onHighlightDeleted = {},
+                    onShare = {},
+                )
+            }
+        }
+        val scroller = composeRule.onNode(
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+            )
+        )
+        fun offset() = scroller.fetchSemanticsNode().config[
+            androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+        ].value()
+
+        scroller.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) {
+            it(0f, 100_000f)
+        }
+        composeRule.waitForIdle()
+        assertThat(offset()).isGreaterThan(0f)
+
+        page = 1
+        composeRule.waitForIdle()
+
+        assertThat(offset()).isEqualTo(0f)
+    }
 }
