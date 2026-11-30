@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -184,8 +187,11 @@ class QuranMushafPageBarTest {
     }
 
     @Test
-    fun `khatam toggle fully read page shows read state and is disabled`() {
+    fun `khatam toggle on a fully read page offers to unmark it`() {
+        // Q14: it used to disable itself here, so a page ticked by mistake could not be taken
+        // back. It stays a button, says what tapping does, and still says the page is read.
         val ayahs = listOf(ayah(id = 100), ayah(id = 101))
+        var toggled: List<Ayah>? = null
         composeRule.setThemedContent {
             MushafPageBar(
                 pageNumber = 15,
@@ -193,12 +199,15 @@ class QuranMushafPageBarTest {
                 ayahs = ayahs,
                 isKhatamActive = true,
                 khatamReadAyahIds = setOf(100, 101),
-                onKhatamTogglePage = {},
+                onKhatamTogglePage = { toggled = it },
                 onNavigatePrevious = {},
                 onNavigateNext = {}
             )
         }
-        composeRule.onNodeWithContentDescription("Page read").assertExists()
-        composeRule.onNodeWithContentDescription("Page read").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Mark page as unread")
+            .assertIsEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Page read"))
+            .performClick()
+        assertThat(toggled).isEqualTo(ayahs)
     }
 }

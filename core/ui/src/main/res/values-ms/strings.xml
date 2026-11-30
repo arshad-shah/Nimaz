@@ -1546,6 +1546,9 @@
     <string name="cd_dismiss_announcement">Tutup pengumuman</string>
     <string name="cd_page_read">Halaman telah dibaca</string>
     <string name="cd_mark_page_as_read">Tanda halaman sebagai telah dibaca</string>
+    <string name="cd_mark_page_unread">Tanda halaman sebagai belum dibaca</string>
+    <string name="cd_page_unread">Halaman belum dibaca</string>
+    <string name="quran_page_marked_unread">Halaman ditanda belum dibaca</string>
     <string name="cd_collapse">Kuncupkan</string>
     <string name="cd_expand">Kembangkan</string>
     <string name="picker_no_matches">Tiada padanan</string>

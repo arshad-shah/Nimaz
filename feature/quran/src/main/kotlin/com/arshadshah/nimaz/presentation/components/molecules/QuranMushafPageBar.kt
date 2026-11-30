@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.presentation.components.atoms.NavArrowDirection
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
@@ -70,7 +72,6 @@ internal fun MushafPageBar(
                 enabled = (secondPageNumber ?: pageNumber) < totalPages,
                 onClick = onNavigateNext,
                 contentDescription = stringResource(R.string.cd_next_page),
-                size = 40.dp
             )
 
             // One line, not three chips: "Page 293 · juz 15 · hizb 30". The page number leads
@@ -130,22 +131,28 @@ internal fun MushafPageBar(
             if (isKhatamActive && ayahs.isNotEmpty()) {
                 val pageAyahIds = ayahs.map { it.id }.toSet()
                 val allPageRead = pageAyahIds.all { it in khatamReadAyahIds }
+                val pageReadState = stringResource(R.string.cd_page_read)
+                val pageUnreadState = stringResource(R.string.cd_page_unread)
 
-                IconButton(
-                    onClick = { if (!allPageRead) onKhatamTogglePage(ayahs) },
-                    enabled = !allPageRead,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    NimazIcon(
-                        imageVector = if (allPageRead) Icons.Filled.CheckCircle
-                        else Icons.Outlined.RadioButtonUnchecked,
-                        contentDescription = if (allPageRead) stringResource(R.string.cd_page_read)
-                        else stringResource(R.string.cd_mark_page_as_read),
-                        tint = if (allPageRead) NimazColors.Success
+                // Always a button: a page ticked by mistake can be unticked (the reader then
+                // offers Undo). It used to disable itself once the page was read.
+                NimazIconButton(
+                    icon = if (allPageRead) Icons.Filled.CheckCircle
+                    else Icons.Outlined.RadioButtonUnchecked,
+                    onClick = { onKhatamTogglePage(ayahs) },
+                    contentDescription = if (allPageRead) {
+                        stringResource(R.string.cd_mark_page_unread)
+                    } else {
+                        stringResource(R.string.cd_mark_page_as_read)
+                    },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = if (allPageRead) NimazColors.Success
                         else MaterialTheme.colorScheme.onSurfaceVariant,
-                        iconSize = 22.dp
-                    )
-                }
+                    ),
+                    modifier = Modifier.semantics {
+                        stateDescription = if (allPageRead) pageReadState else pageUnreadState
+                    },
+                )
             }
 
             // Previous page (lower Quran page number — rightward in mushaf, so a right-pointing arrow)
@@ -154,7 +161,6 @@ internal fun MushafPageBar(
                 enabled = pageNumber > 1,
                 onClick = onNavigatePrevious,
                 contentDescription = stringResource(R.string.cd_previous_page),
-                size = 40.dp
             )
         }
     }

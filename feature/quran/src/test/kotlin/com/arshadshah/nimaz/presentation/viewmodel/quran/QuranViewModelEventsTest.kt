@@ -534,4 +534,36 @@ class QuranViewModelEventsTest {
         coVerify(exactly = 1) { useCases.updateReadingPosition(any(), any(), any(), any()) }
         coVerify { useCases.updateReadingPosition(2, 50, 2, 1) }
     }
+
+    // ---- Q14: a page marked read can be unmarked ----
+
+    @Test
+    fun `toggling a page that is already read unmarks its verses`() = runTest {
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        readAyahIds.value = setOf(10, 11, 12)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        advanceUntilIdle()
+
+        coVerify { khatamUseCases.unmarkAyahRead(7, 10) }
+        coVerify { khatamUseCases.unmarkAyahRead(7, 11) }
+        coVerify { khatamUseCases.unmarkAyahRead(7, 12) }
+        coVerify(exactly = 0) { khatamUseCases.markAyahsRead(any(), any()) }
+    }
+
+    @Test
+    fun `toggling a page that is partly read marks the rest`() = runTest {
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        readAyahIds.value = setOf(10)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        advanceUntilIdle()
+
+        coVerify { khatamUseCases.markAyahsRead(7, listOf(11, 12)) }
+        coVerify(exactly = 0) { khatamUseCases.unmarkAyahRead(any(), any()) }
+    }
 }

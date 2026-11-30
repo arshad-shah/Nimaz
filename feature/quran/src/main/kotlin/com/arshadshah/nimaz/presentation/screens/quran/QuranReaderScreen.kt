@@ -32,6 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -139,6 +143,9 @@ fun QuranReaderScreen(
     var showRecitationSheet by remember { mutableStateOf(false) }
     var showGoToSheet by remember { mutableStateOf(false) }
     val copiedMessage = stringResource(R.string.ayah_copied_to_clipboard)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pageUnmarkedMessage = stringResource(R.string.quran_page_marked_unread)
+    val undoLabel = stringResource(R.string.undo)
     var savedListIndex by rememberSaveable { mutableIntStateOf(0) }
     var savedListOffset by rememberSaveable { mutableIntStateOf(0) }
     var pendingScrollRestore by rememberSaveable { mutableStateOf(false) }
@@ -788,6 +795,7 @@ fun QuranReaderScreen(
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         // Opts out of the app ornament: long-form Arabic needs a plain backdrop.
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
@@ -835,9 +843,23 @@ fun QuranReaderScreen(
                         isKhatamActive = state.activeKhatamId != null,
                         khatamReadAyahIds = state.khatamReadAyahIds,
                         onKhatamTogglePage = { pageAyahs ->
-                            viewModel.onEvent(
-                                QuranEvent.TogglePageKhatam(pageAyahs.map { it.id })
-                            )
+                            val ids = pageAyahs.map { it.id }
+                            val wasRead = ids.all { it in state.khatamReadAyahIds }
+                            viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                            // Unticking a page is the one that loses something, so it is the
+                            // one that can be undone — the same event again marks it read.
+                            if (wasRead) {
+                                coroutineScope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = pageUnmarkedMessage,
+                                        actionLabel = undoLabel,
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                                    }
+                                }
+                            }
                         },
                         onNavigatePrevious = {
                             coroutineScope.launch {

@@ -1570,6 +1570,9 @@
     <string name="cd_dismiss_announcement">Ankündigung schließen</string>
     <string name="cd_page_read">Seite gelesen</string>
     <string name="cd_mark_page_as_read">Seite als gelesen markieren</string>
+    <string name="cd_mark_page_unread">Seite als ungelesen markieren</string>
+    <string name="cd_page_unread">Seite nicht gelesen</string>
+    <string name="quran_page_marked_unread">Seite als ungelesen markiert</string>
     <string name="cd_collapse">Einklappen</string>
     <string name="cd_expand">Ausklappen</string>
     <string name="picker_no_matches">Keine Treffer</string>

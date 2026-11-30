@@ -1576,6 +1576,9 @@
     <string name="cd_dismiss_announcement">Duyuruyu kapat</string>
     <string name="cd_page_read">Sayfa okundu</string>
     <string name="cd_mark_page_as_read">Sayfayı okundu olarak işaretle</string>
+    <string name="cd_mark_page_unread">Sayfayı okunmadı olarak işaretle</string>
+    <string name="cd_page_unread">Sayfa okunmadı</string>
+    <string name="quran_page_marked_unread">Sayfa okunmadı olarak işaretlendi</string>
     <string name="cd_collapse">Daralt</string>
     <string name="cd_expand">Genişlet</string>
     <string name="picker_no_matches">Eşleşme yok</string>

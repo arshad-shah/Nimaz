@@ -1085,13 +1085,24 @@ class QuranViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Marks a page read — or, when every verse on it is read already, unread again.
+     *
+     * The tick used to disable itself once the page was read, so a page ticked by mistake
+     * could never be taken back. The reader offers Undo for the unmark, which is this same
+     * event again: with the page now unread, it marks every verse read.
+     */
     private fun togglePageKhatam(ayahIds: List<Int>) {
         val khatamId = _readerState.value.activeKhatamId ?: return
+        if (ayahIds.isEmpty()) return
         val readIds = _readerState.value.khatamReadAyahIds
         val unreadIds = ayahIds.filter { it !in readIds }
-        if (unreadIds.isEmpty()) return
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "toggle_page_khatam") {
-            khatamUseCases.markAyahsRead(khatamId, unreadIds)
+            if (unreadIds.isEmpty()) {
+                ayahIds.forEach { khatamUseCases.unmarkAyahRead(khatamId, it) }
+            } else {
+                khatamUseCases.markAyahsRead(khatamId, unreadIds)
+            }
         }
     }
 

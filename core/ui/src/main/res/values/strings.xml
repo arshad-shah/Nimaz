@@ -1984,6 +1984,9 @@
     <string name="cd_dismiss_announcement">Dismiss announcement</string>
     <string name="cd_page_read">Page read</string>
     <string name="cd_mark_page_as_read">Mark page as read</string>
+    <string name="cd_mark_page_unread">Mark page as unread</string>
+    <string name="cd_page_unread">Page not read</string>
+    <string name="quran_page_marked_unread">Page marked as unread</string>
     <string name="picker_no_matches">No matches</string>
     <plurals name="qaida_a11y_stars_format"><item quantity="one">%1$d of %2$d star</item><item quantity="other">%1$d of %2$d stars</item></plurals>
     <string name="qaida_continue_format">Continue · %1$s</string>

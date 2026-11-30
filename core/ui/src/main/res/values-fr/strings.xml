@@ -1598,6 +1598,9 @@
     <string name="cd_dismiss_announcement">Fermer l\'annonce</string>
     <string name="cd_page_read">Page lue</string>
     <string name="cd_mark_page_as_read">Marquer la page comme lue</string>
+    <string name="cd_mark_page_unread">Marquer la page comme non lue</string>
+    <string name="cd_page_unread">Page non lue</string>
+    <string name="quran_page_marked_unread">Page marquée comme non lue</string>
     <string name="cd_collapse">Réduire</string>
     <string name="cd_expand">Développer</string>
     <string name="picker_no_matches">Aucun résultat</string>
