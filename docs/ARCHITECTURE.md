@@ -1401,8 +1401,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       switch hard-coded every disabled colour to `surface`, so it vanished when disabled —
       `NimazSwitch` fixes that). `variant` is the checked-track colour role (`DEFAULT`/`PRIMARY` =
       `primary`, `SUCCESS`, `ERROR`); `trackTint =` escapes it, `thumbIcon = null` drops the glyph.
-      Pass `onCheckedChange = null` when an enclosing clickable row owns the toggle (the
-      `NimazSettingsItem` pattern — the row toggles, the switch just renders state). It centralised
+      Pass `onCheckedChange = null` when an enclosing row owns the toggle (the
+      `NimazSettingsItem` pattern — the row is `Modifier.toggleable(role = Role.Switch)`, so
+      TalkBack hears one switch that says on or off, and the switch just renders state with its
+      own semantics cleared; `enabled = false` disables the row's toggle too). It centralised
       the settings/notification toggles, the tasbih left-handed switch and the calendar preview.
     - **any** mutually-exclusive inset row of cells — a value choice *or* a view switch — is
       `NimazSegmentedControl(options = listOf(NimazSegmentedOption(label, icon, selectedTone)),

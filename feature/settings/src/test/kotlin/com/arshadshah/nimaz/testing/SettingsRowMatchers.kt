@@ -4,6 +4,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onLast
 
@@ -28,14 +29,17 @@ fun ComposeContentTestRule.settingsRow(title: String): SemanticsNodeInteraction 
     onNode(hasText(title) and hasClickAction())
 
 /**
- * Asserts that no tappable row carries [title] — the shape a *disabled* settings row takes.
+ * Asserts that no *enabled* tappable row carries [title] — the shape a *disabled* settings row
+ * takes.
  *
- * `NimazSettingsItem` expresses "disabled" by dimming to 50% and dropping its `clickable`, so the
- * assertion that matters is that nothing is left to tap. A row that merely looked disabled and
- * still fired its event would be worse than one that was never dimmed.
+ * A disabled navigation row drops its `clickable`; a disabled **switch** row keeps its
+ * `toggleable` (so TalkBack can still say "switch, off, disabled") but marks it disabled, and a
+ * disabled click action cannot be performed. Either way the assertion that matters is that
+ * nothing *enabled* is left to tap. A row that merely looked disabled and still fired its event
+ * would be worse than one that was never dimmed.
  */
 fun ComposeContentTestRule.assertSettingsRowNotTappable(title: String) {
-    onNode(hasText(title) and hasClickAction()).assertDoesNotExist()
+    onNode(hasText(title) and hasClickAction() and isEnabled()).assertDoesNotExist()
 }
 
 /**
@@ -56,9 +60,13 @@ fun ComposeContentTestRule.accordionRow(title: String): SemanticsNodeInteraction
  *
  * Inside an accordion the answer is the assertion. An **enabled** row gives two — the accordion
  * card, which collapses the row, and the row itself; a **disabled** one gives only the card,
- * because `NimazSettingsItem` expresses "disabled" by dropping its `clickable` entirely.
+ * because a disabled `NimazSettingsItem` either drops its `clickable` or keeps a *disabled*
+ * `toggleable`, and only enabled click actions are counted.
  */
 fun ComposeContentTestRule.tappableAncestorCount(title: String): Int =
-    onAllNodes(hasAnyDescendant(hasText(title)) and hasClickAction(), useUnmergedTree = true)
+    onAllNodes(
+        hasAnyDescendant(hasText(title)) and hasClickAction() and isEnabled(),
+        useUnmergedTree = true,
+    )
         .fetchSemanticsNodes()
         .size

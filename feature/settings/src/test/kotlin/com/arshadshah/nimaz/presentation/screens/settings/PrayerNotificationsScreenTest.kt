@@ -221,9 +221,9 @@ class PrayerNotificationsScreenTest {
         setContent()
 
         // Row order is Fajr, Dhuhr, Asr, Maghrib, Isha. The "all prayers" row is a
-        // `NimazSettingsItem`, whose switch defers its click to the enclosing row, so the only
-        // toggleable nodes on screen are the five accordion switches — in prayer order.
-        composeRule.onAllNodes(isToggleable())[1].performClick()
+        // `NimazSettingsItem` switch row — itself one toggleable node, announced as a switch —
+        // and comes first; after it the five accordion switches follow in prayer order.
+        composeRule.onAllNodes(isToggleable())[2].performClick()
 
         val event = viewModel.events.filterIsInstance<SettingsEvent.SetPrayerNotification>().single()
         assertThat(event.prayer).isEqualTo("dhuhr")

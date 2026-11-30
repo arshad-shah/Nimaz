@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,10 +49,20 @@ fun NimazSettingsItem(
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
+    // A switch row is ONE control: the row carries `toggleable` with `Role.Switch`, so TalkBack
+    // says "Haptic feedback, switch, on" and the whole row flips it. It used to be a plain
+    // `clickable` row ("double-tap to activate", never on or off) with a mute switch drawn
+    // inside. `enabled = false` reaches the semantics too, so a disabled row cannot be toggled.
+    val isSwitchRow = checked != null && onCheckedChange != null && onClick == null
     val clickModifier = when {
+        isSwitchRow -> Modifier.toggleable(
+            value = checked!!,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = { onCheckedChange!!(it) },
+        )
         !enabled -> Modifier
         onClick != null -> Modifier.clickable(onClick = onClick)
-        checked != null && onCheckedChange != null -> Modifier.clickable { onCheckedChange(!checked) }
         else -> Modifier
     }
 
@@ -121,11 +134,13 @@ fun NimazSettingsItem(
         when {
             trailingContent != null -> trailingContent()
             checked != null && onCheckedChange != null -> {
-                // The enclosing Row already toggles via clickModifier, so the switch
-                // itself defers its click (onCheckedChange = null) to avoid a double-fire.
+                // The enclosing Row is the toggleable control, so the switch is drawing only:
+                // no click of its own and no semantics of its own (one node, not two).
                 NimazSwitch(
                     checked = checked,
-                    onCheckedChange = null
+                    onCheckedChange = null,
+                    enabled = enabled,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
             }
 

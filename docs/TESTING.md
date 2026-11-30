@@ -1436,9 +1436,11 @@ still works. Reuse it for anything that takes the whole `SettingsRepository`.
 
 **Two matchers were needed and are worth knowing about.** `testing/SettingsRowMatchers.kt` holds
 them. A settings row must be addressed as `hasText(title) and hasClickAction()` rather than by
-text, because a section header repeats its rows' words *and* because `NimazSettingsItem` expresses
-"disabled" by dropping its `clickable` — so a bare `onNodeWithText` lands on the raw `Text`, which
-reports neither enabled nor disabled and makes "this row is off-limits" unassertable. Inside an
+text, because a section header repeats its rows' words *and* because a disabled navigation
+`NimazSettingsItem` drops its `clickable` — so a bare `onNodeWithText` lands on the raw `Text`, which
+reports neither enabled nor disabled and makes "this row is off-limits" unassertable. A disabled
+*switch* row keeps a disabled `toggleable` (role Switch), so "not tappable" means no **enabled**
+click action, and that is what `assertSettingsRowNotTappable` checks. Inside an
 **accordion** even that fails: the accordion is a clickable card and merges its whole body into one
 node carrying every row's text and the card's own `OnClick`. There, `tappableAncestorCount(title)`
 is the assertion — an enabled row has two tappable ancestors, a disabled one has only the card.
