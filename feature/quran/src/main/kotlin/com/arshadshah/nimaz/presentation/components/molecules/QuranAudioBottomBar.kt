@@ -419,7 +419,7 @@ private fun TabletPlayerBar(
                     SettingsButton(isOn = false, onClick = onExpand)
                 }
             }
-            if (state.durationMs > 0 && !state.showDownload) {
+            if (state.durationMs > 0 && !state.isBusy) {
                 SeekRow(
                     positionMs = state.positionMs,
                     durationMs = state.durationMs,

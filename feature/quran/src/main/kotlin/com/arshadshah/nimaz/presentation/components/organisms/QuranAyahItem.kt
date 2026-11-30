@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -23,7 +25,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +61,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.QuranVerseText
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
@@ -169,19 +169,17 @@ internal fun AyahItem(
                         hasNote = hasNote,
                     )
                     if (isKhatamMode) {
-                        IconButton(
+                        NimazIconButton(
+                            icon = if (isKhatamRead) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                             onClick = onKhatamToggle,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            NimazIcon(
-                                imageVector = if (isKhatamRead) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = if (isKhatamRead) stringResource(R.string.cd_mark_as_unread) else stringResource(
-                                    R.string.cd_mark_as_read
-                                ),
-                                tint = if (isKhatamRead) NimazColors.Success else MaterialTheme.colorScheme.onSurfaceVariant,
-                                size = NimazIconSize.MEDIUM
-                            )
-                        }
+                            contentDescription = if (isKhatamRead) stringResource(R.string.cd_mark_as_unread) else stringResource(
+                                R.string.cd_mark_as_read
+                            ),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = if (isKhatamRead) NimazColors.Success
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
                     }
                 }
             }

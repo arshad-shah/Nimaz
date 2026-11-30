@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.TextFields
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -148,12 +148,11 @@ fun TafseerScreen(
                 onBackClick = onNavigateBack,
                 actions = {
                     if (!state.isLoading && state.currentTafseer != null) {
-                        IconButton(onClick = { showTypography = true }) {
-                            NimazIcon(
-                                imageVector = Icons.Default.TextFields,
-                                contentDescription = stringResource(R.string.tafseer_text_size),
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.Default.TextFields,
+                            onClick = { showTypography = true },
+                            contentDescription = stringResource(R.string.tafseer_text_size),
+                        )
                     }
                 },
             )

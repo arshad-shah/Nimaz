@@ -122,6 +122,7 @@ class QuranAudioBottomBarTransportTest {
     // ---- Where the recitation is ----
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `the bar names the surah and the reciter`() {
         render()
 
@@ -130,6 +131,7 @@ class QuranAudioBottomBarTransportTest {
     }
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `the position line carries the page and juz`() {
         render(pageNumber = 293, juzNumber = 15)
 
@@ -140,6 +142,7 @@ class QuranAudioBottomBarTransportTest {
     }
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `a page or juz we do not know is left out rather than printed as zero`() {
         render(pageNumber = 0, juzNumber = 0)
 
@@ -153,15 +156,20 @@ class QuranAudioBottomBarTransportTest {
 
     @Test
     fun `a repeat or a speed the reader chose is shown back to them`() {
-        render(speedLabel = "1.25×", repeatLabel = "×3")
+        render(speedLabel = "1.25×", repeatLabel = "Repeat 3×")
 
+        // On the phone's compact line: the speed in words, the repeat as its icon, read out
+        // in full — and the dot on settings.
         composeRule.onNodeWithText("1.25×", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("×3", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Repeat 3×").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.recitation_settings_active))
+            .assertIsDisplayed()
     }
 
     // ---- The scrubber ----
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `a recitation with a known duration can be scrubbed`() {
         render(positionMs = 30_000, durationMs = 120_000)
 
@@ -172,6 +180,7 @@ class QuranAudioBottomBarTransportTest {
     }
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `a recitation whose duration is not known yet has no scrubber`() {
         // A slider over an unknown length is a control that cannot be dragged anywhere.
         render(positionMs = 0, durationMs = 0)
@@ -180,6 +189,7 @@ class QuranAudioBottomBarTransportTest {
     }
 
     @Test
+    @Config(qualifiers = "w1024dp-h1200dp") // the tablet bar carries these; the phone's sheet does
     fun `a preparing recitation has no scrubber either`() {
         render(isPreparing = true, positionMs = 30_000, durationMs = 120_000)
 

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.bookmarks
 
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +23,6 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -50,7 +51,6 @@ import com.arshadshah.nimaz.domain.model.BookmarkType
 import com.arshadshah.nimaz.domain.model.SavedKind
 import com.arshadshah.nimaz.domain.model.UnifiedBookmark
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
@@ -183,19 +183,20 @@ fun SavedScreen(
                         // corpus filter, the sort order *and* an irreversible wipe made the
                         // reader read a list of unrelated options to find any of them, and put
                         // "Clear everything saved" one slip below "A–Z".
-                        IconButton(onClick = { filterMenuExpanded = true }) {
-                            NimazIcon(
-                                Icons.Default.FilterList,
-                                contentDescription = stringResource(R.string.saved_show),
-                                // Tinted while a corpus is chosen, so a filtered list never
-                                // looks like an empty one.
-                                variant = if (state.selectedFilter != null) {
-                                    NimazIconVariant.PRIMARY
-                                } else {
-                                    NimazIconVariant.DEFAULT
-                                },
-                            )
-                        }
+                        // Tinted while a corpus is chosen, so a filtered list never looks like an
+                        // empty one.
+                        NimazIconButton(
+                            icon = Icons.Default.FilterList,
+                            onClick = { filterMenuExpanded = true },
+                            contentDescription = stringResource(R.string.saved_show),
+                            colors = if (state.selectedFilter != null) {
+                                IconButtonDefaults.iconButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                null
+                            },
+                        )
                         NimazDropdownMenu(
                             expanded = filterMenuExpanded,
                             onDismissRequest = { filterMenuExpanded = false },
@@ -215,12 +216,11 @@ fun SavedScreen(
                             }
                         }
 
-                        IconButton(onClick = { sortMenuExpanded = true }) {
-                            NimazIcon(
-                                Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = stringResource(R.string.bookmarks_sort)
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.AutoMirrored.Filled.Sort,
+                            onClick = { sortMenuExpanded = true },
+                            contentDescription = stringResource(R.string.bookmarks_sort),
+                        )
                         NimazDropdownMenu(
                             expanded = sortMenuExpanded,
                             onDismissRequest = { sortMenuExpanded = false },
@@ -237,12 +237,11 @@ fun SavedScreen(
                             }
                         }
 
-                        IconButton(onClick = { overflowExpanded = true }) {
-                            NimazIcon(
-                                Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.cd_more_options)
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.Default.MoreVert,
+                            onClick = { overflowExpanded = true },
+                            contentDescription = stringResource(R.string.cd_more_options),
+                        )
                         NimazDropdownMenu(
                             expanded = overflowExpanded,
                             onDismissRequest = { overflowExpanded = false },

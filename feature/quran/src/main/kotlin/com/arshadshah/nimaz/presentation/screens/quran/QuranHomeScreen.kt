@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.border
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -102,18 +102,16 @@ fun QuranHomeScreen(
                 title = stringResource(R.string.quran_home_title),
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = onNavigateToSearch) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.quran_home_search)
-                        )
-                    }
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.quran_home_quran_settings)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Search,
+                        onClick = onNavigateToSearch,
+                        contentDescription = stringResource(R.string.quran_home_search),
+                    )
+                    NimazIconButton(
+                        icon = Icons.Default.Settings,
+                        onClick = onNavigateToSettings,
+                        contentDescription = stringResource(R.string.quran_home_quran_settings),
+                    )
                 }
             )
         }

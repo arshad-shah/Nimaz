@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -600,16 +600,13 @@ fun QuranReaderScreen(
                     // mean two places writing one preference. The icon shows the mode you are
                     // in, which nothing on the screen said before.
                     if (canToggleView) {
-                        IconButton(
+                        NimazIconButton(
+                            icon = if (usePageView) Icons.Default.AutoStories
+                            else Icons.AutoMirrored.Filled.ViewList,
                             onClick = { modeMenuExpanded = true },
+                            contentDescription = stringResource(R.string.reader_mode),
                             modifier = Modifier.testTag(ScreenTags.QuranReaderModeMenu),
-                        ) {
-                            NimazIcon(
-                                imageVector = if (usePageView) Icons.Default.AutoStories
-                                else Icons.AutoMirrored.Filled.ViewList,
-                                contentDescription = stringResource(R.string.reader_mode)
-                            )
-                        }
+                        )
                         NimazDropdownMenu(
                             expanded = modeMenuExpanded,
                             onDismissRequest = { modeMenuExpanded = false },
@@ -635,12 +632,11 @@ fun QuranReaderScreen(
                         }
                     }
 
-                    IconButton(onClick = { menuExpanded = true }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.cd_more_options)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.MoreVert,
+                        onClick = { menuExpanded = true },
+                        contentDescription = stringResource(R.string.cd_more_options),
+                    )
                     NimazDropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
