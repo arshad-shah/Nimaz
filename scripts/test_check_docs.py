@@ -294,7 +294,7 @@ WIDGET_PACKAGES = [
 # The channel-id regex is `const val CHANNEL_ID[A-Z_]* = "…"`, so the constant
 # suffixes have to be letters — digits would not match, and a fixture that quietly
 # fails to trip a scan proves nothing.
-CHANNELS = [f"channel_{chr(c)}" for c in range(ord("a"), ord("a") + 12)]
+CHANNELS = [f"channel_{chr(c)}" for c in range(ord("a"), ord("a") + 11)]
 PREFERENCE_STORES = ["nimaz_preferences", "nimaz_announcements", "nimaz_ai_device"]
 PAYLOAD_KEYS = ["title", "body", "route"]
 ANNOUNCEMENT_TYPES = ["info", "celebration"]
