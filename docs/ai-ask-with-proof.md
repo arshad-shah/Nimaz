@@ -347,7 +347,8 @@ action and the Settings hub):
   back as "everything", so the switch would appear to turn itself on again. Switching off the
   source the default scope points at clears the scope in the same write.
 - **AI answers** — master toggle. Turning it **on** first opens a consent
-  `ModalBottomSheet` stating exactly what is shared (**only the question text**
+  sheet (`NimazBottomSheet`: the disclosure scrolls and Enable/Cancel are a pinned footer, so
+  both stay reachable on a small phone at large text — U8) stating exactly what is shared (**only the question text**
   → Nimaz server on Cloudflare → Anthropic Claude), that the cited verses and
   results are looked up locally, that questions are never used for analytics,
   that answers can be wrong and must be verified against the cited sources,
