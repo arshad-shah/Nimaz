@@ -88,13 +88,26 @@ class PrayerTimesScreenTest {
         PrayerTimeDisplay(PrayerType.ISHA, "Isha", at(date, 19, 18)),
     )
 
+    /**
+     * The screen's "now", pinned. `rememberNow` reads the shared clock, and the wall clock made
+     * this class depend on the hour CI ran: before Fajr no prayer of today has passed, there is
+     * no current window, and the window lede is — correctly — absent. 13:00 is inside Dhuhr's
+     * window for the day [prayersFor] builds.
+     */
+    private var nowAt: kotlin.time.Instant = at(today, 13, 0)
+    private val fixedNow: () -> kotlin.time.Instant = { nowAt }
+
     private fun render() {
         composeRule.setThemedContent {
-            PrayerTimesScreen(
-                onNavigateBack = { backs++ },
-                onNavigateToSettings = { settingsOpens++ },
-                viewModel = viewModel,
-            )
+            com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock(
+                timeSource = fixedNow,
+            ) {
+                PrayerTimesScreen(
+                    onNavigateBack = { backs++ },
+                    onNavigateToSettings = { settingsOpens++ },
+                    viewModel = viewModel,
+                )
+            }
         }
         composeRule.waitForIdle()
     }
