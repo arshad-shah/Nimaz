@@ -278,6 +278,37 @@ class IslamicCalendarScreenTest {
     }
 
     @Test
+    fun `an event on the selected day that is also upcoming shows in both lists (C1)`() {
+        // Selecting today on Eid puts Eid in "this day" and in "upcoming". Both lists keyed
+        // their items by the event id alone, so the shared key crashed the LazyColumn.
+        loaded()
+        val eid = islamicEvent("eid_al_fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)
+        eventsState.value = EventsUiState(
+            eventsForSelectedDate = listOf(eid),
+            upcomingEvents = listOf(eid),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onAllNodesWithText("Eid al-Fitr").assertCountEquals(2)
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet an event in both lists shows in both (C1)`() {
+        loaded()
+        val eid = islamicEvent("eid_al_fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)
+        eventsState.value = EventsUiState(
+            eventsForSelectedDate = listOf(eid),
+            upcomingEvents = listOf(eid),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onAllNodesWithText("Eid al-Fitr").assertCountEquals(2)
+    }
+
+    @Test
     fun `the upcoming list is capped at five, however many there are`() {
         loaded()
         eventsState.value = EventsUiState(

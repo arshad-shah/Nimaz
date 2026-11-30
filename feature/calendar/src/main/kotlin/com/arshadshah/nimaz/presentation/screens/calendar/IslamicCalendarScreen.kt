@@ -144,7 +144,7 @@ private fun CalendarCompactContent(
                 item {
                     NimazSectionHeader(title = stringResource(R.string.events))
                 }
-                items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
+                items(eventsState.eventsForSelectedDate, key = { "day:${it.id}" }) { event ->
                     IslamicEventCard(event = event)
                 }
             }
@@ -152,7 +152,7 @@ private fun CalendarCompactContent(
                 item {
                     NimazSectionHeader(title = stringResource(R.string.upcoming_events))
                 }
-                items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
+                items(eventsState.upcomingEvents.take(5), key = { "upcoming:${it.id}" }) { event ->
                     IslamicEventCard(event = event)
                 }
             }
@@ -199,7 +199,7 @@ private fun CalendarTabletContent(
                     item {
                         NimazSectionHeader(title = stringResource(R.string.events))
                     }
-                    items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
+                    items(eventsState.eventsForSelectedDate, key = { "day:${it.id}" }) { event ->
                         IslamicEventCard(event = event)
                     }
                 }
@@ -208,7 +208,7 @@ private fun CalendarTabletContent(
                         Spacer(modifier = Modifier.height(8.dp))
                         NimazSectionHeader(title = stringResource(R.string.upcoming_events))
                     }
-                    items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
+                    items(eventsState.upcomingEvents.take(5), key = { "upcoming:${it.id}" }) { event ->
                         IslamicEventCard(event = event)
                     }
                 }
