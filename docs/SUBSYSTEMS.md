@@ -1197,7 +1197,7 @@ suspend fun setCalculationMethod(method: String) = put(PreferencesKeys.CALCULATI
 ```
 Getters expose `Flow<…>` only (never `MutableStateFlow`/`LiveData`); writes are `suspend`. Internal helpers `preference(key, default)` / `preference(key)` / `put(key, value)` keep the surface uniform. `private object PreferencesKeys` holds all typed keys and is private to the class — consumers never touch raw keys.
 
-**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
+**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and by the Islamic calendar screen (`CalendarViewModel`, through `HijriSettings`, which passes it as `offsetDays` to `CalendarUseCases` so the grid and its event days move with it), and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
 
 **Zakat basis.** `zakat_gold_price_per_gram: Double` (default 65.0),
 `zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default `USD`) and

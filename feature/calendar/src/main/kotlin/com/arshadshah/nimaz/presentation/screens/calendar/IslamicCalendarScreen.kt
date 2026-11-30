@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalConfiguration
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +42,8 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.getHijriMonthName
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.getHijriMonthNameArabic
+import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
+import com.arshadshah.nimaz.domain.model.CalendarMonth
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
@@ -140,6 +146,9 @@ private fun CalendarCompactContent(
             item {
                 CalendarSection(state = state, viewModel = viewModel)
             }
+            if (eventsState.eventsForSelectedDate.isEmpty()) {
+                item(key = "selected-day") { SelectedDayCard(state) }
+            }
             if (eventsState.eventsForSelectedDate.isNotEmpty()) {
                 item {
                     NimazSectionHeader(title = stringResource(R.string.events))
@@ -202,6 +211,9 @@ private fun CalendarTabletContent(
                     items(eventsState.eventsForSelectedDate, key = { "day:${it.id}" }) { event ->
                         IslamicEventCard(event = event)
                     }
+                }
+                if (eventsState.eventsForSelectedDate.isEmpty() && eventsState.upcomingEvents.isNotEmpty()) {
+                    item(key = "selected-day") { SelectedDayCard(state) }
                 }
                 if (eventsState.upcomingEvents.isNotEmpty()) {
                     item {
@@ -266,10 +278,11 @@ private fun CalendarSection(
             onDateSelected = { viewModel.onEvent(CalendarEvent.SelectDate(it)) },
             onPreviousMonth = { viewModel.onEvent(CalendarEvent.NavigateToPreviousMonth) },
             onNextMonth = { viewModel.onEvent(CalendarEvent.NavigateToNextMonth) },
-            headerTitle = "${getHijriMonthName(month.hijriMonth)} ${month.hijriYear}",
+            // Every Gregorian month spans two Hijri months; the header names both (C15).
+            headerTitle = hijriSpanTitle(month, ::getHijriMonthName),
             headerSubtitle = {
                 ArabicText(
-                    text = getHijriMonthNameArabic(month.hijriMonth),
+                    text = hijriSpanTitle(month, ::getHijriMonthNameArabic, withYear = false),
                     size = ArabicTextSize.SMALL,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start
@@ -281,7 +294,8 @@ private fun CalendarSection(
                 // top-end corner. The first day of a Hijri month is emphasized
                 // (accent + bold) — the layout-stable month-start marker that
                 // replaced the old top-stripe + short-name label.
-                val hijri = HijriDateCalculator.toHijri(date)
+                // Through the user's adjustment, like the rest of the screen (C6).
+                val hijri = HijriDateCalculator.toHijri(date.plusDays(state.hijriDayOffset.toLong()))
                 CalendarDayState(
                     indicatorColor = getEventDotColor(events),
                     secondaryLabel = hijri.day.toString(),
@@ -301,7 +315,61 @@ private fun CalendarSection(
     }
 }
 
+/**
+ * The selected day's Gregorian and Hijri date, with "No events on this day" — tapping an
+ * empty day used to show nothing at all, so it was unclear the tap had registered (C15).
+ */
+@Composable
+private fun SelectedDayCard(state: CalendarUiState) {
+    val hijri = state.selectedHijriDate ?: return
+    val locale = LocalConfiguration.current.locales[0]
+    NimazCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.calendar_selected_day_format,
+                    state.selectedDate.formatWeekdayDayMonth(locale),
+                    "${hijri.day} ${getHijriMonthName(hijri.month)} ${hijri.year}",
+                ),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.calendar_day_no_events),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 // --- Helper functions ---
+
+/**
+ * The Hijri month (or months) a Gregorian grid covers: "Jumada al-Awwal – Jumada al-Thani 1448",
+ * or with both years when the grid crosses 1 Muharram. A month that sits inside one Hijri
+ * month keeps its single name.
+ */
+internal fun hijriSpanTitle(
+    month: CalendarMonth,
+    name: (Int) -> String,
+    withYear: Boolean = true,
+): String {
+    val first = month.days.firstOrNull()?.hijriDate
+    val last = month.days.lastOrNull()?.hijriDate
+    fun one(m: Int, y: Int) = if (withYear) "${name(m)} $y" else name(m)
+    if (first == null || last == null) return one(month.hijriMonth, month.hijriYear)
+    return when {
+        first.month == last.month && first.year == last.year -> one(first.month, first.year)
+        first.year == last.year ->
+            if (withYear) "${name(first.month)} – ${name(last.month)} ${last.year}"
+            else "${name(first.month)} – ${name(last.month)}"
+        else -> "${one(first.month, first.year)} – ${one(last.month, last.year)}"
+    }
+}
 
 private fun getEventDotColor(events: List<IslamicEvent>): Color? {
     val primaryEvent = events.firstOrNull() ?: return null

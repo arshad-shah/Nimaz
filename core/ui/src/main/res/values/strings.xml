@@ -2479,6 +2479,8 @@
     <string name="dialog_confirm">Confirm</string>
     <string name="calendar_no_events_title">No events</string>
     <string name="calendar_no_events_message">There are no Islamic events on this day or coming up soon.</string>
+    <string name="calendar_day_no_events">No events on this day</string>
+    <string name="calendar_selected_day_format">%1$s · %2$s</string>
     <string name="detail_placeholder_message">It opens here.</string>
     <string name="detail_placeholder_dua">Choose a category</string>
     <string name="detail_placeholder_hadith">Choose a collection</string>

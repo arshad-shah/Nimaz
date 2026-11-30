@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.presentation.viewmodel.calendar
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
+import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
@@ -89,6 +90,7 @@ class CalendarNavigationTest {
             FakeTodayProvider(today),
             RecordingTelemetry(),
             dispatcher,
+            FakeHijriSettings(),
         )
     }
 

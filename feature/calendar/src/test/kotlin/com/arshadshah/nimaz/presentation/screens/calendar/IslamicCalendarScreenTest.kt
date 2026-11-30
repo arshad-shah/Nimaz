@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -446,6 +447,133 @@ class IslamicCalendarScreenTest {
 
         composeRule.onNodeWithText("Event 5").assertIsDisplayed()
         composeRule.onNodeWithText("Event 6").assertDoesNotExist()
+    }
+
+    // ---- The Hijri span and the selected day (C15) ----
+
+    /** A whole Gregorian month built the way the use case builds it, for any month. */
+    private fun gregorianMonth(year: Int, month: Int): CalendarMonth {
+        val first = LocalDate.of(year, month, 1)
+        val days = (0 until first.lengthOfMonth()).map { offset ->
+            val date = first.plusDays(offset.toLong())
+            val hijri = HijriDateCalculator.toHijri(date)
+            CalendarDay(
+                gregorianDate = date,
+                hijriDate = HijriDate(hijri.day, hijri.month, hijri.year),
+                events = emptyList(),
+                isToday = false,
+                isCurrentMonth = true,
+            )
+        }
+        return CalendarMonth(days.first().hijriDate.month, days.first().hijriDate.year, days, emptyList())
+    }
+
+    @Test
+    fun `the header names both Hijri months the grid spans`() {
+        // March 2026 runs from Ramadan into Shawwal 1447; only "Ramadan 1447" was named.
+        loaded(currentMonth = gregorianMonth(2026, 3))
+        render()
+
+        composeRule.onNodeWithText("Ramadan – Shawwal 1447").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a grid that crosses 1 Muharram names both years`() {
+        val first = HijriDateCalculator.toGregorian(1, 1, 1448)
+        val title = hijriSpanTitle(gregorianMonth(first.year, first.monthValue), HijriDateCalculator::getHijriMonthName)
+
+        assertThat(title).isEqualTo("Dhu al-Hijjah 1447 – Muharram 1448")
+    }
+
+    @Test
+    fun `a grid inside one Hijri month keeps its single name`() {
+        // Hand-built: every day in one Hijri month, as a 28-day February can be.
+        val days = (1..28).map { d ->
+            CalendarDay(LocalDate.of(2026, 2, d), HijriDate(d, 9, 1447), emptyList(), false, true)
+        }
+        val title = hijriSpanTitle(CalendarMonth(9, 1447, days, emptyList()), HijriDateCalculator::getHijriMonthName)
+
+        assertThat(title).isEqualTo("Ramadan 1447")
+        assertThat(
+            hijriSpanTitle(CalendarMonth(9, 1447, emptyList(), emptyList()), HijriDateCalculator::getHijriMonthName)
+        ).isEqualTo("Ramadan 1447")
+    }
+
+    @Test
+    fun `a selected day with no events says so, with both its dates`() {
+        calendarState.value = CalendarUiState(
+            currentMonth = month(),
+            selectedDate = today,
+            selectedHijriDate = HijriDate(1, 10, 1447),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText(str(R.string.calendar_day_no_events)).assertIsDisplayed()
+        composeRule.onNodeWithText("1 Shawwal 1447", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a selected day with events shows them, not the no-events card`() {
+        calendarState.value = CalendarUiState(
+            currentMonth = month(),
+            selectedDate = today,
+            selectedHijriDate = HijriDate(27, 9, 1447),
+            isLoading = false,
+        )
+        eventsState.value = EventsUiState(
+            eventsForSelectedDate = listOf(islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT)),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText("Laylat al-Qadr").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.calendar_day_no_events)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet an empty day says so above the upcoming list`() {
+        calendarState.value = CalendarUiState(
+            currentMonth = month(),
+            selectedDate = today,
+            selectedHijriDate = HijriDate(1, 10, 1447),
+            isLoading = false,
+        )
+        eventsState.value = EventsUiState(
+            upcomingEvents = listOf(islamicEvent("fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText(str(R.string.calendar_day_no_events)).assertIsDisplayed()
+        composeRule.onNodeWithText("Eid al-Fitr").assertIsDisplayed()
+    }
+
+    // ---- The Hijri adjustment (C6) ----
+
+    @Test
+    fun `each cell's Hijri day follows the user's adjustment`() {
+        val date = LocalDate.of(2026, 3, 10)
+        val tabularDay = HijriDateCalculator.toHijri(date).day
+        calendarState.value = CalendarUiState(
+            currentMonth = month(),
+            selectedDate = today,
+            isLoading = false,
+            hijriDayOffset = -1,
+        )
+        render()
+
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val label = ctx.getString(
+            R.string.calendar_a11y_day_format,
+            date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
+            date.dayOfMonth,
+            date.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
+            date.year,
+        )
+        composeRule.onNode(hasContentDescription(label) and hasText((tabularDay - 1).toString()))
+            .assertExists()
     }
 
     // ---- Route.IslamicMonth ----
