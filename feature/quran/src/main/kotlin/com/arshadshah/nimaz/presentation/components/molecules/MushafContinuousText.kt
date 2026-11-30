@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -82,7 +83,9 @@ fun MushafContinuousText(
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
-    onRuleTap: (String) -> Unit = {}
+    onRuleTap: (String) -> Unit = {},
+    /** Called each time the page's text is laid out (measured) again. */
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val isDarkTheme = LocalIsDarkTheme.current
 
@@ -118,25 +121,28 @@ fun MushafContinuousText(
         }
     }
 
+    // The text does not depend on which verse is highlighted or selected. Those are painted
+    // behind it (below), so a new recited verse is a redraw, not a fresh layout of the page —
+    // a background span inside the text re-measured every line of Arabic once per verse.
     val annotatedText = remember(
-        ayahs, tajweedByAyahId, highlightedAyahId, selectedAyahId,
-        highlightColor, selectedColor, markerBracketColor, markerNumberColor,
-        divisionMarkerColor
+        ayahs, tajweedByAyahId, markerBracketColor, markerNumberColor, divisionMarkerColor
     ) {
         buildMushafAnnotatedString(
             ayahs = ayahs,
             tajweedByAyahId = tajweedByAyahId,
-            highlightedAyahId = highlightedAyahId,
-            selectedAyahId = selectedAyahId,
-            highlightColor = highlightColor,
-            selectedColor = selectedColor,
             markerBracketColor = markerBracketColor,
             markerNumberColor = markerNumberColor,
             divisionMarkerColor = divisionMarkerColor
         )
     }
+    val rangeByAyahId = remember(annotatedText) {
+        annotatedText.getStringAnnotations(AYAH_TAG, 0, annotatedText.length)
+            .associate { it.item.toIntOrNull() to (it.start until it.end) }
+    }
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // Read through a state so a caller passing a fresh lambda does not swap BasicText's callback.
+    val currentOnTextLayout by rememberUpdatedState(onTextLayout)
 
     val intoView = remember { BringIntoViewRequester() }
     LaunchedEffect(followHighlight, highlightedAyahId, textLayoutResult) {
@@ -165,10 +171,27 @@ fun MushafContinuousText(
                     textAlign = TextAlign.Justify,
                     color = textColor
                 ),
-                onTextLayout = { result -> textLayoutResult = result },
+                onTextLayout = { result ->
+                    textLayoutResult = result
+                    currentOnTextLayout(result)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .bringIntoViewRequester(intoView)
+                    .drawBehind {
+                        val layout = textLayoutResult ?: return@drawBehind
+                        // Audio highlight takes priority over the tooltip selection.
+                        val (ayahId, colour) = when {
+                            highlightedAyahId != null -> highlightedAyahId to highlightColor
+                            selectedAyahId != null -> selectedAyahId to selectedColor
+                            else -> return@drawBehind
+                        }
+                        val range = rangeByAyahId[ayahId] ?: return@drawBehind
+                        if (range.isEmpty() || range.last >= layout.layoutInput.text.length) {
+                            return@drawBehind
+                        }
+                        drawPath(layout.getPathForRange(range.first, range.last + 1), colour)
+                    }
                     .pointerInput(annotatedText, ayahs) {
                         detectTapGestures { position ->
                             val layout = textLayoutResult ?: return@detectTapGestures
@@ -285,10 +308,6 @@ private fun AnnotatedString.Builder.appendDivisionMarker(sign: String, color: Co
 private fun buildMushafAnnotatedString(
     ayahs: List<Ayah>,
     tajweedByAyahId: Map<Int, AnnotatedString>,
-    highlightedAyahId: Int?,
-    selectedAyahId: Int?,
-    highlightColor: Color,
-    selectedColor: Color,
     markerBracketColor: Color,
     markerNumberColor: Color,
     divisionMarkerColor: Color
@@ -335,22 +354,6 @@ private fun buildMushafAnnotatedString(
                 start = start,
                 end = end
             )
-
-            // Audio highlight takes priority
-            if (ayah.id == highlightedAyahId) {
-                addStyle(
-                    style = SpanStyle(background = highlightColor),
-                    start = start,
-                    end = end
-                )
-            } else if (ayah.id == selectedAyahId) {
-                // Selection highlight (tooltip active)
-                addStyle(
-                    style = SpanStyle(background = selectedColor),
-                    start = start,
-                    end = end
-                )
-            }
 
             if (index < ayahs.size - 1) {
                 append(" ")
