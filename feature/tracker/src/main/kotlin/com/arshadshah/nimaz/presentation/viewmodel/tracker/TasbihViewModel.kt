@@ -104,6 +104,16 @@ class TasbihViewModel @Inject constructor(
             }
         }
         launchSafely(telemetry, DOMAIN, "launch") {
+            tasbihSettings.tasbihSoundEnabled.collect { on ->
+                _counterState.update { it.copy(soundEnabled = on) }
+            }
+        }
+        launchSafely(telemetry, DOMAIN, "launch") {
+            tasbihSettings.tasbihVibrationEnabled.collect { on ->
+                _counterState.update { it.copy(vibrationEnabled = on) }
+            }
+        }
+        launchSafely(telemetry, DOMAIN, "launch") {
             tasbihSettings.tasbihLeftHanded.collect { left ->
                 _counterState.update { it.copy(leftHanded = left) }
             }
@@ -155,14 +165,22 @@ class TasbihViewModel @Inject constructor(
                 deleteCustomPreset(event.presetId)
             }
 
+            // Saved, not just shown (P14): as screen state both switched back every time the
+            // counter opened. `TasbihSettings` already had the two keys; nothing used them.
             is TasbihEvent.ToggleVibration -> {
                 telemetry.settingChanged("tasbih_vibration", event.enabled.toString())
                 _counterState.update { it.copy(vibrationEnabled = event.enabled) }
+                launchSafely(telemetry, DOMAIN, "toggle_vibration") {
+                    tasbihSettings.setTasbihVibrationEnabled(event.enabled)
+                }
             }
 
             is TasbihEvent.ToggleSound -> {
                 telemetry.settingChanged("tasbih_sound", event.enabled.toString())
                 _counterState.update { it.copy(soundEnabled = event.enabled) }
+                launchSafely(telemetry, DOMAIN, "toggle_sound") {
+                    tasbihSettings.setTasbihSoundEnabled(event.enabled)
+                }
             }
             // The counter style, bead design and handedness all write DataStore, so they are
             // settings and belong on the settings dashboard rather than in the feature's usage
@@ -207,6 +225,7 @@ class TasbihViewModel @Inject constructor(
                 reset()
             }
 
+            TasbihEvent.UndoReset -> undoReset()
             TasbihEvent.LoadPresets -> loadPresets()
             TasbihEvent.LoadHistory -> loadHistory()
             TasbihEvent.LoadStats -> loadStats()
@@ -389,6 +408,7 @@ class TasbihViewModel @Inject constructor(
     }
 
     private fun increment() {
+        beforeReset = null
         // Feedback first, so the tick stays in step with the finger.
         val state = _counterState.value
         feedback.tick(vibrate = state.vibrationEnabled, sound = state.soundEnabled)
@@ -495,13 +515,36 @@ class TasbihViewModel @Inject constructor(
         }
     }
 
+    /** What the last [reset] cleared, for [undoReset]. Null once anything is counted again. */
+    private var beforeReset: Pair<Int, Int>? = null
+
     private fun reset() {
+        val state = _counterState.value
+        beforeReset = (state.count to state.laps).takeIf { it.first > 0 || it.second > 0 }
         _counterState.update { it.copy(count = 0, laps = 0) }
 
         // Also update the session in the database if there's an active one
         _counterState.value.currentSession?.let { session ->
             launchSafely(telemetry, DOMAIN, "reset") {
                 tasbihUseCases.updateSessionCount(session.id, 0, 0)
+                loadStats()
+            }
+        }
+    }
+
+    /**
+     * Put back what [reset] cleared (P14: Reset lost the count at once, with no way back). Only
+     * while nothing has been counted since — restoring over new taps would lose those instead.
+     */
+    private fun undoReset() {
+        val (count, laps) = beforeReset ?: return
+        beforeReset = null
+        val now = _counterState.value
+        if (now.count != 0 || now.laps != 0) return
+        _counterState.update { it.copy(count = count, laps = laps) }
+        _counterState.value.currentSession?.let { session ->
+            launchSafely(telemetry, DOMAIN, "undo_reset") {
+                tasbihUseCases.updateSessionCount(session.id, count, laps)
                 loadStats()
             }
         }

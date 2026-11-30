@@ -2285,4 +2285,14 @@
     <string name="about_linkedin_profile">LinkedIn-Profil</string>
     <string name="notif_channel_announcements_name">Updates &amp; Ankündigungen</string>
     <string name="notif_channel_announcements_description">Neue Funktionen, Highlights aus dem Änderungsprotokoll und Richtlinien-Updates</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Ton</string>
+    <string name="tasbih_vibration">Vibration</string>
+    <string name="state_on">An</string>
+    <string name="state_off">Aus</string>
+    <string name="tasbih_count_reset">Zähler zurückgesetzt</string>
+    <string name="tasbih_favourites_empty_hint">Tippe auf den Stern bei einem Dhikr, um ihn hier zu behalten.</string>
+    <string name="tasbih_mine_empty_title">Noch kein eigener Dhikr</string>
+    <string name="tasbih_mine_empty_hint">Erstelle einen mit „Neues Tasbih“ unten.</string>
+    <string name="tasbih_tab_empty_title">Hier ist noch nichts</string>
 </resources>

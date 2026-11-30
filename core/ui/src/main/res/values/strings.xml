@@ -2487,4 +2487,14 @@
     <string name="about_linkedin_profile">LinkedIn profile</string>
     <string name="notif_channel_announcements_name">Updates &amp; Announcements</string>
     <string name="notif_channel_announcements_description">Feature announcements, changelog highlights and policy updates</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Sound</string>
+    <string name="tasbih_vibration">Vibration</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="tasbih_count_reset">Count reset</string>
+    <string name="tasbih_favourites_empty_hint">Tap the star on a dhikr to keep it here.</string>
+    <string name="tasbih_mine_empty_title">No dhikr of your own yet</string>
+    <string name="tasbih_mine_empty_hint">Make one with New tasbih below.</string>
+    <string name="tasbih_tab_empty_title">Nothing here yet</string>
 </resources>

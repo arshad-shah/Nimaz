@@ -2328,4 +2328,14 @@
     <string name="about_linkedin_profile">Profil LinkedIn</string>
     <string name="notif_channel_announcements_name">Mises à jour et annonces</string>
     <string name="notif_channel_announcements_description">Annonces de fonctionnalités, nouveautés et mises à jour des règles</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Son</string>
+    <string name="tasbih_vibration">Vibration</string>
+    <string name="state_on">Activé</string>
+    <string name="state_off">Désactivé</string>
+    <string name="tasbih_count_reset">Compteur réinitialisé</string>
+    <string name="tasbih_favourites_empty_hint">Touchez l\'étoile d\'un dhikr pour le garder ici.</string>
+    <string name="tasbih_mine_empty_title">Aucun dhikr personnel pour l\'instant</string>
+    <string name="tasbih_mine_empty_hint">Créez-en un avec « Nouveau tasbih » ci-dessous.</string>
+    <string name="tasbih_tab_empty_title">Rien ici pour l\'instant</string>
 </resources>

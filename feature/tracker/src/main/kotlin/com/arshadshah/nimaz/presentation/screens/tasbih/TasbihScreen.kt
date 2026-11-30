@@ -5,6 +5,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,6 +53,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -170,17 +184,39 @@ fun TasbihScreen(
             onIncrement = { viewModel.onEvent(TasbihEvent.Increment) }
         )
     }
+    // Reset clears the count at once, so it offers the way back (P14).
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val countResetMessage = stringResource(R.string.tasbih_count_reset)
+    val undoLabel = stringResource(R.string.undo)
+    val onReset: () -> Unit = {
+        viewModel.onEvent(TasbihEvent.Reset)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = countResetMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(TasbihEvent.UndoReset)
+            }
+        }
+    }
     val controls: @Composable () -> Unit = {
         ControlButtons(
             soundEnabled = counterState.soundEnabled,
             vibrationEnabled = counterState.vibrationEnabled,
-            onReset = { viewModel.onEvent(TasbihEvent.Reset) },
+            onReset = onReset,
             onToggleSound = { viewModel.onEvent(TasbihEvent.ToggleSound(!counterState.soundEnabled)) },
             onToggleVibration = { viewModel.onEvent(TasbihEvent.ToggleVibration(!counterState.vibrationEnabled)) }
         )
     }
 
-    NimazScreenScaffold(contentWindowInsets = WindowInsets(0)) { padding ->
+    NimazScreenScaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
         val rootModifier = Modifier
             .fillMaxSize()
             .padding(padding)
@@ -650,14 +686,26 @@ private fun CounterCircle(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // A live region, so TalkBack says each new count (U27): a blind reader had no
+                    // feedback per tap. Auto-sized and on one line, so 1000 at large text stays
+                    // inside the circle instead of spilling out of it.
                     Text(
-                        modifier = Modifier.testTag(ScreenTags.TasbihCount),
+                        modifier = Modifier
+                            .testTag(ScreenTags.TasbihCount)
+                            .padding(horizontal = 20.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         text = count.toString(),
                         style = MaterialTheme.typography.displayLarge.copy(
-                            fontSize = 72.sp,
                             fontWeight = FontWeight.Bold
                         ),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 24.sp,
+                            maxFontSize = 72.sp,
+                            stepSize = 2.sp,
+                        ),
                     )
                     Text(
                         text = if (laps > 0) pluralStringResource(R.plurals.laps_format, laps, laps)
@@ -692,36 +740,61 @@ private fun ControlButtons(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 48dp buttons (P14). Sound and vibration were told apart from off only by a faded
+            // icon; on is now a filled button, and each says "Sound, on" / "Sound, off".
             NimazIconButton(
                 icon = Icons.Default.Refresh,
                 onClick = onReset,
                 contentDescription = stringResource(R.string.reset_action),
+                size = NimazIconButtonSize.LARGE,
                 colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                    contentColor = MaterialTheme.colorScheme.error,
                 ),
             )
             VerticalDivider(
-                modifier = Modifier.height(20.dp),
+                modifier = Modifier.height(24.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
-            NimazIconButton(
-                icon = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+            ToggleIconButton(
+                on = soundEnabled,
+                onIcon = Icons.AutoMirrored.Filled.VolumeUp,
+                offIcon = Icons.AutoMirrored.Filled.VolumeOff,
+                label = stringResource(R.string.tasbih_sound),
                 onClick = onToggleSound,
-                contentDescription = stringResource(R.string.toggle_sound),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        .copy(alpha = if (soundEnabled) 0.9f else 0.35f),
-                ),
             )
-            NimazIconButton(
-                icon = Icons.Default.PhoneAndroid,
+            ToggleIconButton(
+                on = vibrationEnabled,
+                onIcon = Icons.Default.Vibration,
+                offIcon = Icons.Default.PhoneAndroid,
+                label = stringResource(R.string.tasbih_vibration),
                 onClick = onToggleVibration,
-                contentDescription = stringResource(R.string.toggle_vibration),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        .copy(alpha = if (vibrationEnabled) 0.9f else 0.35f),
-                ),
             )
         }
     }
+}
+
+/**
+ * An on/off icon button: filled while on, plain while off, and announced with its state
+ * ("Sound, on") rather than only a faded icon.
+ */
+@Composable
+private fun ToggleIconButton(
+    on: Boolean,
+    onIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    offIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val state = stringResource(if (on) R.string.state_on else R.string.state_off)
+    NimazIconButton(
+        icon = if (on) onIcon else offIcon,
+        onClick = onClick,
+        contentDescription = label,
+        size = NimazIconButtonSize.LARGE,
+        style = if (on) NimazIconButtonStyle.FILLED_TONAL else NimazIconButtonStyle.STANDARD,
+        colors = if (on) null else IconButtonDefaults.iconButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = Modifier.semantics { stateDescription = state },
+    )
 }

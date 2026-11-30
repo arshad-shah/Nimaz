@@ -2291,4 +2291,14 @@
     <string name="about_linkedin_profile">LinkedIn profili</string>
     <string name="notif_channel_announcements_name">Güncellemeler ve Duyurular</string>
     <string name="notif_channel_announcements_description">Özellik duyuruları, değişiklik özetleri ve politika güncellemeleri</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Ses</string>
+    <string name="tasbih_vibration">Titreşim</string>
+    <string name="state_on">Açık</string>
+    <string name="state_off">Kapalı</string>
+    <string name="tasbih_count_reset">Sayaç sıfırlandı</string>
+    <string name="tasbih_favourites_empty_hint">Burada tutmak için bir zikrin yıldızına dokunun.</string>
+    <string name="tasbih_mine_empty_title">Henüz kendi zikriniz yok</string>
+    <string name="tasbih_mine_empty_hint">Aşağıdaki Yeni tesbih ile bir tane oluşturun.</string>
+    <string name="tasbih_tab_empty_title">Burada henüz bir şey yok</string>
 </resources>

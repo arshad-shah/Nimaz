@@ -2244,4 +2244,14 @@
     <string name="about_linkedin_profile">Profil LinkedIn</string>
     <string name="notif_channel_announcements_name">Pembaruan &amp; Pengumuman</string>
     <string name="notif_channel_announcements_description">Pengumuman fitur, sorotan perubahan, dan pembaruan kebijakan</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Suara</string>
+    <string name="tasbih_vibration">Getar</string>
+    <string name="state_on">Aktif</string>
+    <string name="state_off">Nonaktif</string>
+    <string name="tasbih_count_reset">Hitungan direset</string>
+    <string name="tasbih_favourites_empty_hint">Ketuk bintang pada dzikir untuk menyimpannya di sini.</string>
+    <string name="tasbih_mine_empty_title">Belum ada dzikir buatan Anda</string>
+    <string name="tasbih_mine_empty_hint">Buat dengan Tasbih baru di bawah.</string>
+    <string name="tasbih_tab_empty_title">Belum ada apa-apa di sini</string>
 </resources>

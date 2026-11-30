@@ -23,6 +23,9 @@ sealed interface TasbihEvent {
     data object ClearPreset : TasbihEvent
     data object Increment : TasbihEvent
     data object Reset : TasbihEvent
+
+    /** Put back the count the last [Reset] cleared, if nothing has been counted since. */
+    data object UndoReset : TasbihEvent
     data object LoadPresets : TasbihEvent
     data object LoadHistory : TasbihEvent
     data object LoadStats : TasbihEvent

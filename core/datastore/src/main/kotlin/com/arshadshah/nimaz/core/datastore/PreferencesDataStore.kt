@@ -852,8 +852,10 @@ class PreferencesDataStore @Inject constructor(
     override suspend fun setTasbihVibrationEnabled(enabled: Boolean) =
         put(PreferencesKeys.TASBIH_VIBRATION_ENABLED, enabled)
 
+    // Off by default: until P14 nothing read this key, and the counter shipped with sound off.
+    // A default of `true` would have turned the click on for everyone the day it was wired.
     override val tasbihSoundEnabled: Flow<Boolean> =
-        preference(PreferencesKeys.TASBIH_SOUND_ENABLED, true)
+        preference(PreferencesKeys.TASBIH_SOUND_ENABLED, false)
 
     override suspend fun setTasbihSoundEnabled(enabled: Boolean) =
         put(PreferencesKeys.TASBIH_SOUND_ENABLED, enabled)

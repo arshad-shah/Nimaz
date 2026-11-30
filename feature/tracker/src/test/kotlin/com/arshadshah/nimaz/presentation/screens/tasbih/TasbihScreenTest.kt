@@ -2,7 +2,9 @@ package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
@@ -201,8 +203,8 @@ class TasbihScreenTest {
         counterState.value = counterState.value.copy(soundEnabled = true, vibrationEnabled = false)
         setContent()
 
-        composeRule.onNodeWithContentDescription(string(R.string.toggle_sound)).performClick()
-        composeRule.onNodeWithContentDescription(string(R.string.toggle_vibration)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_sound)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_vibration)).performClick()
 
         assertThat(events).containsExactly(
             TasbihEvent.ToggleSound(false),
@@ -215,8 +217,8 @@ class TasbihScreenTest {
         setContent()
 
         composeRule.onNodeWithContentDescription(string(R.string.reset_action)).performClick()
-        composeRule.onNodeWithContentDescription(string(R.string.toggle_sound)).performClick()
-        composeRule.onNodeWithContentDescription(string(R.string.toggle_vibration)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_sound)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_vibration)).performClick()
 
         // Each toggle sends the *opposite* of what is currently set — a control that echoed the
         // current value back would look live and do nothing.
@@ -336,5 +338,54 @@ class TasbihScreenTest {
         composeRule.onNodeWithText(string(R.string.target_format, 33)).assertExists()
         composeRule.onNodeWithTag(ScreenTags.TasbihCount, useUnmergedTree = true)
             .assertTextEquals("3")
+    }
+
+    // ── P14 / U27 ───────────────────────────────────────────────────────────────
+
+    /** P14: on and off differed only by a faded icon; TalkBack should say "Sound, on". */
+    @Test
+    fun `the sound and vibration buttons say whether they are on, and are 48dp`() {
+        counterState.value = TasbihCounterUiState(isActive = true, soundEnabled = true, vibrationEnabled = false)
+        setContent()
+
+        val state = androidx.compose.ui.semantics.SemanticsProperties.StateDescription
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_sound))
+            .assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(state, string(R.string.state_on)))
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_vibration))
+            .assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(state, string(R.string.state_off)))
+
+        for (label in listOf(R.string.reset_action, R.string.tasbih_sound, R.string.tasbih_vibration)) {
+            val b = composeRule.onNodeWithContentDescription(string(label)).getUnclippedBoundsInRoot()
+            assertThat((b.right - b.left).value).isAtLeast(48f)
+            assertThat((b.bottom - b.top).value).isAtLeast(48f)
+        }
+    }
+
+    /** P14: Reset used to lose the count at once. It now offers Undo. */
+    @Test
+    fun `reset offers an undo, and the undo is reported`() {
+        counterState.value = TasbihCounterUiState(isActive = true, count = 12)
+        setContent()
+
+        composeRule.onNodeWithContentDescription(string(R.string.reset_action)).performClick()
+        composeRule.onNodeWithText(string(R.string.tasbih_count_reset)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).containsAtLeast(TasbihEvent.Reset, TasbihEvent.UndoReset).inOrder()
+    }
+
+    /** U27: a blind reader had no feedback per tap; the count is now announced as it changes. */
+    @Test
+    fun `the count is a live region`() {
+        counterState.value = TasbihCounterUiState(isActive = true, count = 5)
+        setContent()
+
+        composeRule.onNodeWithTag(ScreenTags.TasbihCount, useUnmergedTree = true)
+            .assert(
+                androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                    androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+                )
+            )
     }
 }
