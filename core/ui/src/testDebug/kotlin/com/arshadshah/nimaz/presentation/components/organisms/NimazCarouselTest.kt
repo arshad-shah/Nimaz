@@ -7,6 +7,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -73,5 +76,23 @@ class NimazCarouselTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Item 0").assertExists()
         composeRule.onRoot().assertExists()
+    }
+
+    /** U6: an unspecified page height is the tallest page's, even one not yet swiped to. */
+    @Test
+    fun `an unspecified height fits the tallest page`() {
+        composeRule.setThemedContent {
+            NimazCarousel(
+                count = 2,
+                pageHeight = androidx.compose.ui.unit.Dp.Unspecified,
+                showIndicators = false,
+                modifier = Modifier.testTag("carousel"),
+            ) { page ->
+                Box(modifier = Modifier.fillMaxWidth().height(if (page == 0) 40.dp else 130.dp))
+            }
+        }
+
+        val bounds = composeRule.onNodeWithTag("carousel").getUnclippedBoundsInRoot()
+        com.google.common.truth.Truth.assertThat((bounds.bottom - bounds.top).value).isAtLeast(130f)
     }
 }

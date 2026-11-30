@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
@@ -63,7 +64,9 @@ fun HomeBannerCarousel(
     NimazCarousel(
         count = banners.size,
         modifier = modifier,
-        pageHeight = 72.dp,
+        // As tall as the tallest banner (U6): a fixed 72dp cut a banner's message to one line at
+        // 1.0x text, and to almost nothing at 1.5x.
+        pageHeight = Dp.Unspecified,
         horizontalPadding = 20.dp,
         pageSpacing = 10.dp,
     ) { page ->
@@ -97,6 +100,8 @@ private fun BannerCard(banner: HomeBannerItem) {
         onAction = onAction,
         isLoading = banner.isLoading,
         onClick = if (cardIsTappable) { { banner.onAction.invoke() } } else null,
+        // A permission banner's message is the reason to act; let it say all of it.
+        maxMessageLines = 4,
     )
 }
 

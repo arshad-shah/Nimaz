@@ -190,6 +190,7 @@ fun NimazBanner(
     density: NimazBannerDensity = NimazBannerDensity.STANDALONE,
     maxTitleLines: Int = 2,
     leadingContent: (@Composable () -> Unit)? = null,
+    maxMessageLines: Int = 2,
 ) {
     val palette = variantPalette(variant)
     val cornerRadius = if (density == NimazBannerDensity.INLINE) 14.dp else 17.dp
@@ -249,7 +250,7 @@ fun NimazBanner(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.onMessage,
-                    maxLines = 2,
+                    maxLines = maxMessageLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
