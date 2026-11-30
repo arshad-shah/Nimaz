@@ -386,4 +386,32 @@ class NimazNumberStepperPillTest {
         composeRule.onNodeWithText("Target Count").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Increase Target Count").assertExists()
     }
+
+    /**
+     * The accent value (Add preset's "Target count") was Material amber on the light grey pill,
+     * about 1.6:1. It holds 4.5:1 against the pill in both themes.
+     */
+    @Test
+    fun `the accent value contrasts with the pill in both themes`() {
+        val pairs = mutableListOf<Triple<ThemeMode, Color, Color>>()
+        composeRule.setContent {
+            listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+                NimazTheme(themeMode = mode) {
+                    pairs += Triple(
+                        mode,
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        NimazNumberStepperDefaults.valueColor(NimazNumberStepperType.ACCENT),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertThat(pairs).hasSize(2)
+        pairs.forEach { (mode, pill, value) ->
+            val (hi, lo) = listOf(pill.luminance(), value.luminance()).sortedDescending()
+            assertWithMessage("$mode accent value on the pill")
+                .that((hi + 0.05f) / (lo + 0.05f)).isAtLeast(4.5f)
+        }
+    }
 }

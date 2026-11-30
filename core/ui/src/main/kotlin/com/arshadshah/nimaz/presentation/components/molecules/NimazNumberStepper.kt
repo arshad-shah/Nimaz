@@ -68,6 +68,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlinx.coroutines.Job
@@ -124,7 +125,7 @@ enum class NimazNumberStepperType {
     DEFAULT,
 
     /** Brand-accent value, drawing the eye to the number being set.
-     *  `NimazColors.TasbihColors.Milestone`. */
+     *  `NimazColors.TasbihColors.Milestone`, darkened to `MilestoneOnLight` in the light theme. */
     ACCENT
 }
 
@@ -144,6 +145,21 @@ object NimazNumberStepperDefaults {
 
     /** Space between an INLINE label and its pill, side by side or stacked. */
     val LabelGap: Dp = 12.dp
+
+    /**
+     * The value's colour for [type], on the pill's `surfaceContainerHigh`. ACCENT is the Tasbih
+     * milestone amber in the dark theme and its darker [NimazColors.TasbihColors.MilestoneOnLight]
+     * in the light one, where the bright amber was about 1.5:1 on the grey pill.
+     */
+    @Composable
+    fun valueColor(type: NimazNumberStepperType): Color = when (type) {
+        NimazNumberStepperType.DEFAULT -> MaterialTheme.colorScheme.onSurface
+        NimazNumberStepperType.ACCENT -> if (LocalIsDarkTheme.current) {
+            NimazColors.TasbihColors.Milestone
+        } else {
+            NimazColors.TasbihColors.MilestoneOnLight
+        }
+    }
 }
 
 /**
@@ -215,10 +231,7 @@ fun NimazNumberStepper(
     unit: String? = null,
     rowPadding: PaddingValues = NimazNumberStepperDefaults.InlineRowPadding,
 ) {
-    val valueColor = when (type) {
-        NimazNumberStepperType.DEFAULT -> MaterialTheme.colorScheme.onSurface
-        NimazNumberStepperType.ACCENT -> NimazColors.TasbihColors.Milestone
-    }
+    val valueColor = NimazNumberStepperDefaults.valueColor(type)
     val valueStyle = when (size) {
         NimazNumberStepperSize.SMALL -> MaterialTheme.typography.titleMedium
         NimazNumberStepperSize.MEDIUM -> MaterialTheme.typography.titleLarge

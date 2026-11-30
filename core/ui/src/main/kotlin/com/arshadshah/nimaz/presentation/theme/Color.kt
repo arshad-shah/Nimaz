@@ -242,6 +242,12 @@ object NimazColors {
     object TasbihColors {
         val Complete = P.MatGreen
         val Milestone = P.MatAmber
+
+        /**
+         * [Milestone] as text on a light surface. Material amber on the light theme's grey
+         * pill is about 1.5:1; Amber 800 keeps the hue and reads at 4.5:1 or better.
+         */
+        val MilestoneOnLight = P.Amber800
     }
 
     // ── Tajweed — distinct colour per sub-rule, matching printed-mushaf coding ─

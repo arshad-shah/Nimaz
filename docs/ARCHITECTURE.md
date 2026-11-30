@@ -1299,8 +1299,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       is not drawn there, but a `unit` is, small under the value — the khatam form's daily target
       reads "Ayahs per day" there, where the unit used to appear nowhere). `size` (`SMALL`/`MEDIUM`/`LARGE`) picks the button
       (`NimazIconButtonSize.LARGE`, `LARGE`, `EXTRA_LARGE`) and the value typography (`titleMedium`,
-      `titleLarge`, `headlineSmall`); `type` (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` =
-      `NimazColors.TasbihColors.Milestone`). `presets` draws a row of `NimazFilterChip`s under the
+      `titleLarge`, `headlineSmall`); `type` (`DEFAULT`/`ACCENT`) sets the value colour through
+      `NimazNumberStepperDefaults.valueColor(type)` (`ACCENT` = `NimazColors.TasbihColors.Milestone`
+      in the dark theme and the darker `MilestoneOnLight`, Amber 800, in the light one — Material
+      amber on the light grey pill was 1.5:1; both themes now hold 4.5:1 against the pill). `presets` draws a row of `NimazFilterChip`s under the
       pill (centred in `SPREAD`, end-aligned in `INLINE`, wrapping as a `FlowRow`); the chip equal to
       the value is selected and a tap sets it, clamped. **TalkBack**: the buttons read
       "Decrease <label>" / "Increase <label>" (`cd_decrease_named`/`cd_increase_named`) and are
