@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +64,8 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  *   then reports its role and its selected state, "selected" and "not selected" alike. Leave it
  *   null on navigation rows, which only announce "selected" when they are the current one — a
  *   plain row saying "not selected" is noise (D3).
+ * @param leadingContent a leading element that is not an icon (a language code, say), laid out
+ *   in the same 40dp column the icon well uses. Ignored when [icon] is set.
  * @param trailing optional content rendered before [trailingIcon] — a status [NimazBadge], for
  *   instance, on a row whose state the reader needs at a glance. The row is the tap target, so
  *   anything interactive placed here handles its own taps.
@@ -81,6 +85,7 @@ fun NimazMenuItem(
     selected: Boolean = false,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     selectionRole: Role? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     // A disabled row is the same transparent row with its content at the Material disabled
     // alpha — not the disabled Card's grey fill under full-strength text (D4).
@@ -135,6 +140,14 @@ fun NimazMenuItem(
                     contentDescription = null,
                     color = iconTint.copy(alpha = iconTint.alpha * contentAlpha),
                 )
+                Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
+            } else if (leadingContent != null) {
+                Box(
+                    modifier = Modifier
+                        .size(NimazMenuDefaults.IconWellSize)
+                        .alpha(contentAlpha),
+                    contentAlignment = Alignment.Center,
+                ) { leadingContent() }
                 Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
             }
 

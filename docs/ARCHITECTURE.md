@@ -1406,7 +1406,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       disabled row keeps its transparent container and dims its content to 0.38 — `NimazCard`'s
       disabled colours are its own container and dimmed content, never Material's grey block. A
       navigation `NimazMenuItem` reports `selected` only when it *is* selected; picker rows pass
-      `selectionRole = Role.RadioButton` and then report both states with a radio mark.
+      `selectionRole = Role.RadioButton` and then report both states with a radio mark (the
+      Language picker is the model: one `selectableGroup`, native name first, and a
+      `collectionInfo` so TalkBack says "Türkçe, selected, 2 of 6"). A leading element that is
+      not an icon (a language code) goes in `leadingContent`, in the same 40dp column.
     - **every directional glyph comes from `NimazIcons`** (`components/atoms/NimazIcons.kt`) —
       `Forward` (row disclosure, and the rotated expander chevron), `Back`, `Previous`/`Next`
       (stepping a sequence), `Expand`/`Collapse` — **never** a `Icons.*.ArrowForward` /

@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -84,7 +91,9 @@ class LanguageScreenTest {
     fun `each language shows its country code badge`() {
         setContent()
 
-        AppLanguage.entries.forEach { composeRule.onNodeWithText(it.flag).assertExists() }
+        AppLanguage.entries.forEach {
+            composeRule.onNodeWithText(it.flag, useUnmergedTree = true).assertExists()
+        }
     }
 
     @Test
@@ -131,6 +140,29 @@ class LanguageScreenTest {
 
         composeRule.onNodeWithText(string(R.string.language_change_info)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.app_language_section)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the rows are one radio group that says which language is selected, and where`() {
+        // S14: TalkBack should say "Türkçe, selected, 2 of 6".
+        setContent(AppLanguage.TURKISH)
+
+        val turkish = composeRule.onNodeWithText(AppLanguage.TURKISH.nativeName)
+        turkish.assertIsSelected()
+        turkish.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        turkish.assert(
+            SemanticsMatcher("is item 2") {
+                it.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.rowIndex ==
+                    AppLanguage.entries.indexOf(AppLanguage.TURKISH)
+            }
+        )
+        composeRule.onNodeWithText(AppLanguage.GERMAN.nativeName).assertIsNotSelected()
+        composeRule.onNode(
+            SemanticsMatcher("a 6-row collection") {
+                it.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount ==
+                    AppLanguage.entries.size
+            }
+        ).assertExists()
     }
 
     @Test
