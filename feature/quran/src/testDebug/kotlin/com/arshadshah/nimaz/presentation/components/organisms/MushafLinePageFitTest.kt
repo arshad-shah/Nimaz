@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -94,5 +95,15 @@ class MushafLinePageFitTest {
             assertWithMessage("line ${line.lineNumber} ends at y=$bottom, below the top of the frame's foot at y=${pill.top}")
                 .that(bottom).isAtMost(pill.top)
         }
+
+        // And it fits by its own spacing, not by being drawn smaller: at this size the page has
+        // room for all sixteen lines at full width, so nothing is scaled. (Scaling down is for
+        // real overflow on short screens; it once ran here at 0.96 and visibly shrank the text.)
+        val word = byText.getValue(lines.first().words.first().text).first()
+        val coords = word.layoutInfo.coordinates
+        val drawnWidth = coords.localToRoot(Offset(coords.size.width.toFloat(), 0f)).x -
+            coords.localToRoot(Offset.Zero).x
+        assertWithMessage("page drawn at ${drawnWidth / coords.size.width} of its size")
+            .that(drawnWidth / coords.size.width).isWithin(0.001f).of(1f)
     }
 }

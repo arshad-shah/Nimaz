@@ -144,7 +144,9 @@ fun MushafLinePage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (fitToFrame) Modifier.scaleDownToFitHeight() else Modifier.verticalScroll(scrollState))
-                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                    // 4dp, not 8: the frame's own 14dp inset already keeps the text off the
+                    // keyline, and the page needs the height (see scaleDownToFitHeight).
+                    .padding(vertical = 4.dp, horizontal = 4.dp)
             ) {
                 MushafLineLayout(
                     lines = layout.lines,

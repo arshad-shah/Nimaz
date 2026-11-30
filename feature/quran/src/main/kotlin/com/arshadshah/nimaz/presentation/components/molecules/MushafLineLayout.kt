@@ -212,7 +212,10 @@ fun MushafLineLayout(
                         Modifier.fillMaxWidth()
                     }
                 ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            // No gap between rows: each ayah row already pads its words 2dp and itself 2dp above
+            // and below. A 2dp gap on top of that cost a 16-line page 30dp, which on a 411×891dp
+            // phone was the difference between the page fitting its frame at full width and
+            // being drawn at 96%.
         ) {
             lines.forEachIndexed { index, line ->
                 when (line.type) {
