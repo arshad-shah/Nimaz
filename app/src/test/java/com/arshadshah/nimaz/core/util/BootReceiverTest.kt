@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.core.util
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -35,6 +36,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBroadcastPendingResult
 
 /**
  * Where every prayer notification is actually produced.
@@ -642,6 +645,101 @@ class BootReceiverTest {
         totalAyahsRead = totalAyahsRead,
         startedAt = startedAt,
     )
+
+    // ── Keeping the process alive (S4) ──────────────────────────────────────────
+
+    /**
+     * Hand [receiver] the [BroadcastReceiver.PendingResult] Android would, so `goAsync()` has
+     * something to return. `setPendingResult` is hidden API; the system calls it before
+     * `onReceive` on a real broadcast.
+     */
+    private fun attachPendingResult(receiver: BroadcastReceiver): BroadcastReceiver.PendingResult {
+        // `create` is package-private in Robolectric; it is the factory its own broadcast
+        // delivery uses, and the shadow it returns records `finish()` in a future.
+        val pending = ShadowBroadcastPendingResult::class.java
+            .getDeclaredMethod(
+                "create",
+                Int::class.javaPrimitiveType,
+                String::class.java,
+                android.os.Bundle::class.java,
+                Boolean::class.javaPrimitiveType,
+            )
+            .apply { isAccessible = true }
+            .invoke(null, 0, null, null, false) as BroadcastReceiver.PendingResult
+        BroadcastReceiver::class.java
+            .getMethod("setPendingResult", BroadcastReceiver.PendingResult::class.java)
+            .invoke(receiver, pending)
+        return pending
+    }
+
+    private fun finishedFuture(pending: BroadcastReceiver.PendingResult) =
+        Shadow.extract<ShadowBroadcastPendingResult>(pending).future
+
+    /**
+     * Without `goAsync()` Android may freeze or kill the process as soon as `onReceive` returns —
+     * and the receiver returned at once, with the notification still to be built on another
+     * thread. On a sleeping phone that drops the prayer alert, the adhan, or the reboot re-arm.
+     */
+    @Test
+    fun `a prayer alarm holds the broadcast open until its notification is posted`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        val postedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val finished = finishedFuture(pending)
+        finished.addListener(
+            {
+                postedWhenFinished.set(
+                    shadowOf(notificationManager).getNotification("Dhuhr".hashCode()) != null
+                )
+            },
+            Runnable::run,
+        )
+        alertStyles.getValue("DHUHR").value = PrayerAlertStyle.NOTIFICATION
+
+        receiver.onReceive(context, prayerIntent(type = "DHUHR", name = "Dhuhr"))
+
+        assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        finished.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        assertThat(postedWhenFinished.get()).isTrue()
+    }
+
+    @Test
+    fun `a reboot holds the broadcast open until the re-arm has run`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        val reArmed = java.util.concurrent.atomic.AtomicBoolean(false)
+        coEvery { rescheduler.rescheduleToday() } coAnswers {
+            kotlinx.coroutines.delay(200)
+            reArmed.set(true)
+            true
+        }
+        val reArmedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val finished = finishedFuture(pending)
+        finished.addListener({ reArmedWhenFinished.set(reArmed.get()) }, Runnable::run)
+
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+
+        assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        finished.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        assertThat(reArmedWhenFinished.get()).isTrue()
+    }
+
+    /** A handler that hangs must still release the broadcast, or Android reports an ANR. */
+    @Test
+    fun `a handler that never returns still finishes the broadcast within its budget`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        coEvery { rescheduler.rescheduleToday() } coAnswers {
+            kotlinx.coroutines.delay(60_000)
+            true
+        }
+
+        receiver.onReceive(context, Intent(PrayerNotificationScheduler.ACTION_MIDNIGHT_RESCHEDULE))
+
+        // BootReceiver.RECEIVER_BUDGET_MS is under Android's 10 s foreground-broadcast limit.
+        finishedFuture(pending)
+            .get(15, java.util.concurrent.TimeUnit.SECONDS)
+    }
 
     private companion object {
         val PRAYERS = listOf("FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA")
