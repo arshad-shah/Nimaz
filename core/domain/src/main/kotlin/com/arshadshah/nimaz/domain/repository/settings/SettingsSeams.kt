@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.domain.repository.settings
 
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +167,20 @@ interface LocationSettings {
     val locationName: Flow<String>
     suspend fun updateLocation(latitude: Double, longitude: Double, name: String)
     val userPreferences: Flow<UserPreferences>
+}
+
+/**
+ * The location picker's own memory: which of its two tabs it was last left on.
+ *
+ * Separate from [LocationSettings] on purpose. That seam is the user's *place*, read by
+ * onboarding, Qibla, Home and the alarm use case; a picker's tab is none of their business, and
+ * every fake of it would have had to grow a member it never reads.
+ */
+interface LocationPickerSettings {
+    /** The tab last shown, [LocationPickerTab.DEFAULT] until one is chosen. */
+    val locationPickerTab: Flow<LocationPickerTab>
+
+    suspend fun setLocationPickerTab(tab: LocationPickerTab)
 }
 
 /**

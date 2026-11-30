@@ -84,6 +84,7 @@ class LocationSearchDebounceTest {
         deviceLocation,
         permissions,
         mockk<SettingsRepository>(relaxed = true),
+        mockk<SettingsRepository>(relaxed = true),
         buildPrayerUseCases(mockk<PrayerRepository>(relaxed = true)),
         mockk<ChangeLocationUseCase>(relaxed = true),
         RecordingTelemetry(),

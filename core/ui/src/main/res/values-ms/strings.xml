@@ -1138,7 +1138,11 @@
     <string name="location_detecting">Mengesan…</string>
     <string name="location_not_set">Belum ditetapkan</string>
     <string name="location_using_default">Lokasi lalai</string>
-    <string name="location_current">Semasa</string>
+    <string name="location_tab_places">Tempat anda</string>
+    <string name="location_tab_browse">Layari</string>
+    <string name="location_section_yours">Lokasi anda</string>
+    <string name="location_use_gps_subtitle">Cari saya dengan GPS</string>
+    <string name="location_set_to">Lokasi ditetapkan kepada %1$s</string>
     <string name="completed">Selesai</string>
     <string name="jamaah">Jamaah</string>
     <string name="stat_in_jamaah">Dalam\nJamaah</string>

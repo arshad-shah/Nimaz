@@ -1546,14 +1546,18 @@
 
     <!-- Location Screen -->
     <string name="location_search_hint">Search city or address…</string>
-    <string name="location_search_results">Search Results</string>
+    <string name="location_search_results">Search results</string>
     <string name="location_recent">Recent</string>
-    <string name="location_browse_by_region">Browse by Region</string>
+    <string name="location_browse_by_region">Browse by region</string>
     <string name="location_region_all">All</string>
     <string name="location_detecting">Detecting…</string>
     <string name="location_not_set">Not set</string>
     <string name="location_using_default">Default location</string>
-    <string name="location_current">Current</string>
+    <string name="location_tab_places">Your places</string>
+    <string name="location_tab_browse">Browse</string>
+    <string name="location_section_yours">Your location</string>
+    <string name="location_use_gps_subtitle">Find me with GPS</string>
+    <string name="location_set_to">Location set to %1$s</string>
 
     <!-- Prayer stats chart -->
     <string name="completed">Completed</string>
@@ -2050,8 +2054,8 @@
     <string name="stats_this_month">This Month</string>
     <string name="stats_this_year">This Year</string>
     <string name="language_english">English</string>
-    <string name="location_detecting_location">Detecting Location…</string>
-    <string name="location_use_current_location">Use Current Location</string>
+    <string name="location_detecting_location">Detecting location…</string>
+    <string name="location_use_current_location">Use current location</string>
     <string name="prayer_settings_your_location">Your location</string>
     <string name="prayer_settings_high_latitude_notice_format">%1$s may be at a high latitude. Prayer times may vary significantly during summer months. Consider using Angle Based or One Seventh methods.</string>
     <string name="version_unknown">Unknown</string>

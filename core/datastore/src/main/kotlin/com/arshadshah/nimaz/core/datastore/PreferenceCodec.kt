@@ -149,6 +149,7 @@ internal object PreferenceCodec {
         // A delimited string of PinnedShortcut keys, not a STRING_SET: the row's order is what
         // the user arranged, and a Set discards it.
         "more_pinned_shortcuts" to PrefType.STRING,
+        "location_picker_tab" to PrefType.STRING,
         "notification_prefs_migration_version" to PrefType.INT
     )
 

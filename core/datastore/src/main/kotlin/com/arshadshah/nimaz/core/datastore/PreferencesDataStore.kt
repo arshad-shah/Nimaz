@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.arshadshah.nimaz.domain.model.ZakatDefaults
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.NisabType
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
@@ -222,6 +223,9 @@ class PreferencesDataStore @Inject constructor(
         // stringSetPreferencesKey: the row's order is what the user arranged, and a Set
         // discards it. PinnedShortcut owns the encoding.
         val MORE_PINNED_SHORTCUTS = stringPreferencesKey("more_pinned_shortcuts")
+
+        // The location picker's last tab, a LocationPickerTab name ("PLACES"/"BROWSE").
+        val LOCATION_PICKER_TAB = stringPreferencesKey("location_picker_tab")
     }
 
     override suspend fun clearAllData() {
@@ -984,6 +988,13 @@ class PreferencesDataStore @Inject constructor(
 
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) =
         put(PreferencesKeys.MORE_PINNED_SHORTCUTS, PinnedShortcut.encode(shortcuts))
+
+    // Stored by name; LocationPickerTab.fromName maps an empty or unknown value to the default.
+    override val locationPickerTab: Flow<LocationPickerTab> =
+        preference(PreferencesKeys.LOCATION_PICKER_TAB, "").map(LocationPickerTab::fromName)
+
+    override suspend fun setLocationPickerTab(tab: LocationPickerTab) =
+        put(PreferencesKeys.LOCATION_PICKER_TAB, tab.name)
 
     // Combined user preferences
     override val userPreferences: Flow<UserPreferences> = dataStore.data.map { preferences ->

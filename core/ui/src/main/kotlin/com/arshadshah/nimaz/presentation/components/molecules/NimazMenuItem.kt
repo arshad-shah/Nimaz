@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,10 +72,54 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  *   instance, on a row whose state the reader needs at a glance. The row is the tap target, so
  *   anything interactive placed here handles its own taps.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NimazMenuItem(
     title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    trailingIcon: ImageVector? = NimazIcons.Forward,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
+    selectionRole: Role? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    /**
+     * Cap the subtitle at this many lines, ending in "…". Cut by the layout, at the row's real
+     * width — not by character count, which cut mid-word on a phone and early on a tablet (U25).
+     */
+    subtitleMaxLines: Int = Int.MAX_VALUE,
+) {
+    NimazMenuItem(
+        title = AnnotatedString(title),
+        onClick = onClick,
+        modifier = modifier,
+        subtitle = subtitle,
+        icon = icon,
+        iconTint = iconTint,
+        trailingIcon = trailingIcon,
+        trailing = trailing,
+        enabled = enabled,
+        selected = selected,
+        subtitleStyle = subtitleStyle,
+        selectionRole = selectionRole,
+        leadingContent = leadingContent,
+        subtitleMaxLines = subtitleMaxLines,
+    )
+}
+
+/**
+ * A [NimazMenuItem] whose title carries its own styling — a search result with the typed letters
+ * marked, say. Everything else is the plain row: the styles in [title] are drawn over the row's
+ * own title colour and weight, so an unstyled span still reads as a normal title.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NimazMenuItem(
+    title: AnnotatedString,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

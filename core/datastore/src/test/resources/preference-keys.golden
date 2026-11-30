@@ -52,6 +52,7 @@ khatam_reminder_enabled	boolean
 khatam_reminder_time	string
 latitude	double
 location_name	string
+location_picker_tab	string
 longitude	double
 maghrib_adhan_enabled	boolean
 maghrib_adjustment	int

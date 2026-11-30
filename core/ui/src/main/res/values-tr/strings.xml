@@ -1161,7 +1161,11 @@
     <string name="location_detecting">Tespit ediliyor…</string>
     <string name="location_not_set">Ayarlanmadı</string>
     <string name="location_using_default">Varsayılan konum</string>
-    <string name="location_current">Mevcut</string>
+    <string name="location_tab_places">Yerleriniz</string>
+    <string name="location_tab_browse">Göz at</string>
+    <string name="location_section_yours">Konumunuz</string>
+    <string name="location_use_gps_subtitle">GPS ile bul</string>
+    <string name="location_set_to">Konum %1$s olarak ayarlandı</string>
     <string name="completed">Tamamlandı</string>
     <string name="jamaah">Cemaat</string>
     <string name="stat_in_jamaah">Cemaatle\nKılınan</string>

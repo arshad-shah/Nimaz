@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.domain.usecase
 
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.CelebrationEvent
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
 import com.arshadshah.nimaz.domain.model.UserPreferences
@@ -86,6 +87,8 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override suspend fun setZakatSilverPriceCurrency(currency: String) {}
     override val pinnedShortcuts: Flow<List<PinnedShortcut>> = flowOf(PinnedShortcut.DEFAULTS)
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) {}
+    override val locationPickerTab: Flow<LocationPickerTab> = flowOf(LocationPickerTab.DEFAULT)
+    override suspend fun setLocationPickerTab(tab: LocationPickerTab) {}
     override suspend fun clearAllData() {}
     override val onboardingCompleted: Flow<Boolean> = flowOf(true)
     override suspend fun setOnboardingCompleted(completed: Boolean) {}

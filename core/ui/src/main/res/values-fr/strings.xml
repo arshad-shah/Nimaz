@@ -1176,7 +1176,11 @@
     <string name="location_detecting">Détection…</string>
     <string name="location_not_set">Non défini</string>
     <string name="location_using_default">Lieu par défaut</string>
-    <string name="location_current">Actuel</string>
+    <string name="location_tab_places">Vos lieux</string>
+    <string name="location_tab_browse">Parcourir</string>
+    <string name="location_section_yours">Votre position</string>
+    <string name="location_use_gps_subtitle">Me localiser par GPS</string>
+    <string name="location_set_to">Position définie sur %1$s</string>
     <string name="completed">Terminé</string>
     <string name="jamaah">Jamaah</string>
     <string name="stat_in_jamaah">En\nJamaah</string>

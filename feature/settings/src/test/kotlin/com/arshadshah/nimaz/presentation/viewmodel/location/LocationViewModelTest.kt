@@ -2,12 +2,14 @@ package com.arshadshah.nimaz.presentation.viewmodel.location
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.model.Location
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.SearchLocation
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.repository.Coordinates
 import com.arshadshah.nimaz.domain.repository.DeviceLocationRepository
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
+import com.arshadshah.nimaz.domain.repository.settings.LocationPickerSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.buildPrayerUseCases
@@ -25,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -122,10 +125,22 @@ class LocationViewModelTest {
     /** The alarm re-arm, mocked: what it reads is `RescheduleNotificationsUseCaseTest`'s job. */
     private val reschedule = mockk<RescheduleNotificationsUseCase>(relaxed = true)
 
+    /** The picker's remembered tab, held in memory the way DataStore would hold it. */
+    private val pickerSettings = object : LocationPickerSettings {
+        val tab = MutableStateFlow(LocationPickerTab.DEFAULT)
+        val writes = mutableListOf<LocationPickerTab>()
+        override val locationPickerTab: Flow<LocationPickerTab> = tab
+        override suspend fun setLocationPickerTab(tab: LocationPickerTab) {
+            writes += tab
+            this.tab.value = tab
+        }
+    }
+
     private fun viewModel() = LocationViewModel(
         deviceLocation,
         permissions,
         locationSettings,
+        pickerSettings,
         prayerUseCases,
         ChangeLocationUseCase(locationSettings, reschedule),
         telemetry,
@@ -284,6 +299,22 @@ class LocationViewModelTest {
         assertThat(vm.state.value.error).isNull()
         assertThat(telemetry.errors.map { it.type }).contains("geocode_search")
     }
+
+    @Test
+    fun `a finished search records the query it answered, even when it found nothing`() =
+        runTest(dispatcher) {
+            // The screen shows "No results" only when this matches the query on screen.
+            searchResults = emptyList()
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.UpdateSearchQuery("zzzz"))
+            assertThat(vm.state.value.searchedQuery).isNull()
+            advanceUntilIdle()
+
+            assertThat(vm.state.value.searchedQuery).isEqualTo("zzzz")
+            assertThat(vm.state.value.searchResults).isEmpty()
+        }
 
     @Test
     fun `clearing the search empties both the query and the results`() = runTest(dispatcher) {
@@ -550,5 +581,199 @@ class LocationViewModelTest {
         vm.onEvent(LocationEvent.SelectRegion(null))
 
         assertThat(vm.state.value.selectedRegion).isNull()
+    }
+
+    // ── The tabs ─────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a first visit opens on Your places`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.tab).isEqualTo(LocationPickerTab.PLACES)
+    }
+
+    @Test
+    fun `the picker reopens on the tab it was last left on`() = runTest(dispatcher) {
+        pickerSettings.tab.value = LocationPickerTab.BROWSE
+
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.tab).isEqualTo(LocationPickerTab.BROWSE)
+    }
+
+    @Test
+    fun `choosing a tab shows it at once and remembers it`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.SelectTab(LocationPickerTab.BROWSE))
+        // Shown before the write lands: the tap must not wait on DataStore.
+        assertThat(vm.state.value.tab).isEqualTo(LocationPickerTab.BROWSE)
+        advanceUntilIdle()
+
+        assertThat(pickerSettings.writes).containsExactly(LocationPickerTab.BROWSE)
+        // And a second visit — a new ViewModel — opens on it.
+        val next = viewModel()
+        advanceUntilIdle()
+        assertThat(next.state.value.tab).isEqualTo(LocationPickerTab.BROWSE)
+    }
+
+    // ── Confirming a choice, and undoing it ──────────────────────────────────────────────────
+
+    private val cairoPrefs get() = preferences.value.copy(
+        latitude = 30.0444,
+        longitude = 31.2357,
+        locationName = "Cairo, Egypt",
+    )
+
+    @Test
+    fun `choosing a city confirms it by name and offers undo`() = runTest(dispatcher) {
+        preferences.value = cairoPrefs
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        val confirmation = vm.state.value.confirmation!!
+        assertThat(confirmation.placeName).isEqualTo("London")
+        assertThat(confirmation.canUndo).isTrue()
+    }
+
+    @Test
+    fun `the first place ever chosen has nothing to undo back to`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.confirmation!!.canUndo).isFalse()
+    }
+
+    @Test
+    fun `choosing the same city twice confirms twice`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+        val first = vm.state.value.confirmation!!
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.confirmation).isNotEqualTo(first)
+    }
+
+    @Test
+    fun `undo restores the previous place, its row, and re-arms the alarms for it`() =
+        runTest(dispatcher) {
+            preferences.value = cairoPrefs
+            val cairoRow = testLocation(
+                id = 7, name = "Cairo", country = "Egypt",
+                latitude = 30.0444, longitude = 31.2357, timezone = "Africa/Cairo",
+            )
+            every { prayerRepository.getCurrentLocation() } returns flowOf(cairoRow)
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.onEvent(LocationEvent.SelectLocation(london))
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.UndoLocationChange)
+            advanceUntilIdle()
+
+            coVerifyOrder {
+                locationSettings.updateLocation(51.5074, -0.1278, "London, United Kingdom")
+                reschedule.invoke()
+                locationSettings.updateLocation(30.0444, 31.2357, "Cairo, Egypt")
+                reschedule.invoke()
+            }
+            // The database row goes back to Cairo too, or the recents and the widgets would
+            // keep reading London as current.
+            val saved = mutableListOf<Location>()
+            coVerify(exactly = 2) { prayerRepository.saveCurrentLocation(capture(saved), any()) }
+            assertThat(saved.last().name).isEqualTo("Cairo")
+            assertThat(saved.last().country).isEqualTo("Egypt")
+            assertThat(saved.last().timezone).isEqualTo("Africa/Cairo")
+
+            assertThat(vm.state.value.currentLocation)
+                .isEqualTo(CurrentLocationState.Set("Cairo, Egypt", 30.0444, 31.2357))
+            assertThat(vm.state.value.confirmation).isNull()
+            assertThat(telemetry.featureUsages.map { it.action }).contains("undo_location")
+        }
+
+    @Test
+    fun `undo with no database row still restores the preference`() = runTest(dispatcher) {
+        // A place found by GPS is stored as a preference only, so it has no row to put back.
+        preferences.value = cairoPrefs
+        every { prayerRepository.getCurrentLocation() } returns flowOf(null)
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UndoLocationChange)
+        advanceUntilIdle()
+
+        coVerify { locationSettings.updateLocation(30.0444, 31.2357, "Cairo, Egypt") }
+        coVerify(exactly = 1) { prayerRepository.saveCurrentLocation(any(), any()) }
+    }
+
+    @Test
+    fun `undo runs once, however many times it is tapped`() = runTest(dispatcher) {
+        preferences.value = cairoPrefs
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UndoLocationChange)
+        vm.onEvent(LocationEvent.UndoLocationChange)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { locationSettings.updateLocation(30.0444, 31.2357, any()) }
+    }
+
+    @Test
+    fun `undo with nothing chosen does nothing`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UndoLocationChange)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { locationSettings.updateLocation(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a confirmation once shown is cleared so it cannot repeat`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.ConfirmationShown)
+
+        assertThat(vm.state.value.confirmation).isNull()
+    }
+
+    @Test
+    fun `an undo that fails to save says so`() = runTest(dispatcher) {
+        preferences.value = cairoPrefs
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(LocationEvent.SelectLocation(london))
+        advanceUntilIdle()
+        coEvery {
+            locationSettings.updateLocation(30.0444, 31.2357, any())
+        } throws IllegalStateException("disk full")
+
+        vm.onEvent(LocationEvent.UndoLocationChange)
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.error)
+            .isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_location_save_failed)
     }
 }
