@@ -2217,4 +2217,6 @@
     <string name="notif_permission_blocked_title">Pemberitahuan disekat</string>
     <string name="notif_permission_blocked_message">Peringatan solat tidak dapat dipaparkan sehingga anda membenarkan pemberitahuan untuk Nimaz.</string>
     <string name="notif_permission_allow">Benarkan</string>
+    <string name="cd_state_expanded">Dikembangkan</string>
+    <string name="cd_state_collapsed">Dikuncupkan</string>
 </resources>

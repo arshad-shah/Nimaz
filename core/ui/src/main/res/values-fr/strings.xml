@@ -2300,4 +2300,6 @@
     <string name="notif_permission_blocked_title">Les notifications sont bloquées</string>
     <string name="notif_permission_blocked_message">Les alertes de prière ne peuvent pas s\'afficher tant que vous n\'autorisez pas les notifications de Nimaz.</string>
     <string name="notif_permission_allow">Autoriser</string>
+    <string name="cd_state_expanded">Développé</string>
+    <string name="cd_state_collapsed">Réduit</string>
 </resources>

@@ -19,15 +19,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
@@ -54,7 +60,10 @@ enum class NimazAccordionStyle { CARD, FLAT }
  * notably to render every expandable row in the Help &amp; Support screen
  * (FAQs, troubleshooting steps, feature guides) from a single component.
  *
- * A tap on the header toggles [content]'s visibility. The trailing chevron
+ * A tap on the **header** toggles [content]'s visibility; the body is not a tap target, so
+ * controls inside an open section never collapse it. The header announces "Expanded" /
+ * "Collapsed" and offers the expand/collapse accessibility actions, and the self-owned overload
+ * keeps its state across configuration changes. The trailing chevron
  * rotates 180° to signal state. Pass a [leadingIcon] for a small tinted accent
  * badge on the left; omit it for a plain header.
  *
@@ -85,7 +94,8 @@ fun NimazAccordion(
     style: NimazAccordionStyle = NimazAccordionStyle.CARD,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    // rememberSaveable: an open section stays open across rotation and process death (D2).
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     NimazAccordion(
         title = title,
         expanded = expanded,
@@ -128,46 +138,79 @@ fun NimazAccordion(
         label = "accordion_chevron"
     )
 
+    val stateLabel = stringResource(
+        if (expanded) R.string.cd_state_expanded else R.string.cd_state_collapsed
+    )
+
+    // Only the HEADER is the tap target (D2). The whole card used to be one clickable, so a tap
+    // beside a control inside the open body collapsed it, and TalkBack read header and body as
+    // one button that never said open or closed. The header is a design-system `NimazCard`
+    // (transparent, radius-matched) so its ripple keeps the card's shape.
+    val headerShape = when (style) {
+        NimazAccordionStyle.CARD -> RoundedCornerShape(12.dp)
+        NimazAccordionStyle.FLAT -> RoundedCornerShape(0.dp)
+    }
     val body: @Composable () -> Unit = {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (leadingIcon != null) {
-                    NimazIconWell(
-                        icon = leadingIcon,
-                        color = MaterialTheme.colorScheme.primary,
-                        size = NimazIconWellSize.SMALL,
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    if (!subtitle.isNullOrBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column {
+            NimazCard(
+                style = NimazCardStyle.FILLED,
+                tone = NimazTone.TRANSPARENT,
+                onClick = { onExpandedChange(!expanded) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        stateDescription = stateLabel
+                        if (expanded) {
+                            collapse { onExpandedChange(false); true }
+                        } else {
+                            expand { onExpandedChange(true); true }
+                        }
+                    },
+                shape = headerShape,
+                elevation = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (leadingIcon != null) {
+                        NimazIconWell(
+                            icon = leadingIcon,
+                            color = MaterialTheme.colorScheme.primary,
+                            size = NimazIconWellSize.SMALL,
                         )
+                        Spacer(modifier = Modifier.width(12.dp))
                     }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (trailing != null) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        trailing()
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    NimazIcon(
+                        imageVector = NimazIcons.Expand,
+                        contentDescription = null,
+                        variant = NimazIconVariant.MUTED,
+                        modifier = Modifier.rotate(chevronRotation)
+                    )
                 }
-                if (trailing != null) {
-                    Spacer(modifier = Modifier.width(12.dp))
-                    trailing()
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                NimazIcon(
-                    imageVector = NimazIcons.Expand,
-                    contentDescription = null,
-                    variant = NimazIconVariant.MUTED,
-                    modifier = Modifier.rotate(chevronRotation)
-                )
             }
             AnimatedVisibility(visible = expanded) {
                 Column(
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     content = content
                 )
             }
@@ -177,24 +220,13 @@ fun NimazAccordion(
     when (style) {
         NimazAccordionStyle.CARD -> NimazCard(
             style = NimazCardStyle.FILLED,
-            onClick = { onExpandedChange(!expanded) },
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             elevation = 1.dp
         ) { body() }
 
-        // A FLAT accordion is already inside a card, so it must not paint another one. The tap
-        // target is the whole header row, which is what `NimazCard(onClick=…)` gives the CARD
-        // style -- here that role falls to a transparent, radius-free NimazCard so the ripple
-        // still comes from the design system rather than a bare Modifier.clickable.
-        NimazAccordionStyle.FLAT -> NimazCard(
-            style = NimazCardStyle.FILLED,
-            tone = NimazTone.TRANSPARENT,
-            onClick = { onExpandedChange(!expanded) },
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(0.dp),
-            elevation = 0.dp
-        ) { body() }
+        // A FLAT accordion is already inside a card, so it must not paint another one.
+        NimazAccordionStyle.FLAT -> Column(modifier = modifier.fillMaxWidth()) { body() }
     }
 }
 

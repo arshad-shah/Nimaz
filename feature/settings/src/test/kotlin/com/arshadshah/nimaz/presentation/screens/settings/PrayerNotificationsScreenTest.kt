@@ -259,15 +259,16 @@ class PrayerNotificationsScreenTest {
 
         composeRule.onNodeWithText(string(R.string.prayer_fajr)).performClick()
 
-        // Only the accordion card encloses them — the rows themselves have dropped their
-        // `clickable`, which is how `NimazSettingsItem` expresses "disabled".
+        // Nothing enabled encloses them: the rows have dropped their `clickable`, which is how
+        // `NimazSettingsItem` expresses "disabled", and the accordion's body is not a tap target
+        // (only its header is).
         assertThat(composeRule.tappableAncestorCount(string(R.string.notif_alert_style)))
-            .isEqualTo(1)
+            .isEqualTo(0)
         assertThat(composeRule.tappableAncestorCount(string(R.string.notif_reminder_before)))
-            .isEqualTo(1)
+            .isEqualTo(0)
 
         // And tapping there opens nothing.
-        composeRule.accordionRow(string(R.string.notif_alert_style)).performClick()
+        composeRule.onNodeWithText(string(R.string.notif_alert_style)).performClick()
         composeRule.onNodeWithText(string(R.string.notif_alert_style_adhan_subtitle))
             .assertDoesNotExist()
     }

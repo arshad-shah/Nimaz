@@ -45,23 +45,20 @@ fun ComposeContentTestRule.assertSettingsRowNotTappable(title: String) {
 /**
  * The same two, for a row that sits **inside an accordion**.
  *
- * An accordion is a clickable card, so it merges everything in its body into one node — a merged
- * node that carries every row's text *and* the card's own `OnClick`. `settingsRow` therefore
- * matches the card rather than the row, and its disabled counterpart matches the card too, which
- * makes "this row is off-limits" unassertable in the merged tree. In the unmerged tree the rows
- * keep their own nodes and the card's click action stays on the card.
+ * Only an accordion's header is a tap target, so a row in its body keeps its own node; matching
+ * in the unmerged tree keeps that true even where a parent merges its descendants.
  */
 fun ComposeContentTestRule.accordionRow(title: String): SemanticsNodeInteraction =
     onAllNodes(hasAnyDescendant(hasText(title)) and hasClickAction(), useUnmergedTree = true)
         .onLast()
 
 /**
- * How many tappable things enclose [title] in the unmerged tree.
+ * How many *enabled* tappable things enclose [title] in the unmerged tree.
  *
- * Inside an accordion the answer is the assertion. An **enabled** row gives two — the accordion
- * card, which collapses the row, and the row itself; a **disabled** one gives only the card,
- * because a disabled `NimazSettingsItem` either drops its `clickable` or keeps a *disabled*
- * `toggleable`, and only enabled click actions are counted.
+ * Inside an accordion the answer is the assertion. An **enabled** row gives one — the row
+ * itself, since the accordion's body is not a tap target (only its header is); a **disabled**
+ * one gives none, because a disabled `NimazSettingsItem` either drops its `clickable` or keeps a
+ * *disabled* `toggleable`, and only enabled click actions are counted.
  */
 fun ComposeContentTestRule.tappableAncestorCount(title: String): Int =
     onAllNodes(

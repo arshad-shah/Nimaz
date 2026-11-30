@@ -2459,4 +2459,6 @@
     <string name="notif_permission_blocked_title">Notifications are blocked</string>
     <string name="notif_permission_blocked_message">Prayer alerts can\'t appear until you allow notifications for Nimaz.</string>
     <string name="notif_permission_allow">Allow</string>
+    <string name="cd_state_expanded">Expanded</string>
+    <string name="cd_state_collapsed">Collapsed</string>
 </resources>

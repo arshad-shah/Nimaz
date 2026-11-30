@@ -2257,4 +2257,6 @@
     <string name="notif_permission_blocked_title">Benachrichtigungen sind blockiert</string>
     <string name="notif_permission_blocked_message">Gebetserinnerungen können erst erscheinen, wenn Sie Benachrichtigungen für Nimaz erlauben.</string>
     <string name="notif_permission_allow">Erlauben</string>
+    <string name="cd_state_expanded">Ausgeklappt</string>
+    <string name="cd_state_collapsed">Eingeklappt</string>
 </resources>

@@ -161,7 +161,8 @@ class ZakatCalculatorScreenTest {
         composeRule.onNodeWithText(str(R.string.receivables)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.rental_income)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.other_assets)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.hint_weight_in_grams)).assertExists()
+        // Gold and silver both take a weight, and each row carries its own hint.
+        composeRule.onAllNodesWithText(str(R.string.hint_weight_in_grams)).assertCountEquals(2)
     }
 
     @Test

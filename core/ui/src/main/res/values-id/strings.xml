@@ -2216,4 +2216,6 @@
     <string name="notif_permission_blocked_title">Notifikasi diblokir</string>
     <string name="notif_permission_blocked_message">Pengingat salat tidak dapat muncul sampai Anda mengizinkan notifikasi untuk Nimaz.</string>
     <string name="notif_permission_allow">Izinkan</string>
+    <string name="cd_state_expanded">Diperluas</string>
+    <string name="cd_state_collapsed">Diciutkan</string>
 </resources>

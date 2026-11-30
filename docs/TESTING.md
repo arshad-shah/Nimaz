@@ -1441,9 +1441,9 @@ text, because a section header repeats its rows' words *and* because a disabled 
 reports neither enabled nor disabled and makes "this row is off-limits" unassertable. A disabled
 *switch* row keeps a disabled `toggleable` (role Switch), so "not tappable" means no **enabled**
 click action, and that is what `assertSettingsRowNotTappable` checks. Inside an
-**accordion** even that fails: the accordion is a clickable card and merges its whole body into one
-node carrying every row's text and the card's own `OnClick`. There, `tappableAncestorCount(title)`
-is the assertion — an enabled row has two tappable ancestors, a disabled one has only the card.
+**accordion**, `tappableAncestorCount(title)` is the assertion: only the accordion's header is a
+tap target (its body is not merged into it), so an enabled row has one enabled tappable ancestor —
+itself — and a disabled one has none.
 
 Three things are left at zero or partly covered rather than excluded, and the shapes are worth
 recognising: **`SyncMode.NONE` in the two role helpers**, reached only from a `when` arm that has
