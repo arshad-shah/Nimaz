@@ -40,6 +40,13 @@ data class QuranHomeUiState(
      * that creates the tables and the schemaVersion 24 release that fills them.
      */
     val hasThematicContent: Boolean = false,
+    /**
+     * Surah number → how many rukūʿ it has, for surah info's tiles. Loaded the first time surah
+     * info opens; empty until then, or on a device whose structure table has not been filled.
+     */
+    val rukuCounts: Map<Int, Int> = emptyMap(),
+    /** The surahs with a verse of prostration, for surah info's Sajdah chip. */
+    val sajdahSurahs: Set<Int> = emptySet(),
     val isLoading: Boolean = true,
 )
 

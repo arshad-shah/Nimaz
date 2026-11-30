@@ -187,7 +187,7 @@ fun TafseerChaptersScreen(
                                     surah = surah,
                                     onClick = { onOpenTafseer(surah.number, 1) },
                                     showInfo = false,
-                                    startPage = surah.startPage
+                                    pages = surah.startPage..surah.startPage
                                 )
                             }
                         }

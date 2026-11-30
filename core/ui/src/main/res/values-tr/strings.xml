@@ -565,7 +565,6 @@
         <item quantity="one">%1$d Ruku</item>
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Sure Bilgisi</string>
     <string name="quran_home_verse_of_the_day">GÜNÜN AYETİ</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz -->
@@ -2051,8 +2050,10 @@
     <string name="saved_kind_note">Not</string>
     <string name="khatam">Hatim</string>
     <string name="quran_browse_search_hint">Sure, cüz 15, sayfa 299</string>
-    <string name="quran_browse_page_start">s. %1$d</string>
-    <string name="quran_browse_juz_span">Cüz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">sayfa %1$d</string>
+    <string name="quran_browse_pages_span">sayfa %1$d–%2$d</string>
+    <string name="quran_browse_juz_starts_at">%1$d:%2$d ayetinde başlar</string>
+    <string name="quran_browse_about_surah">%1$s hakkında</string>
     <string name="quran_browse_load_failed">Sure listesi yüklenemedi</string>
     <string name="quran_browse_open_juz">Cüz %1$d\'i aç</string>
     <string name="quran_browse_open_page">Sayfa %1$d\'i aç</string>
@@ -2061,7 +2062,12 @@
     <string name="quran_home_destination_saved_subtitle">Yer imleri, favoriler ve notlar</string>
     <string name="quran_home_destination_khatam_subtitle">Kur\'an\'ı bir plana göre okuyun</string>
     <string name="quran_home_recently_saved">Son kaydedilenler</string>
-    <string name="surah_info_revealed_in">İndiği yer</string>
+    <string name="surah_info_revealed_in_makkah">Mekke\'de indi</string>
+    <string name="surah_info_revealed_in_madinah">Medine\'de indi</string>
+    <string name="surah_info_sajdah">Secde</string>
+    <string name="surah_info_pages_label">Sayfa</string>
+    <string name="surah_info_rukus_label">Rükû</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Sureyi oku</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->

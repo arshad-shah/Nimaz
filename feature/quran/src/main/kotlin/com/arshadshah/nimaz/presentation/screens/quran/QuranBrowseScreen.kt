@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +9,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.remember
+import com.arshadshah.nimaz.domain.model.JuzStart
+import com.arshadshah.nimaz.domain.model.Surah
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Layers
@@ -55,7 +61,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarLabel
 import com.arshadshah.nimaz.presentation.components.molecules.scrollbarLabelIndex
-import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * One place to find a place in the Qur'an.
@@ -127,7 +132,7 @@ internal fun QuranBrowseContent(
     topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
     var infoForSurah by rememberSaveable { mutableStateOf(initialInfoForSurah) }
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
 
     NimazScreenScaffold(
         modifier = modifier,
@@ -173,66 +178,64 @@ internal fun QuranBrowseContent(
                         .padding(20.dp)
                 )
 
-                else -> NimazScrollbarBox(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    variant = NimazScrollbarVariant.FastScroll,
-                    label = { progress ->
-                        state.rows.getOrNull(scrollbarLabelIndex(progress, state.rows.size))?.let {
-                            NimazScrollbarLabel("${it.number}. ${it.nameTransliteration}")
-                        }
-                    },
-                ) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().testTag(ScreenTags.QuranSurahList),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        state.jumpTarget?.let { target ->
-                            item(key = "jump") {
-                                JumpToCard(
-                                    target = target,
-                                    onNavigateToJuz = onNavigateToJuz,
-                                    onNavigateToPage = onNavigateToPage,
-                                    onNavigateToSurah = onNavigateToSurah,
-                                )
+                else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    // Two columns of the same cards on a tablet; one on a phone and in a
+                    // tablet's narrow list pane.
+                    val columns = if (maxWidth >= 600.dp) 2 else 1
+                    val entries = remember(state) { browseEntries(state) }
+                    NimazScrollbarBox(
+                        state = gridState,
+                        modifier = Modifier.fillMaxSize(),
+                        variant = NimazScrollbarVariant.FastScroll,
+                        label = { progress ->
+                            state.rows.getOrNull(scrollbarLabelIndex(progress, state.rows.size))?.let {
+                                NimazScrollbarLabel("${it.number}. ${it.nameTransliteration}")
                             }
-                        }
-
-                        // The juz header is printed by comparing each row with the one before it,
-                        // rather than by grouping the state into a nested list: the list is already
-                        // in mushaf order, so the boundary is a property of adjacency and the state
-                        // stays a flat list a test can assert on.
-                        state.rows.forEachIndexed { index, surah ->
-                            val span = state.juzSpans[surah.number] ?: 1..1
-                            val previousJuz = state.rows.getOrNull(index - 1)
-                                ?.let { state.juzSpans[it.number]?.first }
-                            if (previousJuz != span.first) {
-                                // Sticky: the header stays under the search field while its own
-                                // surahs scroll past, so "which juz am I looking at" is answered at
-                                // every scroll position and not only at the boundary.
-                                stickyHeader(key = "juz_${span.first}_${surah.number}") {
-                                    JuzSectionHeader(juz = span.first)
+                        },
+                    ) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(columns),
+                            state = gridState,
+                            modifier = Modifier.fillMaxSize().testTag(ScreenTags.QuranSurahList),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.jumpTarget?.let { target ->
+                                item(key = "jump", span = { GridItemSpan(maxLineSpan) }) {
+                                    JumpToCard(
+                                        target = target,
+                                        onNavigateToJuz = onNavigateToJuz,
+                                        onNavigateToPage = onNavigateToPage,
+                                        onNavigateToSurah = onNavigateToSurah,
+                                    )
                                 }
                             }
-                            item(key = surah.number) {
-                                SurahListItem(
-                                    surah = surah,
-                                    onClick = { onNavigateToSurah(surah.number) },
-                                    onInfoClick = { infoForSurah = surah.number },
-                                    isSelected = selectedSurahNumber == surah.number,
-                                    startPage = state.startPages[surah.number] ?: surah.startPage,
-                                    // Only when the surah crosses a boundary. The sticky header
-                                    // already names the juz it opens in, so repeating that on
-                                    // every row bought nothing and cost the width that pushed
-                                    // "165 Verses · p. 128 · Juz 7" past the ellipsis. A span is
-                                    // the one thing the header genuinely cannot say.
-                                    juzLabel = stringResource(
-                                        R.string.quran_browse_juz_span, span.first, span.last
-                                    ).takeIf { span.first != span.last },
-                                )
+
+                            entries.forEach { entry ->
+                                when (entry) {
+                                    is BrowseEntry.JuzHeading -> item(
+                                        key = "juz_${entry.juz}_${entry.beforeSurah}",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        JuzSectionHeader(juz = entry.juz)
+                                    }
+
+                                    is BrowseEntry.SurahCard -> item(key = entry.surah.number) {
+                                        val surah = entry.surah
+                                        SurahListItem(
+                                            surah = surah,
+                                            onClick = { onNavigateToSurah(surah.number) },
+                                            onInfoClick = { infoForSurah = surah.number },
+                                            isSelected = selectedSurahNumber == surah.number,
+                                            pages = state.surahSpans[surah.number]?.pages
+                                                ?: (state.startPages[surah.number] ?: surah.startPage)
+                                                    .let { it..it },
+                                            juzInside = entry.juzInside,
+                                            onJuzClick = onNavigateToJuz,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -256,6 +259,46 @@ internal fun QuranBrowseContent(
     }
 }
 
+/** One thing in Browse's list: a juz heading, or a surah's card. */
+internal sealed interface BrowseEntry {
+    /** A juz that opens at the top of [beforeSurah], printed above its card. */
+    data class JuzHeading(val juz: Int, val beforeSurah: Int) : BrowseEntry
+
+    /** A surah, with the juz that open partway through it shown inside its card. */
+    data class SurahCard(val surah: Surah, val juzInside: List<JuzStart>) : BrowseEntry
+}
+
+/**
+ * Browse's list, in order: each juz once — as a heading above the surah it opens at the top of,
+ * or as a line inside the card of the surah it opens partway through (juz 2 at 2:142).
+ *
+ * Headings used to be printed only where the juz a surah *opens in* changed from the row
+ * before, so a juz that opens mid-surah never appeared: juz 2 and juz 5 were missing from the
+ * index. Until the whole surah list has loaded (and in tests that give it only a few surahs)
+ * there are no verse-accurate juz starts, and the old page-based heading rule is used.
+ */
+internal fun browseEntries(state: QuranBrowseUiState): List<BrowseEntry> {
+    if (state.juzStarts.isEmpty()) {
+        return buildList {
+            state.rows.forEachIndexed { index, surah ->
+                val juz = state.juzSpans[surah.number]?.first ?: 1
+                val previous = state.rows.getOrNull(index - 1)
+                    ?.let { state.juzSpans[it.number]?.first }
+                if (previous != juz) add(BrowseEntry.JuzHeading(juz, surah.number))
+                add(BrowseEntry.SurahCard(surah, emptyList()))
+            }
+        }
+    }
+    val opening = state.juzOpeningSurah
+    val inside = state.juzInsideSurah
+    return buildList {
+        state.rows.forEach { surah ->
+            opening[surah.number]?.let { add(BrowseEntry.JuzHeading(it, surah.number)) }
+            add(BrowseEntry.SurahCard(surah, inside[surah.number].orEmpty()))
+        }
+    }
+}
+
 /**
  * Where a juz begins, named the way a printed mushaf names it — by its opening words.
  *
@@ -267,9 +310,6 @@ private fun JuzSectionHeader(juz: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // Opaque, because it is sticky: a transparent header would have the surah rows
-            // scroll visibly through its own text.
-            .background(MaterialTheme.colorScheme.background)
             .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

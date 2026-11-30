@@ -548,7 +548,6 @@
     <plurals name="quran_home_ruku_count">
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Info Surah</string>
     <string name="quran_home_verse_of_the_day">AYAT HARI INI</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz -->
@@ -2007,8 +2006,10 @@
     <string name="saved_kind_note">Nota</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Surah, juzuk 15, muka surat 299</string>
-    <string name="quran_browse_page_start">ms. %1$d</string>
-    <string name="quran_browse_juz_span">Juz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">halaman %1$d</string>
+    <string name="quran_browse_pages_span">halaman %1$d–%2$d</string>
+    <string name="quran_browse_juz_starts_at">bermula di %1$d:%2$d</string>
+    <string name="quran_browse_about_surah">Mengenai %1$s</string>
     <string name="quran_browse_load_failed">Senarai surah tidak dapat dimuatkan</string>
     <string name="quran_browse_open_juz">Buka juzuk %1$d</string>
     <string name="quran_browse_open_page">Buka muka surat %1$d</string>
@@ -2017,7 +2018,12 @@
     <string name="quran_home_destination_saved_subtitle">Penanda, kegemaran dan nota</string>
     <string name="quran_home_destination_khatam_subtitle">Baca Al-Quran mengikut rancangan</string>
     <string name="quran_home_recently_saved">Baru disimpan</string>
-    <string name="surah_info_revealed_in">Diturunkan di</string>
+    <string name="surah_info_revealed_in_makkah">Diturunkan di Makkah</string>
+    <string name="surah_info_revealed_in_madinah">Diturunkan di Madinah</string>
+    <string name="surah_info_sajdah">Sajdah</string>
+    <string name="surah_info_pages_label">Halaman</string>
+    <string name="surah_info_rukus_label">Rukuk</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Baca surah</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->

@@ -578,7 +578,6 @@
         <item quantity="many">%1$d Ruku</item>
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Info Sourate</string>
     <string name="quran_home_verse_of_the_day">VERSET DU JOUR</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz -->
@@ -2086,8 +2085,10 @@
     <string name="saved_kind_note">Note</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Sourate, juz 15, page 299</string>
-    <string name="quran_browse_page_start">p. %1$d</string>
-    <string name="quran_browse_juz_span">Juz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">page %1$d</string>
+    <string name="quran_browse_pages_span">pages %1$d–%2$d</string>
+    <string name="quran_browse_juz_starts_at">commence à %1$d:%2$d</string>
+    <string name="quran_browse_about_surah">À propos de %1$s</string>
     <string name="quran_browse_load_failed">La liste des sourates n\'a pas pu être chargée</string>
     <string name="quran_browse_open_juz">Ouvrir le juz %1$d</string>
     <string name="quran_browse_open_page">Ouvrir la page %1$d</string>
@@ -2096,7 +2097,12 @@
     <string name="quran_home_destination_saved_subtitle">Signets, favoris et notes</string>
     <string name="quran_home_destination_khatam_subtitle">Lire le Coran selon un plan</string>
     <string name="quran_home_recently_saved">Enregistrés récemment</string>
-    <string name="surah_info_revealed_in">Révélée à</string>
+    <string name="surah_info_revealed_in_makkah">Révélée à La Mecque</string>
+    <string name="surah_info_revealed_in_madinah">Révélée à Médine</string>
+    <string name="surah_info_sajdah">Sajda</string>
+    <string name="surah_info_pages_label">Pages</string>
+    <string name="surah_info_rukus_label">Rukūʿ</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Lire la sourate</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->

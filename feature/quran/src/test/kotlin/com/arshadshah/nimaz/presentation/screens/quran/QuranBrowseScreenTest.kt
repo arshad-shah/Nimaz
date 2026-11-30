@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -205,5 +208,59 @@ class QuranBrowseScreenTest {
         composeRule.onNodeWithContentDescription(str(R.string.cd_back)).performClick()
 
         assertThat(wentBack).isTrue()
+    }
+
+    // ---- Every juz, including the ones that open mid-surah ----
+
+    @Test
+    fun `a juz that opens partway through a surah is a line in its card that opens the juz`() {
+        render(
+            listed.copy(
+                juzStarts = listOf(
+                    com.arshadshah.nimaz.domain.model.JuzStart(1, 1, 1, 1),
+                    com.arshadshah.nimaz.domain.model.JuzStart(2, 2, 142, 149),
+                    com.arshadshah.nimaz.domain.model.JuzStart(3, 2, 253, 260),
+                ),
+            )
+        )
+
+        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 1)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.quran_browse_juz_starts_at, 2, 142)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.quran_browse_juz_starts_at, 2, 253))
+            .assertIsDisplayed()
+            .performClick()
+
+        assertThat(openedJuz).isEqualTo(3)
+    }
+
+    // ---- Phone and tablet ----
+
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `a tablet shows two columns of cards`() {
+        // No juz starts: one heading above Al-Fatihah, then the cards side by side.
+        render(listed.copy(juzSpans = mapOf(1 to 1..1, 2 to 1..3, 3 to 1..4)))
+
+        val opening = composeRule.onNodeWithText("The Opening").fetchSemanticsNode().boundsInRoot
+        val cow = composeRule.onNodeWithText("The Cow").fetchSemanticsNode().boundsInRoot
+        assertThat(cow.top).isEqualTo(opening.top)
+        assertThat(cow.left).isGreaterThan(opening.right)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 1.3f)
+    fun `a small phone at large text keeps the details and a 48dp info button`() {
+        render(
+            listed.copy(
+                surahSpans = mapOf(
+                    2 to com.arshadshah.nimaz.domain.model.SurahSpan(2, 8, 293, 2..49, 1..3),
+                ),
+            )
+        )
+
+        composeRule.onNodeWithText("286 Verses · pages 2–49").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.quran_browse_about_surah, "The Cow"))
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
     }
 }

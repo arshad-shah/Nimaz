@@ -566,4 +566,24 @@ class QuranViewModelEventsTest {
         coVerify { khatamUseCases.markAyahsRead(7, listOf(11, 12)) }
         coVerify(exactly = 0) { khatamUseCases.unmarkAyahRead(any(), any()) }
     }
+
+    // ---- Surah info, Option B ----
+
+    @Test
+    fun `opening surah info loads the rukus and the surahs with a prostration, once`() = runTest {
+        every { useCases.getSurahRukuCounts() } returns MutableStateFlow(mapOf(2 to 40, 96 to 1))
+        every { useCases.getSajdaAyahs() } returns MutableStateFlow(
+            listOf(ayah(6098).copy(surahNumber = 96, ayahNumber = 19))
+        )
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.LoadSurahInfo(2))
+        vm.onEvent(QuranEvent.LoadSurahInfo(96))
+        advanceUntilIdle()
+
+        assertThat(vm.homeState.value.rukuCounts).containsExactly(2, 40, 96, 1)
+        assertThat(vm.homeState.value.sajdahSurahs).containsExactly(96)
+        verify(exactly = 1) { useCases.getSurahRukuCounts() }
+    }
 }

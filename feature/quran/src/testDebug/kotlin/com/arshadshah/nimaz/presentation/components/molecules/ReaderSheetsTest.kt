@@ -180,8 +180,10 @@ class ReaderSheetsTest {
                 sectionCount = sectionCount,
                 passageCount = passageCount,
                 subjectCount = subjectCount,
-                startPage = 293,
-                juzNumber = 15,
+                pages = 293..304,
+                juz = 15..16,
+                rukuCount = 12,
+                hasSajdah = false,
                 onDismiss = {},
                 onReadSurah = { readSurah = true },
                 onListen = { listened = true },
@@ -197,7 +199,7 @@ class ReaderSheetsTest {
         renderSurahInfo()
 
         composeRule.onNodeWithText("The Cave").assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.quran_home_makkah)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_revealed_in_makkah)).assertIsDisplayed()
     }
 
     @Test

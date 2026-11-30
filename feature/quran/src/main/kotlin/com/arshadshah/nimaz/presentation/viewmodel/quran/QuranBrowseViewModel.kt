@@ -9,7 +9,9 @@ import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
+import com.arshadshah.nimaz.domain.model.QuranStructure
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.SurahSpan
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
@@ -113,16 +115,17 @@ class QuranBrowseViewModel @Inject constructor(
         surahs: List<Surah>,
         raw: String,
     ): QuranBrowseUiState {
-        val pages = startPages(surahs, pagination)
-        val juz = juzSpans(surahs, pages, pagination)
+        val spans = QuranStructure.surahSpans(surahs, pagination)
         val parsed = QuranSearchQuery.parse(raw)
         return copy(
             query = raw,
             isLoading = false,
             error = null,
-            startPages = pages,
-            juzSpans = juz,
-            rows = filterRows(surahs, parsed, pages, juz),
+            surahSpans = spans,
+            startPages = spans.mapValues { it.value.pages.first },
+            juzSpans = spans.mapValues { it.value.juz },
+            juzStarts = QuranStructure.juzStarts(surahs),
+            rows = filterRows(surahs, parsed, spans),
             // A name search is answered by the list itself; only a query naming a place gets
             // a jump card, and an empty field names nothing.
             jumpTarget = parsed.takeIf {
@@ -136,81 +139,24 @@ class QuranBrowseViewModel @Inject constructor(
      *
      * A juz query narrows to every surah *printed in* that juz, not only the ones that open in
      * it — `juz 2` is entirely inside Al-Baqarah, so the start-only version answered it with an
-     * empty list. A page query narrows to the surah printed on that page, which is more useful
-     * than an empty list beneath a jump card. A name matches the English name, the
-     * transliteration and the Arabic, because a reader typing "Kahf" and a reader typing
-     * "الكهف" are asking the same thing.
+     * empty list. A page query narrows to every surah printed on that page — two, where one
+     * ends and the next begins. A name matches the English name, the transliteration and the
+     * Arabic, because a reader typing "Kahf" and a reader typing "الكهف" are asking the same
+     * thing.
      */
-    private fun QuranBrowseUiState.filterRows(
+    private fun filterRows(
         surahs: List<Surah>,
         query: QuranSearchQuery,
-        pages: Map<Int, Int>,
-        juz: Map<Int, IntRange>,
+        spans: Map<Int, SurahSpan>,
     ): List<Surah> = when (query) {
         QuranSearchQuery.Empty -> surahs
-        is QuranSearchQuery.Juz -> surahs.filter { juz[it.number]?.contains(query.number) == true }
+        is QuranSearchQuery.Juz -> surahs.filter { spans[it.number]?.juz?.contains(query.number) == true }
         is QuranSearchQuery.SurahNumber -> surahs.filter { it.number == query.number }
-        is QuranSearchQuery.Page -> {
-            val spans = pageSpans(surahs, pages, pagination)
-            surahs.filter { query.number in (spans[it.number] ?: IntRange.EMPTY) }
-        }
-
+        is QuranSearchQuery.Page -> surahs.filter { spans[it.number]?.pages?.contains(query.number) == true }
         is QuranSearchQuery.Name -> surahs.filter { surah ->
             surah.nameEnglish.contains(query.text, ignoreCase = true) ||
                     surah.nameTransliteration.contains(query.text, ignoreCase = true) ||
                     surah.nameArabic.contains(query.text)
         }
-    }
-
-    /**
-     * Surah number → the page it opens on in [pagination].
-     *
-     * Resolved from the surah's first ayah rather than read off `Surah.startPage`, which is the
-     * Madani column and names the wrong page under any other edition (#325). The cumulative
-     * ayah count is how the ayah id of a surah's first verse is known without a second query.
-     */
-    private fun startPages(surahs: List<Surah>, pagination: MushafPagination): Map<Int, Int> {
-        if (surahs.isEmpty()) return emptyMap()
-        var firstAyahId = 1
-        return surahs.associate { surah ->
-            val page = pagination.pageForAyah(firstAyahId) ?: surah.startPage
-            firstAyahId += surah.ayahCount
-            surah.number to page
-        }
-    }
-
-    /**
-     * Surah number → the pages it is printed on, first..last.
-     *
-     * A surah's last page is the page before the *next surah in this list* opens — by position,
-     * not by `number + 1`, so the span is right whatever subset of surahs it is given. An-Nas
-     * runs to the edition's last page. `coerceAtLeast` because several of the short surahs share
-     * an opening page with their neighbour, which would otherwise give a backwards range.
-     */
-    private fun pageSpans(
-        surahs: List<Surah>,
-        pages: Map<Int, Int>,
-        pagination: MushafPagination,
-    ): Map<Int, IntRange> = surahs.mapIndexed { index, surah ->
-        val start = pages[surah.number] ?: surah.startPage
-        val nextStart = surahs.getOrNull(index + 1)
-            ?.let { pages[it.number] ?: it.startPage }
-        val end = (nextStart?.let { it - 1 } ?: pagination.totalPages).coerceAtLeast(start)
-        surah.number to start..end
-    }.toMap()
-
-    /**
-     * Surah number → the juz it opens in .. the juz it ends in.
-     *
-     * Derived from [pageSpans], so it moves with the edition exactly the way the page on each
-     * row does — no second pass over the ayah table.
-     */
-    private fun juzSpans(
-        surahs: List<Surah>,
-        pages: Map<Int, Int>,
-        pagination: MushafPagination,
-    ): Map<Int, IntRange> = pageSpans(surahs, pages, pagination).mapValues { (_, span) ->
-        val firstJuz = pagination.juzForPage(span.first)
-        firstJuz..pagination.juzForPage(span.last).coerceAtLeast(firstJuz)
     }
 }

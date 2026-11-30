@@ -526,6 +526,29 @@ class QuranViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surah_info") {
             _surahInfo.value = quranUseCases.getSurahInfo(surahNumber)
         }
+        loadSurahStructure()
+    }
+
+    private var surahStructureJob: Job? = null
+
+    /**
+     * The rukūʿ counts and the surahs with a verse of prostration — surah info's tiles and
+     * Sajdah chip. Once per ViewModel, on the first surah info opened: two small queries that
+     * nothing else on the Quran tab needs.
+     */
+    private fun loadSurahStructure() {
+        if (surahStructureJob != null) return
+        surahStructureJob = launchSafely(
+            telemetry,
+            AppAnalytics.Feature.QURAN,
+            "load_surah_structure"
+        ) {
+            val rukus = quranUseCases.getSurahRukuCounts().firstOrNull().orEmpty()
+            val sajdahs = quranUseCases.getSajdaAyahs().firstOrNull().orEmpty()
+                .map { it.surahNumber }
+                .toSet()
+            _homeState.update { it.copy(rukuCounts = rukus, sajdahSurahs = sajdahs) }
+        }
     }
 
     private fun playSurahFromInfo(surahNumber: Int) {

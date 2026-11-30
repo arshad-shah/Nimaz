@@ -1,9 +1,11 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
+import com.arshadshah.nimaz.domain.model.JuzStart
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.SurahSpan
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 
 /**
@@ -43,6 +45,26 @@ data class QuranBrowseUiState(
      * the pagination, so it is resolved from the surah's page range here.
      */
     val juzSpans: Map<Int, IntRange> = emptyMap(),
+    /**
+     * Surah number → its verses, its pages (first to last, the shared last page included) and
+     * its juz, in the active edition — see `QuranStructure`. [startPages] and [juzSpans] are
+     * views of this.
+     */
+    val surahSpans: Map<Int, SurahSpan> = emptyMap(),
+    /**
+     * Where each of the 30 juz opens. A juz that opens at a surah's first verse gets a heading
+     * above that surah; one that opens partway through gets a line inside the surah's card. So
+     * every juz appears once. Empty until the whole surah list has loaded.
+     */
+    val juzStarts: List<JuzStart> = emptyList(),
     val pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT),
     val error: UiError? = null,
-)
+) {
+    /** The juz that opens at verse 1 of each surah, keyed by surah. */
+    val juzOpeningSurah: Map<Int, Int>
+        get() = juzStarts.filter { it.opensSurah }.associate { it.surahNumber to it.juz }
+
+    /** The juz that open partway through each surah, keyed by surah. */
+    val juzInsideSurah: Map<Int, List<JuzStart>>
+        get() = juzStarts.filterNot { it.opensSurah }.groupBy { it.surahNumber }
+}

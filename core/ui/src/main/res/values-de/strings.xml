@@ -563,7 +563,6 @@
         <item quantity="one">%1$d Ruku</item>
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Sure-Info</string>
     <string name="quran_home_verse_of_the_day">VERS DES TAGES</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz -->
@@ -2045,8 +2044,10 @@
     <string name="saved_kind_note">Notiz</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Sure, Dschus 15, Seite 299</string>
-    <string name="quran_browse_page_start">S. %1$d</string>
-    <string name="quran_browse_juz_span">Dschuz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">Seite %1$d</string>
+    <string name="quran_browse_pages_span">Seiten %1$d–%2$d</string>
+    <string name="quran_browse_juz_starts_at">beginnt bei %1$d:%2$d</string>
+    <string name="quran_browse_about_surah">Über %1$s</string>
     <string name="quran_browse_load_failed">Die Surenliste konnte nicht geladen werden</string>
     <string name="quran_browse_open_juz">Dschus %1$d öffnen</string>
     <string name="quran_browse_open_page">Seite %1$d öffnen</string>
@@ -2055,7 +2056,12 @@
     <string name="quran_home_destination_saved_subtitle">Lesezeichen, Favoriten und Notizen</string>
     <string name="quran_home_destination_khatam_subtitle">Den Koran nach Plan lesen</string>
     <string name="quran_home_recently_saved">Zuletzt gespeichert</string>
-    <string name="surah_info_revealed_in">Offenbart in</string>
+    <string name="surah_info_revealed_in_makkah">Offenbart in Mekka</string>
+    <string name="surah_info_revealed_in_madinah">Offenbart in Medina</string>
+    <string name="surah_info_sajdah">Sadschda</string>
+    <string name="surah_info_pages_label">Seiten</string>
+    <string name="surah_info_rukus_label">Rukūʿ</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Sure lesen</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->

@@ -16,7 +16,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Flag
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import com.arshadshah.nimaz.domain.model.JuzStart
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.organisms.getJuzName
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,19 +62,19 @@ private val SurahNumberSlotSpacing = 10.dp
 private const val MetaSeparator = " · "
 
 /**
- * One surah, at the section's shared row density (spec §6.6): a medallion, the name, and one
- * meta line.
+ * One surah in Browse (approved layout, Nimaz-browse-list): a medallion; the name and the Arabic
+ * name on the top line; then a full line of its own for where it was revealed, its length and
+ * the pages it is printed on; then, inside the same card, one slim line for each juz that opens
+ * partway through it.
  *
- * It used to stand ~200 px tall — two rows of chips under the name, carrying the page *range*,
- * the juz, the rukūʿ count and the verse count — so three surahs filled a phone screen. The
- * range answered "where does this sit in the mushaf" with two numbers where one does, the juz
- * is now the section header this row sits under, and the rukūʿ count is reference data no other
- * redesigned surface shows. What is left is what a reader browsing for a surah actually reads:
- * where it was revealed, how long it is, and where it starts.
+ * The details used to share the name's line and ended "p. 2 · Ju…" on a phone. A juz that opens
+ * mid-surah (juz 2 at 2:142) had nowhere to go in a list headed only where a surah starts, so it
+ * did not appear at all; now it is a line in the card of the surah it opens in, with the verse
+ * and its opening words, and tapping it opens the juz.
  *
- * @param startPage the page the surah opens on in the *active* Mushaf edition — resolved by the
- *   caller, because `Surah.startPage` is the Madani column and names the wrong page under any
- *   other edition (#325). 0 omits it.
+ * @param pages the pages the surah is printed on in the *active* edition, first to last — a
+ *   single page reads "page 1", more read "pages 2–49". Null omits it.
+ * @param juzInside the juz that open partway through this surah, in order.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,12 +87,9 @@ internal fun SurahListItem(
     khatamTotalAyahs: Int = 0,
     isKhatamActive: Boolean = false,
     isSelected: Boolean = false,
-    startPage: Int = 0,
-    /**
-     * Which juz (or juz range) this surah is printed in, already formatted. Null where the
-     * caller's list is not sectioned by juz and the row would only be repeating its header.
-     */
-    juzLabel: String? = null,
+    pages: IntRange? = null,
+    juzInside: List<JuzStart> = emptyList(),
+    onJuzClick: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isComplete = isKhatamActive && khatamTotalAyahs > 0 && khatamReadCount == khatamTotalAyahs
@@ -108,7 +114,7 @@ internal fun SurahListItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 64.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -134,24 +140,35 @@ internal fun SurahListItem(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = surah.nameEnglish,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // The name and the Arabic name share the top line; the name gives way
+                    // ("…") before the Arabic does.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = surah.nameEnglish,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        ArabicText(
+                            text = surah.nameArabic,
+                            size = ArabicTextSize.SMALL,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    // The details get a full line of their own, so nothing is cut off.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         // Revelation stays a chip — it is a category, not a measurement, and
                         // the pair is deliberate: gold for the sanctuary at Makkah, green for
-                        // Madinah. Teal is not available to either any more; it means
-                        // "selected" everywhere in this section now (spec §6.5).
+                        // Madinah.
                         NimazBadge(
                             text = if (isMeccan) stringResource(R.string.quran_home_makkah)
                             else stringResource(R.string.quran_home_madinah),
@@ -164,40 +181,37 @@ internal fun SurahListItem(
                             surah.ayahCount,
                             surah.ayahCount
                         )
-                        val page = if (startPage > 0) {
-                            stringResource(R.string.quran_browse_page_start, startPage)
-                        } else {
-                            null
+                        val pageText = when {
+                            pages == null || pages.first <= 0 -> null
+                            pages.first == pages.last ->
+                                stringResource(R.string.quran_browse_page_one, pages.first)
+
+                            else -> stringResource(
+                                R.string.quran_browse_pages_span, pages.first, pages.last
+                            )
                         }
                         Text(
-                            text = listOfNotNull(verses, page, juzLabel)
-                                .joinToString(MetaSeparator),
+                            text = listOfNotNull(verses, pageText).joinToString(MetaSeparator),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
 
-                ArabicText(
-                    text = surah.nameArabic,
-                    size = ArabicTextSize.SMALL,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
                 if (showInfo) {
-                    IconButton(
+                    NimazIconButton(
+                        icon = Icons.Default.Info,
                         onClick = onInfoClick,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = stringResource(R.string.quran_home_surah_info),
-                            variant = NimazIconVariant.MUTED,
-                            iconSize = 18.dp
-                        )
-                    }
+                        contentDescription = stringResource(
+                            R.string.quran_browse_about_surah, surah.nameEnglish
+                        ),
+                        size = NimazIconButtonSize.LARGE,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
                 }
             }
 
@@ -211,7 +225,64 @@ internal fun SurahListItem(
                         .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                 )
             }
+
+            juzInside.forEach { start ->
+                NimazDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                JuzInsideSurahLine(start = start, onClick = { onJuzClick(start.juz) })
+            }
         }
+    }
+}
+
+/**
+ * A juz that opens partway through the surah above it: "Juz 2  starts at 2:142" and the juz's
+ * opening words. Tapping it opens the juz.
+ */
+@Composable
+private fun JuzInsideSurahLine(start: JuzStart, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(
+                onClickLabel = stringResource(R.string.quran_browse_open_juz, start.juz),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NimazIcon(
+            imageVector = Icons.Default.Flag,
+            contentDescription = null,
+            variant = NimazIconVariant.PRIMARY,
+            iconSize = 16.dp,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.quran_home_juz_indicator, start.juz),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(
+                R.string.quran_browse_juz_starts_at, start.surahNumber, start.ayahNumber
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        ArabicText(
+            text = getJuzName(start.juz),
+            size = ArabicTextSize.SMALL,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -232,7 +303,7 @@ private fun SurahListItemPreview() {
             ),
             onClick = {},
             onInfoClick = {},
-            startPage = 1,
+            pages = 1..1,
         )
     }
 }
@@ -254,7 +325,7 @@ private fun SurahListItemLongNamePreview() {
             ),
             onClick = {},
             onInfoClick = {},
-            startPage = 542,
+            pages = 542..545,
         )
     }
 }

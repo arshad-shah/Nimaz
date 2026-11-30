@@ -971,7 +971,6 @@
         <item quantity="one">%1$d Ruku</item>
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Surah Info</string>
     <string name="quran_home_verse_of_the_day">VERSE OF THE DAY</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz, e.g. "110 Verses · Juz 15" -->
@@ -2258,8 +2257,10 @@
     <string name="saved_kind_note">Note</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Surah, juz 15, page 299</string>
-    <string name="quran_browse_page_start">p. %1$d</string>
-    <string name="quran_browse_juz_span">Juz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">page %1$d</string>
+    <string name="quran_browse_pages_span">pages %1$d–%2$d</string>
+    <string name="quran_browse_juz_starts_at">starts at %1$d:%2$d</string>
+    <string name="quran_browse_about_surah">About %1$s</string>
     <string name="quran_browse_load_failed">The surah list couldn\'t be loaded</string>
     <string name="quran_browse_open_juz">Open juz %1$d</string>
     <string name="quran_browse_open_page">Open page %1$d</string>
@@ -2268,7 +2269,12 @@
     <string name="quran_home_destination_saved_subtitle">Bookmarks, favourites and notes</string>
     <string name="quran_home_destination_khatam_subtitle">Read the Qur\'an to a plan</string>
     <string name="quran_home_recently_saved">Recently saved</string>
-    <string name="surah_info_revealed_in">Revealed in</string>
+    <string name="surah_info_revealed_in_makkah">Revealed in Makkah</string>
+    <string name="surah_info_revealed_in_madinah">Revealed in Madinah</string>
+    <string name="surah_info_sajdah">Sajdah</string>
+    <string name="surah_info_pages_label">Pages</string>
+    <string name="surah_info_rukus_label">Rukūʿ</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Read surah</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->
