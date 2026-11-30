@@ -1234,6 +1234,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       Times, the prayer and fasting trackers, zakat), and a grid uses `NimazGridCells(
       phoneColumns, maxCellWidth)` rather than `GridCells.Fixed(n)` — the same columns on a
       phone, more on a tablet, no ~600dp tiles. A raw Material `FilterChip` is `NimazFilterChip`.
+    - **dialogs** (`NimazDialog`, U7) stop at 560dp (`NimazDialogDefaults.MaxWidth`), scroll their
+      body inside the remaining height and wrap their actions in a `FlowRow`, so a long list or a
+      large font never pushes Delete off the screen.
+    - **`NimazCalendar` follows the app locale** (U10/U11): weekday labels are the locale's short
+      standalone names, the grid starts on the locale's first day of week (Monday in de/fr/tr/
+      id/ms, Sunday in en-US), the default title is the localised month, and the grid is capped
+      at 480dp (`NimazCalendarDefaults.MaxWidth`) and centred, so tablet cells stay ~64dp.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
