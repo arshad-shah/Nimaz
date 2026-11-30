@@ -32,9 +32,9 @@ import org.robolectric.annotation.GraphicsMode
  * The bead strand, drawn for real and read back off a bitmap.
  *
  * Beads mode is one of the two ways the tasbih counts, and it is **entirely** `Canvas` geometry:
- * no text, no semantics, nothing an `onNodeWith…` finder can reach. Composing the tree runs the
+ * no text, nothing an `onNodeWith…` finder can reach. Composing the tree runs the
  * `Canvas(modifier)` call and none of `drawStrand`, so every line of the strand — the arc-length
- * table, the two bunches, the loose bead crossing the gap — was unexecuted by any test anywhere.
+ * table, the 33-bead loop, its markers and head — would be unexecuted without a real draw.
  *
  * What that hides is not cosmetic. The string runs **bottom-left → top-right**, off both edges, by
  * default and mirrors for a left-handed user, which is a setting with no other visible confirmation: get the
@@ -82,7 +82,6 @@ class TasbihBeadsTest {
 
     private fun strand(
         count: Int = 7,
-        targetCount: Int = 33,
         design: BeadDesign = BeadDesigns.Wood,
         leftHanded: Boolean = false,
         onIncrement: () -> Unit = {},
@@ -90,7 +89,6 @@ class TasbihBeadsTest {
         TasbihBeads(
             count = count,
             onIncrement = onIncrement,
-            targetCount = targetCount,
             design = design,
             leftHanded = leftHanded,
             reducedMotion = true,
@@ -261,6 +259,15 @@ class TasbihBeadsTest {
         var increments = 0
         strand(onIncrement = { increments++ })
 
+        // The live region for the count is the chip's (TasbihScreenTest pins it); the stage is
+        // the button TalkBack activates.
+        composeRule.onNode(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.Role,
+                androidx.compose.ui.semantics.Role.Button,
+            )
+        ).assertExists()
+
         // TalkBack cannot tap a canvas at a point; the stage is a button whose action counts.
         composeRule.onNode(
             androidx.compose.ui.test.hasContentDescription(
@@ -274,8 +281,8 @@ class TasbihBeadsTest {
     }
 
     /**
-     * Renders the string at 1, raises it to 2 (which adds a bead to the upper stack), and
-     * captures it five frames (~80ms) into the 300ms slide and again once everything has settled.
+     * Renders the string at 1, raises it to 2 (which pulls the next bead across the gap), and
+     * captures it five frames (~80ms) into the springs and again once everything has settled.
      */
     private fun midFlightThenSettled(reducedMotion: Boolean): Pair<Bitmap, Bitmap> {
         val count = androidx.compose.runtime.mutableIntStateOf(1)
@@ -310,8 +317,8 @@ class TasbihBeadsTest {
     fun `a counted bead slides along the string rather than jumping`() {
         val (midFlight, settled) = midFlightThenSettled(reducedMotion = false)
 
-        // A third of the way through its 300ms slide the bead is between the stacks, so the
-        // frame differs from the one it settles into.
+        // Five frames in, the springs are still carrying the bead across the gap, so the frame
+        // differs from the one it settles into.
         assertThat(midFlight.sameAs(settled)).isFalse()
     }
 
@@ -324,10 +331,191 @@ class TasbihBeadsTest {
         assertThat(midFlight.sameAs(settled)).isTrue()
     }
 
+    // ── The pull ───────────────────────────────────────────────────────────────
+
+    private val strandState = BeadStrandState()
+
+    /** Composes a live (animated) strand with a hoisted state, counting increments. */
+    private fun liveStrand(count: Int = 5, onIncrement: () -> Unit = {}) {
+        composeRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    TasbihBeads(
+                        count = count,
+                        onIncrement = onIncrement,
+                        reducedMotion = false,
+                        state = strandState,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    /** The unit vector across the gap, and how far a full pull travels, in pixels. */
+    private fun pullAxis(): Pair<Offset, Float> {
+        val g = checkNotNull(strandState.geometry)
+        val a = g.string.point(g.layout.bottom)
+        val b = g.string.point(g.layout.top)
+        val d = b - a
+        return d / d.getDistance() to (g.layout.top - g.layout.bottom + g.layout.pitch)
+    }
+
+    /** Drags from the stage's centre [fraction] of a full pull along the string, in [steps] moves. */
+    private fun pull(fraction: Float, steps: Int = 12, release: Boolean = true) {
+        val (unit, travel) = pullAxis()
+        val step = unit * (travel * fraction / steps)
+        composeRule.onRoot().performTouchInput {
+            down(center)
+            repeat(steps) { moveBy(step, delayMillis = 32) }
+            if (release) up()
+        }
+    }
+
     @Test
-    fun `a target of zero still draws a strand`() {
-        // `beadCount` coerces to at least one; without that the modulo in the imame test divides
-        // by zero and the counter crashes on a preset somebody saved with no target.
-        assertThat(strand(count = 0, targetCount = 0).ink()).isGreaterThan(0)
+    fun `a slow drag past a third of the way counts one`() {
+        var increments = 0
+        liveStrand(onIncrement = { increments++ })
+
+        pull(fraction = 0.6f)
+        composeRule.waitForIdle()
+
+        assertThat(increments).isEqualTo(1)
+    }
+
+    @Test
+    fun `a short drag along the string counts nothing and springs back`() {
+        var increments = 0
+        liveStrand(onIncrement = { increments++ })
+
+        pull(fraction = 0.2f)
+        composeRule.waitForIdle()
+
+        assertThat(increments).isEqualTo(0)
+        assertThat(strandState.progress).isEqualTo(0f)
+        // Bead 5 is back at the bottom of the gap.
+        val g = checkNotNull(strandState.geometry)
+        assertThat(strandState.motion.positions[5]).isWithin(1f).of(g.layout.bottom)
+    }
+
+    @Test
+    fun `the next bead follows the finger along the string`() {
+        liveStrand()
+        composeRule.mainClock.autoAdvance = false
+
+        pull(fraction = 0.5f, release = false)
+        repeat(30) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+
+        val g = checkNotNull(strandState.geometry)
+        assertThat(strandState.dragging).isTrue()
+        assertThat(strandState.progress).isWithin(0.05f).of(0.5f)
+        // The lead bead has tracked the finger to about halfway across the gap...
+        val halfway = (g.layout.bottom + g.layout.top) / 2f
+        assertThat(strandState.motion.positions[5]).isWithin(g.radius).of(halfway)
+        // ...and the bead behind it has moved up after it.
+        assertThat(strandState.motion.positions[6]).isGreaterThan(g.layout.bottom - g.layout.pitch + 1f)
+        composeRule.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun `a count recomposes the strand once and its animation recomposes nothing`() {
+        val count = androidx.compose.runtime.mutableIntStateOf(5)
+        composeRule.setContent {
+            MaterialTheme {
+                TasbihBeads(
+                    count = count.intValue,
+                    onIncrement = { count.intValue++ },
+                    reducedMotion = false,
+                    state = strandState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val compositions = strandState.compositions
+        val frames = strandState.frame.intValue
+
+        repeat(5) {
+            composeRule.onRoot().performClick()
+            composeRule.waitForIdle()
+        }
+
+        assertThat(count.intValue).isEqualTo(10)
+        // One recomposition per count: the springs only invalidate the draw pass...
+        assertThat(strandState.compositions - compositions).isAtMost(5)
+        // ...through the frame tick, which advanced many times to carry five beads across.
+        // (Robolectric runs no draw pass unless the view is drawn into a canvas, so the tick is
+        // what is counted here; the draw lambda is its only reader.)
+        assertThat(strandState.frame.intValue - frames).isAtLeast(25)
+    }
+
+    @Test
+    fun `fast taps each count at once and the springs chase`() {
+        val count = androidx.compose.runtime.mutableIntStateOf(5)
+        composeRule.setContent {
+            MaterialTheme {
+                TasbihBeads(
+                    count = count.intValue,
+                    onIncrement = { count.intValue++ },
+                    reducedMotion = false,
+                    state = strandState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        repeat(4) {
+            composeRule.onRoot().performClick()
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+        // Every tap counted immediately, while the strand is still moving.
+        assertThat(count.intValue).isEqualTo(9)
+        val g = checkNotNull(strandState.geometry)
+        assertThat(strandState.motion.positions[8]).isLessThan(g.layout.top - 1f)
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertThat(strandState.motion.positions[8]).isWithin(0.5f).of(g.layout.top)
+    }
+
+    @Test
+    fun `completing a round snaps to the new round and the head glows`() {
+        val count = androidx.compose.runtime.mutableIntStateOf(32)
+        composeRule.setContent {
+            MaterialTheme {
+                TasbihBeads(
+                    count = count.intValue,
+                    onIncrement = { count.intValue++ },
+                    reducedMotion = false,
+                    state = strandState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.runOnUiThread { count.intValue = 33 }
+        repeat(3) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+
+        val g = checkNotNull(strandState.geometry)
+        // Round two starts with every bead waiting and the head just above the gap: no frame
+        // of 33 beads swinging round the loop.
+        assertThat(strandState.motion.positions[0]).isWithin(0.5f).of(g.layout.bottom)
+        assertThat(strandState.motion.positions[HEAD_COUNTED]).isGreaterThan(g.layout.top)
+        assertThat(strandState.motion.glow).isGreaterThan(0f)
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertThat(strandState.motion.glow).isEqualTo(0f)
     }
 }

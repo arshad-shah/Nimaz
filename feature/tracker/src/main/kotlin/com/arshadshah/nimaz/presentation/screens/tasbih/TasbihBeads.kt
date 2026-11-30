@@ -1,9 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import android.provider.Settings
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -13,22 +10,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -38,88 +44,97 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.theme.BeadColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.atan2
 import kotlin.math.hypot
 
-/** How many beads each stack shows at most — "a few at each end". */
-internal const val MAX_BEADS_PER_STACK = 6
-
-/** How long a bead takes to slide from the lower stack to the upper one. */
-internal const val BEAD_TRAVEL_MILLIS = 300
-
 /**
- * Ease-out with a slight overshoot: the bead runs a few percent past its slot and settles back.
- * The same curve as the approved design (`1 + 2.2(k-1)^3 + 1.2(k-1)^2`, capped at 1.04).
- */
-internal val BeadOvershoot = Easing { k ->
-    val x = k - 1f
-    (1f + 2.2f * x * x * x + 1.2f * x * x).coerceAtMost(1.04f)
-}
-
-/**
- * Hand-drawn tasbih (misbaha), edge to edge.
+ * Hand-drawn tasbih (misbaha): a real 33-bead loop across the stage.
  *
- * One smooth string runs the full width of the stage: it **enters off-screen at the bottom-left
- * and leaves off-screen at the top-right** (mirrored for a left-handed user), so it reads as one
- * real string rather than a stick in the middle. The beads still to count stack at the lower end,
- * the counted ones at the upper end, with open string between the two.
+ * One smooth string runs **off-screen at the bottom-left to off-screen at the top-right**
+ * (mirrored for a left-handed user). Counted beads stack above a gap in the middle, the newest
+ * nearest it; waiting beads stack below it, the next to count nearest. Each arm is packed bead to
+ * bead, so the picture changes with the count: the counted side fills, the waiting side thins.
+ * Gold marker beads sit after the 11th and 22nd bead, and a long gold head bead with a tassel
+ * closes the loop — just above the gap at the start of a round, rising into view below it near
+ * the end. A 99, 100 or 1000 target keeps one 33-bead strand ([strandIndex]).
  *
- * Counting is deliberately forgiving: **the whole stage is the tap target**. A tap anywhere counts
- * exactly one, and a drag along the string counts exactly one per gesture once it passes a small
- * threshold, however far it goes. A drag across or against the string counts nothing. The bead
- * then slides from the lower stack to the upper one along the curve, easing out with a slight
- * overshoot; under "remove animations" it jumps.
+ * Every item is on a spring towards where [BeadStrandLayout] puts it, stiffer near the gap, so a
+ * count ripples down the strand rather than jumping. **The whole stage is the tap target**: a tap
+ * counts one; a drag along the string pulls the next bead after the finger and counts one on
+ * release past [COMMIT_PROGRESS], otherwise springs back; a drag across or against the string
+ * counts nothing. Under "remove animations" every item lands at once.
  *
- * Controlled: [count] is the source of truth (from the ViewModel) and each gesture calls
- * [onIncrement]. The look is supplied by a pluggable [design] (see [BeadDesigns]).
+ * Controlled: [count] (the running total) is the source of truth and each gesture calls
+ * [onIncrement] once. The springs run in a frame loop that writes plain arrays and invalidates
+ * only the draw pass, so a count recomposes this once and its animation recomposes nothing.
  */
 @Composable
-fun TasbihBeads(
+internal fun TasbihBeads(
     count: Int,
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
-    targetCount: Int = 33,
     design: BeadDesign = BeadDesigns.Default,
     leftHanded: Boolean = false,
     reducedMotion: Boolean = rememberReducedMotion(),
+    state: BeadStrandState = remember { BeadStrandState() },
 ) {
-    val target = targetCount.coerceAtLeast(1)
     val increment by rememberUpdatedState(onIncrement)
+    val currentCount = rememberUpdatedState(count)
+    SideEffect { state.compositions++ }
 
-    // The count whose two stacks are drawn at rest. While a bead is in the air it is the count
-    // *before* the tap, minus the bead that is travelling.
-    var shown by remember { mutableIntStateOf(count) }
-    var inAir by remember { mutableStateOf(false) }
-    val travel = remember { Animatable(1f) }
-
-    LaunchedEffect(count, reducedMotion) {
-        if (count > shown && !reducedMotion) {
-            // A burst of taps cancels the previous slide; the newest bead is the one that moves.
-            shown = count - 1
-            inAir = true
-            travel.snapTo(0f)
-            try {
-                travel.animateTo(1f, tween(BEAD_TRAVEL_MILLIS, easing = BeadOvershoot))
-            } finally {
-                inAir = false
-                shown = count
-            }
-        } else {
-            // A reset, an undo, a lap jump or reduced motion: the stacks jump to the new count.
-            travel.snapTo(1f)
-            inAir = false
-            shown = count
+    val density = LocalDensity.current
+    val size = state.size
+    val geometry = remember(size, leftHanded, density, design.pack) {
+        if (size.width <= 0 || size.height <= 0) {
+            null
+        } else with(density) {
+            StrandGeometry(
+                width = size.width.toFloat(),
+                height = size.height.toFloat(),
+                mirrored = leftHanded,
+                radius = BeadStrandLayout.radiusFor(size.width.toFloat(), MIN_RADIUS.toPx(), MAX_RADIUS.toPx()),
+                pack = design.pack,
+                tapSlop = TAP_SLOP.toPx(),
+                epsilon = SETTLE.toPx(),
+            )
         }
+    }
+    SideEffect { state.geometry = geometry }
+
+    LaunchedEffect(state, reducedMotion) {
+        snapshotFlow { StrandKey(currentCount.value, state.progress, state.dragging, state.geometry) }
+            .collectLatest { key ->
+                val g = key.geometry ?: return@collectLatest
+                state.sync(key.count, g)
+                var last = 0L
+                do {
+                    val moving = withFrameNanos { now ->
+                        val dt = if (last == 0L) FRAME_SECONDS else ((now - last) / 1e9f).coerceIn(0f, MAX_STEP)
+                        last = now
+                        state.advance(dt, reducedMotion, g)
+                    }
+                } while (moving)
+                // A committed bead waits on the counted side for the new count. If none comes (the
+                // increment was dropped), it goes back rather than sitting there for good.
+                if (state.held && !state.dragging) {
+                    delay(HOLD_MILLIS)
+                    state.release()
+                }
+            }
     }
 
     val countLabel = stringResource(R.string.tap_to_count)
-    val dragThreshold = with(LocalDensity.current) { DRAG_THRESHOLD.toPx() }
 
     Canvas(
         modifier = modifier
+            .onSizeChanged { state.size = it }
             // The string's ends lie outside the stage on purpose; on a tablet, where the stage is
             // narrower than the window, they are cut at the stage's edges rather than left
             // hanging in the margin.
@@ -127,40 +142,154 @@ fun TasbihBeads(
             .semantics {
                 role = Role.Button
                 contentDescription = countLabel
-                onClick { increment(); true }
+                onClick { state.commit(increment); true }
             }
-            .pointerInput(leftHanded, dragThreshold) {
+            .pointerInput(state) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val string = BeadString(size.width.toFloat(), size.height.toFloat(), leftHanded)
-                    val decision = BeadGesture(string.direction, dragThreshold, viewConfiguration.touchSlop)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        if (decision.move(change.positionChange())) {
-                            change.consume()
-                            increment()
+                    val g = state.geometry ?: return@awaitEachGesture
+                    var furthest = 0f
+                    var progress = 0f
+                    var released = false
+                    state.dragging = true
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                released = true
+                                break
+                            }
+                            val total = change.position - down.position
+                            furthest = maxOf(furthest, total.getDistance())
+                            progress = g.drag.progress(total)
+                            state.progress = progress
+                            if (progress > 0f) change.consume()
+                        }
+                    } finally {
+                        state.dragging = false
+                        if (released && g.drag.commits(progress, furthest)) {
+                            state.commit(increment)
+                        } else {
+                            state.progress = 0f
                         }
                     }
-                    if (decision.isTapOnRelease()) increment()
                 }
             }
     ) {
-        drawBeadString(
-            string = BeadString(size.width, size.height, leftHanded),
-            shown = shown,
-            target = target,
-            design = design,
-            inAir = inAir,
-            travel = travel.value,
-            maxRadius = MAX_BEAD_RADIUS.toPx(),
-        )
+        state.frame.intValue // the frame loop's tick: redraw, never recompose
+        val g = state.geometry ?: return@Canvas
+        drawStrand(g, state, design)
     }
 }
 
-private val DRAG_THRESHOLD = 24.dp
-private val MAX_BEAD_RADIUS = 22.dp
+private val MIN_RADIUS = 13.dp
+private val MAX_RADIUS = 19.dp
+private val TAP_SLOP = 10.dp
+private val SETTLE = 0.3.dp
+private const val FRAME_SECONDS = 0.016f
+private const val MAX_STEP = 0.032f
+private const val HOLD_MILLIS = 400L
+
+private data class StrandKey(val count: Int, val progress: Float, val dragging: Boolean, val geometry: StrandGeometry?)
+
+/** Everything the strand needs that depends only on the stage's size and handedness. */
+internal class StrandGeometry(
+    width: Float,
+    height: Float,
+    mirrored: Boolean,
+    val radius: Float,
+    pack: Float,
+    val tapSlop: Float,
+    val epsilon: Float,
+) {
+    val string = BeadString(width, height, mirrored)
+    val layout = BeadStrandLayout(string.length, radius, radius * pack)
+    val path: Path = string.path()
+    val drag = BeadDrag(
+        from = string.point(layout.bottom),
+        to = string.point(layout.top),
+        travel = layout.top - layout.bottom + layout.pitch,
+        tapSlop = tapSlop,
+    )
+}
+
+/**
+ * The strand's live state: the drag, the springs and the frame tick. Hoisted so a test can see
+ * how often the counter recomposed ([compositions]) against how many frames it animated ([frame]).
+ */
+@Stable
+internal class BeadStrandState {
+    var size by mutableStateOf(IntSize.Zero)
+    var geometry by mutableStateOf<StrandGeometry?>(null)
+
+    /** How far the lead bead is pulled across the gap, 0..1. */
+    var progress by mutableFloatStateOf(0f)
+    var dragging by mutableStateOf(false)
+
+    /** A bead was committed and is waiting on the counted side for the new count. */
+    var held by mutableStateOf(false)
+        private set
+
+    /** Bumped once per animation frame; only the draw pass reads it. */
+    val frame = mutableIntStateOf(0)
+
+    val motion = BeadStrandMotion()
+    var compositions = 0
+
+    /** The count the strand is drawn for, and the geometry its springs were last snapped to. */
+    var shownCount = 0
+        private set
+    private var synced = false
+    private var snappedTo: StrandGeometry? = null
+    private val target = FloatArray(STRAND_ITEMS)
+    private val ranks = IntArray(STRAND_ITEMS)
+
+    fun commit(increment: () -> Unit) {
+        progress = 1f
+        held = true
+        increment()
+    }
+
+    fun release() {
+        held = false
+        progress = 0f
+    }
+
+    /** Take in a new [count]: the next bead is pulled on springs; a new round or a reset snaps. */
+    fun sync(count: Int, g: StrandGeometry) {
+        if (!synced || snappedTo !== g) {
+            synced = true
+            snappedTo = g
+            shownCount = count
+            g.layout.layout(strandIndex(count), if (held) progress else 0f, target)
+            motion.snap(target)
+            return
+        }
+        if (count == shownCount) return
+        val previous = shownCount
+        shownCount = count
+        release()
+        val sameRound = count > previous &&
+            Math.floorDiv(count, STRAND_BEADS) == Math.floorDiv(previous, STRAND_BEADS)
+        if (!sameRound) {
+            g.layout.layout(strandIndex(count), 0f, target)
+            motion.snap(target)
+            // A round completed by counting (not a reset or an undo): the head glows.
+            if (count > previous && count - previous <= STRAND_BEADS) motion.glow = 1f
+        }
+    }
+
+    /** One frame of the springs; true while anything is still moving. */
+    fun advance(dt: Float, reduced: Boolean, g: StrandGeometry): Boolean {
+        val k = strandIndex(shownCount)
+        g.layout.layout(k, progress, target)
+        g.layout.ranks(k, ranks)
+        val moving = motion.step(dt, target, ranks, lead = k, dragging = dragging, reduced = reduced, epsilon = g.epsilon)
+        frame.intValue++
+        return moving
+    }
+}
 
 /**
  * Reads the system's "remove animations" setting (animator duration scale 0). Read once per
@@ -181,55 +310,22 @@ internal fun rememberReducedMotion(): Boolean {
 }
 
 /**
- * Decides what one gesture on the stage is: a tap, one drag along the string, or neither.
- *
- * Pure so the rule can be tested without a pointer: **at most one count per gesture.** A drag
- * counts the moment its travel *along* the string passes [threshold]; anything that moves past
- * [touchSlop] without doing that (across the string, or backwards) is not a tap either, so it
- * counts nothing.
- */
-internal class BeadGesture(
-    private val direction: Offset,
-    private val threshold: Float,
-    private val touchSlop: Float,
-) {
-    private var total = Offset.Zero
-    private var counted = false
-    private var moved = false
-
-    /** Feed one movement; true exactly once, when this gesture becomes a counting drag. */
-    fun move(delta: Offset): Boolean {
-        if (counted) return false
-        total += delta
-        val along = total.x * direction.x + total.y * direction.y
-        if (along > threshold) {
-            counted = true
-            return true
-        }
-        if (total.getDistance() > touchSlop) moved = true
-        return false
-    }
-
-    /** On release: a press that neither counted as a drag nor wandered off is a tap. */
-    fun isTapOnRelease(): Boolean = !counted && !moved
-}
-
-/**
  * The string's geometry: a cubic Bézier sampled to an arc-length table, so beads are placed by
  * distance along the curve and slide along it rather than cutting the corner.
  *
- * The control points are the approved design's: the curve starts 12% of the width *left* of the
- * stage near the bottom and ends 12% *right* of it near the top, so both ends are off-screen and
- * there is no side inset. Mirrored, it runs bottom-right to top-left.
+ * The control points are the approved prototype's: the curve starts 45% of the width *left* of
+ * the stage below its bottom and ends 45% *right* of it above its top, so both ends are well
+ * off-screen and there is room along it for a whole 33-bead arm. Mirrored, it runs bottom-right
+ * to top-left.
  */
 internal class BeadString(val width: Float, val height: Float, mirrored: Boolean) {
 
     /** The four control points, in stage pixels. */
     val controls: List<Offset> = listOf(
-        Offset(-0.12f * width, 0.86f * height),
-        Offset(0.30f * width, 0.62f * height),
-        Offset(0.62f * width, 0.42f * height),
-        Offset(1.12f * width, 0.12f * height),
+        Offset(-0.45f * width, 1.25f * height),
+        Offset(0.25f * width, 0.68f * height),
+        Offset(0.72f * width, 0.34f * height),
+        Offset(1.45f * width, -0.22f * height),
     ).map { if (mirrored) Offset(width - it.x, it.y) else it }
 
     val start: Offset get() = controls.first()
@@ -269,21 +365,16 @@ internal class BeadString(val width: Float, val height: Float, mirrored: Boolean
     fun point(s: Float): Offset {
         if (s <= 0f) return Offset(xs[0], ys[0])
         if (s >= length) return Offset(xs[SAMPLES], ys[SAMPLES])
-        var i = 1
-        while (i < SAMPLES && cum[i] < s) i++
-        val seg = cum[i] - cum[i - 1]
-        val f = if (seg > 0f) (s - cum[i - 1]) / seg else 0f
-        return Offset(lerp(xs[i - 1], xs[i], f), lerp(ys[i - 1], ys[i], f))
-    }
-
-    /** Unit vector from where the string enters the stage to where it leaves: "along the string". */
-    val direction: Offset
-        get() {
-            val a = point(enter)
-            val b = point(exit)
-            val m = hypot(b.x - a.x, b.y - a.y)
-            return if (m > 0f) Offset((b.x - a.x) / m, (b.y - a.y) / m) else Offset(1f, 0f)
+        var lo = 0
+        var hi = SAMPLES
+        while (hi - lo > 1) {
+            val mid = (lo + hi) ushr 1
+            if (cum[mid] < s) lo = mid else hi = mid
         }
+        val seg = cum[hi] - cum[lo]
+        val f = if (seg > 0f) (s - cum[lo]) / seg else 0f
+        return Offset(lerp(xs[lo], xs[hi], f), lerp(ys[lo], ys[hi], f))
+    }
 
     /** The cord as a path, including the parts that run off the stage. */
     fun path(): Path = Path().apply {
@@ -292,92 +383,69 @@ internal class BeadString(val width: Float, val height: Float, mirrored: Boolean
     }
 
     private companion object {
-        const val SAMPLES = 96
+        const val SAMPLES = 256
     }
+}
+
+private fun DrawScope.drawStrand(g: StrandGeometry, state: BeadStrandState, design: BeadDesign) {
+    val r = g.radius
+    drawPath(g.path, color = design.cord, style = Stroke(width = r * 0.16f, cap = StrokeCap.Round))
+
+    val s = state.motion.positions
+    val lead = strandIndex(state.shownCount)
+    fun visible(i: Int) = s[i] >= 0f && s[i] <= g.string.length
+
+    // Beads first, the lead last so it passes over its neighbours mid-pull; markers and the
+    // head never overlap a bead, so their order is free.
+    for (i in 0 until STRAND_BEADS) {
+        if (i == lead || !visible(i)) continue
+        drawStrandBead(g.string.point(s[i]), r, design)
+    }
+    for (m in STRAND_MARKERS) {
+        val i = markerItem(m)
+        if (visible(i)) design.drawBead(this, g.string.point(s[i]), r * BeadStrandLayout.MARKER_SIZE, design.accent)
+    }
+    if (visible(HEAD_COUNTED)) drawHead(g, s[HEAD_COUNTED], up = true, glow = state.motion.glow, design = design)
+    if (visible(HEAD_WAITING)) drawHead(g, s[HEAD_WAITING], up = false, glow = state.motion.glow, design = design)
+    if (lead in 0 until STRAND_BEADS && visible(lead)) drawStrandBead(g.string.point(s[lead]), r, design)
+}
+
+private fun DrawScope.drawStrandBead(center: Offset, r: Float, design: BeadDesign) {
+    drawCircle(Color.Black.copy(alpha = 0.35f), r, center + Offset(0f, r * 0.12f))
+    design.drawBead(this, center, r, design.resting)
 }
 
 /**
- * Where the beads sit for a given count: the arc-length position of every bead in each stack.
- *
- * The lower stack (still to count) is anchored where the string enters the stage and grows up
- * the string; the upper stack (counted) is anchored where it leaves and grows down. Each shows at
- * most [MAX_BEADS_PER_STACK] — fewer when the stage is too short to keep a visible gap of string
- * between them.
+ * The head bead: a long gold body with a three-strand tassel, pointing away from its bead along
+ * the string ([up] on the counted arm). After a round it glows briefly.
  */
-internal class BeadLayout(string: BeadString, radius: Float, pack: Float) {
-    private val lowAnchor = string.enter + radius * 0.25f
-    private val highAnchor = string.exit - radius * 0.25f
-    private val spacing = pack
-
-    /** Beads per stack that still leave at least two bead-spaces of bare string in the middle. */
-    val perStack: Int = run {
-        val span = highAnchor - lowAnchor
-        val fit = ((span - 2f * spacing) / (2f * spacing)).toInt() + 1
-        fit.coerceIn(1, MAX_BEADS_PER_STACK)
-    }
-
-    /** Arc length of lower-stack bead [i] (0 = the one at the edge). */
-    fun lower(i: Int): Float = lowAnchor + i * spacing
-
-    /** Arc length of upper-stack bead [j] (0 = the one at the edge). */
-    fun upper(j: Int): Float = highAnchor - j * spacing
-
-    /** The bare string between the two full stacks, in pixels. */
-    val gap: Float get() = upper(perStack - 1) - lower(perStack - 1)
-}
-
-private fun DrawScope.drawBeadString(
-    string: BeadString,
-    shown: Int,
-    target: Int,
-    design: BeadDesign,
-    inAir: Boolean,
-    travel: Float,
-    maxRadius: Float,
-) {
-    val radius = (minOf(size.width, size.height) * design.beadFraction).coerceAtMost(maxRadius)
-    val layout = BeadLayout(string, radius, radius * design.pack)
-    val k = layout.perStack
-
-    drawPath(
-        string.path(),
-        color = design.cord,
-        style = Stroke(width = radius * 0.16f, cap = StrokeCap.Round),
-    )
-
-    val done = Math.floorMod(shown, target)
-    val left = target - done
-    val lowerCount = minOf(left, k)
-    val upperCount = minOf(done, k)
-    // The imame (leader bead) is the last bead of the lap; it shows at the bottom of the lower
-    // stack once the lap is nearly done. Small targets skip it, or every bead would be one.
-    fun isImame(rank: Int) = target >= 7 && rank == target - 1
-
-    fun bead(s: Float, colors: List<Color>, scale: Float = 1f) {
-        val c = string.point(s)
-        drawCircle(Color.Black.copy(alpha = 0.35f), radius * scale, c + Offset(0f, radius * 0.12f))
-        design.drawBead(this, c, radius * scale, colors)
-    }
-
-    // Upper stack: counted beads.
-    for (j in 0 until upperCount) bead(layout.upper(j), design.resting)
-
-    // Lower stack: beads still to count. Bead i's rank in the lap counts down from the top.
-    val restingLower = if (inAir) lowerCount - 1 else lowerCount
-    for (i in 0 until restingLower) {
-        val rank = done + (lowerCount - 1 - i)
-        bead(layout.lower(i), if (isImame(rank)) design.imame else design.resting)
-    }
-
-    // The bead in the air: from the top of the lower stack to the next free upper slot, warming
-    // to the design's gold mid-flight.
-    if (inAir && lowerCount > 0) {
-        val from = layout.lower(lowerCount - 1)
-        val to = layout.upper(minOf(done, k - 1))
-        val s = from + (to - from) * travel
-        val warmth = (1f - kotlin.math.abs(2f * travel - 1f)).coerceIn(0f, 1f)
-        val colors = List(3) { i -> androidx.compose.ui.graphics.lerp(design.resting[i], design.active[i], warmth) }
-        bead(s, colors, 1f + 0.08f * warmth)
+private fun DrawScope.drawHead(g: StrandGeometry, at: Float, up: Boolean, glow: Float, design: BeadDesign) {
+    val r = g.radius
+    val c = g.string.point(at)
+    val ahead = g.string.point(at + if (up) r * 2.4f else -r * 2.4f)
+    val degrees = Math.toDegrees(atan2((ahead.y - c.y).toDouble(), (ahead.x - c.x).toDouble())).toFloat()
+    val gold = design.accent
+    withTransform({
+        translate(c.x, c.y)
+        rotate(degrees, pivot = Offset.Zero)
+    }) {
+        if (glow > 0f) {
+            drawOval(
+                color = gold[1].copy(alpha = glow * 0.45f),
+                topLeft = Offset(r - r * 2.4f, -r * 1.4f),
+                size = Size(r * 4.8f, r * 2.8f),
+            )
+        }
+        drawRoundRect(
+            brush = Brush.verticalGradient(gold, startY = -r * 0.62f, endY = r * 0.62f),
+            topLeft = Offset(-r * BeadStrandLayout.HEAD_BACK, -r * 0.62f),
+            size = Size(r * 2.6f, r * 1.24f),
+            cornerRadius = CornerRadius(r * 0.6f),
+        )
+        val knot = Offset(r * 2.4f, 0f)
+        for (end in listOf(Offset(r * 4.0f, -r * 0.7f), Offset(r * 4.2f, 0f), Offset(r * 4.0f, r * 0.7f))) {
+            drawLine(gold[1], knot, end, strokeWidth = r * 0.11f, cap = StrokeCap.Round)
+        }
     }
 }
 
@@ -386,22 +454,21 @@ private fun DrawScope.drawBeadString(
 @Preview(
     name = "Tasbih Beads",
     widthDp = 360,
-    heightDp = 420,
+    heightDp = 520,
     showBackground = true,
     backgroundColor = 0xFF0B100E
 )
 @Composable
 private fun TasbihBeadsPreview() {
-    var count by remember { mutableIntStateOf(7) }
+    var count by remember { mutableIntStateOf(20) }
     Box(
         modifier = Modifier
             .background(BeadColors.TrayBackground)
-            .size(360.dp, 420.dp)
+            .size(360.dp, 520.dp)
     ) {
         TasbihBeads(
             count = count,
             onIncrement = { count++ },
-            targetCount = 33,
             design = BeadDesigns.Wood,
             modifier = Modifier.fillMaxSize()
         )

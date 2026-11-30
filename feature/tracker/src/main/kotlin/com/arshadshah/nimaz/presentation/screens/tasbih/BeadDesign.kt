@@ -12,16 +12,17 @@ import com.arshadshah.nimaz.presentation.theme.NimazPalette
 
 /**
  * A pluggable look for the [TasbihBeads] string. The string mechanics (the edge-to-edge
- * curve, the two stacks, one bead sliding between them) stay fixed; a design supplies the **palette**,
- * the **proportions**, and how a single bead is **drawn**. Add a new bead style
+ * curve, the 33-bead loop, its springs) stay fixed; a design supplies the **palette**,
+ * the **spacing**, and how a single bead is **drawn**. Add a new bead style
  * by declaring another [BeadDesign] in [BeadDesigns] (and listing it in
  * [BeadDesigns.all]) — no changes to the strand logic needed.
  *
  * @param key    stable identifier, persisted as the user's chosen design
  * @param label  human-readable name shown in the design picker
- * @param resting the three radial-gradient stops of a resting bead
- * @param active the stops the loose bead warms to mid-crossing (gold for all)
- * @param imame  the stops of the leader bead (lap marker)
+ * @param resting the three radial-gradient stops of a bead
+ * @param accent the stops of the two marker beads and the head bead with its tassel: gold,
+ *               unless a palette brings an accent of its own
+ * @param pack   bead spacing along the string, centre to centre, in bead radii
  * @param drawBead how one bead is painted at a centre/radius with given stops
  */
 class BeadDesign(
@@ -29,10 +30,8 @@ class BeadDesign(
     val label: String,
     val cord: Color,
     val resting: List<Color>,
-    val active: List<Color> = BeadDesigns.GoldActive,
-    val imame: List<Color> = BeadDesigns.JadeImame,
-    val beadFraction: Float = 0.060f, // bead radius / min side (capped at 22dp by the string)
-    val pack: Float = 2.06f,          // bunch spacing, in bead radii
+    val accent: List<Color> = BeadDesigns.Gold,
+    val pack: Float = 2.06f,
     val drawBead: DrawScope.(center: Offset, r: Float, colors: List<Color>) -> Unit = DrawScope::roundBead,
 )
 
@@ -79,11 +78,8 @@ fun DrawScope.roundBead(center: Offset, r: Float, colors: List<Color>) {
 
 /** Registry of available bead designs. Add new looks here and to [all]. */
 object BeadDesigns {
-    /** The loose crossing bead always warms to gold, whatever the material. */
-    val GoldActive = listOf(BeadColors.GoldHighlight, NimazPalette.Gold500, BeadColors.GoldShadow)
-
-    /** The imame (lap marker) is jade-green across designs. */
-    val JadeImame = listOf(BeadColors.JadeHighlight, BeadColors.JadeMid, BeadColors.JadeShadow)
+    /** The markers and the head bead are gold, whatever the material. */
+    val Gold = listOf(BeadColors.GoldHighlight, NimazPalette.Gold500, BeadColors.GoldShadow)
 
     val Wood = BeadDesign(
         key = "wood",
@@ -133,8 +129,6 @@ object BeadDesigns {
             BeadColors.JadeRestMid,
             BeadColors.JadeRestShadow
         ),
-        // jade beads would hide a jade imame — mark the lap in gold instead
-        imame = GoldActive,
     )
 
     /** Ordered list backing the bead-design picker. */

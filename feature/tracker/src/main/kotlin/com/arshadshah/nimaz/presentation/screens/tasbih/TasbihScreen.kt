@@ -480,7 +480,6 @@ private fun TasbihStage(
                 TasbihBeads(
                     count = counterState.count + counterState.laps * counterState.targetCount,
                     onIncrement = onIncrement,
-                    targetCount = counterState.targetCount,
                     design = BeadDesigns.byKey(counterState.beadDesignKey),
                     leftHanded = counterState.leftHanded,
                     modifier = Modifier

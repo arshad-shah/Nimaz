@@ -1297,16 +1297,29 @@ target`, so writing the running total would double every lap), that switching dh
 completes the old session rather than abandoning it, and that a re-emission of the persisted
 selection does not reset a count in progress.
 
-`TasbihBeadsTest` (14) draws the string into a software canvas: it climbs from the bottom-left
+`TasbihBeadsTest` (19) draws the string into a software canvas: it climbs from the bottom-left
 to the top-right (mirrored for a left-handed user — a setting with no other confirmation
 anywhere, since the string is a `Canvas` with no text in it), each material paints in its own
-colours, an unknown design key falls back rather than blanking the counter, a tap near **any
-corner** of the stage counts one, a swipe along the string counts **one however far it goes**, a
-swipe against it counts none, and a counted bead slides mid-frame unless animations are removed,
-when the very next frame is already settled. `TasbihBeadGeometryTest` (10) pins the rules behind
-those pictures without a canvas: the curve's ends lie **outside** the stage, there is bare string
-between the stacks on a phone, a tablet and a landscape stage, and `BeadGesture` gives at most
-one count per gesture.
+colours, an unknown design key falls back rather than blanking the counter, the stage is a
+`Role.Button` whose action counts (the count's live region is the chip's, pinned in
+`TasbihScreenTest`), a tap near **any corner** counts one, a swipe along the string counts **one
+however far it goes**, a swipe against it counts none, a slow drag past a third of the pull counts
+one while a short one counts none and springs back, the next bead **follows the finger** mid-drag
+with the bead behind it moving up, fast taps each count at once while the springs chase, a
+completed round snaps to the new round with the head glowing, and a counted bead is mid-flight a
+few frames in unless animations are removed, when the very next frame is already settled. Its
+recomposition test pins the performance rule: five counts recompose the strand **at most five
+times** while its frame tick advances dozens of times — the springs invalidate only the draw pass.
+`TasbihBeadGeometryTest` (21) pins the rules behind those pictures without a canvas: the curve's
+ends lie **outside** the stage, the bead radius is 5% of the width clamped to 13–19dp, and
+`BeadStrandLayout` keeps the 33-bead loop honest — the head is the first item above the gap at 0
+and within three slots below it at 31, marker 11 sits between beads 10 and 11 nearest the gap at
+11 (and every marker between its two beads at every count), no two items overlap at any count or
+pull, `layout(k, 1) == layout(k + 1, 0)` for every k so a commit never jumps, and positions follow
+`count % 33` so a 99 or 100 target keeps one strand. `BeadStrandMotion` is pinned to ripple
+outward (the bead nearest the gap arrives first), settle, snap under reduced motion and fade the
+glow; `BeadDrag` to project the finger on the gap's direction (a perpendicular drag gives 0) and
+commit past 35% or on a tap.
 
 `TasbihScreenTest` also pins the frame both modes share since the redesign: the dhikr header is
 one 48dp "Change dhikr" control that opens the list **as a sheet** and closes it on a choice
