@@ -2315,4 +2315,6 @@
     <string name="detail_placeholder_setting">Choisissez un réglage</string>
     <string name="about_github_profile">Profil GitHub</string>
     <string name="about_linkedin_profile">Profil LinkedIn</string>
+    <string name="notif_channel_announcements_name">Mises à jour et annonces</string>
+    <string name="notif_channel_announcements_description">Annonces de fonctionnalités, nouveautés et mises à jour des règles</string>
 </resources>

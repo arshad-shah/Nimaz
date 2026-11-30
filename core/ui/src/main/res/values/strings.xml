@@ -2474,4 +2474,6 @@
     <string name="detail_placeholder_setting">Choose a setting</string>
     <string name="about_github_profile">GitHub profile</string>
     <string name="about_linkedin_profile">LinkedIn profile</string>
+    <string name="notif_channel_announcements_name">Updates &amp; Announcements</string>
+    <string name="notif_channel_announcements_description">Feature announcements, changelog highlights and policy updates</string>
 </resources>

@@ -2278,4 +2278,6 @@
     <string name="detail_placeholder_setting">Bir ayar seçin</string>
     <string name="about_github_profile">GitHub profili</string>
     <string name="about_linkedin_profile">LinkedIn profili</string>
+    <string name="notif_channel_announcements_name">Güncellemeler ve Duyurular</string>
+    <string name="notif_channel_announcements_description">Özellik duyuruları, değişiklik özetleri ve politika güncellemeleri</string>
 </resources>

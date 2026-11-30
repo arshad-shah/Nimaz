@@ -2231,4 +2231,6 @@
     <string name="detail_placeholder_setting">Pilih pengaturan</string>
     <string name="about_github_profile">Profil GitHub</string>
     <string name="about_linkedin_profile">Profil LinkedIn</string>
+    <string name="notif_channel_announcements_name">Pembaruan &amp; Pengumuman</string>
+    <string name="notif_channel_announcements_description">Pengumuman fitur, sorotan perubahan, dan pembaruan kebijakan</string>
 </resources>

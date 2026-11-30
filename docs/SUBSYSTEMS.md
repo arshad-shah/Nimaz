@@ -484,9 +484,10 @@ and re-scheduling on midnight rollover and boot.
   bodies `NotificationContentHelper` builds — the per-prayer reflections and the daily-summary
   lines are `string-array`s, and prayer names come from `prayer_*` — and the adhan and Quran
   players' buttons and fallback text. A channel's name is read at creation, so an existing install
-  shows the new language once the app next creates the channel (every scheduler start). The one
-  English channel left is `nimaz_announcements`: `AnnouncementBootstrap` is in `:core:data`, which
-  has no `:core:ui` resources.
+  shows the new language once the app next creates the channel (every scheduler start). That
+  includes `nimaz_announcements`: `AnnouncementBootstrap` is in `:core:data`, which has no
+  `:core:ui` resources, so `:app`'s `AnnouncementModule` hands it an `AnnouncementChannelLabels`
+  whose lambdas read `notif_channel_announcements_*` each time the channel is created.
 
 `AdhanPlaybackService` posts its foreground notification — which doubles as the prayer
 notification — on `channelForAdhan(vibrate)`: `adhan_playing` or `adhan_playing_no_vibration`,
@@ -1874,7 +1875,8 @@ a newer send replaces the current one.
 
 ### 12.8 Channel
 
-`nimaz_announcements` ("Updates & Announcements"), **IMPORTANCE_LOW** — visible, silent, and
+`nimaz_announcements` ("Updates & Announcements", from `notif_channel_announcements_name` in
+the app's language — see §4), **IMPORTANCE_LOW** — visible, silent, and
 strictly separate from the prayer/adhan channels (§4), which are never touched. Wired as the
 default via the manifest meta-data `default_notification_channel_id` / `_icon` / `_color`.
 
