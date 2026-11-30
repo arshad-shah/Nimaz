@@ -27,7 +27,14 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,9 +84,29 @@ fun ZakatHistoryScreen(
 ) {
     val historyState by viewModel.historyState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Delete acted at once with no way back (C14); it now offers Undo.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val deletedMessage = stringResource(R.string.zakat_calculation_deleted)
+    val undoLabel = stringResource(R.string.undo)
+    val onDelete: (Long) -> Unit = { id ->
+        viewModel.onEvent(ZakatEvent.DeleteCalculation(id))
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = deletedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(ZakatEvent.UndoDelete)
+            }
+        }
+    }
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(R.string.zakat_history_title),
@@ -163,7 +190,7 @@ fun ZakatHistoryScreen(
                         HistoryEntryCard(
                             entry = entry,
                             onMarkAsPaid = { viewModel.onEvent(ZakatEvent.MarkAsPaid(entry.id)) },
-                            onDelete = { viewModel.onEvent(ZakatEvent.DeleteCalculation(entry.id)) }
+                            onDelete = { onDelete(entry.id) }
                         )
                     }
 

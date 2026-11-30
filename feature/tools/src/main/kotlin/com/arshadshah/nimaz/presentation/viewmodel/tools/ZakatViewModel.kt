@@ -132,6 +132,16 @@ class ZakatViewModel @Inject constructor(
                 clearAll()
             }
 
+            ZakatEvent.UndoClear -> {
+                telemetry.featureUsed(DOMAIN, "undo_clear")
+                undoClear()
+            }
+
+            ZakatEvent.UndoDelete -> {
+                telemetry.featureUsed(DOMAIN, "undo_delete")
+                undoDelete()
+            }
+
             ZakatEvent.ToggleBreakdown -> {
                 telemetry.featureUsed(DOMAIN, "toggle_breakdown")
                 _calculatorState.update { it.copy(showBreakdown = !it.showBreakdown) }
@@ -159,16 +169,18 @@ class ZakatViewModel @Inject constructor(
     }
 
     private fun updateAsset(update: (ZakatAssets) -> ZakatAssets) {
+        clearedForm = null
         _calculatorState.update { state ->
-            state.copy(assets = update(state.assets))
+            state.copy(assets = update(state.assets), isSaved = false)
         }
         saveForm()
         recalculate()
     }
 
     private fun updateLiability(update: (ZakatLiabilities) -> ZakatLiabilities) {
+        clearedForm = null
         _calculatorState.update { state ->
-            state.copy(liabilities = update(state.liabilities))
+            state.copy(liabilities = update(state.liabilities), isSaved = false)
         }
         saveForm()
         recalculate()
@@ -240,7 +252,29 @@ class ZakatViewModel @Inject constructor(
         }
     }
 
+    /**
+     * What the last Reset emptied, for [undoClear] (C14) — one tap used to clear up to thirteen
+     * figures with no way back. Dropped as soon as anything new is typed, so Undo never
+     * overwrites fresh input.
+     */
+    private var clearedForm: Pair<ZakatAssets, ZakatLiabilities>? = null
+
+    /** The entry the last delete removed, for [undoDelete]. */
+    private var deletedEntry: ZakatHistoryEntry? = null
+
+    private fun undoClear() {
+        val (assets, liabilities) = clearedForm ?: return
+        clearedForm = null
+        _calculatorState.update { it.copy(assets = assets, liabilities = liabilities) }
+        saveForm()
+        recalculate()
+    }
+
     private fun clearAll() {
+        val before = _calculatorState.value
+        if (before.assets.hasAnyValue() || before.liabilities.hasAnyValue()) {
+            clearedForm = before.assets to before.liabilities
+        }
         _calculatorState.update {
             ZakatCalculatorUiState(
                 goldPricePerGram = it.goldPricePerGram,
@@ -283,11 +317,18 @@ class ZakatViewModel @Inject constructor(
     }
 
     private fun saveCalculation() {
-        val calculation = _calculatorState.value.calculation ?: return
+        val current = _calculatorState.value
+        val calculation = current.calculation ?: return
+        // Once saved, the same calculation is not written again (C14).
+        if (current.isSaved || current.isSaving) return
+        _calculatorState.update { it.copy(isSaving = true) }
 
         launchSafely(
             telemetry, DOMAIN, "save",
-            onFailure = { calculatorWriteFailed(R.string.zakat_save_failed, it) },
+            onFailure = {
+                _calculatorState.update { state -> state.copy(isSaving = false) }
+                calculatorWriteFailed(R.string.zakat_save_failed, it)
+            },
         ) {
             val entry = ZakatHistoryEntry(
                 calculatedAt = calculation.calculatedAt,
@@ -299,6 +340,11 @@ class ZakatViewModel @Inject constructor(
                 nisabValue = calculation.nisabValue
             )
             zakatUseCases.insertCalculation(entry)
+            _calculatorState.update {
+                // Only if the form is still the one that was saved: a figure typed while the
+                // write was in flight makes a new, unsaved calculation.
+                it.copy(isSaving = false, isSaved = it.calculation === calculation)
+            }
         }
     }
 
@@ -316,7 +362,22 @@ class ZakatViewModel @Inject constructor(
             telemetry, DOMAIN, "delete",
             onFailure = { historyWriteFailed(R.string.zakat_delete_failed, it) },
         ) {
+            val entry = _historyState.value.history.firstOrNull { it.id == entryId }
             zakatUseCases.deleteCalculation(entryId)
+            // Only once the row is really gone: undoing a delete that failed would collide.
+            deletedEntry = entry
+        }
+    }
+
+    private fun undoDelete() {
+        val entry = deletedEntry ?: return
+        deletedEntry = null
+        launchSafely(
+            telemetry, DOMAIN, "undo_delete",
+            onFailure = { historyWriteFailed(R.string.zakat_save_failed, it) },
+        ) {
+            // Same id, so the row comes back exactly where it was.
+            zakatUseCases.insertCalculation(entry)
         }
     }
 

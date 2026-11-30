@@ -660,6 +660,41 @@ class ZakatCalculatorScreenTest {
     }
 
     @Test
+    fun `reset offers undo, and undo asks for the figures back (C14)`() {
+        render()
+
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(str(R.string.zakat_form_cleared)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(ZakatEvent.ClearAll, ZakatEvent.UndoClear).inOrder()
+    }
+
+    @Test
+    fun `a saved calculation says Saved and cannot be saved again (C14)`() {
+        state.value = ZakatCalculatorUiState(calculation = calculation(), isSaved = true)
+        render()
+
+        composeRule.onNodeWithText(str(R.string.saved)).assertIsDisplayed().assertIsNotEnabled()
+        composeRule.onNodeWithText(str(R.string.zakat_save_this_year)).assertDoesNotExist()
+        // Share still works on a saved calculation.
+        composeRule.onNodeWithContentDescription(str(R.string.zakat_share)).assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1400dp")
+    fun `the tablet action bar says Saved too`() {
+        state.value = ZakatCalculatorUiState(calculation = calculation(), isSaved = true)
+        render()
+
+        composeRule.onNodeWithText(str(R.string.saved)).assertIsNotEnabled()
+    }
+
+    @Test
     fun `history and settings navigate rather than emitting events`() {
         // Both are navigation, and routing either through `onEvent` would put a destination
         // decision inside the ViewModel — the coupling `NavControllerConfinementTest` exists for.

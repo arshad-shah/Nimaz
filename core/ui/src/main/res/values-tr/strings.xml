@@ -1852,6 +1852,8 @@
     <string name="zakat_metal_prices">Maden fiyatları</string>
     <string name="zakat_prices_stale_title">Altın ve gümüş fiyatlarını güncelleyin</string>
     <string name="zakat_prices_stale_message">Bu fiyatlar %1$s olarak girildi. Bugünün fiyatlarını %2$s olarak girin, yoksa nisap yanlış olur.</string>
+    <string name="zakat_form_cleared">Form temizlendi</string>
+    <string name="zakat_calculation_deleted">Hesaplama silindi</string>
     <string name="zakat_settings_nisab_hint">Mezhebinizin esas aldığı ölçüyü seçin — gümüş nisabı altın nisabından düşüktür, bu yüzden daha çok kişiyi kapsar.</string>
     <string name="fasting_log_on_subtitle">Kaydedildi — geri almak için dokunun</string>
     <string name="fasting_log_off_subtitle">Henüz kaydedilmedi</string>

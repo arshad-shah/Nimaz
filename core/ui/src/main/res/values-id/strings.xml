@@ -1814,6 +1814,8 @@
     <string name="zakat_metal_prices">Harga logam</string>
     <string name="zakat_prices_stale_title">Perbarui harga emas dan perak</string>
     <string name="zakat_prices_stale_message">Harga ini dimasukkan dalam %1$s. Masukkan harga hari ini dalam %2$s, atau nisab akan salah.</string>
+    <string name="zakat_form_cleared">Formulir dikosongkan</string>
+    <string name="zakat_calculation_deleted">Perhitungan dihapus</string>
     <string name="zakat_settings_nisab_hint">Pilih dasar yang diikuti mazhab Anda — nisab perak lebih rendah daripada nisab emas, sehingga berlaku bagi lebih banyak orang.</string>
     <string name="fasting_log_on_subtitle">Tercatat — ketuk untuk membatalkan</string>
     <string name="fasting_log_off_subtitle">Belum dicatat</string>

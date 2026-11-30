@@ -21,6 +21,13 @@ data class ZakatCalculatorUiState(
     val calculation: ZakatCalculation? = null,
     val isCalculating: Boolean = false,
     /**
+     * This exact calculation is already in the history (C14). Save turns into a disabled
+     * "Saved" until a figure changes — tapping Save three times used to write three rows.
+     */
+    val isSaved: Boolean = false,
+    /** A save is in flight, so a second tap before it lands is ignored too. */
+    val isSaving: Boolean = false,
+    /**
      * Whether the line-by-line working is open. Starts open: it is the part of the screen that
      * explains where the figure came from, and the toggle exists to get it out of the way once
      * you have read it — not to make you find it first.

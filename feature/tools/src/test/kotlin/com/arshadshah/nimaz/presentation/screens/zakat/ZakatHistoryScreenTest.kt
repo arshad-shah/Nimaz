@@ -344,6 +344,20 @@ class ZakatHistoryScreenTest {
         assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L))
     }
 
+    @Test
+    fun `a delete offers undo, and undo asks for the entry back (C14)`() {
+        state.value = ZakatHistoryUiState(history = listOf(entry(id = 11L)), isLoading = false)
+        render()
+
+        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete))[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.zakat_calculation_deleted)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L), ZakatEvent.UndoDelete).inOrder()
+    }
+
     // ------------------------------------------------------------------
     // Getting in and out
     // ------------------------------------------------------------------

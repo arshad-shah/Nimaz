@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -38,6 +39,10 @@ import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -106,9 +111,29 @@ fun ZakatCalculatorScreen(
 ) {
     val state by viewModel.calculatorState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Reset cleared up to thirteen figures in one tap with no way back (C14).
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val clearedMessage = stringResource(R.string.zakat_form_cleared)
+    val undoLabel = stringResource(R.string.undo)
+    val onReset: () -> Unit = {
+        viewModel.onEvent(ZakatEvent.ClearAll)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = clearedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(ZakatEvent.UndoClear)
+            }
+        }
+    }
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(R.string.zakat_calculator),
@@ -131,7 +156,7 @@ fun ZakatCalculatorScreen(
                             NimazMenuAction(
                                 text = stringResource(R.string.cd_reset),
                                 icon = Icons.Default.Refresh,
-                                onClick = { viewModel.onEvent(ZakatEvent.ClearAll) },
+                                onClick = onReset,
                             ),
                         )
                     )
@@ -316,6 +341,8 @@ private fun ZakatCompactContent(
         // never settles, and a bottom bar is exactly where the keyboard would hide it.
         ZakatActionBar(
             enabled = state.calculation != null,
+            isSaved = state.isSaved,
+            isSaving = state.isSaving,
             onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
             onShare = onShareCalculation,
         )
@@ -422,6 +449,8 @@ private fun SubtotalLabel(amount: Double, currency: String, color: Color) {
 @Composable
 private fun ZakatActionBar(
     enabled: Boolean,
+    isSaved: Boolean,
+    isSaving: Boolean,
     onSave: () -> Unit,
     onShare: () -> Unit,
 ) {
@@ -438,10 +467,14 @@ private fun ZakatActionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // "Saved" with a tick once this calculation is in the history, so a second tap
+            // neither looks like it did nothing nor writes a duplicate (C14).
             NimazButton(
-                text = stringResource(R.string.zakat_save_this_year),
+                text = stringResource(if (isSaved) R.string.saved else R.string.zakat_save_this_year),
                 onClick = onSave,
-                enabled = enabled,
+                enabled = enabled && !isSaved,
+                loading = isSaving,
+                leadingIcon = if (isSaved) Icons.Default.Check else null,
                 modifier = Modifier.weight(1f),
             )
             NimazIconButton(
@@ -557,6 +590,8 @@ private fun ZakatTabletContent(
             // one place to look for them whatever the size class.
             ZakatActionBar(
                 enabled = state.calculation != null,
+                isSaved = state.isSaved,
+                isSaving = state.isSaving,
                 onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
                 onShare = onShareCalculation,
             )
