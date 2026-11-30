@@ -418,6 +418,24 @@ class QuranBrowseScreenTest {
         assertThat(wentBack).isTrue()
     }
 
+    /**
+     * A juz's heading joins its rows' card with no gap. A clickable card under 48dp is padded
+     * out to a 48dp touch target, centred, so a 44dp heading left a 2dp band of the screen's
+     * background under it — a thin dark line between heading and rows in the dark theme.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a juz heading meets its rows with no gap`() {
+        render(loaded)
+
+        listOf(1 to browseCellTag(1, 1), 2 to browseCellTag(2, 142)).forEach { (juz, firstRow) ->
+            val heading = header(juz).fetchSemanticsNode().boundsInRoot
+            val row = composeRule.onNodeWithTag(firstRow).fetchSemanticsNode().boundsInRoot
+            assertWithMessage("gap under juz $juz's heading, px")
+                .that(row.top - heading.bottom).isEqualTo(0f)
+        }
+    }
+
     // ---- Phone and tablet ----
 
     @Test

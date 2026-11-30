@@ -105,8 +105,13 @@ private val TwoColumnMinWidth = 600.dp
 /** The juz number tile in a heading. */
 private val JuzTileSize = 28.dp
 
-/** A heading's tappable line is never shorter than this. */
-private val JuzHeaderMinHeight = 44.dp
+/**
+ * A heading's tappable line is never shorter than this. It is the touch-target minimum on
+ * purpose: a clickable card under 48dp is padded out to 48dp, centred, and that padding showed
+ * as a 2dp band of the screen's background between the heading and its rows' card — a thin
+ * dark line in the dark theme.
+ */
+private val JuzHeaderMinHeight = 48.dp
 
 /** The gap above each heading; painted solid, so pinned rows never show through it. */
 private val SectionGap = 12.dp
