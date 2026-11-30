@@ -51,14 +51,13 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSettings
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import com.arshadshah.nimaz.core.common.formatClock
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** The lead times the reminder picker offers. Null is "no reminder". */
 private val REMINDER_CHOICES = listOf(null, 5, 10, 15, 20, 30, 45, 60)
-
-private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * One prayer's row, resolved from the shared notification state so the row renders from a
@@ -258,7 +257,8 @@ private fun PrayerAccordion(
             Spacer(Modifier.width(8.dp))
             if (row.time != null) {
                 Text(
-                    text = row.time.format(TIME_FORMAT),
+                    // The user's clock, as on every other screen (S13): this read "HH:mm" always.
+                    text = row.time.formatClock(LocalUse24HourFormat.current),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

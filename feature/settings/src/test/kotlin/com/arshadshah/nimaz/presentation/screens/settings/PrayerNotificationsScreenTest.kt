@@ -77,11 +77,16 @@ class PrayerNotificationsScreenTest {
     private fun setContent(
         state: NotificationSettingsUiState = NotificationSettingsUiState(),
         prayerTimes: PrayerTimes? = times,
+        use24Hour: Boolean = true,
     ) {
         viewModel.notificationState.value = state
         viewModel.todayPrayerTimes.value = prayerTimes
         composeRule.setThemedContent {
-            PrayerNotificationsScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat provides use24Hour
+            ) {
+                PrayerNotificationsScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            }
         }
     }
 
@@ -121,6 +126,20 @@ class PrayerNotificationsScreenTest {
         composeRule.onNodeWithText("16:45").assertExists()
         composeRule.onNodeWithText("20:10").assertExists()
         composeRule.onNodeWithText("21:40").assertExists()
+    }
+
+    /**
+     * S13: the rows always used "HH:mm", so a 12-hour user saw 16:45 here and 4:45 PM on the
+     * prayer times screen one tap away.
+     */
+    @Test
+    fun `with the 12-hour clock, each row shows its time the way the rest of the app does`() {
+        setContent(use24Hour = false)
+
+        composeRule.onNodeWithText("4:30 AM").assertExists()
+        composeRule.onNodeWithText("4:45 PM").assertExists()
+        composeRule.onNodeWithText("9:40 PM").assertExists()
+        composeRule.onNodeWithText("16:45").assertDoesNotExist()
     }
 
     @Test

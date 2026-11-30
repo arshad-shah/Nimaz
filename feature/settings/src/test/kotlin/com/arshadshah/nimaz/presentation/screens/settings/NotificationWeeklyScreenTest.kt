@@ -49,10 +49,17 @@ class NotificationWeeklyScreenTest {
     private val viewModel = FakeSettingsScreenViewModel()
     private var backs = 0
 
-    private fun setContent(state: NotificationSettingsUiState = NotificationSettingsUiState()) {
+    private fun setContent(
+        state: NotificationSettingsUiState = NotificationSettingsUiState(),
+        use24Hour: Boolean = true,
+    ) {
         viewModel.notificationState.value = state
         composeRule.setThemedContent {
-            NotificationWeeklyScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat provides use24Hour
+            ) {
+                NotificationWeeklyScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            }
         }
     }
 
@@ -131,6 +138,17 @@ class NotificationWeeklyScreenTest {
         )
 
         composeRule.onNodeWithText("21:30").assertExists()
+    }
+
+    /** S13: the stored "21:30" was shown as-is, whatever the clock preference. */
+    @Test
+    fun `with the 12-hour clock, the Khatam time reads as the rest of the app does`() {
+        setContent(
+            NotificationSettingsUiState(khatamReminderEnabled = true, khatamReminderTime = "21:30"),
+            use24Hour = false,
+        )
+
+        composeRule.onNodeWithText("9:30 PM").assertExists()
     }
 
     @Test

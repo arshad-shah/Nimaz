@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import com.arshadshah.nimaz.core.common.formatClock
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,7 +113,11 @@ fun NotificationWeeklyScreen(
                     NimazAccordion(
                         title = stringResource(R.string.notification_settings_khatam_reminder),
                         subtitle = if (notificationState.khatamReminderEnabled) {
-                            notificationState.khatamReminderTime
+                            // Stored as "HH:mm"; shown on the user's clock (S13). A malformed
+                            // value is shown as stored rather than dropped.
+                            runCatching { java.time.LocalTime.parse(notificationState.khatamReminderTime) }
+                                .map { it.formatClock(LocalUse24HourFormat.current) }
+                                .getOrDefault(notificationState.khatamReminderTime)
                         } else {
                             stringResource(R.string.notification_settings_khatam_subtitle)
                         },
