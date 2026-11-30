@@ -21,6 +21,7 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.ClearAllUserDataUseCase
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -123,6 +124,7 @@ class SettingsViewModelTest {
             prayerAlarmScheduler = prayerAlarmScheduler,
             prayerNotificationTester = prayerNotificationTester,
             rescheduleNotificationsUseCase = rescheduleNotificationsUseCase,
+            changeLocation = ChangeLocationUseCase(settingsRepository, rescheduleNotificationsUseCase),
             telemetry = telemetry,
             adhanAudioManager = adhanAudioManager,
             quranPlayback = quranPlayback,

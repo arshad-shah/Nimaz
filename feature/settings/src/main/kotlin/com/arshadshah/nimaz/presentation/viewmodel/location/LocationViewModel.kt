@@ -11,6 +11,7 @@ import com.arshadshah.nimaz.domain.repository.DeviceLocationRepository
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,6 +29,7 @@ class LocationViewModel @Inject constructor(
     private val permissions: PermissionChecker,
     private val locationSettings: LocationSettings,
     private val prayerUseCases: PrayerUseCases,
+    private val changeLocation: ChangeLocationUseCase,
     private val telemetry: Telemetry,
 ) : ViewModel() {
 
@@ -195,8 +197,8 @@ class LocationViewModel @Inject constructor(
     private fun selectLocation(location: SearchLocation) {
         launchSafely(telemetry, DOMAIN, "select_location") {
             try {
-                // Save to DataStore
-                locationSettings.updateLocation(
+                // Save to DataStore and re-arm today's alarms for the new place (S2).
+                changeLocation(
                     latitude = location.latitude,
                     longitude = location.longitude,
                     name = "${location.name}, ${location.country}"
@@ -248,8 +250,8 @@ class LocationViewModel @Inject constructor(
                     // Reverse geocode to get location name
                     val locationName = reverseGeocode(location.first, location.second)
 
-                    // Save location
-                    locationSettings.updateLocation(
+                    // Save the location and re-arm today's alarms for it (S2).
+                    changeLocation(
                         latitude = location.first,
                         longitude = location.second,
                         name = locationName

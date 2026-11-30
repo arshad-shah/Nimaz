@@ -511,7 +511,11 @@ sequenceDiagram
 (`domain/usecase/notification/`), which reads every value from **DataStore**, never from ViewModel
 state. The settings screens call it directly; `BootReceiver` (boot and the midnight chain) and
 `AppInitializer` (launch) call it through `PrayerRescheduler`, which only adds the receiver's
-report-and-swallow contract. That is a rule with a
+report-and-swallow contract. **Changing the location re-arms too**: the location screen (search
+and GPS), onboarding and the settings location list store a new place through
+`ChangeLocationUseCase`, which writes the coordinates and then calls the reschedule — without it,
+the old city's alert times stayed armed until midnight and a new install had no alarms until it
+was opened again. That is a rule with a
 scar behind it — `SettingsViewModel` used to build the alarm set from `_notificationState.value`,
 a snapshot taken at construction, and since `hiltViewModel()` gives each settings screen its own
 instance, a prayer switched off on the Notification screen was re-armed by an unrelated change on

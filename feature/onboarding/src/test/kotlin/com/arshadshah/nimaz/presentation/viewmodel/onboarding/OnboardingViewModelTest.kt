@@ -10,7 +10,10 @@ import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.model.UserPreferences
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,8 +113,12 @@ class OnboardingViewModelTest {
         locationSettings: LocationSettings = RecordingLocationSettings(),
         telemetry: RecordingTelemetry = RecordingTelemetry(),
     ) = OnboardingViewModel(
-        deviceLocation, permissions, power, appSettings, locationSettings, telemetry,
+        deviceLocation, permissions, power, appSettings,
+        ChangeLocationUseCase(locationSettings, reschedule), telemetry,
     )
+
+    /** The alarm re-arm, mocked: what it reads is `RescheduleNotificationsUseCaseTest`'s job. */
+    private val reschedule = mockk<RescheduleNotificationsUseCase>(relaxed = true)
 
     @Test
     fun `permission and battery state is read from the seams at construction`() =
@@ -139,6 +146,23 @@ class OnboardingViewModelTest {
         assertThat(settings.saved).isEqualTo(Triple(51.5074, -0.1278, "London"))
         assertThat(vm.state.value.locationDetected).isTrue()
         assertThat(vm.state.value.locationName).isEqualTo("London")
+    }
+
+    /**
+     * S2: the first location a new install has is the one onboarding detects, and nothing armed
+     * an alarm for it — a fresh install had no prayer alerts until the app was opened again.
+     */
+    @Test
+    fun `a detected location re-arms the alarms once, after it is stored`() = runTest(dispatcher) {
+        val settings = RecordingLocationSettings()
+        val vm = viewModel(locationSettings = settings)
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.DetectLocation)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { reschedule.invoke() }
+        assertThat(settings.saved).isNotNull()
     }
 
     @Test

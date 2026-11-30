@@ -8,6 +8,7 @@ import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.buildPrayerUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,7 @@ class LocationSearchDebounceTest {
         permissions,
         mockk<SettingsRepository>(relaxed = true),
         buildPrayerUseCases(mockk<PrayerRepository>(relaxed = true)),
+        mockk<ChangeLocationUseCase>(relaxed = true),
         RecordingTelemetry(),
     )
 

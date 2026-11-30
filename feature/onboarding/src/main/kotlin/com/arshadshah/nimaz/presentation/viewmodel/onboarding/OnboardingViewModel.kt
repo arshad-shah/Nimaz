@@ -9,7 +9,7 @@ import com.arshadshah.nimaz.domain.repository.DeviceLocationRepository
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
-import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +24,7 @@ class OnboardingViewModel @Inject constructor(
     private val permissions: PermissionChecker,
     private val powerSettings: PowerSettings,
     private val appSettings: AppSettings,
-    private val locationSettings: LocationSettings,
+    private val changeLocation: ChangeLocationUseCase,
     private val telemetry: Telemetry,
 ) : ViewModel() {
 
@@ -170,8 +170,9 @@ class OnboardingViewModel @Inject constructor(
                     // ViewModel had no tests.
                     val locationName = reverseGeocode(location.first, location.second)
 
-                    // Save location to DataStore
-                    locationSettings.updateLocation(
+                    // Save the location and arm the first day's alarms for it. A new install
+                    // otherwise had no prayer alerts until the app was next opened (S2).
+                    changeLocation(
                         latitude = location.first,
                         longitude = location.second,
                         name = locationName

@@ -11,10 +11,13 @@ import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.buildPrayerUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.testing.testLocation
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -116,15 +119,20 @@ class LocationViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** The alarm re-arm, mocked: what it reads is `RescheduleNotificationsUseCaseTest`'s job. */
+    private val reschedule = mockk<RescheduleNotificationsUseCase>(relaxed = true)
+
     private fun viewModel() = LocationViewModel(
         deviceLocation,
         permissions,
         locationSettings,
         prayerUseCases,
+        ChangeLocationUseCase(locationSettings, reschedule),
         telemetry,
     )
 
     private val london = SearchLocation("London", "United Kingdom", 51.5074, -0.1278)
+    private val istanbul = SearchLocation("Istanbul", "Türkiye", 41.0082, 28.9784)
 
     // ── Loading what is already stored ───────────────────────────────────────────────────────
 
@@ -330,6 +338,42 @@ class LocationViewModelTest {
         assertThat(saved.captured.country).isEqualTo("United Kingdom")
         assertThat(saved.captured.latitude).isEqualTo(51.5074)
         assertThat(saved.captured.longitude).isEqualTo(-0.1278)
+    }
+
+    /**
+     * S2: the alarms are computed from the stored coordinates, and selecting a place only wrote
+     * them — so London's alert times stayed armed after moving to Istanbul until midnight.
+     */
+    @Test
+    fun `selecting a place re-arms the alarms once, after the new place is stored`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.SelectLocation(istanbul))
+            advanceUntilIdle()
+
+            coVerifyOrder {
+                locationSettings.updateLocation(41.0082, 28.9784, "Istanbul, Türkiye")
+                reschedule.invoke()
+            }
+            coVerify(exactly = 1) { reschedule.invoke() }
+        }
+
+    @Test
+    fun `a detected GPS location re-arms the alarms once`() = runTest(dispatcher) {
+        coordinates = Coordinates(41.0082, 28.9784)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UseCurrentGpsLocation)
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            locationSettings.updateLocation(41.0082, 28.9784, any())
+            reschedule.invoke()
+        }
+        coVerify(exactly = 1) { reschedule.invoke() }
     }
 
     @Test

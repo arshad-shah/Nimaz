@@ -34,6 +34,7 @@ import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.ClearAllUserDataUseCase
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -107,6 +108,7 @@ class SettingsViewModel @Inject constructor(
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
     private val prayerNotificationTester: PrayerNotificationTester,
     private val rescheduleNotificationsUseCase: RescheduleNotificationsUseCase,
+    private val changeLocation: ChangeLocationUseCase,
     // Only the new failure paths report through this so far. The ~40 existing AppAnalytics
     // calls in this file are the analytics catalog's job (#355), not this layer's.
     private val telemetry: Telemetry,
@@ -1321,6 +1323,16 @@ class SettingsViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "set_current_location") {
             val id = prayerUseCases.insertLocation(location)
             prayerUseCases.setCurrentLocation(id)
+            // The database flag is what the location list shows; the stored coordinates are
+            // what prayer times and alarms are computed from. This set only the first, so the
+            // alerts stayed on the previous city (S2). The name follows LocationViewModel's
+            // "City, Country" form.
+            changeLocation(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                name = listOfNotNull(location.name, location.country?.takeIf { it.isNotBlank() })
+                    .joinToString(", "),
+            )
         }
     }
 

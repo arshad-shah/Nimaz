@@ -13,6 +13,7 @@ import com.arshadshah.nimaz.testing.testLocation
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -650,6 +651,25 @@ class SettingsEventTableTest {
         send(SettingsEvent.SetCurrentLocation(testLocation(id = 0L, name = "Cairo")))
 
         coVerify { harness.prayerUseCases.setCurrentLocation.invoke(77L) }
+    }
+
+    /**
+     * S2: making a saved place current must also move the coordinates the alarms are computed
+     * from, and re-arm them — it only flagged the database row, so prayer times and alerts
+     * stayed on the previous city.
+     */
+    @Test
+    fun `choosing a location stores its coordinates and re-arms the alarms once`() {
+        coEvery { harness.prayerUseCases.insertLocation.invoke(any()) } returns 77L
+        val cairo = testLocation(id = 0L, name = "Cairo")
+
+        send(SettingsEvent.SetCurrentLocation(cairo))
+
+        coVerifyOrder {
+            harness.repo.mock.updateLocation(cairo.latitude, cairo.longitude, any())
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test
