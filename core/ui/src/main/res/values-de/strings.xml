@@ -274,6 +274,8 @@
     <string name="khatam_a11y_juz_current">Juz %1$d, in Bearbeitung</string>
     <string name="khatam_a11y_juz_locked">Juz %1$d, nicht begonnen</string>
     <string name="khatam_a11y_progress_ring">%1$d Prozent abgeschlossen</string>
+    <string name="quran_khatam_progress_cd">Khatam zu %1$d%% abgeschlossen</string>
+    <string name="quran_khatam_progress_percent">%1$d%%</string>
 
     <!-- Khatam: create and edit form -->
     <string name="khatam_edit_title">Khatam bearbeiten</string>

@@ -50,10 +50,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
@@ -167,14 +168,21 @@ fun QuranReaderScreen(
                 ReadingMode.JUZ, ReadingMode.PAGE -> state.ayahs
             }
             if (ayahs.isNotEmpty()) {
-                val idx = (listState.firstVisibleItemIndex - 1).coerceIn(0, ayahs.size - 1)
+                val idx = ayahIndexForListItem(
+                    itemIndex = listState.firstVisibleItemIndex,
+                    readingMode = state.readingMode,
+                    hasBanner = state.surahWithAyahs != null,
+                    ayahCount = ayahs.size,
+                )
                 val ayah = ayahs[idx]
                 viewModel.onEvent(
                     QuranEvent.UpdateReadingPosition(
                         surah = ayah.surahNumber,
                         ayah = ayah.numberInSurah,
                         page = ayah.page,
-                        juz = ayah.juz
+                        juz = ayah.juz,
+                        // Leaving: the view model's wait-until-settled would be cancelled with it.
+                        saveNow = true,
                     )
                 )
             }
@@ -224,7 +232,12 @@ fun QuranReaderScreen(
         }
         if (ayahs.isEmpty()) return@LaunchedEffect
 
-        val ayahIdx = (currentAyahIndex - 1).coerceIn(0, ayahs.size - 1)
+        val ayahIdx = ayahIndexForListItem(
+            itemIndex = currentAyahIndex,
+            readingMode = state.readingMode,
+            hasBanner = state.surahWithAyahs != null,
+            ayahCount = ayahs.size,
+        )
         val ayah = ayahs[ayahIdx]
 
         viewModel.onEvent(
@@ -238,11 +251,20 @@ fun QuranReaderScreen(
     }
 
     // Scroll to initial ayah when content first loads (for search/bookmarks/favorites navigation)
-    LaunchedEffect(state.surahWithAyahs, initialAyahNumber) {
+    //
+    // Once per surah and verse asked for. It used to be keyed on the surah's data alone, which
+    // changes on every bookmark, favourite and note — so bookmarking verse 40 after opening at 10
+    // threw the reader back to 10.
+    var initialScrollDoneFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val loadedSurahNumber = state.surahWithAyahs?.surah?.number
+    LaunchedEffect(loadedSurahNumber, initialAyahNumber) {
         if (initialAyahNumber > 1 && state.readingMode == ReadingMode.SURAH) {
             val ayahs = state.surahWithAyahs?.ayahs ?: return@LaunchedEffect
+            val key = "$loadedSurahNumber:$initialAyahNumber"
+            if (initialScrollDoneFor == key) return@LaunchedEffect
             val idx = ayahs.indexOfFirst { it.numberInSurah == initialAyahNumber }
             if (idx >= 0) {
+                initialScrollDoneFor = key
                 listState.animateScrollToItem(idx + 1) // +1 for banner
             }
         }
@@ -288,11 +310,27 @@ fun QuranReaderScreen(
     // In dual mode: one spread per two pages (spread i → right page = 2i+1, left page = 2i+2)
     val pagerPageCount = if (isDualPageMode) (totalPages + 1) / 2 else totalPages
 
-    // Stable initial page — computed once when entering page view
+    // Stable initial page — computed once when entering page view.
+    //
+    // The verse at the top of the list, not the surah's first: switching to the mushaf at 2:255
+    // used to open page 2 rather than page 42. Its page comes from the edition on screen, with
+    // the Madani page as the fallback while that edition's ranges load.
     val initialPageForPager = remember(state.readingMode, usePageView) {
         when {
             state.readingMode == ReadingMode.PAGE && pageNumber != null -> pageNumber
-            usePageView && displayAyahs.isNotEmpty() -> displayAyahs.first().page
+            usePageView && displayAyahs.isNotEmpty() -> {
+                val atTop = displayAyahs[
+                    ayahIndexForListItem(
+                        itemIndex = listState.firstVisibleItemIndex,
+                        readingMode = state.readingMode,
+                        hasBanner = state.surahWithAyahs != null,
+                        ayahCount = displayAyahs.size,
+                    )
+                ]
+                state.pagination.pageForAyah(atTop.id)
+                    ?: atTop.page.takeIf { state.mushafScript == MushafScript.MADANI }
+                    ?: displayAyahs.first().page
+            }
             else -> null
         }
     }
@@ -434,29 +472,14 @@ fun QuranReaderScreen(
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
                 actions = {
-                    // Khatam progress indicator
+                    // Khatam progress: a small ring with the percentage beside it at a readable
+                    // size, read by TalkBack as one phrase. It was 7sp text squeezed inside a
+                    // 28dp ring, and said nothing at all to a screen reader.
                     if (state.activeKhatamId != null) {
-                        val khatamProgress =
-                            state.khatamReadAyahIds.size.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                progress = { khatamProgress },
-                                modifier = Modifier.size(28.dp),
-                                color = MaterialTheme.colorScheme.tertiary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                strokeWidth = 3.dp
-                            )
-                            Text(
-                                text = "${(khatamProgress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.sp),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        KhatamProgressBadge(
+                            readAyahs = state.khatamReadAyahIds.size,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
                     }
                     // Reader controls collapsed into one overflow menu so the bar stays
                     // minimal and nothing floats over the Arabic text. The view toggle is
@@ -528,7 +551,14 @@ fun QuranReaderScreen(
                         if (state.passages.isNotEmpty()) {
                             val readingSurah = state.surahWithAyahs?.surah?.number
                             val readingAyah = state.surahWithAyahs?.ayahs
-                                ?.getOrNull((currentAyahIndex - 1).coerceAtLeast(0))
+                                ?.getOrNull(
+                                    ayahIndexForListItem(
+                                        itemIndex = currentAyahIndex,
+                                        readingMode = state.readingMode,
+                                        hasBanner = true,
+                                        ayahCount = state.surahWithAyahs?.ayahs?.size ?: 0,
+                                    )
+                                )
                                 ?.numberInSurah
                             if (readingSurah != null) {
                                 NimazDropdownRow(
@@ -613,11 +643,14 @@ fun QuranReaderScreen(
 
             val currentReaderAyah = playingAyah ?: when {
                 pagerState != null -> currentPageAyahsForAudio.firstOrNull()
-                displayAyahs.isNotEmpty() -> {
-                    val idx = (listState.firstVisibleItemIndex - 1)
-                        .coerceIn(0, displayAyahs.lastIndex)
-                    displayAyahs[idx]
-                }
+                displayAyahs.isNotEmpty() -> displayAyahs[
+                    ayahIndexForListItem(
+                        itemIndex = listState.firstVisibleItemIndex,
+                        readingMode = state.readingMode,
+                        hasBanner = state.surahWithAyahs != null,
+                        ayahCount = displayAyahs.size,
+                    )
+                ]
 
                 else -> null
             }
@@ -927,7 +960,12 @@ fun QuranReaderScreen(
             } else {
                 // Surah/Juz mode: standard LazyColumn
                 val anchorAyah = displayAyahs.getOrNull(
-                    (currentAyahIndex - 1).coerceIn(0, (displayAyahs.size - 1).coerceAtLeast(0))
+                    ayahIndexForListItem(
+                        itemIndex = currentAyahIndex,
+                        readingMode = state.readingMode,
+                        hasBanner = state.surahWithAyahs != null,
+                        ayahCount = displayAyahs.size,
+                    )
                 ) ?: displayAyahs.firstOrNull()
                 val surahStartIds = remember(displayAyahs) {
                     if (displayAyahs.isEmpty()) emptySet()
@@ -1162,10 +1200,14 @@ fun QuranReaderScreen(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                // Repeat is the player's, and phase 4 gives it a mode of its own. Until then it
-                // starts playback at this verse, which is the honest half of what it will do.
+                // Repeat this verse: the player's ayah repeat (keeping the count the reader
+                // already chose, else the default), then play from here. It used to send only
+                // Play, so "Repeat" played the verse once.
                 onRepeatAyah = {
                     close()
+                    val repeat = audioState.repeat as? RecitationRepeat.Ayah
+                        ?: RecitationRepeat.Ayah(RecitationRepeat.DEFAULT_TIMES)
+                    viewModel.onEvent(QuranEvent.SetRecitationRepeat(repeat))
                     viewModel.onEvent(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
@@ -1350,6 +1392,54 @@ private fun ReaderMushafPage(
             )
         }
     }
+}
+
+/**
+ * The active khatam's progress in the reader's top bar: a small ring and the percentage beside
+ * it, announced as "Khatam 13% complete".
+ */
+@Composable
+internal fun KhatamProgressBadge(readAyahs: Int, modifier: Modifier = Modifier) {
+    val progress = (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
+        .coerceIn(0f, 1f)
+    val percent = (progress * 100).toInt()
+    val description = stringResource(R.string.quran_khatam_progress_cd, percent)
+    Row(
+        modifier = modifier
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.size(18.dp),
+            color = MaterialTheme.colorScheme.tertiary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeWidth = 3.dp,
+        )
+        Text(
+            text = stringResource(R.string.quran_khatam_progress_percent, percent),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
+}
+
+/**
+ * Which verse a row of the reader's list is, given [itemIndex] (the list's row index).
+ */
+internal fun ayahIndexForListItem(
+    itemIndex: Int,
+    readingMode: ReadingMode,
+    hasBanner: Boolean,
+    ayahCount: Int,
+): Int {
+    if (ayahCount <= 0) return 0
+    // The surah banner is item 0 in surah mode only. Juz mode has no banner, so subtracting
+    // one there put the saved place, Play and the top label one verse behind.
+    val bannerItems = if (readingMode == ReadingMode.SURAH && hasBanner) 1 else 0
+    return (itemIndex - bannerItems).coerceIn(0, ayahCount - 1)
 }
 
 /**

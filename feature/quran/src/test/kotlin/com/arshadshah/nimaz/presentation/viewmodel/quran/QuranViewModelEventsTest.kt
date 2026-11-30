@@ -487,4 +487,51 @@ class QuranViewModelEventsTest {
 
         coVerify { khatamUseCases.markAyahsRead(7, listOf(1, 2, 3)) }
     }
+
+    // ---- Q1: a page plays its surah, not just itself ----
+
+    @Test
+    fun `playing a verse from a mushaf page queues the whole surah`() = runTest {
+        // Page 2 holds Al-Baqarah 1..5. Queueing only those five read the page and then rolled
+        // on into Al-Imran, skipping 281 verses.
+        val baqarah = Surah(
+            number = 2,
+            nameArabic = "البقرة",
+            nameEnglish = "The Cow",
+            nameTransliteration = "Al-Baqarah",
+            revelationType = RevelationType.MEDINAN,
+            ayahCount = 286,
+            orderInMushaf = 2,
+            startPage = 2,
+        )
+        val all = (1..286).map { n -> ayah(1000 + n).copy(surahNumber = 2, ayahNumber = n) }
+        every { useCases.getAyahsByPage(eq(2), any(), any()) } returns MutableStateFlow(all.take(5))
+        every { useCases.getSurahWithAyahs(eq(2), any()) } returns
+            MutableStateFlow(SurahWithAyahs(baqarah, all))
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(QuranEvent.LoadPage(2))
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.PlayAyahAudio(ayahGlobalId = 1001, surahNumber = 2, ayahNumber = 1))
+        advanceUntilIdle()
+
+        verify { audioManager.playFromAyah(eq(1001), match { it.size == 286 }, any()) }
+    }
+
+    // ---- Q12: the reading position is saved once scrolling stops ----
+
+    @Test
+    fun `a burst of position updates is saved once, with the last position`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        repeat(50) { i ->
+            vm.onEvent(QuranEvent.UpdateReadingPosition(surah = 2, ayah = i + 1, page = 2, juz = 1))
+        }
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { useCases.updateReadingPosition(any(), any(), any(), any()) }
+        coVerify { useCases.updateReadingPosition(2, 50, 2, 1) }
+    }
 }
