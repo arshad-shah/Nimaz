@@ -820,6 +820,9 @@
     <string name="search_ask_button">Ask</string>
     <string name="search_try_asking">Try asking</string>
     <string name="search_recent">Recent</string>
+    <string name="search_remove_recent_format">Remove “%1$s” from recent</string>
+    <string name="ask_answer_for_format">Answer for “%1$s”</string>
+    <string name="ask_again">Ask again</string>
     <string name="search_typing_hint">Results update as you type · Enter to ask for an answer with sources</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d match</item>

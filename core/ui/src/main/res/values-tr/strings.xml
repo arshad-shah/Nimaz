@@ -1541,6 +1541,9 @@
     <string name="search_ask_button">Sor</string>
     <string name="search_try_asking">Şunları sormayı deneyin</string>
     <string name="search_recent">Son aramalar</string>
+    <string name="search_remove_recent_format">“%1$s” son aramalardan kaldır</string>
+    <string name="ask_answer_for_format">“%1$s” için yanıt</string>
+    <string name="ask_again">Yeniden sor</string>
     <string name="search_typing_hint">Sonuçlar siz yazarken güncellenir · Kaynaklı yanıt için Enter tuşuna basın</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d eşleşme</item>

@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -418,11 +421,25 @@ class SearchScreenTest {
         state.value = SearchUiState(query = "", recentSearches = listOf("patience"))
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.remove)).performClick()
+        // The button names the search it removes (U16), so TalkBack says which row it is on.
+        composeRule.onNodeWithContentDescription(str(R.string.search_remove_recent_format, "patience"))
+            .performClick()
 
         assertThat(events).contains(SearchEvent.RemoveRecentSearch("patience"))
+        assertThat(events).doesNotContain(SearchEvent.SelectRecentSearch("patience"))
         // Removing one row must not be wired to the clear-everything action.
         assertThat(events).doesNotContain(SearchEvent.ClearRecentSearches)
+    }
+
+    @Test
+    fun `the remove button is a full 48dp target, not a 24dp one inside the card (U16)`() {
+        state.value = SearchUiState(query = "", recentSearches = listOf("patience"))
+        render()
+
+        composeRule.onNodeWithContentDescription(str(R.string.search_remove_recent_format, "patience"))
+            // The icon is drawn at 32dp; the touch area around it is the full 48dp.
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
     }
 
     @Test

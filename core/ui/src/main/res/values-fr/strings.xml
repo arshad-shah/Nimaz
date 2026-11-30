@@ -1562,6 +1562,9 @@
     <string name="search_ask_button">Demander</string>
     <string name="search_try_asking">Essayez de demander</string>
     <string name="search_recent">Récents</string>
+    <string name="search_remove_recent_format">Retirer « %1$s » des récents</string>
+    <string name="ask_answer_for_format">Réponse à « %1$s »</string>
+    <string name="ask_again">Redemander</string>
     <string name="search_typing_hint">Les résultats se mettent à jour pendant la saisie · Entrée pour une réponse avec sources</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d résultat</item>

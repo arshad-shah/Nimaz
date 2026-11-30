@@ -34,11 +34,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,6 +62,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -84,6 +85,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
@@ -285,7 +287,20 @@ fun SearchScreen(
                             AskPhase.Idle -> Unit
                             AskPhase.Loading -> item(key = "ai_card") { AskLoadingCard() }
                             is AskPhase.Answer -> item(key = "ai_card") {
-                                AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
+                                // An edited question leaves this answer about the old one (C9):
+                                // say which question it answers, dim it, and offer to ask again.
+                                val stale = askState.isAnswerStale
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (stale) {
+                                        StaleAnswerNotice(
+                                            answeredQuestion = phase.question,
+                                            onAskAgain = { askViewModel.onEvent(AskEvent.Submit) },
+                                        )
+                                    }
+                                    Box(modifier = Modifier.alpha(if (stale) 0.55f else 1f)) {
+                                        AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
+                                    }
+                                }
                             }
 
                             is AskPhase.Error -> item(key = "ai_card") {
@@ -398,7 +413,12 @@ fun SearchScreen(
                                 SectionHeader(
                                     title = stringResource(R.string.search_recent),
                                     actionLabel = stringResource(R.string.cd_clear),
-                                    onAction = { viewModel.onEvent(SearchEvent.ClearRecentSearches) }
+                                    onAction = {
+                                        viewModel.onEvent(SearchEvent.ClearRecentSearches)
+                                        // The list shows remembered AI questions too, so Clear
+                                        // has to forget those as well (C8).
+                                        if (enableAsk) askViewModel.onEvent(AskEvent.ClearRecentQuestions)
+                                    }
                                 )
                             }
                             items(mergedRecent, key = { it }) { recentSearch ->
@@ -412,6 +432,9 @@ fun SearchScreen(
                                     },
                                     onRemove = {
                                         viewModel.onEvent(SearchEvent.RemoveRecentSearch(recentSearch))
+                                        if (enableAsk) {
+                                            askViewModel.onEvent(AskEvent.RemoveRecentQuestion(recentSearch))
+                                        }
                                     }
                                 )
                             }
@@ -581,6 +604,32 @@ private fun SectionHeader(
     )
 }
 
+/** "Answer for “…”" over an answer whose question has since been edited, with Ask again (C9). */
+@Composable
+private fun StaleAnswerNotice(answeredQuestion: String, onAskAgain: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.ask_answer_for_format, answeredQuestion),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        NimazButton(
+            text = stringResource(R.string.ask_again),
+            onClick = onAskAgain,
+            variant = NimazButtonVariant.QUIET,
+            size = NimazButtonSize.SMALL,
+            leadingIcon = Icons.Default.Refresh,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecentSearchItem(
@@ -599,7 +648,7 @@ private fun RecentSearchItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NimazIcon(
@@ -614,16 +663,14 @@ private fun RecentSearchItem(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(
+            // A real 48dp button that names what it removes (U16). The 24dp one sat inside a
+            // tappable card, so a slightly-off tap ran the search instead.
+            NimazIconButton(
+                icon = Icons.Default.Close,
                 onClick = onRemove,
-                modifier = Modifier.size(24.dp)
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.remove),
-                    size = NimazIconSize.SMALL
-                )
-            }
+                contentDescription = stringResource(R.string.search_remove_recent_format, query),
+                size = NimazIconButtonSize.SMALL,
+            )
         }
     }
 }

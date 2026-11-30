@@ -400,6 +400,15 @@ recent questions are derived from `aiQuestionHistory` on every emission rather t
 once into a mutable list, so the two cannot drift — previously the loaded questions stayed
 visible for the rest of the session after the toggle went off.
 
+The Search screen shows these questions in one **Recent** list with the keyword searches, so its
+**Clear** and per-row remove reach both (C8): `AskEvent.ClearRecentQuestions` writes `[]` to
+`aiQuestionHistory` whether or not remembering is on now, and `AskEvent.RemoveRecentQuestion`
+drops one. Before, both touched only the keyword searches and the questions stayed on disk.
+
+An answer carries the question it answers (`AskPhase.Answer.question`). Editing the question
+after an answer makes `AskUiState.isAnswerStale` true (C9): the answer card is dimmed under an
+"Answer for “…”" line with **Ask again**, rather than reading as the answer to the new text.
+
 ## Cost model
 
 - **Billing: Cloudflare AI Gateway Unified Billing.** The Worker calls

@@ -1512,6 +1512,9 @@
     <string name="search_ask_button">Tanya</string>
     <string name="search_try_asking">Cuba tanya</string>
     <string name="search_recent">Terkini</string>
+    <string name="search_remove_recent_format">Buang “%1$s” daripada terkini</string>
+    <string name="ask_answer_for_format">Jawapan untuk “%1$s”</string>
+    <string name="ask_again">Tanya lagi</string>
     <string name="search_typing_hint">Keputusan dikemas kini semasa anda menaip · Tekan Enter untuk jawapan dengan sumber</string>
     <plurals name="search_matches_format">
         <item quantity="other">%d padanan</item>

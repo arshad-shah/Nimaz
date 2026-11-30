@@ -282,6 +282,60 @@ class SearchScreenAskTest {
         assertThat(askEvents).contains(AskEvent.UpdateQuestion("Why fast Ashura?"))
     }
 
+    @Test
+    fun `clear forgets remembered questions as well as searches (C8)`() {
+        askState.value = AskUiState(aiEnabled = true, recentQuestions = listOf("Why fast Ashura?"))
+        state.value = SearchUiState(query = "", recentSearches = listOf("zakat nisab"))
+        render()
+
+        composeRule.onNodeWithText(str(R.string.cd_clear)).performClick()
+
+        assertThat(events).contains(SearchEvent.ClearRecentSearches)
+        assertThat(askEvents).contains(AskEvent.ClearRecentQuestions)
+    }
+
+    @Test
+    fun `removing a remembered question forgets it (C8)`() {
+        askState.value = AskUiState(aiEnabled = true, recentQuestions = listOf("Why fast Ashura?"))
+        state.value = SearchUiState(query = "")
+        render()
+
+        composeRule.onNodeWithContentDescription(
+            str(R.string.search_remove_recent_format, "Why fast Ashura?")
+        ).performClick()
+
+        assertThat(askEvents).contains(AskEvent.RemoveRecentQuestion("Why fast Ashura?"))
+    }
+
+    @Test
+    fun `an answer to an edited question says which question it answers, and offers Ask again (C9)`() {
+        askState.value = AskUiState(
+            aiEnabled = true,
+            question = "what is tawakkul",
+            phase = AskPhase.Answer("Patience is…", AnswerConfidence.HIGH, emptyList(), question = "what is sabr"),
+        )
+        state.value = SearchUiState(query = "what is tawakkul")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.ask_answer_for_format, "what is sabr")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.ask_again)).performClick()
+
+        assertThat(askEvents).contains(AskEvent.Submit)
+    }
+
+    @Test
+    fun `a current answer carries no out-of-date notice`() {
+        askState.value = AskUiState(
+            aiEnabled = true,
+            question = "what is sabr",
+            phase = AskPhase.Answer("Patience is…", AnswerConfidence.HIGH, emptyList(), question = "what is sabr"),
+        )
+        state.value = SearchUiState(query = "what is sabr")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.ask_again)).assertDoesNotExist()
+    }
+
     // ── the phases ───────────────────────────────────────────────────────────
 
     @Test

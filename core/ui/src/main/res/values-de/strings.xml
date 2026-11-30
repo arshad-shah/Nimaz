@@ -1535,6 +1535,9 @@
     <string name="search_ask_button">Fragen</string>
     <string name="search_try_asking">Frag zum Beispiel</string>
     <string name="search_recent">Zuletzt</string>
+    <string name="search_remove_recent_format">„%1$s“ aus den letzten Suchen entfernen</string>
+    <string name="ask_answer_for_format">Antwort auf „%1$s“</string>
+    <string name="ask_again">Erneut fragen</string>
     <string name="search_typing_hint">Ergebnisse werden beim Tippen aktualisiert · Enter für eine Antwort mit Quellen</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d Treffer</item>

@@ -1511,6 +1511,9 @@
     <string name="search_ask_button">Tanya</string>
     <string name="search_try_asking">Coba tanyakan</string>
     <string name="search_recent">Terbaru</string>
+    <string name="search_remove_recent_format">Hapus “%1$s” dari terbaru</string>
+    <string name="ask_answer_for_format">Jawaban untuk “%1$s”</string>
+    <string name="ask_again">Tanya lagi</string>
     <string name="search_typing_hint">Hasil diperbarui saat Anda mengetik · Tekan Enter untuk jawaban dengan sumber</string>
     <plurals name="search_matches_format">
         <item quantity="other">%d hasil cocok</item>
