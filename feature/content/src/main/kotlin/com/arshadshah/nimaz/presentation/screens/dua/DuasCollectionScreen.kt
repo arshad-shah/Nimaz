@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
 import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
@@ -192,16 +194,9 @@ fun DuasCollectionScreen(
                     // Favorites Section
                     if (favoritesState.favorites.isNotEmpty()) {
                         item {
-                            Text(
-                                text = stringResource(R.string.favorites),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 16.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.favorites),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = 16.dp, bottom = 12.dp),
                             )
                         }
                     }
@@ -210,16 +205,9 @@ fun DuasCollectionScreen(
                         // Alphabetical mode: a single flat A–Z list (the curated
                         // Daily/Situational split is meaningless once reordered).
                         item {
-                            Text(
-                                text = stringResource(R.string.all_categories_az),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 20.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.all_categories_az),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                             )
                         }
 
@@ -236,16 +224,9 @@ fun DuasCollectionScreen(
                     } else {
                         // Daily Adhkar - 2-column grid
                         item {
-                            Text(
-                                text = stringResource(R.string.daily_adhkar),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 20.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.daily_adhkar),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                             )
                         }
 
@@ -279,16 +260,9 @@ fun DuasCollectionScreen(
                         // Situational Duas - list style
                         if (state.filteredCategories.size > 4) {
                             item {
-                                Text(
-                                    text = stringResource(R.string.situational_duas),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(
-                                        start = 20.dp,
-                                        end = 20.dp,
-                                        top = 20.dp,
-                                        bottom = 12.dp
-                                    )
+                                NimazSectionHeader(
+                                    title = stringResource(R.string.situational_duas),
+                                    modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                                 )
                             }
 

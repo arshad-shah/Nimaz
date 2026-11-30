@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import android.content.Context
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -154,6 +157,8 @@ class DuasCollectionScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.all_categories_az)).assertExists()
+            // A heading, so TalkBack's jump-by-heading stops at the section (U20).
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeRule.onNodeWithText(string(R.string.daily_adhkar)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.situational_duas)).assertDoesNotExist()
         composeRule.onNodeWithText("Category 5").assertExists()

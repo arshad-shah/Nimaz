@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -548,7 +552,10 @@ private fun SearchingIndicator(modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The shared [NimazSectionHeader] (U20) — it was a bare `Text` with no heading role — with its
+ * action as a design-system text button rather than a hand-made `Surface`.
+ */
 @Composable
 private fun SectionHeader(
     title: String,
@@ -556,32 +563,22 @@ private fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(
+    NimazSectionHeader(
+        title = title,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        if (actionLabel != null && onAction != null) {
-            Surface(
-                onClick = onAction,
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Transparent
-            ) {
-                Text(
+        trailingContent = if (actionLabel != null && onAction != null) {
+            {
+                NimazButton(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    onClick = onAction,
+                    variant = NimazButtonVariant.TEXT,
+                    size = NimazButtonSize.SMALL,
                 )
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -221,24 +221,15 @@ private fun HomeContent(
             // screen reached from an app-bar icon.
             if (bookmarks.isNotEmpty()) {
                 item(key = "recently_saved_header") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HomeSectionTitle(text = stringResource(R.string.quran_home_recently_saved))
-                        Text(
-                            text = stringResource(R.string.quran_home_see_all),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .padding(4.dp)
-                                // rule 8's exemption: a text link inside a header row, not a card.
-                                .clickable(onClick = onNavigateToSaved)
-                        )
-                    }
+                    // The shared header and its own "see all" (U20): a heading for TalkBack, the
+                    // same look as every other section.
+                    NimazSectionHeader(
+                        title = stringResource(R.string.quran_home_recently_saved),
+                        modifier = Modifier.fillMaxWidth(),
+                        showSeeAll = true,
+                        seeAllText = stringResource(R.string.quran_home_see_all),
+                        onSeeAllClick = onNavigateToSaved,
+                    )
                 }
 
                 item(key = "recently_saved_row") {
@@ -388,15 +379,10 @@ private fun StartReadingHero(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** The shared section header (U20): one style, and TalkBack's heading navigation stops here. */
 @Composable
 private fun HomeSectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(vertical = 4.dp)
-    )
+    NimazSectionHeader(title = text)
 }
 
 /**

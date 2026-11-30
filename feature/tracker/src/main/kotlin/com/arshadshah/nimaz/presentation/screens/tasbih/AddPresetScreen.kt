@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -242,6 +244,8 @@ fun AddPresetScreen(
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
+        // A heading, so TalkBack can jump between sections (U20).
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 1.sp,

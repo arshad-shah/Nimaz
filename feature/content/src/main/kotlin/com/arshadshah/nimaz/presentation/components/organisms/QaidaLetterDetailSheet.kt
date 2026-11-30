@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,6 +135,8 @@ fun QaidaLetterDetailSheet(
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
+        // A heading, so TalkBack can jump between sections (U20).
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

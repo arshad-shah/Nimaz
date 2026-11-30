@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import android.content.Context
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -393,7 +396,9 @@ class SearchScreenTest {
         state.value = SearchUiState(query = "", recentSearches = listOf("patience", "zakat"))
         render()
 
+        // A heading, so TalkBack's jump-by-heading stops at the section (U20).
         composeRule.onNodeWithText(str(R.string.search_recent)).assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeRule.onNodeWithText("patience").assertIsDisplayed()
         composeRule.onNodeWithText("zakat").assertIsDisplayed()
     }
