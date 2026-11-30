@@ -70,13 +70,15 @@ class NimazNumberStepperVariantsTest {
         }
 
         val label = composeRule.onNodeWithText("Adjust Hijri date").getUnclippedBoundsInRoot()
-        val minus = composeRule.onNodeWithContentDescription("Decrease").getUnclippedBoundsInRoot()
-        val plus = composeRule.onNodeWithContentDescription("Increase").getUnclippedBoundsInRoot()
+        val minus = composeRule.onNodeWithContentDescription("Decrease", substring = true).getUnclippedBoundsInRoot()
+        val plus = composeRule.onNodeWithContentDescription("Increase", substring = true).getUnclippedBoundsInRoot()
         val gap = minus.left - label.right
         val controls = plus.right - minus.left
         assertThat(gap.value).isAtLeast(8f)
-        // Two 32dp buttons, two 10dp gaps and a value box no wider than SMALL's 96dp.
-        assertThat(controls.value).isAtMost(32f * 2 + 10f * 2 + NimazNumberStepperSize.SMALL.maxFieldWidth.value + 1f)
+        // Two 48dp buttons, two 4dp gaps and a value box no wider than SMALL's maxFieldWidth.
+        assertThat(controls.value).isAtMost(
+            NimazNumberStepperSize.SMALL.buttonSize.value * 2 + 4f * 2 + NimazNumberStepperSize.SMALL.maxFieldWidth.value + 1f
+        )
     }
 
     @Test
@@ -98,7 +100,7 @@ class NimazNumberStepperVariantsTest {
         }
 
         val box = composeRule.onNodeWithText("200").getUnclippedBoundsInRoot()
-        // 14dp of padding a side round three digits of bodyMedium: comfortably over 46dp.
+        // Padding a side round three bold digits of titleMedium: over SMALL's floor.
         assertThat((box.right - box.left).value).isAtLeast(NimazNumberStepperSize.SMALL.minFieldWidth.value)
         composeRule.onNodeWithText("Results per source").assertExists()
     }
@@ -121,8 +123,8 @@ class NimazNumberStepperVariantsTest {
         // "+200 results" read as an increment rather than a quantity.
         composeRule.onNodeWithText("10").assertExists()
 
-        composeRule.onNodeWithContentDescription("Increase").performClick()
-        composeRule.onNodeWithContentDescription("Decrease").performClick()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).performClick()
 
         assertThat(reported).containsExactly(15, 5).inOrder()
     }

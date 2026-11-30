@@ -1282,24 +1282,46 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         a *whole card* the tap target. (Reported as the "sharp tapped-highlight" bug on the Home
         worship cards and the Night Worship hub rows.)
     - a minus/value/plus number control is `NimazNumberStepper(value, onValueChange, variant = …,
-      size = …, type = …)` (`components/molecules/NimazNumberStepper.kt`), **not** a hand-rolled
-      row of `IconButton`s around a `Text`. `variant` is the layout: `INLINE` (a `label` on the
-      left + compact grouped controls — the settings-row look) or `SPREAD` (full-width tonal card,
-      edge buttons, large centred value — the tasbih target-dial look; `label` is ignored).
-      `size` (`SMALL`/`MEDIUM`/`LARGE`) scales the buttons and value typography; `type`
-      (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` = `NimazColors.TasbihColors.Milestone`).
-      `labelContent` replaces the text label with composed content (a name over a supporting line)
-      that takes the width the controls leave — wrapping an `INLINE` stepper in your own `Row`
-      squeezes the label to nothing, because the stepper fills its width. A plain `label` takes
-      that same leftover width (and wraps in it). The value field is **measured** to the widest
-      value it can show (the current value and the formatted `minValue`/`maxValue`), within the
-      size preset's `minFieldWidth`..`maxFieldWidth` — a text field otherwise takes every pixel a
-      row offers, and its intrinsic width leaves out the decoration's padding, which clipped
-      "+200" to "+2". The default formatter signs positives (`+3`) **only on a signed range**
-      (`minValue < 0`, e.g. the Hijri offset or a prayer adjustment); a count reads `200`. An
-      `INLINE` stepper already carries the row's 16dp inset — do not add another round it.
-      `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It absorbed the old tasbih
-      `TargetStepper`/`TargetCountStepper`.
+      size = …, type = …, presets = …)` (`components/molecules/NimazNumberStepper.kt`), **not** a
+      hand-rolled row of `IconButton`s around a `Text`. **The look is one pill**: a fully rounded
+      `surfaceContainerHigh` container with an even 6dp inset (`NimazNumberStepperDefaults`), a
+      **filled circular `NimazIconButton`** at each end (minus left, plus right,
+      `primaryContainer`/`onPrimaryContainer` — at least 4.5:1 in both themes) and the value bold
+      and centred between them, with **no dividers** inside. Every size's buttons are **at least
+      48dp** — they are the control's touch targets, so `SMALL` no longer means small buttons.
+      `variant` is the layout: `INLINE` (a `label` on the left, the pill on the right — the
+      settings-row look) or `SPREAD` (the pill at full width — the tasbih target-dial look; `label`
+      is not drawn there). `size` (`SMALL`/`MEDIUM`/`LARGE`) picks the button
+      (`NimazIconButtonSize.LARGE`, `LARGE`, `EXTRA_LARGE`) and the value typography (`titleMedium`,
+      `titleLarge`, `headlineSmall`); `type` (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` =
+      `NimazColors.TasbihColors.Milestone`). `presets` draws a row of `NimazFilterChip`s under the
+      pill (centred in `SPREAD`, end-aligned in `INLINE`, wrapping as a `FlowRow`); the chip equal to
+      the value is selected and a tap sets it, clamped. **TalkBack**: the buttons read
+      "Decrease <label>" / "Increase <label>" (`cd_decrease_named`/`cd_increase_named`) and are
+      disabled at the bounds, and the value is a polite live region so a step is announced — a
+      `labelContent` row passes `accessibilityLabel` so its buttons are named too (the prayer offset
+      sheet's six steppers). **Hold to repeat** watches the button's own presses through
+      `NimazIconButton(interactionSource = …)`, so the button keeps the design system's ripple,
+      role and disabled state. `labelContent` replaces the text label with composed content (a name
+      over a supporting line) that takes the width the pill leaves — wrapping an `INLINE` stepper in
+      your own `Row` squeezes the label to nothing, because the stepper fills its width. A plain
+      `label` takes that same leftover width and wraps in it **between words only**: when the pill
+      leaves less room than the label's longest word (360dp at font scale 1.3, a German compound),
+      the label takes the full width and the pill moves to its own line under it, still at the end
+      — the alternative was "Timin / g". `NimazNumberStepperPillTest` pins both, and that at 360dp
+      and font scale 1.3 neither the label nor the pill is clipped. `rowPadding` is the INLINE
+      row's inset (`NimazNumberStepperDefaults.InlineRowPadding`, 16dp sides); a host that already
+      insets its body — a `NimazAccordion` — passes `PaddingValues(vertical = …)`. The value field is
+      **measured** to the widest value it can show (the current value and the formatted
+      `minValue`/`maxValue`), within the size preset's `minFieldWidth`..`maxFieldWidth` — a text
+      field otherwise takes every pixel a row offers, and its intrinsic width leaves out the
+      decoration's padding, which clipped "+200" to "+2". It sits straight on the pill's fill and
+      only draws a primary outline while it is being typed into. The default formatter signs
+      positives (`+3`) **only on a signed range** (`minValue < 0`, e.g. the Hijri offset or a prayer
+      adjustment); a count reads `200`. An `INLINE` stepper already carries the row's 16dp inset —
+      do not add another round it. `SMALL`'s 56dp value floor is what lines up a column of
+      steppers whose values differ in width (the prayer offset sheet's "0" and "-30"). `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It
+      absorbed the old tasbih `TargetStepper`/`TargetCountStepper`.
     - a boolean check-toggle is `NimazCheckbox(checked, onCheckedChange, variant = …, size = …,
       type = …)` (`components/atoms/NimazCheckbox.kt`), **not** a hand-built `Box`/`Surface` with a
       `.border(...)` that shows an `Icon(Icons.Default.Check)` when selected. `variant` is the

@@ -201,6 +201,9 @@ fun AddPresetScreen(
                     variant = NimazNumberStepperVariant.SPREAD,
                     size = NimazNumberStepperSize.LARGE,
                     type = NimazNumberStepperType.ACCENT,
+                    // Not drawn in SPREAD (the section label above says it); it names the
+                    // buttons, so TalkBack reads "Increase Target Count".
+                    label = stringResource(R.string.target_count),
                     minValue = 1
                 )
 

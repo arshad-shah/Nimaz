@@ -883,6 +883,8 @@
     <string name="cd_edit">Düzenle</string>
     <string name="cd_dismiss">Kapat</string>
     <string name="cd_decrease">Azalt</string>
+    <string name="cd_decrease_named">%1$s azalt</string>
+    <string name="cd_increase_named">%1$s artır</string>
     <string name="cd_close">Kapat</string>
     <string name="cd_clear_search">Aramayı temizle</string>
     <string name="cd_clear">Temizle</string>

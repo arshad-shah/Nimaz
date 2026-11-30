@@ -862,6 +862,8 @@
     <string name="cd_edit">Edit</string>
     <string name="cd_dismiss">Tutup</string>
     <string name="cd_decrease">Kurangi</string>
+    <string name="cd_decrease_named">Kurangi %1$s</string>
+    <string name="cd_increase_named">Tambah %1$s</string>
     <string name="cd_close">Tutup</string>
     <string name="cd_clear_search">Hapus pencarian</string>
     <string name="cd_clear">Hapus</string>

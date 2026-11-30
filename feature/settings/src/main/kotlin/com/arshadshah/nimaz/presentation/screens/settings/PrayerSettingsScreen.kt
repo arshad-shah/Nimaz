@@ -455,6 +455,9 @@ private fun AdjustmentRow(
     NimazNumberStepper(
         value = minutes,
         onValueChange = onChange,
+        // The row's name is composed, so the buttons are told it: "Increase Fajr", not six
+        // identical "Increase"s.
+        accessibilityLabel = stringResource(prayer.label),
         labelContent = {
             Column {
                 Text(stringResource(prayer.label), style = MaterialTheme.typography.titleSmall)

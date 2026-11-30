@@ -1252,6 +1252,8 @@
     <string name="cd_edit">Edit</string>
     <string name="cd_dismiss">Dismiss</string>
     <string name="cd_decrease">Decrease</string>
+    <string name="cd_decrease_named">Decrease %1$s</string>
+    <string name="cd_increase_named">Increase %1$s</string>
     <string name="cd_close">Close</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_clear">Clear</string>

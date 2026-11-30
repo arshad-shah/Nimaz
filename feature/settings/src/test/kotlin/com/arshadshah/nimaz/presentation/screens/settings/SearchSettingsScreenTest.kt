@@ -117,7 +117,7 @@ class SearchSettingsScreenTest {
     fun `the results stepper moves in tens, within its own bounds`() {
         setContent(SearchSettingsUiState(search = SearchPreferences(resultsPerSource = 20)))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true).onFirst()
             .performClick()
 
         assertThat(only<SearchSettingsEvent.SetResultsPerSource>().count).isEqualTo(30)
@@ -134,7 +134,7 @@ class SearchSettingsScreenTest {
             )
         )
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true).onFirst()
             .performClick()
 
         assertThat(events).isEmpty()

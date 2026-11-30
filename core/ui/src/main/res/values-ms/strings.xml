@@ -861,6 +861,8 @@
     <string name="cd_edit">Edit</string>
     <string name="cd_dismiss">Tolak</string>
     <string name="cd_decrease">Kurang</string>
+    <string name="cd_decrease_named">Kurangkan %1$s</string>
+    <string name="cd_increase_named">Tambah %1$s</string>
     <string name="cd_close">Tutup</string>
     <string name="cd_clear_search">Kosongkan carian</string>
     <string name="cd_clear">Kosongkan</string>

@@ -199,7 +199,7 @@ class AppearanceSettingsScreenTest {
     fun `the hijri offset stepper moves one day at a time`() {
         setContent(GeneralSettingsUiState(hijriDayOffset = 0))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase)).onLast()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true).onLast()
             .performClick()
 
         assertThat(viewModel.only<SettingsEvent.SetHijriDayOffset>().days).isEqualTo(1)
@@ -214,7 +214,7 @@ class AppearanceSettingsScreenTest {
         // firing writes on every tap at the limit.
         setContent(GeneralSettingsUiState(hijriDayOffset = 2))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase)).onLast()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true).onLast()
             .performClick()
 
         assertThat(viewModel.events).isEmpty()
@@ -224,7 +224,7 @@ class AppearanceSettingsScreenTest {
     fun `the hijri offset stepper stops at its negative bound too`() {
         setContent(GeneralSettingsUiState(hijriDayOffset = -2))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true).onFirst()
             .performClick()
 
         assertThat(viewModel.events).isEmpty()
@@ -234,7 +234,7 @@ class AppearanceSettingsScreenTest {
     fun `the hijri offset stepper decrements to negative offsets`() {
         setContent(GeneralSettingsUiState(hijriDayOffset = 0))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true).onFirst()
             .performClick()
 
         assertThat(viewModel.only<SettingsEvent.SetHijriDayOffset>().days).isEqualTo(-1)

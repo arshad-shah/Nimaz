@@ -5,6 +5,7 @@ import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -106,7 +107,10 @@ fun NotificationWeeklyScreen(
                             formatValue = { min -> minutesValueFormat.format(min) },
                             minValue = 15, maxValue = 120, step = 15,
                             editable = notificationState.fridayReminderEnabled,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            // The accordion body is already inset 16dp; the stepper's own row inset
+                            // on top put the label 16dp in from the title above and, at 360dp and
+                            // font scale 1.3, left it too little room for one word.
+                            rowPadding = PaddingValues(vertical = 14.dp),
                         )
                     }
                 }

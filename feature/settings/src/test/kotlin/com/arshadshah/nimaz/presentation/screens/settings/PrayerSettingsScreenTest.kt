@@ -240,7 +240,7 @@ class PrayerSettingsScreenTest {
         // A scroll that lands on a stepper moves a prayer time without anyone noticing.
         setContent()
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true).assertCountEquals(0)
         composeRule.onNodeWithText(string(R.string.prayer_settings_adjust_hint)).assertExists()
     }
 
@@ -253,7 +253,7 @@ class PrayerSettingsScreenTest {
         openAdjustments()
 
         val increments =
-            composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase))
+            composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true)
         increments[0].performClick()
         assertThat(viewModel.only<SettingsEvent.SetPrayerAdjustment>().prayer).isEqualTo("fajr")
         viewModel.events.clear()
@@ -271,7 +271,7 @@ class PrayerSettingsScreenTest {
         setContent(PrayerSettingsUiState(dhuhrAdjustment = 4))
         openAdjustments()
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase))[2].performClick()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true)[2].performClick()
 
         val event = viewModel.only<SettingsEvent.SetPrayerAdjustment>()
         assertThat(event.prayer).isEqualTo("dhuhr")
@@ -283,7 +283,7 @@ class PrayerSettingsScreenTest {
         setContent(PrayerSettingsUiState(maghribAdjustment = 0))
         openAdjustments()
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease))[4].performClick()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true)[4].performClick()
 
         val event = viewModel.only<SettingsEvent.SetPrayerAdjustment>()
         assertThat(event.prayer).isEqualTo("maghrib")

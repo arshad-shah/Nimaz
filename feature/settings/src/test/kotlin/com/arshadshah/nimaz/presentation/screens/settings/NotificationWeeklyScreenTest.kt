@@ -201,7 +201,7 @@ class NotificationWeeklyScreenTest {
         // stepper's own +/- nodes exist only in the unmerged tree, and the merged card reports
         // `ContentDescription=[Decrease, Increase]` as its own.
         composeRule
-            .onAllNodesWithContentDescription(string(R.string.cd_increase), useUnmergedTree = true)
+            .onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true, useUnmergedTree = true)
             .onFirst()
             .performClick()
 
@@ -218,7 +218,7 @@ class NotificationWeeklyScreenTest {
         composeRule.onNodeWithText(string(R.string.notification_settings_friday_reminder))
             .performClick()
         composeRule
-            .onAllNodesWithContentDescription(string(R.string.cd_decrease), useUnmergedTree = true)
+            .onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true, useUnmergedTree = true)
             .onFirst()
             .performClick()
 

@@ -879,6 +879,8 @@
     <string name="cd_edit">Bearbeiten</string>
     <string name="cd_dismiss">Verwerfen</string>
     <string name="cd_decrease">Verringern</string>
+    <string name="cd_decrease_named">%1$s verringern</string>
+    <string name="cd_increase_named">%1$s erhöhen</string>
     <string name="cd_close">Schließen</string>
     <string name="cd_clear_search">Suche löschen</string>
     <string name="cd_clear">Löschen</string>

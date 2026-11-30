@@ -76,7 +76,7 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Increase").performClick()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
         assertThat(captured).isEqualTo(7)
     }
 
@@ -92,7 +92,7 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Decrease").performClick()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).performClick()
         assertThat(captured).isEqualTo(2)
     }
 
@@ -113,7 +113,7 @@ class NimazNumberStepperTest {
             )
         }
 
-        val increase = composeRule.onNodeWithContentDescription("Increase")
+        val increase = composeRule.onNodeWithContentDescription("Increase", substring = true)
         increase.performClick()
         increase.performClick()
         increase.performClick()
@@ -134,8 +134,8 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Decrease").assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription("Increase").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).assertIsNotEnabled()
     }
 
     @Test
@@ -150,8 +150,8 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Decrease").assertIsEnabled()
-        composeRule.onNodeWithContentDescription("Increase").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).assertIsEnabled()
     }
 
     // --- SPREAD variant ---------------------------------------------------
@@ -183,10 +183,10 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Increase").performClick()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
         assertThat(captured).isEqualTo(34)
 
-        composeRule.onNodeWithContentDescription("Decrease").performClick()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).performClick()
         assertThat(captured).isEqualTo(32)
     }
 
@@ -202,8 +202,8 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Decrease").assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription("Increase").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).assertIsEnabled()
     }
 
     // --- step clamping ----------------------------------------------------
@@ -222,7 +222,7 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Increase").performClick()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
         assertThat(captured).isEqualTo(200)
     }
 
@@ -240,7 +240,7 @@ class NimazNumberStepperTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Decrease").performClick()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).performClick()
         assertThat(captured).isEqualTo(1)
     }
 }

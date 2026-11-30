@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.atoms
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -59,7 +60,12 @@ fun NimazIconButton(
     style: NimazIconButtonStyle = NimazIconButtonStyle.STANDARD,
     size: NimazIconButtonSize = NimazIconButtonSize.MEDIUM,
     enabled: Boolean = true,
-    colors: IconButtonColors? = null
+    colors: IconButtonColors? = null,
+    /**
+     * Observes the button's presses. The number stepper reads it to repeat while a +/- is held;
+     * leave it null otherwise.
+     */
+    interactionSource: MutableInteractionSource? = null,
 ) {
     when (style) {
         NimazIconButtonStyle.STANDARD -> {
@@ -67,7 +73,8 @@ fun NimazIconButton(
                 onClick = onClick,
                 modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
-                colors = colors ?: IconButtonDefaults.iconButtonColors()
+                colors = colors ?: IconButtonDefaults.iconButtonColors(),
+                interactionSource = interactionSource,
             ) {
                 NimazIcon(
                     imageVector = icon,
@@ -82,7 +89,8 @@ fun NimazIconButton(
                 onClick = onClick,
                 modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
-                colors = colors ?: IconButtonDefaults.filledIconButtonColors()
+                colors = colors ?: IconButtonDefaults.filledIconButtonColors(),
+                interactionSource = interactionSource,
             ) {
                 NimazIcon(
                     imageVector = icon,
@@ -97,7 +105,8 @@ fun NimazIconButton(
                 onClick = onClick,
                 modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
-                colors = colors ?: IconButtonDefaults.filledTonalIconButtonColors()
+                colors = colors ?: IconButtonDefaults.filledTonalIconButtonColors(),
+                interactionSource = interactionSource,
             ) {
                 NimazIcon(
                     imageVector = icon,
@@ -112,7 +121,8 @@ fun NimazIconButton(
                 onClick = onClick,
                 modifier = modifier.touchTarget().size(size.containerSize),
                 enabled = enabled,
-                colors = colors ?: IconButtonDefaults.outlinedIconButtonColors()
+                colors = colors ?: IconButtonDefaults.outlinedIconButtonColors(),
+                interactionSource = interactionSource,
             ) {
                 NimazIcon(
                     imageVector = icon,
