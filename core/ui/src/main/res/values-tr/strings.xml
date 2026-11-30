@@ -2276,4 +2276,6 @@
     <string name="detail_placeholder_khatam">Bir hatim seçin</string>
     <string name="detail_placeholder_more">Bir sayfa seçin</string>
     <string name="detail_placeholder_setting">Bir ayar seçin</string>
+    <string name="about_github_profile">GitHub profili</string>
+    <string name="about_linkedin_profile">LinkedIn profili</string>
 </resources>

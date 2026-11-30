@@ -2313,4 +2313,6 @@
     <string name="detail_placeholder_khatam">Choisissez une khatma</string>
     <string name="detail_placeholder_more">Choisissez une page</string>
     <string name="detail_placeholder_setting">Choisissez un réglage</string>
+    <string name="about_github_profile">Profil GitHub</string>
+    <string name="about_linkedin_profile">Profil LinkedIn</string>
 </resources>

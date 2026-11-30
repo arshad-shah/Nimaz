@@ -120,6 +120,17 @@ class NotificationSoundScreenTest {
     }
 
     @Test
+    fun `tapping anywhere on the adhan row switches it`() {
+        // S15: the row answered only on the switch itself.
+        setContent(NotificationSettingsUiState(adhanEnabled = false))
+
+        composeRule.onNodeWithText(string(R.string.notification_settings_enable_adhan_subtitle))
+            .performClick()
+
+        assertThat(viewModel.only<SettingsEvent.SetAdhanEnabled>().enabled).isTrue()
+    }
+
+    @Test
     fun `the adhan master switch dispatches the adhan event`() {
         setContent(NotificationSettingsUiState(adhanEnabled = false))
 

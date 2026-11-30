@@ -2270,4 +2270,6 @@
     <string name="detail_placeholder_khatam">Wähle ein Khatm</string>
     <string name="detail_placeholder_more">Wähle eine Seite</string>
     <string name="detail_placeholder_setting">Wähle eine Einstellung</string>
+    <string name="about_github_profile">GitHub-Profil</string>
+    <string name="about_linkedin_profile">LinkedIn-Profil</string>
 </resources>

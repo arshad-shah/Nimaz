@@ -2230,4 +2230,6 @@
     <string name="detail_placeholder_khatam">Pilih khatam</string>
     <string name="detail_placeholder_more">Pilih halaman</string>
     <string name="detail_placeholder_setting">Pilih tetapan</string>
+    <string name="about_github_profile">Profil GitHub</string>
+    <string name="about_linkedin_profile">Profil LinkedIn</string>
 </resources>

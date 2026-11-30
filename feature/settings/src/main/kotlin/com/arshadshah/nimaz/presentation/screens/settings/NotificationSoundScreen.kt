@@ -112,32 +112,14 @@ fun NotificationSoundScreen(
                 }
                 item {
                     NimazMenuGroup {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.notification_settings_enable_adhan),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(R.string.notification_settings_enable_adhan_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            NimazSwitch(
-                                checked = notificationState.adhanEnabled,
-                                onCheckedChange = {
-                                    viewModel.onEvent(SettingsEvent.SetAdhanEnabled(!notificationState.adhanEnabled))
-                                }
-                            )
-                        }
+                        // The whole row is the switch (S15): it used to answer only on the
+                        // switch itself, with a hand-built row around it.
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notification_settings_enable_adhan),
+                            subtitle = stringResource(R.string.notification_settings_enable_adhan_subtitle),
+                            checked = notificationState.adhanEnabled,
+                            onCheckedChange = { viewModel.onEvent(SettingsEvent.SetAdhanEnabled(it)) },
+                        )
                     }
                 }
 
