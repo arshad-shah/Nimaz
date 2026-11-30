@@ -17,7 +17,6 @@ import com.arshadshah.nimaz.domain.model.QaidaLineContent
 import com.arshadshah.nimaz.domain.model.MakhrajArea
 import com.arshadshah.nimaz.domain.model.TokenType
 import com.arshadshah.nimaz.domain.usecase.GetCourseProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaCellUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonContentUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonsUseCase
@@ -48,19 +47,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Walking the Qaida course: next, previous, resume — and the guards on each.
- *
- * These three are how a learner moves between lessons from *inside* one, and every one of them
- * is a sequence of early returns over a list that may not be loaded, may not contain the open
- * lesson, and may end where the learner is standing. `QaidaReaderScreenTest` pins that the
- * buttons appear and are enabled correctly; what it cannot see is what happens when a button
- * that *should* be disabled is pressed anyway — which is the state the screen is in for the
- * frames before `courseProgress` arrives.
- *
- * **The `LOCKED` guard on "next" is the one that matters.** It is duplicated between the screen
- * and here on purpose: the screen's copy is cosmetic (a greyed button), and this one is the
- * gate. `QaidaProgressRules` decides what unlocks; a next-lesson move that ignored the status
- * would walk straight past it, and the whole progression is built on that gate holding.
+ * Moving around inside the Qaida reader: selecting a lesson, playing a line, which cell is
+ * highlighted, and the letter explorer — and the guards on each.
  *
  * **Selecting the lesson already open is a no-op**, and that matters because `selectLesson`
  * stops audio: without the guard, a `LaunchedEffect` re-firing on recomposition would cut off
@@ -73,7 +61,6 @@ class QaidaCourseWalkTest {
 
     private lateinit var getLessonContent: GetQaidaLessonContentUseCase
     private lateinit var getLetters: GetQaidaLettersUseCase
-    private lateinit var getLessonProgress: GetLessonProgressUseCase
     private lateinit var getCourseProgress: GetCourseProgressUseCase
     private lateinit var useCases: QaidaUseCases
     private lateinit var audioManager: QaidaAudioManager
@@ -87,7 +74,6 @@ class QaidaCourseWalkTest {
 
         getLessonContent = mockk()
         getLetters = mockk()
-        getLessonProgress = mockk()
         getCourseProgress = mockk()
 
         useCases = QaidaUseCases(
@@ -97,7 +83,6 @@ class QaidaCourseWalkTest {
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = mockk<MarkCellHeardUseCase>(relaxed = true),
             unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
-            getLessonProgress = getLessonProgress,
             getCourseProgress = getCourseProgress,
             resetProgress = mockk<ResetQaidaProgressUseCase>(relaxed = true),
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
@@ -110,7 +95,6 @@ class QaidaCourseWalkTest {
 
         every { getLetters.invoke() } returns letters
         every { getCourseProgress.invoke() } returns course
-        every { getLessonProgress.invoke(any()) } returns flowOf(null)
         every { getLessonContent.invoke(any()) } answers { flowOf(lessonContent(firstArg())) }
     }
 
@@ -120,15 +104,9 @@ class QaidaCourseWalkTest {
     private fun viewModel() = QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry())
 
     /**
-     * The ViewModel with `courseProgress` actually subscribed.
-     *
-     * `courseProgress` is `stateIn(..., WhileSubscribed)`, so its `.value` is **null** until
-     * something collects it — and `nextLesson`, `previousLesson` and `resume` all read that
-     * `.value` and return early on null. On a device the reader screen is the subscriber; in a
-     * test, nothing is, so a walk asserted without this passes for the wrong reason: the move
-     * is refused rather than performed. This is exactly the "course has not loaded yet" state
-     * the guards exist for, which is why it is worth a named helper rather than a stray
-     * `collect`.
+     * The ViewModel with `courseProgress` actually subscribed, as it is while the reader is on
+     * screen (`courseProgress` is `stateIn(..., WhileSubscribed)`, so its `.value` is null until
+     * something collects it).
      */
     private fun TestScope.subscribedViewModel(): QaidaReaderViewModel {
         val vm = viewModel()
@@ -154,161 +132,6 @@ class QaidaCourseWalkTest {
         overallFraction = 0.33f,
         nextLessonId = nextLessonId,
     )
-
-    // ---- next -------------------------------------------------------------------------
-
-    @Test
-    fun `next moves to the following lesson when it is unlocked`() = runTest {
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(3)
-    }
-
-    @Test
-    fun `next refuses to walk past a locked lesson`() = runTest {
-        // The gate the whole progression rests on. The screen greys the button; this is what
-        // stops the move when it is pressed regardless.
-        course.value = threeLessons(thirdStatus = LessonStatus.LOCKED)
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-    }
-
-    @Test
-    fun `next does nothing on the last lesson`() = runTest {
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(3))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(3)
-    }
-
-    @Test
-    fun `next does nothing when the open lesson is not in the course`() = runTest {
-        // `indexOfFirst` returns -1 — a content artifact that dropped the lesson a stored
-        // pointer names, or a deep link to a lesson that no longer ships.
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(99))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(99)
-    }
-
-    @Test
-    fun `next does nothing on a course with no lessons at all`() = runTest {
-        // An install whose content artifact has not landed yet: the rollup exists and is empty.
-        val vm = viewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-    }
-
-    // ---- previous ---------------------------------------------------------------------
-
-    @Test
-    fun `previous moves back one lesson`() = runTest {
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
-    }
-
-    @Test
-    fun `previous does nothing on the first lesson`() = runTest {
-        // `index <= 0` covers both "at the start" and "not in the list at all".
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(1))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
-    }
-
-    @Test
-    fun `previous ignores a lesson that is not in the course`() = runTest {
-        course.value = threeLessons()
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(99))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(99)
-    }
-
-    // ---- resume -----------------------------------------------------------------------
-
-    @Test
-    fun `resume opens the lesson the course points at`() = runTest {
-        course.value = threeLessons(nextLessonId = 2)
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(1))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.Resume)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-    }
-
-    @Test
-    fun `resume falls back to the first lesson once the course is finished`() = runTest {
-        // `nextLessonId` is null when everything is complete — without the fallback, "continue"
-        // does nothing at all for a learner who has finished, which reads as a broken button.
-        course.value = threeLessons(nextLessonId = null)
-        val vm = subscribedViewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(3))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.Resume)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
-    }
-
-    @Test
-    fun `resume does nothing on a course with no lessons at all`() = runTest {
-        val vm = viewModel()
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.Resume)
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-    }
 
     // ---- selecting --------------------------------------------------------------------
 
@@ -338,23 +161,6 @@ class QaidaCourseWalkTest {
         advanceUntilIdle()
 
         verify(exactly = 2) { audioManager.stop() }
-    }
-
-    // ---- before the course is subscribed ----------------------------------------------
-
-    @Test
-    fun `a walk asked for before anything reads the course is refused, not guessed`() {
-        // `courseProgress` is `WhileSubscribed`, so its `.value` is genuinely null until a
-        // screen collects it — the state the reader is in for its first frames, and the state
-        // a deep link straight into a lesson starts in. All three moves read it and return.
-        val vm = viewModel()
-
-        vm.onEvent(QaidaReaderEvent.SelectLesson(2))
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        vm.onEvent(QaidaReaderEvent.Resume)
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
     }
 
     // ---- playing a whole line ----------------------------------------------------------

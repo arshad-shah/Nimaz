@@ -17,7 +17,6 @@ import com.arshadshah.nimaz.domain.model.QaidaLine
 import com.arshadshah.nimaz.domain.model.QaidaLineContent
 import com.arshadshah.nimaz.domain.model.TokenType
 import com.arshadshah.nimaz.domain.usecase.GetCourseProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaCellUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonContentUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonsUseCase
@@ -53,7 +52,6 @@ class QaidaReaderViewModelTest {
 
     private lateinit var getLessonContent: GetQaidaLessonContentUseCase
     private lateinit var getLetters: GetQaidaLettersUseCase
-    private lateinit var getLessonProgress: GetLessonProgressUseCase
     private lateinit var getCourseProgress: GetCourseProgressUseCase
     private lateinit var markCellHeard: MarkCellHeardUseCase
     private lateinit var useCases: QaidaUseCases
@@ -67,7 +65,6 @@ class QaidaReaderViewModelTest {
 
         getLessonContent = mockk()
         getLetters = mockk()
-        getLessonProgress = mockk()
         getCourseProgress = mockk()
         markCellHeard = mockk(relaxed = true)
 
@@ -78,7 +75,6 @@ class QaidaReaderViewModelTest {
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = markCellHeard,
             unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
-            getLessonProgress = getLessonProgress,
             getCourseProgress = getCourseProgress,
             resetProgress = mockk<ResetQaidaProgressUseCase>(relaxed = true),
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
@@ -95,7 +91,6 @@ class QaidaReaderViewModelTest {
         // Default stubs — individual tests override the per-lesson ones.
         every { getLetters.invoke() } returns flowOf(emptyList())
         every { getCourseProgress.invoke() } returns flowOf(courseProgress())
-        every { getLessonProgress.invoke(any()) } returns flowOf(lessonState(1))
         every { getLessonContent.invoke(1) } returns flowOf(lessonContent(1))
         every { getLessonContent.invoke(2) } returns flowOf(lessonContent(2))
     }
@@ -145,21 +140,6 @@ class QaidaReaderViewModelTest {
     }
 
     @Test
-    fun `resume opens the course resume pointer`() = runTest {
-        every { getCourseProgress.invoke() } returns flowOf(courseProgress(nextLessonId = 2))
-        val vm = createViewModel()
-
-        vm.courseProgress.test {
-            awaitItem() // initial null
-            awaitItem() // emitted rollup
-            vm.onEvent(QaidaReaderEvent.Resume)
-        }
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-    }
-
-    @Test
     fun `playLine plays the whole line and credits each cell as its clip ends`() = runTest {
         val vm = createViewModel()
 
@@ -199,24 +179,6 @@ class QaidaReaderViewModelTest {
             advanceUntilIdle()
             assertThat(expectMostRecentItem()?.id).isEqualTo(12)
         }
-    }
-
-    @Test
-    fun `nextLesson does not advance into a locked lesson`() = runTest {
-        every { getCourseProgress.invoke() } returns flowOf(
-            courseProgress(secondStatus = LessonStatus.LOCKED)
-        )
-        val vm = createViewModel()
-
-        vm.courseProgress.test {
-            awaitItem()
-            awaitItem()
-            vm.onEvent(QaidaReaderEvent.SelectLesson(1))
-            vm.onEvent(QaidaReaderEvent.NextLesson)
-        }
-        advanceUntilIdle()
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────────────

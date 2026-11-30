@@ -81,7 +81,6 @@ class QaidaProgressTest {
         every { useCases.getLessonContent(any()) } returns flowOf(content)
         every { useCases.getCourseProgress() } returns flowOf(mockk(relaxed = true))
         every { useCases.getLetters() } returns flowOf(emptyList())
-        every { useCases.getLessonProgress(any()) } returns flowOf(mockk(relaxed = true))
         every { useCases.observeCompletedCells(any()) } returns flowOf(emptySet())
         // Four matchers, not two: `MarkCellHeardUseCase.invoke` has a defaulted `now` and `zone`,
         // so the call site compiles to the full four-arg call and a two-arg stub never matches.

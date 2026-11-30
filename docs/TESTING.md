@@ -291,7 +291,7 @@ commit before and after, in UTC and UTC+14), so the earlier green was not a meas
 module: `coverageFloor` runs without `--continue`, and while `:app:coverageFloor` was failing in
 the same step Gradle could stop before reaching this one. `QaidaReaderJourneyTest` covers that
 wiring against a present and an absent store, and `QaidaJourneyStoreTest` /
-`QaidaLessonAudioStoreTest` cover the unreadable-history and manifest-refusal arms.
+`QaidaLessonAudioStoreTest` cover the store and manifest-refusal arms.
 `:feature:tracker` is the **eighth** Compose module to hold the standard, at **81.3%** across
 three trackers, twelve screens and two drawn surfaces — with **131 of its 280 missing branches**
 being that same bitmask, and 89.1% once they are discounted.
@@ -1139,10 +1139,10 @@ nothing".
 - **A `LazyColumn` at 2,200dp is not always tall enough.** The dua category-icon test renders
   forty-five rows to cover the emoji→icon lookup and runs at `w411dp-h6000dp`; the rest of the
   class stays at the usual height.
-- **A `WhileSubscribed` flow's `.value` is null until something collects it**, and three of
-  `QaidaReaderViewModel`'s moves read exactly that. A walk asserted without a subscriber passes
-  for the *wrong reason* — the move is refused rather than performed — so `QaidaCourseWalkTest`
-  has a named `subscribedViewModel()` helper and one test that deliberately does **not** use it.
+- **A `WhileSubscribed` flow's `.value` is null until something collects it.** The reader keeps
+  `courseProgress` and `lessonContent` hot while it is on screen; a ViewModel test that reads
+  them must subscribe the same way, which is what `QaidaCourseWalkTest`'s named
+  `subscribedViewModel()` helper is for.
 - **The Qaida course map is drawn art.** `QaidaCoursePath`'s medallions carry no text, only a
   content description per lesson — which is the better contract anyway: it carries the number,
   the title *and* whether the lesson is locked, and that phrase is all a screen-reader user gets.
@@ -1183,7 +1183,7 @@ nothing".
 | The shared catalogue shell's two guards | `CatalogDetailScreensTest` | the FAB appears only when there is an item, and `isLoading || item == null` is **one** branch — a stale deep link leaves `isLoading = false` with no item, and without the second half the screen renders a header of nulls |
 | Three catalogues behind one search box | `NamesScreenTest` | one query reaches all three ViewModels, which is what makes the per-tab match counts mean anything; a dispatch reaching only the visible tab looks identical from the tab you are on. Clearing sends `ClearSearch`, not `Search("")` — they leave the same list, and only one keeps an empty query out of the debounced analytics flow |
 | A favourites section that is empty rendering nothing | `FavouritesScreenTest` | the check lives in `favouriteSection`, so a fourth kind of favourite cannot forget it. The whole-screen empty state is the screen's, not a section's: a reader with two starred prophets and no starred names must see the prophets |
-| The Qaida course walk, and its guards | `QaidaCourseWalkTest` | next refuses a **locked** lesson — the gate the whole progression rests on, duplicated from the screen where it is only cosmetic — previous stops at the start, and resume falls back to lesson 1 once `nextLessonId` is null. Re-selecting the open lesson is a no-op because `selectLesson` stops audio, and a `LaunchedEffect` re-fires on every recomposition |
+| Moving around the Qaida reader, and its guards | `QaidaCourseWalkTest` | re-selecting the open lesson is a no-op because `selectLesson` stops audio, and a `LaunchedEffect` re-fires on every recomposition; a line plays its own cells in order and a line from another lesson plays nothing; the highlighted cell is resolved against the **open** lesson. (A locked lesson is gated where it opens: the reader shows it locked.) |
 | Which cell is highlighted | same | resolved from the audio key against the **open** lesson's cells. Audio outlives the screen, so a clip still sounding after a lesson change must light nothing rather than a foreign tile |
 | A lesson finished during this visit, once | `QaidaCelebrationTest`, `QaidaReaderScreenTest` | the celebration is set by the **read that earned** the second or third star (`QaidaCellRecord.celebrate`), never by opening a lesson already finished; reading on does not celebrate again, and a celebration for another lesson is not shown |
 | Three stars a child can earn | `QaidaStarsTest` | half a lesson is one, all of it two, and the third needs half of it read again on a **later calendar day** than the one it was finished on — walked over days against stored rows, including a row written before the rule existed |

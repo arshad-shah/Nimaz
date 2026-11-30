@@ -185,7 +185,6 @@ internal class QaidaScreenHarness(
         every { this@mockk.celebration } returns this@QaidaScreenHarness.celebration
         every { this@mockk.letters } returns this@QaidaScreenHarness.letters
         every { this@mockk.cacheBytes } returns this@QaidaScreenHarness.cacheBytes
-        every { sessionHeard } returns MutableStateFlow(emptySet())
         every { resumeCell(any()) } answers { resume }
         every { onEvent(any()) } answers {
             val event = firstArg<QaidaReaderEvent>()

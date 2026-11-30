@@ -9,7 +9,6 @@ import com.arshadshah.nimaz.domain.model.QaidaLessonProgress
 import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.repository.FakeQaidaRepository
 import com.arshadshah.nimaz.domain.usecase.GetCourseProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaCellUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonContentUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonsUseCase
@@ -77,7 +76,6 @@ class QaidaCelebrationTest {
             getCell = GetQaidaCellUseCase(repo),
             markCellHeard = MarkCellHeardUseCase(repo, unlock),
             unlockNextLesson = unlock,
-            getLessonProgress = GetLessonProgressUseCase(repo),
             getCourseProgress = GetCourseProgressUseCase(repo),
             resetProgress = ResetQaidaProgressUseCase(repo),
             observeCompletedCells = ObserveCompletedCellsUseCase(repo),
@@ -87,7 +85,7 @@ class QaidaCelebrationTest {
     }
 
     private fun read(vm: QaidaReaderViewModel, id: Int) =
-        vm.onEvent(QaidaReaderEvent.PractisedCell(one.lines.first().cells.first { it.id == id }, confident = true))
+        vm.onEvent(QaidaReaderEvent.PractisedCell(one.lines.first().cells.first { it.id == id }))
 
     @Test
     fun `finishing a lesson celebrates two stars and the lesson it opened, once`() = runTest {
@@ -141,7 +139,7 @@ class QaidaCelebrationTest {
         advanceUntilIdle()
         assertThat(vm.lessonReview.value!!.open).isTrue()
 
-        vm.onEvent(QaidaReaderEvent.PractisedCell(two.lines.first().cells.first(), confident = true))
+        vm.onEvent(QaidaReaderEvent.PractisedCell(two.lines.first().cells.first()))
         advanceUntilIdle()
 
         val moment = vm.celebration.value!!

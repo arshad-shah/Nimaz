@@ -4,7 +4,6 @@ import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.QaidaCellProgress
 import com.arshadshah.nimaz.domain.model.QaidaCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaLessonProgress
-import com.arshadshah.nimaz.domain.model.QaidaLessonState
 import com.arshadshah.nimaz.domain.model.QaidaProgressRules
 import com.arshadshah.nimaz.domain.repository.QaidaRepository
 import kotlinx.coroutines.flow.Flow
@@ -178,23 +177,6 @@ class ResetQaidaProgressUseCase @Inject constructor(
     private val repository: QaidaRepository
 ) {
     suspend operator fun invoke() = repository.resetProgress()
-}
-
-/**
- * Observes the derived display state ([QaidaLessonState]) for a single lesson,
- * with status correctly gated against the preceding lessons. Emits null if the
- * lesson id is unknown.
- */
-class GetLessonProgressUseCase @Inject constructor(
-    private val repository: QaidaRepository
-) {
-    operator fun invoke(lessonId: Int): Flow<QaidaLessonState?> =
-        combine(repository.getLessons(), repository.getAllProgress()) { lessons, progress ->
-            QaidaProgressRules.deriveCourseProgress(
-                lessons = lessons,
-                progressByLessonId = progress.associateBy { it.lessonId }
-            ).lessons.firstOrNull { it.lesson.id == lessonId }
-        }
 }
 
 /**

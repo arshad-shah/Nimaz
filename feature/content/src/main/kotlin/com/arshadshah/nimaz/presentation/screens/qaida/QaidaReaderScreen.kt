@@ -260,7 +260,7 @@ fun QaidaReaderScreen(
                 onPlay = { viewModel.onEvent(QaidaReaderEvent.CellTapped(openCell)) },
                 onStop = { viewModel.onEvent(QaidaReaderEvent.StopAudio) },
                 onReadIt = {
-                    viewModel.onEvent(QaidaReaderEvent.PractisedCell(openCell, confident = true))
+                    viewModel.onEvent(QaidaReaderEvent.PractisedCell(openCell))
                     // On to the next sound; the last one closes the sheet.
                     openAt(cells.getOrNull(index + 1))
                 },

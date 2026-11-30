@@ -1170,7 +1170,7 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `pageSize`) as pass-throughs — **not** a raw `HorizontalPager`/`rememberPagerState`. The
       caller still owns any page⇄ViewModel sync. Paired with it, page dots are the canonical pill
       `NimazPageIndicator(state)` (`components/atoms/NimazPageIndicator.kt`); it is a *page*
-      indicator, **not** a progress tracker (for "N of M completed" use `QaidaLineProgressDots`).
+      indicator, **not** a progress tracker (for "N of M completed" use `NimazProgressTrack`).
       `followDrag = true` makes the pill track the pager's live offset instead of jumping per page
       (read in layout/draw, so a drag does not recompose), and `glowColor` adds a soft halo —
       onboarding uses both.
@@ -1918,6 +1918,10 @@ describes every screen.
   The read that earns the second or third star sets `QaidaReaderViewModel.celebration`, which shows
   `QaidaCelebrationOverlay` once.
 - **Settings** are a sheet (`QaidaSettingsSheet`) over whichever Qaida screen opened them.
+- **On the device**, besides the `progress` rows: `QaidaJourneyStore` (`SharedPreferences`
+  `qaida_journey_v2`) keeps the two learning settings and each lesson's resume cell. Builds before
+  the rebuild also kept a self-check review schedule there (`cell_*`, `today_*`); nothing reads or
+  writes it now, it is left where it is rather than migrated, and resetting the journey clears it.
 - **Words**: lesson titles and line instructions are English-only in the content, so the app
   carries them in `feature/content/src/main/res/values*/qaida_journey.xml`, keyed by the content's
   stable lesson and line ids (`QaidaCopy`, `qaidaLessonTitle`, `qaidaLineInstruction`); an id this

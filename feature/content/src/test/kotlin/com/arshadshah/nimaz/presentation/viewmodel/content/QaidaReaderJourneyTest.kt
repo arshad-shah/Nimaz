@@ -13,7 +13,6 @@ import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.QaidaCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaLessonState
 import com.arshadshah.nimaz.domain.usecase.GetCourseProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaCellUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonContentUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQaidaLessonsUseCase
@@ -50,13 +49,13 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The reader's journey and lesson-audio wiring: review history, learning settings, the
+ * The reader's journey and lesson-audio wiring: resume positions, learning settings, the
  * per-lesson audio download and the events that drive them.
  *
  * `QaidaReaderViewModelTest` and `QaidaCourseWalkTest` build the ViewModel **without** a
  * [QaidaJourneyStore] or a [QaidaLessonAudioStore] — both are optional constructor parameters —
  * so every `journey?.` and `lessonAudio?.` call in it only ever took its null side, and the
- * practice, repeat, settings and audio-cache events were never sent at all. That is what this
+ * practice, settings and audio-cache events were never sent at all. That is what this
  * suite covers, against both a present and an absent store, because the app always has one and
  * a preview or test never does.
  */
@@ -74,7 +73,6 @@ class QaidaReaderJourneyTest {
     private lateinit var completions: MutableSharedFlow<String>
     private lateinit var journey: QaidaJourneyStore
     private lateinit var journeySettings: MutableStateFlow<QaidaLearningSettings>
-    private lateinit var journeyRevision: MutableStateFlow<Int>
     private lateinit var lessonAudio: QaidaLessonAudioStore
     private lateinit var withStoresVm: QaidaReaderViewModel
 
@@ -95,9 +93,6 @@ class QaidaReaderJourneyTest {
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = markCellHeard,
             unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
-            getLessonProgress = mockk<GetLessonProgressUseCase> {
-                every { this@mockk.invoke(any()) } returns flowOf(lessonState(1))
-            },
             getCourseProgress = getCourseProgress,
             resetProgress = resetProgress,
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
@@ -113,10 +108,8 @@ class QaidaReaderJourneyTest {
         every { audioManager.completions } returns completions
 
         journeySettings = MutableStateFlow(QaidaLearningSettings(showTransliteration = true, slowPlayback = true))
-        journeyRevision = MutableStateFlow(0)
         journey = mockk(relaxed = true)
         every { journey.settings } returns journeySettings
-        every { journey.revision } returns journeyRevision
         every { journey.updateSettings(any()) } answers { journeySettings.value = firstArg() }
 
         lessonAudio = mockk(relaxed = true)
@@ -172,7 +165,7 @@ class QaidaReaderJourneyTest {
         verify { audioManager.setSlow(true) }
     }
 
-    // ── Review history ───────────────────────────────────────────────────────
+    // ── Where the learner is ─────────────────────────────────────────────────
 
     @Test
     fun `without a journey nothing is resumed and saving a position is a safe no-op`() = runTest {
@@ -203,7 +196,7 @@ class QaidaReaderJourneyTest {
     }
 
     @Test
-    fun `a clip that plays to the end counts toward today's activity`() = runTest {
+    fun `a clip that plays to the end credits the cell it played`() = runTest {
         val vm = withStores()
         openLessonOne(vm)
 
@@ -211,19 +204,17 @@ class QaidaReaderJourneyTest {
         advanceUntilIdle()
 
         coVerify { markCellHeard.invoke(1, alif.id, any()) }
-        verify { journey.recordActivity(alif.id, any()) }
-        assertThat(vm.sessionHeard.value).containsExactly(alif.id)
     }
 
     @Test
-    fun `practising a cell in the open lesson records the self-check and credits practice`() = runTest {
+    fun `reading a cell in the open lesson saves it as the resume position and credits practice`() = runTest {
         val vm = withStores()
         openLessonOne(vm)
 
-        vm.onEvent(QaidaReaderEvent.PractisedCell(alif, confident = true))
+        vm.onEvent(QaidaReaderEvent.PractisedCell(alif))
         advanceUntilIdle()
 
-        verify { journey.record(1, alif.id, true, any()) }
+        verify { journey.setResume(1, alif.id) }
         coVerify { markCellHeard.markPractised(1, alif.id, any()) }
     }
 
@@ -232,7 +223,7 @@ class QaidaReaderJourneyTest {
         val vm = withoutStores()
         openLessonOne(vm)
 
-        vm.onEvent(QaidaReaderEvent.PractisedCell(alif, confident = false))
+        vm.onEvent(QaidaReaderEvent.PractisedCell(alif))
         advanceUntilIdle()
 
         coVerify { markCellHeard.markPractised(1, alif.id, any()) }
@@ -244,15 +235,15 @@ class QaidaReaderJourneyTest {
         openLessonOne(vm)
         val elsewhere = qaidaCell(id = 9, lessonId = 2)
 
-        vm.onEvent(QaidaReaderEvent.PractisedCell(elsewhere, confident = true))
+        vm.onEvent(QaidaReaderEvent.PractisedCell(elsewhere))
         advanceUntilIdle()
 
-        verify(exactly = 0) { journey.record(any(), any(), any(), any()) }
+        verify(exactly = 0) { journey.setResume(2, any()) }
         coVerify(exactly = 0) { markCellHeard.markPractised(any(), any(), any()) }
     }
 
     @Test
-    fun `resetting the journey clears progress and review history`() = runTest {
+    fun `resetting the journey clears progress and resume positions`() = runTest {
         val vm = withStores()
         openLessonOne(vm)
 
@@ -265,20 +256,6 @@ class QaidaReaderJourneyTest {
     }
 
     // ── Playback controls ────────────────────────────────────────────────────
-
-    @Test
-    fun `repeat plays the cell between one and three times`() = runTest {
-        val vm = withoutStores()
-        val key = alif.audioKey
-
-        vm.onEvent(QaidaReaderEvent.RepeatCell(alif, times = 2))
-        vm.onEvent(QaidaReaderEvent.RepeatCell(alif, times = 9))
-        vm.onEvent(QaidaReaderEvent.RepeatCell(alif, times = 0))
-
-        verify { audioManager.playSequence(listOf(key, key)) }
-        verify { audioManager.playSequence(listOf(key, key, key)) }
-        verify { audioManager.playSequence(listOf(key)) }
-    }
 
     @Test
     fun `stop audio stops the player`() = runTest {
@@ -380,51 +357,6 @@ class QaidaReaderJourneyTest {
 
         assertThat(vm.download.value).isEqualTo(QaidaDownloadState())
         assertThat(vm.cacheBytes.value).isEqualTo(0L)
-    }
-
-    // ── Course walk edges ────────────────────────────────────────────────────
-
-    @Test
-    fun `resume with nothing left to continue reopens the first lesson`() = runTest {
-        every { getCourseProgress.invoke() } returns flowOf(course(nextLessonId = null))
-        val vm = withoutStores()
-        backgroundScope.launch { vm.courseProgress.collect {} }
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.Resume)
-
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
-    }
-
-    @Test
-    fun `resume on an empty course selects nothing`() = runTest {
-        every { getCourseProgress.invoke() } returns flowOf(course(nextLessonId = null, lessons = emptyList()))
-        val vm = withoutStores()
-        backgroundScope.launch { vm.courseProgress.collect {} }
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.Resume)
-
-        assertThat(vm.selectedLessonId.value).isNull()
-    }
-
-    @Test
-    fun `previous from the first lesson and next from the last stay put`() = runTest {
-        val vm = withoutStores()
-        backgroundScope.launch { vm.courseProgress.collect {} }
-        vm.onEvent(QaidaReaderEvent.SelectLesson(1))
-        advanceUntilIdle()
-
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
-
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-        vm.onEvent(QaidaReaderEvent.NextLesson)
-        assertThat(vm.selectedLessonId.value).isEqualTo(2)
-
-        vm.onEvent(QaidaReaderEvent.PreviousLesson)
-        assertThat(vm.selectedLessonId.value).isEqualTo(1)
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────────────

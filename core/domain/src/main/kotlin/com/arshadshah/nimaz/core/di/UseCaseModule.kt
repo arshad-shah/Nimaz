@@ -90,7 +90,6 @@ import com.arshadshah.nimaz.domain.usecase.GetHelpGuideUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHelpTopicDetailUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHelpTopicsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHighlightsForRangeUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetLongestStreakUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMakeupFastCountForDateUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMissedPrayersRequiringQadaUseCase
@@ -406,7 +405,6 @@ object UseCaseModule {
             getCell = GetQaidaCellUseCase(repository),
             markCellHeard = MarkCellHeardUseCase(repository, unlockNextLesson),
             unlockNextLesson = unlockNextLesson,
-            getLessonProgress = GetLessonProgressUseCase(repository),
             getCourseProgress = GetCourseProgressUseCase(repository),
             resetProgress = ResetQaidaProgressUseCase(repository),
             observeCompletedCells = ObserveCompletedCellsUseCase(repository),

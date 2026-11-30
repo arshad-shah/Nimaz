@@ -92,7 +92,7 @@ class QaidaReaderScreenTest {
 
         text(R.string.qaida_i_read_it).performClick()
 
-        assertThat(h.events.filterIsInstance<QaidaReaderEvent.PractisedCell>()).containsExactly(QaidaReaderEvent.PractisedCell(ba, true))
+        assertThat(h.events.filterIsInstance<QaidaReaderEvent.PractisedCell>()).containsExactly(QaidaReaderEvent.PractisedCell(ba))
         assertThat(h.events.filterIsInstance<QaidaReaderEvent.CellTapped>()).isEmpty()
         // On to the next sound: the sheet now shows bi big.
         assertThat(composeRule.onAllNodesWithText("bi").fetchSemanticsNodes().size).isAtLeast(2)
