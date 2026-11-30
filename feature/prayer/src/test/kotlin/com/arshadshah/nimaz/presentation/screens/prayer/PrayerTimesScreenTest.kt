@@ -108,6 +108,7 @@ class PrayerTimesScreenTest {
                 PrayerTimesScreen(
                     onNavigateBack = { backs++ },
                     onNavigateToSettings = { settingsOpens++ },
+                    onNavigateToLocation = {},
                     viewModel = viewModel,
                 )
             }

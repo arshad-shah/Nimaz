@@ -189,6 +189,7 @@ private fun skyStatusLabel(
 fun PrayerTimesScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToLocation: () -> Unit,
     viewModel: PrayerTimesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -260,6 +261,9 @@ fun PrayerTimesScreen(
                         },
                         onBack = onNavigateBack,
                         onSettings = onNavigateToSettings,
+                        // The place sits in the top bar, between back and settings, and is the
+                        // way to change it.
+                        onLocationClick = onNavigateToLocation,
                         // The way back to today, as a third glass pill rather than a badge floating
                         // at a hand-measured offset below the bar.
                         trailingAction = if (!state.isToday) {

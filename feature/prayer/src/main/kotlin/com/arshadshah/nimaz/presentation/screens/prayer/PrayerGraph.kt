@@ -37,7 +37,8 @@ fun NavGraphBuilder.prayerGraph(navController: NavController) {
     taggedComposable<Route.PrayerTimes>(ScreenTags.PrayerTimes) {
         PrayerTimesScreen(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.SettingsPrayerCalculation) }
+            onNavigateToSettings = { navController.navigate(Route.SettingsPrayerCalculation) },
+            onNavigateToLocation = { navController.navigate(Route.SettingsLocation) },
         )
     }
 

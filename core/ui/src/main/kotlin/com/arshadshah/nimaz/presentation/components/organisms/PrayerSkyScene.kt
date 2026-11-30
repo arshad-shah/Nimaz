@@ -11,14 +11,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -214,15 +215,17 @@ fun SkyBackground(
  * the dedicated Prayer Times screen.
  *
  * When [locationName], [onBack] and [onSettings] are all supplied, the scene also
- * renders a pill-based glass topbar (back + settings + location) above the labels,
- * sharing this scene's single glass backdrop so every pill frosts the same sky.
+ * renders a pill-based glass topbar — `[back] [location] [settings]` on one row — above the
+ * labels, sharing this scene's single glass backdrop so every pill frosts the same sky.
  * In that mode the overlay is padded below the status bar, so callers should grow
  * the scene's height by the status-bar inset to let the sky reach the very top
- * (edge-to-edge). See [PrayerSkyTopBar].
+ * (edge-to-edge), and the time and status pills are centred in the sky *below* the bar, so
+ * nothing in the bar can reach them. See [PrayerSkyTopBar].
  *
  * @param locationName when non-null (with [onBack]/[onSettings]), shown in the topbar's location pill.
  * @param onBack invoked by the topbar's back pill; enables the topbar when set.
  * @param onSettings invoked by the topbar's settings pill; enables the topbar when set.
+ * @param onLocationClick makes the location pill a button (Prayer Times opens location settings).
  */
 @Composable
 fun PrayerSkyScene(
@@ -238,6 +241,7 @@ fun PrayerSkyScene(
     locationName: String? = null,
     onBack: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    onLocationClick: (() -> Unit)? = null,
     /**
      * An optional third pill in the glass bar, drawn just before the settings action.
      *
@@ -272,13 +276,13 @@ fun PrayerSkyScene(
             sunsetFraction = sunsetFraction,
         )
         // The navigation chrome sits at the top, under the status-bar band; the labels are
-        // centred in the *visible* sky beneath it. Everything used to be one top-packed Column,
-        // which filled the top band with chrome — so the scene never showed the clean strip of
-        // sky behind the status bar that `HomeHero` gets, and read as a header rather than a sky.
+        // centred in the sky *beneath* it. Everything used to be one top-packed Column, which
+        // filled the top band with chrome — so the scene never showed the clean strip of sky
+        // behind the status bar that `HomeHero` gets, and read as a header rather than a sky.
         if (showTopBar) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(top = statusBarTop)
                     .padding(16.dp),
             ) {
@@ -286,107 +290,145 @@ fun PrayerSkyScene(
                     locationName = locationName!!,
                     onBackClick = onBack!!,
                     onSettingsClick = onSettings!!,
+                    onLocationClick = onLocationClick,
                     backdrop = backdrop,
                     trailingAction = trailingAction,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Centred in what is left of the sky under the bar rather than in the whole
+                // box: the location pill used to sit on a line of its own below the bar, and on
+                // a phone "Dublin, Ireland" ran straight into the centred clock.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SkyLabels(timeLabel = timeLabel, statusLabel = statusLabel, backdrop = backdrop)
+                }
             }
-        }
-
-        Column(
-            // Centred within the visible sky rather than the full box, so the status-bar band
-            // stays empty — the same correction `HomeHero` makes for the same reason.
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(top = statusBarTop)
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GlassPill(
-                text = timeLabel,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    shadow = GlassTextShadow,
-                    fontWeight = FontWeight.Bold,
-                ),
-                tone = GlassPillTone.Solid,
+        } else {
+            SkyLabels(
+                timeLabel = timeLabel,
+                statusLabel = statusLabel,
                 backdrop = backdrop,
-            )
-            GlassPill(
-                text = statusLabel,
-                style = MaterialTheme.typography.labelMedium.copy(shadow = GlassTextShadow),
-                backdrop = backdrop,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 16.dp),
             )
         }
     }
 }
 
+/** The clock and the "Maghrib in 1 h 50 m" pill, stacked and centred. */
+@Composable
+private fun SkyLabels(
+    timeLabel: String,
+    statusLabel: String,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassPill(
+            text = timeLabel,
+            style = MaterialTheme.typography.titleLarge.copy(
+                shadow = GlassTextShadow,
+                fontWeight = FontWeight.Bold,
+            ),
+            tone = GlassPillTone.Solid,
+            backdrop = backdrop,
+            modifier = Modifier.testTag(PrayerSkySceneTags.Time),
+        )
+        GlassPill(
+            text = statusLabel,
+            style = MaterialTheme.typography.labelMedium.copy(shadow = GlassTextShadow),
+            backdrop = backdrop,
+        )
+    }
+}
+
 /**
- * The pill-based glass topbar overlaid on [PrayerSkyScene]: back + settings
- * circles on one row, then the location pill on its own line. It draws **no**
- * background of its own — it sits on the scene's sky and shares the scene's
- * [backdrop] so all three pills frost the same continuous sky.
+ * The pill-based glass topbar overlaid on [PrayerSkyScene]: `[back] [location] [settings]` on
+ * one row. It draws **no** background of its own — it sits on the scene's sky and shares the
+ * scene's [backdrop] so every pill frosts the same continuous sky.
+ *
+ * The location takes whatever width the two ends leave and ellipsizes inside it, so a long city
+ * name at 360dp and 1.3× text gives way rather than pushing settings off the edge.
  */
 @Composable
 private fun PrayerSkyTopBar(
     locationName: String,
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLocationClick: (() -> Unit)?,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = modifier) {
-        // Navigation actions at the two edges.
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassIconButton(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.cd_back),
+            onClick = onBackClick,
+            backdrop = backdrop,
+        )
+        // A weighted Box, not `weight(fill = false)` on the pill: the pill stays the width of
+        // its text, centred between the two ends, and only ellipsizes when the Box runs out.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = NimazSpacing.Small),
+            contentAlignment = Alignment.Center,
+        ) {
+            GlassPill(
+                text = locationName,
+                leadingIcon = Icons.Filled.Place,
+                tone = GlassPillTone.Solid,
+                tint = Color.White,
+                backdrop = backdrop,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    shadow = GlassTextShadow,
+                ),
+                onClick = onLocationClick,
+                // The height of the round buttons either side, so the row reads as one bar.
+                modifier = Modifier
+                    .heightIn(min = TopBarPillHeight)
+                    .testTag(PrayerSkySceneTags.Location),
+            )
+        }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            trailingAction?.invoke()
             GlassIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.cd_back),
-                onClick = onBackClick,
+                icon = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings),
+                onClick = onSettingsClick,
                 backdrop = backdrop,
             )
-            // The optional action shares the trailing edge with settings rather than taking the
-            // centre, which the location pill occupies on the row below.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                trailingAction?.invoke()
-                GlassIconButton(
-                    icon = Icons.Default.Settings,
-                    contentDescription = stringResource(R.string.settings),
-                    onClick = onSettingsClick,
-                    backdrop = backdrop,
-                )
-            }
         }
-
-        Spacer(modifier = Modifier.height(NimazSpacing.Medium))
-
-        // The location, on its own line so long names have room.
-        GlassPill(
-            text = locationName,
-            leadingIcon = Icons.Filled.Place,
-            tone = GlassPillTone.Solid,
-            tint = Color.White,
-            backdrop = backdrop,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                shadow = GlassTextShadow,
-            ),
-            modifier = Modifier.widthIn(max = LocationPillMaxWidth),
-        )
     }
 }
 
-/** Keeps a long city name on one line and lets it ellipsise past this width. */
-private val LocationPillMaxWidth = 260.dp
+/** Test tags for the scene's pills. */
+object PrayerSkySceneTags {
+    const val Location = "prayer_sky_location"
+    const val Time = "prayer_sky_time"
+}
+
+/** A medium [GlassIconButton]'s diameter; the location pill matches it. */
+private val TopBarPillHeight = 44.dp
 
 /** A soft drop shadow so overlaid glass text stays crisp over bright sky. */
 private val GlassTextShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 1f), 4f)
