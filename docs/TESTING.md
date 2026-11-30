@@ -1293,11 +1293,18 @@ target`, so writing the running total would double every lap), that switching dh
 completes the old session rather than abandoning it, and that a re-emission of the persisted
 selection does not reset a count in progress.
 
-`TasbihBeadsTest` (10) draws the strand into a software canvas: it paints edge to edge, it
-mirrors for a left-handed user — a setting with no other confirmation anywhere, since the strand
-is a `Canvas` with no text in it — each material paints in its own colours, an unknown design key
-falls back rather than blanking the counter, and one gesture is one bead whether it is a tap or a
-flick. `ChooseDhikrScreenTest` (15) pins that the tab and the search box narrow **together**, and
+`TasbihBeadsTest` (14) draws the string into a software canvas: it climbs from the bottom-left
+to the top-right (mirrored for a left-handed user — a setting with no other confirmation
+anywhere, since the string is a `Canvas` with no text in it), each material paints in its own
+colours, an unknown design key falls back rather than blanking the counter, a tap near **any
+corner** of the stage counts one, a swipe along the string counts **one however far it goes**, a
+swipe against it counts none, and a counted bead slides mid-frame unless animations are removed,
+when the very next frame is already settled. `TasbihBeadGeometryTest` (10) pins the rules behind
+those pictures without a canvas: the curve's ends lie **outside** the stage, there is bare string
+between the stacks on a phone, a tablet and a landscape stage, and `BeadGesture` gives at most
+one count per gesture.
+
+`ChooseDhikrScreenTest` (15) pins that the tab and the search box narrow **together**, and
 that deleting a custom dhikr asks first and keeps it on cancel. `AddPresetScreenTest` (10) pins
 the edit form's seeding rule: the fields are copied from the loaded preset **once**, because the
 presets flow re-emits on any write to that table and re-seeding would discard whatever the user

@@ -16,7 +16,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -33,8 +36,8 @@ import org.robolectric.annotation.GraphicsMode
  * `Canvas(modifier)` call and none of `drawStrand`, so every line of the strand — the arc-length
  * table, the two bunches, the loose bead crossing the gap — was unexecuted by any test anywhere.
  *
- * What that hides is not cosmetic. The strand runs **top-right → bottom-left** by default and
- * mirrors for a left-handed user, which is a setting with no other visible confirmation: get the
+ * What that hides is not cosmetic. The string runs **bottom-left → top-right**, off both edges, by
+ * default and mirrors for a left-handed user, which is a setting with no other visible confirmation: get the
  * mirror wrong and the beads advance the wrong way for exactly the users who asked for it. The
  * design registry is the same shape of problem — six materials, one `byKey` lookup, and a
  * fallback that silently returns wood for anything it does not recognise.
@@ -65,7 +68,10 @@ class TasbihBeadsTest {
             }
         }
         composeRule.waitForIdle()
+        return snapshot()
+    }
 
+    private fun snapshot(): Bitmap {
         val root: View = composeRule.activity
             .findViewById<ViewGroup>(android.R.id.content)
             .getChildAt(0)
@@ -87,8 +93,18 @@ class TasbihBeadsTest {
             targetCount = targetCount,
             design = design,
             leftHanded = leftHanded,
+            reducedMotion = true,
             modifier = Modifier.fillMaxSize(),
         )
+    }
+
+    /** Pixels in the top half's left or right quarter-screen that are not the backdrop. */
+    private fun Bitmap.inkInTopQuadrant(right: Boolean): Int {
+        val w = width / 2
+        val h = height / 2
+        val pixels = IntArray(w * h)
+        getPixels(pixels, 0, w, if (right) w else 0, 0, w, h)
+        return pixels.count { it != android.graphics.Color.BLACK }
     }
 
     /** Pixels in the given half that are not the black backdrop — i.e. strand actually painted. */
@@ -126,23 +142,24 @@ class TasbihBeadsTest {
     }
 
     @Test
-    fun `the counted bunch hangs toward the bottom-left for a right-handed strand`() {
-        val bitmap = strand()
+    fun `a right-handed string climbs to the top-right, where the counted beads stack`() {
+        val bitmap = strand(count = 7)
 
-        // p0 sits at 82% of the width and p2 at 16%, so the strand leans left overall. This is
-        // the reference the mirrored case below is measured against.
-        assertThat(bitmap.inkInHalf(rightHalf = false))
-            .isGreaterThan(bitmap.inkInHalf(rightHalf = true))
+        // The string enters bottom-left and leaves top-right, so the top-left quarter of the
+        // stage is bare and the counted stack sits in the top-right one. This is the reference
+        // the mirrored case below is measured against.
+        assertThat(bitmap.inkInTopQuadrant(right = true))
+            .isGreaterThan(bitmap.inkInTopQuadrant(right = false))
     }
 
     @Test
-    fun `a left-handed strand leans the other way`() {
-        val bitmap = strand(leftHanded = true)
+    fun `a left-handed string climbs the other way`() {
+        val bitmap = strand(count = 7, leftHanded = true)
 
-        // The mirror is the whole of what `tasbihLeftHanded` does to the strand, and nothing else
-        // on the screen reports which way the beads advance.
-        assertThat(bitmap.inkInHalf(rightHalf = true))
-            .isGreaterThan(bitmap.inkInHalf(rightHalf = false))
+        // The mirror is the whole of what `tasbihLeftHanded` does to the string, and nothing
+        // else on the screen reports which way the beads advance.
+        assertThat(bitmap.inkInTopQuadrant(right = false))
+            .isGreaterThan(bitmap.inkInTopQuadrant(right = true))
     }
 
     @Test
@@ -186,15 +203,35 @@ class TasbihBeadsTest {
     }
 
     @Test
-    fun `a flick across the gap counts one bead`() {
+    fun `a tap near any corner of the stage counts one bead`() {
+        // The whole stage is the tap target, not the beads: a tap well away from the string
+        // still counts. Four corners, four taps, four beads.
         var increments = 0
         strand(onIncrement = { increments++ })
 
-        // The strand runs top-right → bottom-left, so a drag that direction is a bead crossing
-        // the gap. One gesture is one bead however far it travels — a flick that counted by
-        // distance would run the tasbih up by ten on a fast swipe.
+        composeRule.onRoot().performTouchInput { click(Offset(left + 4f, top + 4f)) }
+        composeRule.onRoot().performTouchInput { click(Offset(right - 4f, top + 4f)) }
+        composeRule.onRoot().performTouchInput { click(Offset(left + 4f, bottom - 4f)) }
+        composeRule.onRoot().performTouchInput { click(Offset(right - 4f, bottom - 4f)) }
+        composeRule.waitForIdle()
+
+        assertThat(increments).isEqualTo(4)
+    }
+
+    @Test
+    fun `a swipe along the string counts one bead however far it goes`() {
+        var increments = 0
+        strand(onIncrement = { increments++ })
+
+        // The string climbs bottom-left to top-right, so a swipe that way is a bead pushed along
+        // it. One gesture is one bead however far it travels — a swipe that counted by distance
+        // would run the tasbih up by ten on one long stroke.
         composeRule.onRoot().performTouchInput {
-            swipeLeft(startX = right - 1f, endX = left + 1f, durationMillis = 200)
+            swipe(
+                start = Offset(left + width * 0.1f, bottom - height * 0.2f),
+                end = Offset(right - width * 0.1f, top + height * 0.2f),
+                durationMillis = 300,
+            )
         }
         composeRule.waitForIdle()
 
@@ -202,22 +239,89 @@ class TasbihBeadsTest {
     }
 
     @Test
-    fun `a drag that does not cross the gap settles back without counting`() {
+    fun `a swipe against the string counts nothing`() {
         var increments = 0
         strand(onIncrement = { increments++ })
 
-        // A finger that moves and changes its mind must not count. The crossing is tracked
-        // synchronously as the gesture runs precisely so a fast flick is decided correctly —
-        // which means a short one has to be decided correctly too.
+        // A finger that moves the wrong way is not a tap and not a push: it must not count.
         composeRule.onRoot().performTouchInput {
-            val start = center
-            down(start)
-            moveTo(start + androidx.compose.ui.geometry.Offset(-6f, 6f))
-            up()
+            swipe(
+                start = Offset(right - width * 0.2f, top + height * 0.3f),
+                end = Offset(left + width * 0.2f, bottom - height * 0.3f),
+                durationMillis = 300,
+            )
         }
         composeRule.waitForIdle()
 
         assertThat(increments).isEqualTo(0)
+    }
+
+    @Test
+    fun `the beads are announced as a button that counts`() {
+        var increments = 0
+        strand(onIncrement = { increments++ })
+
+        // TalkBack cannot tap a canvas at a point; the stage is a button whose action counts.
+        composeRule.onNode(
+            androidx.compose.ui.test.hasContentDescription(
+                androidx.test.core.app.ApplicationProvider
+                    .getApplicationContext<android.content.Context>()
+                    .getString(com.arshadshah.nimaz.core.ui.R.string.tap_to_count)
+            )
+        ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+
+        assertThat(increments).isEqualTo(1)
+    }
+
+    /**
+     * Renders the string at 1, raises it to 2 (which adds a bead to the upper stack), and
+     * captures it five frames (~80ms) into the 300ms slide and again once everything has settled.
+     */
+    private fun midFlightThenSettled(reducedMotion: Boolean): Pair<Bitmap, Bitmap> {
+        val count = androidx.compose.runtime.mutableIntStateOf(1)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    TasbihBeads(
+                        count = count.intValue,
+                        onIncrement = {},
+                        reducedMotion = reducedMotion,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.runOnUiThread { count.intValue = 2 }
+        // Frame by frame, idling between: the state write, the recomposition, the effect's
+        // launch and the animation's first frame each need their own turn of the loop.
+        repeat(6) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+        val midFlight = snapshot()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+        return midFlight to snapshot()
+    }
+
+    @Test
+    fun `a counted bead slides along the string rather than jumping`() {
+        val (midFlight, settled) = midFlightThenSettled(reducedMotion = false)
+
+        // A third of the way through its 300ms slide the bead is between the stacks, so the
+        // frame differs from the one it settles into.
+        assertThat(midFlight.sameAs(settled)).isFalse()
+    }
+
+    @Test
+    fun `with animations removed a counted bead jumps straight to its stack`() {
+        val (midFlight, settled) = midFlightThenSettled(reducedMotion = true)
+
+        // "Remove animations" is a request not to move things across the screen: the very next
+        // frame is already the settled one.
+        assertThat(midFlight.sameAs(settled)).isTrue()
     }
 
     @Test

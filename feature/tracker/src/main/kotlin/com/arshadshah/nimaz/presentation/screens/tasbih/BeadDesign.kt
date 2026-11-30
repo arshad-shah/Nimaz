@@ -11,8 +11,8 @@ import com.arshadshah.nimaz.presentation.theme.BeadColors
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 
 /**
- * A pluggable look for the [TasbihBeads] strand. The strand mechanics (hidden
- * loop, gap, one-bead crossing) stay fixed; a design supplies the **palette**,
+ * A pluggable look for the [TasbihBeads] string. The string mechanics (the edge-to-edge
+ * curve, the two stacks, one bead sliding between them) stay fixed; a design supplies the **palette**,
  * the **proportions**, and how a single bead is **drawn**. Add a new bead style
  * by declaring another [BeadDesign] in [BeadDesigns] (and listing it in
  * [BeadDesigns.all]) — no changes to the strand logic needed.
@@ -31,9 +31,8 @@ class BeadDesign(
     val resting: List<Color>,
     val active: List<Color> = BeadDesigns.GoldActive,
     val imame: List<Color> = BeadDesigns.JadeImame,
-    val beadFraction: Float = 0.060f, // bead radius / min side
+    val beadFraction: Float = 0.060f, // bead radius / min side (capped at 22dp by the string)
     val pack: Float = 2.06f,          // bunch spacing, in bead radii
-    val gapBeads: Float = 5.0f,       // gap width, in pack-spaces (wide — the active bead travels it)
     val drawBead: DrawScope.(center: Offset, r: Float, colors: List<Color>) -> Unit = DrawScope::roundBead,
 )
 
