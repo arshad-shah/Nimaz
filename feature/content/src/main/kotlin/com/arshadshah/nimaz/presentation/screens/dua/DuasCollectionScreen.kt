@@ -27,6 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bedtime
@@ -43,14 +46,12 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Search
@@ -59,7 +60,6 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
@@ -434,7 +434,11 @@ private fun getCategoryColor(categoryId: String): Color {
     }
 }
 
-private fun getCategoryIcon(iconName: String?): ImageVector {
+/**
+ * A category's icon, from the emoji code the content ships in `dua_categories.icon` (the same
+ * in every language). Internal so the test can walk every shipped code.
+ */
+internal fun getCategoryIcon(iconName: String?): ImageVector {
     if (iconName == null) return Icons.Default.Mosque
     return when (iconName) {
         "🌅" -> Icons.Default.LightMode
@@ -461,11 +465,12 @@ private fun getCategoryIcon(iconName: String?): ImageVector {
         "📖" -> Icons.AutoMirrored.Filled.MenuBook
         "💰" -> Icons.Default.Savings
         "💊" -> Icons.Default.LocalHospital
-        "🕊️" -> Icons.Default.Warning
+        // Hardship & Calamity is a dove — calm in hardship — not a warning triangle (U28).
+        "🕊️" -> Icons.Default.Spa
         "😤" -> Icons.Default.LocalFireDepartment
         "💳" -> Icons.Default.CreditCard
         "📜" -> Icons.Default.AutoStories
-        "🌿" -> Icons.Default.Lightbulb
+        "🌿" -> Icons.Default.Eco
         "👨‍👩‍👧" -> Icons.Default.Groups
         "💍" -> Icons.Default.Favorite
         "🐫" -> Icons.Default.Explore
@@ -479,7 +484,7 @@ private fun getCategoryIcon(iconName: String?): ImageVector {
         "🌬️" -> Icons.Default.WbTwilight
         "🤍" -> Icons.Default.Celebration
         "📿" -> Icons.Default.AutoAwesome
-        "🤝" -> Icons.Default.Public
+        "🤝" -> Icons.Default.Handshake
         else -> Icons.Default.Mosque
     }
 }

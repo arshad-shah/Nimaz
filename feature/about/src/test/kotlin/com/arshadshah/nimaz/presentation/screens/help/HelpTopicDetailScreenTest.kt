@@ -2,6 +2,11 @@ package com.arshadshah.nimaz.presentation.screens.help
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -173,6 +178,22 @@ class HelpTopicDetailScreenTest {
         composeRule.onNodeWithText("When is Fajr?").performClick()
 
         composeRule.onNodeWithText("At dawn.").assertExists()
+    }
+
+    @Test
+    fun `a question says whether its answer is open or closed (U28)`() {
+        topicState.value = HelpTopicUiState(
+            detail = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
+            isLoading = false,
+        )
+        setContent()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val row = composeRule.onNode(hasText("When is Fajr?") and hasClickAction())
+
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.cd_state_collapsed)))
+        row.performClick()
+        composeRule.onNode(hasText("When is Fajr?") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.cd_state_expanded)))
     }
 
     @Test
