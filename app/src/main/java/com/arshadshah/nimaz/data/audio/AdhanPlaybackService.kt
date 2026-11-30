@@ -19,6 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.ui.R as CoreUiR
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -129,10 +130,8 @@ class AdhanPlaybackService : Service() {
 
                 // Store prayer notification content for merged notification
                 currentPrayerName = prayerName
-                notificationTitle =
-                    intent.getStringExtra(EXTRA_NOTIFICATION_TITLE) ?: "$prayerName Adhan"
-                notificationMessage =
-                    intent.getStringExtra(EXTRA_NOTIFICATION_MESSAGE) ?: "Tap to stop"
+                notificationTitle = intent.getStringExtra(EXTRA_NOTIFICATION_TITLE).orEmpty()
+                notificationMessage = intent.getStringExtra(EXTRA_NOTIFICATION_MESSAGE).orEmpty()
                 notificationColor = intent.getIntExtra(EXTRA_NOTIFICATION_COLOR, 0)
                 vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true)
 
@@ -370,11 +369,13 @@ class AdhanPlaybackService : Service() {
         }
 
         // Use prayer notification content if available, otherwise fallback
-        val title = notificationTitle.ifEmpty { "$prayerName Adhan" }
-        val message = notificationMessage.ifEmpty { "Tap to stop" }
+        val title = notificationTitle.ifEmpty {
+            getString(CoreUiR.string.notif_adhan_fallback_title, prayerName)
+        }
+        val message = notificationMessage.ifEmpty { getString(CoreUiR.string.notif_adhan_tap_to_stop) }
 
         // Style the "Stop Adhan" action text in red
-        val stopLabel = SpannableString("Stop Adhan").apply {
+        val stopLabel = SpannableString(getString(CoreUiR.string.notif_adhan_stop)).apply {
             setSpan(ForegroundColorSpan(0xFFE53935.toInt()), 0, length, 0)
         }
 

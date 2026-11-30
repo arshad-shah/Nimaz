@@ -229,7 +229,7 @@ class BootReceiver : BroadcastReceiver() {
             val shouldPlayBeep = globalAdhanEnabled && isSunrise && !dndBlocksAdhan
 
             // Get notification content for merging into adhan service notification
-            val notifTitle = NotificationContentHelper.getPrayerTitle(prayerType, prayerTime)
+            val notifTitle = NotificationContentHelper.getPrayerTitle(context, prayerType, prayerTime)
             val notifMessage = NotificationContentHelper.getShortMessage(context, prayerType)
             val notifColor = getPrayerColor(prayerType)
 
@@ -397,7 +397,13 @@ class BootReceiver : BroadcastReceiver() {
         }
 
         val title =
-            NotificationContentHelper.getPreReminderTitle(context, prayerName, minutesBefore)
+            NotificationContentHelper.getPreReminderTitle(
+                context,
+                // The extra carries the English name (it also keys the notification id); the
+                // title shows the name in the app's language.
+                NotificationContentHelper.prayerLabel(context, prayerType.ifEmpty { prayerName }),
+                minutesBefore,
+            )
         val message = NotificationContentHelper.getPreReminderMessage(context, prayerName)
         val bigText = "$message\n\n${NotificationContentHelper.getTimeBasedGreeting(context)}"
 
@@ -468,9 +474,9 @@ class BootReceiver : BroadcastReceiver() {
 
         // Get enhanced content. The time now lives in the title, so the body is
         // just the calm reminder plus a short reflection when expanded.
-        val title = NotificationContentHelper.getPrayerTitle(prayerType, prayerTime)
+        val title = NotificationContentHelper.getPrayerTitle(context, prayerType, prayerTime)
         val shortMessage = NotificationContentHelper.getShortMessage(context, prayerType)
-        val reflection = NotificationContentHelper.getPrayerMessage(prayerType)
+        val reflection = NotificationContentHelper.getPrayerMessage(context, prayerType)
         val bigText = "$shortMessage\n\n$reflection"
 
         val channelId = if (adhanEnabled) {
@@ -542,7 +548,7 @@ class BootReceiver : BroadcastReceiver() {
                 mainPrayers.count { it.status == PrayerStatus.MISSED || it.status == PrayerStatus.NOT_PRAYED }
             val missedPrayers = mainPrayers
                 .filter { it.status == PrayerStatus.MISSED || it.status == PrayerStatus.NOT_PRAYED }
-                .map { it.prayerName.displayName() }
+                .map { NotificationContentHelper.prayerLabel(context, it.prayerName.name) }
 
             // Get notification content
             val summaryContent = NotificationContentHelper.getDailySummaryContent(

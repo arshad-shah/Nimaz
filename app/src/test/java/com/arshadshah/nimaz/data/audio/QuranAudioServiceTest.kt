@@ -144,7 +144,7 @@ class QuranAudioServiceTest {
         create()
 
         assertThat(notification()!!.extras.getString(Notification.EXTRA_TEXT))
-            .isEqualTo("Downloading 12 of 286 ayahs")
+            .isEqualTo("Downloading ayahs: 12 of 286")
     }
 
     @Test
@@ -278,5 +278,26 @@ class QuranAudioServiceTest {
 
         // A collector that outlived the service would re-post here.
         assertThat(notification()).isNull()
+    }
+
+    /** D10: the lock-screen player's buttons and channel were English in every language. */
+    @Test
+    @Config(qualifiers = "de")
+    fun `the media buttons, the progress line and the channel follow the device language`() {
+        audioState.value = AudioState(isActive = true, isPlaying = false, currentTitle = "Yasin")
+        create()
+        assertThat(notification()!!.actions.map { it.title.toString() })
+            .containsExactly("Zurück", "Abspielen", "Weiter").inOrder()
+        assertThat(
+            notificationManager.getNotificationChannel(QuranAudioService.CHANNEL_ID).name.toString()
+        ).isEqualTo("Quran-Audio")
+
+        notificationManager.cancelAll()
+        audioState.value = AudioState(
+            isPreparing = true, currentTitle = "Al-Baqarah", downloadedCount = 12, totalToDownload = 286,
+        )
+        create()
+        assertThat(notification()!!.extras.getString(Notification.EXTRA_TEXT))
+            .isEqualTo("Verse werden geladen: 12 von 286")
     }
 }

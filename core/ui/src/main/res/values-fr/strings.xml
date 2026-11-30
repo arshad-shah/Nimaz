@@ -2209,4 +2209,83 @@
     <string name="notif_channel_adhan_name">Adhan</string>
     <string name="notif_channel_adhan_no_vibration_name">Adhan (sans vibration)</string>
     <string name="notif_channel_adhan_description">Affichée pendant que l\'adhan est joué à l\'heure de la prière</string>
+    <string name="notif_channel_prayer_name">Heures de prière</string>
+    <string name="notif_channel_prayer_description">Notifications des heures de prière avec des rappels islamiques</string>
+    <string name="notif_channel_prayer_no_vibration_name">Heures de prière (sans vibration)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Notifications des heures de prière sans vibration</string>
+    <string name="notif_channel_prayer_silent_name">Heures de prière (silencieux)</string>
+    <string name="notif_channel_prayer_silent_description">Notifications des heures de prière sans son ni vibration</string>
+    <string name="notif_channel_daily_summary_name">Bilan quotidien des prières</string>
+    <string name="notif_channel_daily_summary_description">Bilan du soir des prières accomplies dans la journée</string>
+    <string name="notif_channel_quran_audio_name">Audio du Coran</string>
+    <string name="notif_channel_quran_audio_description">Commandes de lecture audio du Coran</string>
+    <string name="notif_quran_downloading">Téléchargement des versets : %1$d sur %2$d</string>
+    <string name="notif_adhan_fallback_title">Adhan de %1$s</string>
+    <string name="notif_adhan_tap_to_stop">Touchez pour arrêter</string>
+    <string name="notif_adhan_stop">Arrêter l\'adhan</string>
+    <string name="notif_prayer_fallback_name">Prière</string>
+    <string name="notif_reflection_generic">C\'est l\'heure de la prière de %1$s.</string>
+    <string name="notif_summary_big_all_done">Vous avez accompli les %1$d prières aujourd\'hui.\n\nGardez cette belle constance !\n« Celui qui préserve ses prières aura lumière, preuve et salut au Jour de la Résurrection. »</string>
+    <string name="notif_summary_big_all_missed">Les prières d\'aujourd\'hui sont passées.\n\nNe perdez pas espoir — la miséricorde d\'Allah est immense.\nPensez à rattraper les prières manquées (qada).\n\n« Dis : Ô Mes serviteurs qui avez commis des excès à votre propre détriment, ne désespérez pas de la miséricorde d\'Allah. » — Coran 39:53</string>
+    <string name="notif_summary_big_progress">Progrès du jour : %1$d/%2$d prières</string>
+    <string name="notif_summary_big_missed">Manquées : %1$s</string>
+    <string name="notif_summary_big_closing">Que demain soit un meilleur jour, insha\'Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>« La prière est meilleure que le sommeil. » Commencez votre journée dans la bénédiction.</item>
+        <item>Les anges sont témoins du Fajr. Soyez de ceux qui répondent à l\'appel.</item>
+        <item>Réveillez-vous à la miséricorde d\'Allah. L\'aube porte des bénédictions particulières.</item>
+        <item>« Les deux rak\'ah du Fajr valent mieux que le monde et tout ce qu\'il contient. »</item>
+        <item>Commencez votre journée par le rappel d\'Allah. La réussite accompagne ceux qui prient.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Faites une pause dans votre travail et reliez-vous à votre Créateur.</item>
+        <item>La prière de midi apporte la sérénité à une journée chargée.</item>
+        <item>Prenez un moment pour ressourcer votre âme avec le Dhuhr.</item>
+        <item>« Certes, la prière préserve de la turpitude et du blâmable. »</item>
+        <item>Quelques minutes avec Allah peuvent transformer toute votre journée.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>« Soyez assidus aux prières, et surtout à la prière médiane. »</item>
+        <item>La prière de l\'après-midi – ne la laissez pas passer inaperçue.</item>
+        <item>Asr : un moment de réflexion alors que la journée avance.</item>
+        <item>Le Prophète (paix sur lui) a souligné l\'importance de l\'Asr. Répondez à l\'appel.</item>
+        <item>Faites une pause et priez. Allah attend votre entretien avec Lui.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Alors que le soleil se couche, levez-vous pour adorer le Très-Haut.</item>
+        <item>Terminez votre journée de travail en remerciant Allah.</item>
+        <item>La nuit commence avec le Maghrib. Commencez-la bien.</item>
+        <item>« Celui qui accomplit les deux prières fraîches entrera au Paradis. »</item>
+        <item>Contemplez la beauté du coucher du soleil et remerciez votre Créateur.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Complétez vos prières quotidiennes avec l\'Isha.</item>
+        <item>« S\'ils savaient ce qu\'il y a dans l\'Isha et le Fajr… »</item>
+        <item>La prière de la nuit – votre dernier entretien avec Allah aujourd\'hui.</item>
+        <item>Isha : scellez votre journée par la bénédiction et le pardon.</item>
+        <item>Que votre dernier acte de la journée soit l\'adoration.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Celui qui prie le Fajr, puis invoque Allah jusqu\'au lever du soleil et prie deux rak\'ah, obtient la récompense d\'un Hajj et d\'une Omra.</item>
+        <item>Une nouvelle journée de miséricorde et d\'occasions commence — saisissez ses bénédictions.</item>
+        <item>La prière du Duha est une aumône due pour chaque articulation du corps.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masha\'Allah ! Vous avez accompli toutes vos prières aujourd\'hui.</item>
+        <item>Alhamdulillah ! Une journée de prière parfaite.</item>
+        <item>Bravo ! Les 5 prières accomplies aujourd\'hui.</item>
+        <item>Allah agrée ceux qui préservent leurs prières.</item>
+        <item>Barakallahu fik ! Vous avez rempli votre devoir aujourd\'hui.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>N\'oubliez pas : il n\'est jamais trop tard pour rattraper les prières manquées.</item>
+        <item>Ne désespérez pas de la miséricorde d\'Allah. Rattrapez (qada) les prières manquées.</item>
+        <item>Demain est une nouvelle occasion de préserver toutes les prières.</item>
+        <item>Demandez pardon à Allah et efforcez-vous de faire mieux.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Les prières d\'aujourd\'hui ont été manquées, mais la porte d\'Allah est toujours ouverte.</item>
+        <item>Faites tawbah et recommencez demain, insha\'Allah.</item>
+        <item>Ne désespérez pas. Allah aime ceux qui reviennent à Lui.</item>
+    </string-array>
 </resources>

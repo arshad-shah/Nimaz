@@ -2172,4 +2172,83 @@
     <string name="notif_channel_adhan_name">Ezan</string>
     <string name="notif_channel_adhan_no_vibration_name">Ezan (titreşimsiz)</string>
     <string name="notif_channel_adhan_description">Namaz vaktinde ezan okunurken gösterilir</string>
+    <string name="notif_channel_prayer_name">Namaz vakitleri</string>
+    <string name="notif_channel_prayer_description">İslami hatırlatmalarla namaz vakti bildirimleri</string>
+    <string name="notif_channel_prayer_no_vibration_name">Namaz vakitleri (titreşimsiz)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Titreşimsiz namaz vakti bildirimleri</string>
+    <string name="notif_channel_prayer_silent_name">Namaz vakitleri (sessiz)</string>
+    <string name="notif_channel_prayer_silent_description">Sessiz ve titreşimsiz namaz vakti bildirimleri</string>
+    <string name="notif_channel_daily_summary_name">Günlük namaz özeti</string>
+    <string name="notif_channel_daily_summary_description">Gün içinde kıldığınız namazların akşam özeti</string>
+    <string name="notif_channel_quran_audio_name">Kur\'an sesi</string>
+    <string name="notif_channel_quran_audio_description">Kur\'an sesli oynatma kontrolleri</string>
+    <string name="notif_quran_downloading">Ayetler indiriliyor: %1$d / %2$d</string>
+    <string name="notif_adhan_fallback_title">%1$s ezanı</string>
+    <string name="notif_adhan_tap_to_stop">Durdurmak için dokunun</string>
+    <string name="notif_adhan_stop">Ezanı durdur</string>
+    <string name="notif_prayer_fallback_name">Namaz</string>
+    <string name="notif_reflection_generic">%1$s namazı vakti geldi.</string>
+    <string name="notif_summary_big_all_done">Bugün %1$d vakit namazın hepsini kıldınız.\n\nBu güzel istikrarı sürdürün!\n\"Namazlarını koruyanlar için kıyamet gününde nur, delil ve kurtuluş vardır.\"</string>
+    <string name="notif_summary_big_all_missed">Bugünün namaz vakitleri geçti.\n\nÜmidinizi kaybetmeyin — Allah\'ın rahmeti geniştir.\nKaçırılan namazları kaza etmeyi düşünün.\n\n\"De ki: Ey kendi aleyhlerine haddi aşan kullarım! Allah\'ın rahmetinden ümidinizi kesmeyin.\" — Kur\'an 39:53</string>
+    <string name="notif_summary_big_progress">Bugünkü ilerleme: %1$d/%2$d namaz</string>
+    <string name="notif_summary_big_missed">Kaçırılan: %1$s</string>
+    <string name="notif_summary_big_closing">İnşallah yarın daha güzel bir gün olur.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>\"Namaz uykudan hayırlıdır.\" Gününüze bereketle başlayın.</item>
+        <item>Melekler sabah namazına şahitlik eder. Çağrıya icabet edenlerden olun.</item>
+        <item>Allah\'ın rahmetine uyanın. Sabahın erken saatleri özel bereketler taşır.</item>
+        <item>\"Sabah namazının iki rekâtı dünyadan ve içindekilerden daha hayırlıdır.\"</item>
+        <item>Gününüze Allah\'ı anarak başlayın. Başarı namaz kılanlarla beraberdir.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>İşinize ara verin ve Yaratıcınızla bağ kurun.</item>
+        <item>Öğle namazı yoğun bir güne huzur getirir.</item>
+        <item>Öğle namazıyla ruhunuzu tazelemek için bir an ayırın.</item>
+        <item>\"Şüphesiz namaz, hayasızlıktan ve kötülükten alıkoyar.\"</item>
+        <item>Allah ile geçen birkaç dakika bütün gününüzü değiştirebilir.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>\"Namazlara ve orta namaza devam edin.\"</item>
+        <item>İkindi namazı – fark edilmeden geçip gitmesine izin vermeyin.</item>
+        <item>İkindi: gün ilerlerken bir tefekkür anı.</item>
+        <item>Peygamberimiz (s.a.v.) ikindi namazının önemini vurguladı. Çağrıya icabet edin.</item>
+        <item>Durun ve namaz kılın. Allah sizinle buluşmayı bekliyor.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Güneş batarken Yüce Allah\'a ibadete kalkın.</item>
+        <item>Günün işini Allah\'a şükürle bitirin.</item>
+        <item>Gece akşam namazıyla başlar. Ona güzel başlayın.</item>
+        <item>\"Kim iki serin vakit namazını kılarsa cennete girer.\"</item>
+        <item>Gün batımının güzelliğine şahit olun ve Yaratıcınıza şükredin.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Günlük namazlarınızı yatsı ile tamamlayın.</item>
+        <item>\"Yatsı ve sabah namazında ne olduğunu bir bilselerdi...\"</item>
+        <item>Gece namazı – bugün Allah ile son buluşmanız.</item>
+        <item>Yatsı: Gününüzü bereket ve bağışlanma ile mühürleyin.</item>
+        <item>Günün son ameli ibadet olsun.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Sabah namazını kılıp güneş doğana kadar Allah\'ı zikreden, sonra iki rekât namaz kılan kimse bir hac ve umre sevabı kazanır.</item>
+        <item>Rahmet ve fırsatlarla dolu yeni bir gün başlıyor — bereketini değerlendirin.</item>
+        <item>Kuşluk namazı, bedenin her eklemi için verilmesi gereken bir sadakadır.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Maşallah! Bugün bütün namazlarınızı kıldınız.</item>
+        <item>Elhamdülillah! Mükemmel bir namaz günü.</item>
+        <item>Tebrikler! Bugün 5 vakit namazın hepsi kılındı.</item>
+        <item>Allah namazlarını koruyanlardan razıdır.</item>
+        <item>Barekallahu fik! Bugün görevinizi yerine getirdiniz.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Unutmayın, kaçırılan namazları kaza etmek için asla geç değildir.</item>
+        <item>Allah\'ın rahmetinden ümidinizi kesmeyin. Kaçırılan namazları kaza edin.</item>
+        <item>Yarın bütün namazları kılmak için yeni bir fırsat.</item>
+        <item>Allah\'tan af dileyin ve daha iyisi için gayret edin.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Bugünün namazları kaçırıldı, ama Allah\'ın kapısı her zaman açık.</item>
+        <item>Tövbe edin ve yarın yeniden başlayın, inşallah.</item>
+        <item>Ümitsizliğe kapılmayın. Allah kendisine dönenleri sever.</item>
+    </string-array>
 </resources>

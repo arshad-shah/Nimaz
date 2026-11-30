@@ -2368,4 +2368,83 @@
     <string name="notif_channel_adhan_name">Adhan</string>
     <string name="notif_channel_adhan_no_vibration_name">Adhan (no vibration)</string>
     <string name="notif_channel_adhan_description">Shown while the adhan plays at prayer time</string>
+    <string name="notif_channel_prayer_name">Prayer times</string>
+    <string name="notif_channel_prayer_description">Notifications for prayer times with Islamic reminders</string>
+    <string name="notif_channel_prayer_no_vibration_name">Prayer times (no vibration)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Prayer time notifications without vibration</string>
+    <string name="notif_channel_prayer_silent_name">Prayer times (silent)</string>
+    <string name="notif_channel_prayer_silent_description">Prayer time notifications with no sound and no vibration</string>
+    <string name="notif_channel_daily_summary_name">Daily prayer summary</string>
+    <string name="notif_channel_daily_summary_description">Nightly summary of your daily prayer completion</string>
+    <string name="notif_channel_quran_audio_name">Quran audio</string>
+    <string name="notif_channel_quran_audio_description">Quran audio playback controls</string>
+    <string name="notif_quran_downloading">Downloading ayahs: %1$d of %2$d</string>
+    <string name="notif_adhan_fallback_title">%1$s adhan</string>
+    <string name="notif_adhan_tap_to_stop">Tap to stop</string>
+    <string name="notif_adhan_stop">Stop adhan</string>
+    <string name="notif_prayer_fallback_name">Prayer</string>
+    <string name="notif_reflection_generic">It\'s time for %1$s prayer.</string>
+    <string name="notif_summary_big_all_done">You\'ve completed all %1$d prayers today.\n\nKeep up this beautiful consistency!\n\"Those who maintain their prayers will have light, proof, and salvation on the Day of Resurrection.\"</string>
+    <string name="notif_summary_big_all_missed">Today\'s prayers have passed.\n\nDon\'t lose hope - Allah\'s mercy is vast.\nConsider making up missed prayers (Qada).\n\n\"Say: O My servants who have transgressed against themselves, do not despair of the mercy of Allah.\" - Quran 39:53</string>
+    <string name="notif_summary_big_progress">Today\'s progress: %1$d/%2$d prayers</string>
+    <string name="notif_summary_big_missed">Missed: %1$s</string>
+    <string name="notif_summary_big_closing">May tomorrow be a better day, insha\'Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>\"Prayer is better than sleep.\" Start your day blessed.</item>
+        <item>The angels witness Fajr. Be among those who answer the call.</item>
+        <item>Wake up to Allah\'s mercy. The early morning holds special blessings.</item>
+        <item>\"The two rakats of Fajr are better than the world and all it contains.\"</item>
+        <item>Begin your day in remembrance of Allah. Success follows those who pray.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Pause from your work and connect with your Creator.</item>
+        <item>The midday prayer brings tranquility to a busy day.</item>
+        <item>Take a moment to recharge your soul with Dhuhr.</item>
+        <item>\"Indeed, prayer prohibits immorality and wrongdoing.\"</item>
+        <item>A few minutes with Allah can transform your entire day.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>\"Guard strictly the prayers, especially the middle prayer.\"</item>
+        <item>The afternoon prayer - don\'t let it pass unnoticed.</item>
+        <item>Asr: A moment of reflection as the day progresses.</item>
+        <item>The Prophet (PBUH) emphasized the importance of Asr. Answer the call.</item>
+        <item>Pause and pray. Allah awaits your conversation.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>As the sun sets, rise in worship of the Most High.</item>
+        <item>End your day\'s work with gratitude to Allah.</item>
+        <item>The night begins with Maghrib. Start it right.</item>
+        <item>\"Whoever prays the two cool prayers will enter Paradise.\"</item>
+        <item>Witness the beauty of sunset and thank your Creator.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Complete your daily prayers with Isha.</item>
+        <item>\"If they only knew what was in Isha and Fajr...\"</item>
+        <item>The night prayer - your final conversation with Allah today.</item>
+        <item>Isha: Seal your day with blessings and forgiveness.</item>
+        <item>Let your last act of the day be worship.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Whoever prays Fajr, then remembers Allah until sunrise and prays two rak\'ahs, earns the reward of a Hajj and Umrah.</item>
+        <item>A new day of mercy and opportunity begins — seize its blessings.</item>
+        <item>The Duha prayer is a charity due for every joint of the body.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masha\'Allah! You\'ve completed all your prayers today.</item>
+        <item>Alhamdulillah! A perfect day of prayer.</item>
+        <item>Well done! All 5 prayers completed today.</item>
+        <item>Allah is pleased with those who maintain their prayers.</item>
+        <item>Barakallahu feek! You\'ve fulfilled your duty today.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Remember, it\'s never too late to make up missed prayers.</item>
+        <item>Don\'t lose hope in Allah\'s mercy. Make qada for missed prayers.</item>
+        <item>Tomorrow is a new opportunity to maintain all prayers.</item>
+        <item>Seek Allah\'s forgiveness and strive to do better.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Today\'s prayers were missed, but Allah\'s door is always open.</item>
+        <item>Make tawbah and start fresh tomorrow, insha\'Allah.</item>
+        <item>Don\'t despair. Allah loves those who return to Him.</item>
+    </string-array>
 </resources>

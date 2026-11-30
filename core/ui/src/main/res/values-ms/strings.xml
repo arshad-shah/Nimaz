@@ -2126,4 +2126,83 @@
     <string name="notif_channel_adhan_name">Azan</string>
     <string name="notif_channel_adhan_no_vibration_name">Azan (tanpa getaran)</string>
     <string name="notif_channel_adhan_description">Dipaparkan semasa azan dimainkan pada waktu solat</string>
+    <string name="notif_channel_prayer_name">Waktu solat</string>
+    <string name="notif_channel_prayer_description">Pemberitahuan waktu solat dengan peringatan Islam</string>
+    <string name="notif_channel_prayer_no_vibration_name">Waktu solat (tanpa getaran)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Pemberitahuan waktu solat tanpa getaran</string>
+    <string name="notif_channel_prayer_silent_name">Waktu solat (senyap)</string>
+    <string name="notif_channel_prayer_silent_description">Pemberitahuan waktu solat tanpa bunyi dan tanpa getaran</string>
+    <string name="notif_channel_daily_summary_name">Ringkasan solat harian</string>
+    <string name="notif_channel_daily_summary_description">Ringkasan malam solat yang anda tunaikan hari ini</string>
+    <string name="notif_channel_quran_audio_name">Audio Al-Quran</string>
+    <string name="notif_channel_quran_audio_description">Kawalan main balik audio Al-Quran</string>
+    <string name="notif_quran_downloading">Memuat turun ayat: %1$d daripada %2$d</string>
+    <string name="notif_adhan_fallback_title">Azan %1$s</string>
+    <string name="notif_adhan_tap_to_stop">Ketik untuk berhenti</string>
+    <string name="notif_adhan_stop">Hentikan azan</string>
+    <string name="notif_prayer_fallback_name">Solat</string>
+    <string name="notif_reflection_generic">Sudah tiba waktu solat %1$s.</string>
+    <string name="notif_summary_big_all_done">Anda telah menunaikan kesemua %1$d solat hari ini.\n\nTeruskan keistiqamahan yang indah ini!\n\"Sesiapa yang memelihara solatnya, baginya cahaya, bukti dan keselamatan pada hari kiamat.\"</string>
+    <string name="notif_summary_big_all_missed">Waktu solat hari ini telah berlalu.\n\nJangan berputus asa — rahmat Allah amat luas.\nPertimbangkan untuk mengqada solat yang tertinggal.\n\n\"Katakanlah: Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri, janganlah kamu berputus asa daripada rahmat Allah.\" — Al-Quran 39:53</string>
+    <string name="notif_summary_big_progress">Kemajuan hari ini: %1$d/%2$d solat</string>
+    <string name="notif_summary_big_missed">Tertinggal: %1$s</string>
+    <string name="notif_summary_big_closing">Semoga esok menjadi hari yang lebih baik, insya-Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>\"Solat itu lebih baik daripada tidur.\" Mulakan hari anda dengan berkat.</item>
+        <item>Para malaikat menyaksikan solat Fajr. Jadilah antara mereka yang menyahut seruan.</item>
+        <item>Bangunlah menuju rahmat Allah. Awal pagi menyimpan keberkatan yang istimewa.</item>
+        <item>\"Dua rakaat Fajr lebih baik daripada dunia dan segala isinya.\"</item>
+        <item>Mulakan hari anda dengan mengingati Allah. Kejayaan mengiringi mereka yang bersolat.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Berhentilah seketika daripada kerja dan hubungkan diri anda dengan Pencipta.</item>
+        <item>Solat tengah hari membawa ketenangan pada hari yang sibuk.</item>
+        <item>Luangkan masa untuk menyegarkan jiwa anda dengan Dhuhr.</item>
+        <item>\"Sesungguhnya solat itu mencegah daripada perbuatan keji dan mungkar.\"</item>
+        <item>Beberapa minit bersama Allah boleh mengubah seluruh hari anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>\"Peliharalah segala solat, terutama solat wusta.\"</item>
+        <item>Solat petang – jangan biarkan ia berlalu begitu sahaja.</item>
+        <item>Asr: saat untuk merenung ketika hari berlalu.</item>
+        <item>Nabi (SAW) menekankan kepentingan solat Asr. Sahutlah seruan.</item>
+        <item>Berhentilah seketika dan bersolatlah. Allah menanti munajat anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Ketika matahari terbenam, bangkitlah beribadah kepada Yang Maha Tinggi.</item>
+        <item>Akhiri kerja hari ini dengan bersyukur kepada Allah.</item>
+        <item>Malam bermula dengan Maghrib. Mulakannya dengan betul.</item>
+        <item>\"Sesiapa yang menunaikan dua solat yang dingin akan masuk syurga.\"</item>
+        <item>Saksikan keindahan matahari terbenam dan bersyukurlah kepada Pencipta anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Sempurnakan solat harian anda dengan Isha.</item>
+        <item>\"Sekiranya mereka tahu apa yang ada pada solat Isha dan Fajr...\"</item>
+        <item>Solat malam – munajat terakhir anda bersama Allah hari ini.</item>
+        <item>Isha: tutup hari anda dengan keberkatan dan keampunan.</item>
+        <item>Jadikan ibadah amalan terakhir anda hari ini.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Sesiapa yang solat Fajr, kemudian berzikir kepada Allah hingga matahari terbit dan solat dua rakaat, mendapat pahala haji dan umrah.</item>
+        <item>Hari baharu penuh rahmat dan peluang bermula — rebutlah keberkatannya.</item>
+        <item>Solat Duha ialah sedekah bagi setiap sendi tubuh.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masya-Allah! Anda telah menunaikan semua solat hari ini.</item>
+        <item>Alhamdulillah! Hari solat yang sempurna.</item>
+        <item>Syabas! Kelima-lima solat ditunaikan hari ini.</item>
+        <item>Allah reda kepada mereka yang memelihara solat.</item>
+        <item>Barakallahu fik! Anda telah menunaikan kewajipan hari ini.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Ingat, tidak pernah terlambat untuk mengqada solat yang tertinggal.</item>
+        <item>Jangan berputus asa daripada rahmat Allah. Qadalah solat yang tertinggal.</item>
+        <item>Esok ialah peluang baharu untuk memelihara semua solat.</item>
+        <item>Mohonlah keampunan Allah dan berusahalah untuk menjadi lebih baik.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Solat hari ini tertinggal, tetapi pintu Allah sentiasa terbuka.</item>
+        <item>Bertaubatlah dan mulakan semula esok, insya-Allah.</item>
+        <item>Jangan berputus asa. Allah mengasihi mereka yang kembali kepada-Nya.</item>
+    </string-array>
 </resources>

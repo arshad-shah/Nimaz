@@ -2166,4 +2166,83 @@
     <string name="notif_channel_adhan_name">Adhan</string>
     <string name="notif_channel_adhan_no_vibration_name">Adhan (ohne Vibration)</string>
     <string name="notif_channel_adhan_description">Wird angezeigt, während der Adhan zur Gebetszeit erklingt</string>
+    <string name="notif_channel_prayer_name">Gebetszeiten</string>
+    <string name="notif_channel_prayer_description">Benachrichtigungen zu den Gebetszeiten mit islamischen Erinnerungen</string>
+    <string name="notif_channel_prayer_no_vibration_name">Gebetszeiten (ohne Vibration)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Gebetszeit-Benachrichtigungen ohne Vibration</string>
+    <string name="notif_channel_prayer_silent_name">Gebetszeiten (lautlos)</string>
+    <string name="notif_channel_prayer_silent_description">Gebetszeit-Benachrichtigungen ohne Ton und ohne Vibration</string>
+    <string name="notif_channel_daily_summary_name">Tägliche Gebetsübersicht</string>
+    <string name="notif_channel_daily_summary_description">Abendliche Übersicht über Ihre verrichteten Gebete</string>
+    <string name="notif_channel_quran_audio_name">Quran-Audio</string>
+    <string name="notif_channel_quran_audio_description">Steuerung der Quran-Wiedergabe</string>
+    <string name="notif_quran_downloading">Verse werden geladen: %1$d von %2$d</string>
+    <string name="notif_adhan_fallback_title">%1$s-Adhan</string>
+    <string name="notif_adhan_tap_to_stop">Zum Beenden tippen</string>
+    <string name="notif_adhan_stop">Adhan stoppen</string>
+    <string name="notif_prayer_fallback_name">Gebet</string>
+    <string name="notif_reflection_generic">Es ist Zeit für das %1$s-Gebet.</string>
+    <string name="notif_summary_big_all_done">Sie haben heute alle %1$d Gebete verrichtet.\n\nBleiben Sie bei dieser schönen Beständigkeit!\n„Wer seine Gebete einhält, dem werden sie am Tag der Auferstehung Licht, Beweis und Rettung sein.“</string>
+    <string name="notif_summary_big_all_missed">Die heutigen Gebete sind vorüber.\n\nVerlieren Sie nicht die Hoffnung – Allahs Barmherzigkeit ist weit.\nErwägen Sie, versäumte Gebete nachzuholen (Qada).\n\n„Sag: O Meine Diener, die ihr gegen euch selbst maßlos gewesen seid, verliert nicht die Hoffnung auf Allahs Barmherzigkeit.“ – Quran 39:53</string>
+    <string name="notif_summary_big_progress">Heutiger Fortschritt: %1$d/%2$d Gebete</string>
+    <string name="notif_summary_big_missed">Versäumt: %1$s</string>
+    <string name="notif_summary_big_closing">Möge morgen ein besserer Tag sein, insha\'Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>„Das Gebet ist besser als der Schlaf.“ Beginnen Sie Ihren Tag gesegnet.</item>
+        <item>Die Engel bezeugen das Fajr-Gebet. Gehören Sie zu denen, die dem Ruf folgen.</item>
+        <item>Erwachen Sie zur Barmherzigkeit Allahs. Der frühe Morgen birgt besonderen Segen.</item>
+        <item>„Die zwei Rak\'as des Fajr sind besser als die Welt und alles, was sie enthält.“</item>
+        <item>Beginnen Sie Ihren Tag im Gedenken an Allah. Erfolg folgt denen, die beten.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Halten Sie in Ihrer Arbeit inne und verbinden Sie sich mit Ihrem Schöpfer.</item>
+        <item>Das Mittagsgebet bringt Ruhe in einen geschäftigen Tag.</item>
+        <item>Nehmen Sie sich einen Moment, um Ihre Seele mit Dhuhr zu stärken.</item>
+        <item>„Wahrlich, das Gebet hält von Schändlichem und Verwerflichem ab.“</item>
+        <item>Ein paar Minuten mit Allah können Ihren ganzen Tag verwandeln.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>„Haltet die Gebete ein, besonders das mittlere Gebet.“</item>
+        <item>Das Nachmittagsgebet – lassen Sie es nicht unbemerkt verstreichen.</item>
+        <item>Asr: ein Moment der Besinnung, während der Tag voranschreitet.</item>
+        <item>Der Prophet (Friede sei mit ihm) betonte die Bedeutung des Asr. Folgen Sie dem Ruf.</item>
+        <item>Halten Sie inne und beten Sie. Allah erwartet Ihr Gespräch.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Während die Sonne untergeht, erheben Sie sich zur Anbetung des Allerhöchsten.</item>
+        <item>Beenden Sie Ihr Tagewerk mit Dankbarkeit gegenüber Allah.</item>
+        <item>Die Nacht beginnt mit Maghrib. Beginnen Sie sie richtig.</item>
+        <item>„Wer die beiden kühlen Gebete verrichtet, wird ins Paradies eintreten.“</item>
+        <item>Betrachten Sie die Schönheit des Sonnenuntergangs und danken Sie Ihrem Schöpfer.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Vervollständigen Sie Ihre täglichen Gebete mit Isha.</item>
+        <item>„Wenn sie nur wüssten, was im Isha und im Fajr liegt …“</item>
+        <item>Das Nachtgebet – Ihr letztes Gespräch mit Allah für heute.</item>
+        <item>Isha: Besiegeln Sie Ihren Tag mit Segen und Vergebung.</item>
+        <item>Lassen Sie Ihre letzte Tat des Tages Anbetung sein.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Wer Fajr betet, dann Allahs gedenkt bis zum Sonnenaufgang und zwei Rak\'as betet, erhält den Lohn eines Hadsch und einer Umra.</item>
+        <item>Ein neuer Tag voller Barmherzigkeit und Möglichkeiten beginnt – nutzen Sie seinen Segen.</item>
+        <item>Das Duha-Gebet ist eine Spende für jedes Gelenk des Körpers.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masha\'Allah! Sie haben heute alle Gebete verrichtet.</item>
+        <item>Alhamdulillah! Ein vollkommener Gebetstag.</item>
+        <item>Gut gemacht! Heute alle 5 Gebete verrichtet.</item>
+        <item>Allah hat Wohlgefallen an denen, die ihre Gebete einhalten.</item>
+        <item>Barakallahu fik! Sie haben heute Ihre Pflicht erfüllt.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Denken Sie daran: Es ist nie zu spät, versäumte Gebete nachzuholen.</item>
+        <item>Verlieren Sie nicht die Hoffnung auf Allahs Barmherzigkeit. Holen Sie versäumte Gebete nach (Qada).</item>
+        <item>Morgen ist eine neue Gelegenheit, alle Gebete einzuhalten.</item>
+        <item>Bitten Sie Allah um Vergebung und bemühen Sie sich, es besser zu machen.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Die heutigen Gebete wurden versäumt, doch Allahs Tür steht immer offen.</item>
+        <item>Bereuen Sie (Tawba) und beginnen Sie morgen neu, insha\'Allah.</item>
+        <item>Verzweifeln Sie nicht. Allah liebt die, die zu Ihm zurückkehren.</item>
+    </string-array>
 </resources>

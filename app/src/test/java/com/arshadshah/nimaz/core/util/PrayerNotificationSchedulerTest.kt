@@ -680,4 +680,24 @@ class PrayerNotificationSchedulerTest {
         const val LONDON_LAT = 51.5074
         const val LONDON_LON = -0.1278
     }
+
+    /**
+     * D10: channel names are what a user reads in the system's notification settings, and they
+     * were English literals whatever the device language.
+     */
+    @Test
+    @Config(qualifiers = "de")
+    fun `channel names follow the device language`() {
+        scheduler()
+        val byId = notificationManager.notificationChannels.associateBy { it.id }
+
+        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_PRAYER).name.toString())
+            .isEqualTo("Gebetszeiten")
+        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_PRAYER_SILENT).name.toString())
+            .isEqualTo("Gebetszeiten (ohne Vibration)")
+        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_PRAYER_MUTED).name.toString())
+            .isEqualTo("Gebetszeiten (lautlos)")
+        assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_DAILY_SUMMARY).name.toString())
+            .isEqualTo("Tägliche Gebetsübersicht")
+    }
 }

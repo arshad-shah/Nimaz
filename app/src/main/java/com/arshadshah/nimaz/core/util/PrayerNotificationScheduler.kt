@@ -200,10 +200,10 @@ class PrayerNotificationScheduler internal constructor(
         // Prayer time notification channel
         val prayerChannel = NotificationChannel(
             CHANNEL_ID_PRAYER,
-            "Prayer Time Notifications",
+            context.getString(R.string.notif_channel_prayer_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifications for prayer times with Islamic reminders"
+            description = context.getString(R.string.notif_channel_prayer_description)
             enableVibration(true)
             enableLights(true)
         }
@@ -211,10 +211,10 @@ class PrayerNotificationScheduler internal constructor(
         // Daily summary notification channel
         val dailySummaryChannel = NotificationChannel(
             CHANNEL_ID_DAILY_SUMMARY,
-            "Daily Prayer Summary",
+            context.getString(R.string.notif_channel_daily_summary_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Nightly summary of your daily prayer completion"
+            description = context.getString(R.string.notif_channel_daily_summary_description)
             enableVibration(true)
             enableLights(true)
         }
@@ -222,10 +222,10 @@ class PrayerNotificationScheduler internal constructor(
         // Silent (no-vibration) siblings for when the vibration preference is off.
         val prayerChannelSilent = NotificationChannel(
             CHANNEL_ID_PRAYER_SILENT,
-            "Prayer Time Notifications (No Vibration)",
+            context.getString(R.string.notif_channel_prayer_no_vibration_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Prayer time notifications without vibration"
+            description = context.getString(R.string.notif_channel_prayer_no_vibration_description)
             enableVibration(false)
             enableLights(true)
         }
@@ -234,10 +234,10 @@ class PrayerNotificationScheduler internal constructor(
         // it out of the heads-up path; the null sound keeps it quiet even so.
         val prayerChannelMuted = NotificationChannel(
             CHANNEL_ID_PRAYER_MUTED,
-            "Prayer Time Notifications (Silent)",
+            context.getString(R.string.notif_channel_prayer_silent_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Prayer time notifications with no sound and no vibration"
+            description = context.getString(R.string.notif_channel_prayer_silent_description)
             setSound(null, null)
             enableVibration(false)
             enableLights(true)

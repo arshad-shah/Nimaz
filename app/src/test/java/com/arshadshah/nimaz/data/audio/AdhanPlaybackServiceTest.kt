@@ -345,4 +345,19 @@ class AdhanPlaybackServiceTest {
         assertThat(shadowOf(context as Application).nextStartedService.action)
             .isEqualTo(AdhanPlaybackService.ACTION_STOP)
     }
+
+    /** D10: the adhan's Stop button and fallback text were English in every language. */
+    @Test
+    @Config(qualifiers = "de")
+    fun `the stop button and the fallback text follow the device language`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+
+        play(prayerName = "Dhuhr", title = "", message = "")
+
+        val notification = notificationFor("Dhuhr")!!
+        assertThat(notification.actions.single().title.toString()).isEqualTo("Adhan stoppen")
+        assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
+            .isEqualTo("Zum Beenden tippen")
+        assertThat(notification.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Dhuhr-Adhan")
+    }
 }

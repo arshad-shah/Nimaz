@@ -479,9 +479,14 @@ and re-scheduling on midnight rollover and boot.
   `SILENT` alert style therefore posts on `prayer_notifications_muted` (`IMPORTANCE_LOW`,
   `setSound(null, null)`), because importance cannot be lowered on an existing channel either.
   `muted` wins over `vibrate` in `channelForPrayer`.
-- **The Khatam and worship channels take their name/description from string resources** rather
-  than English literals, because they are the ones a user is most likely to meet in a
-  non-English locale from a cold alarm process.
+- **Every channel this section creates takes its name and description from string resources**
+  (`notif_channel_*`, `notif_khatam_channel_*`, `worship_channel_*`), as do the notification
+  bodies `NotificationContentHelper` builds — the per-prayer reflections and the daily-summary
+  lines are `string-array`s, and prayer names come from `prayer_*` — and the adhan and Quran
+  players' buttons and fallback text. A channel's name is read at creation, so an existing install
+  shows the new language once the app next creates the channel (every scheduler start). The one
+  English channel left is `nimaz_announcements`: `AnnouncementBootstrap` is in `:core:data`, which
+  has no `:core:ui` resources.
 
 `AdhanPlaybackService` posts its foreground notification — which doubles as the prayer
 notification — on `channelForAdhan(vibrate)`: `adhan_playing` or `adhan_playing_no_vibration`,

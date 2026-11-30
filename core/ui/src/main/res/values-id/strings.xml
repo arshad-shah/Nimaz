@@ -2125,4 +2125,83 @@
     <string name="notif_channel_adhan_name">Azan</string>
     <string name="notif_channel_adhan_no_vibration_name">Azan (tanpa getar)</string>
     <string name="notif_channel_adhan_description">Ditampilkan saat azan diputar pada waktu salat</string>
+    <string name="notif_channel_prayer_name">Waktu salat</string>
+    <string name="notif_channel_prayer_description">Notifikasi waktu salat dengan pengingat islami</string>
+    <string name="notif_channel_prayer_no_vibration_name">Waktu salat (tanpa getar)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Notifikasi waktu salat tanpa getar</string>
+    <string name="notif_channel_prayer_silent_name">Waktu salat (senyap)</string>
+    <string name="notif_channel_prayer_silent_description">Notifikasi waktu salat tanpa suara dan tanpa getar</string>
+    <string name="notif_channel_daily_summary_name">Ringkasan salat harian</string>
+    <string name="notif_channel_daily_summary_description">Ringkasan malam salat yang Anda tunaikan hari ini</string>
+    <string name="notif_channel_quran_audio_name">Audio Al-Quran</string>
+    <string name="notif_channel_quran_audio_description">Kontrol pemutaran audio Al-Quran</string>
+    <string name="notif_quran_downloading">Mengunduh ayat: %1$d dari %2$d</string>
+    <string name="notif_adhan_fallback_title">Azan %1$s</string>
+    <string name="notif_adhan_tap_to_stop">Ketuk untuk berhenti</string>
+    <string name="notif_adhan_stop">Hentikan azan</string>
+    <string name="notif_prayer_fallback_name">Salat</string>
+    <string name="notif_reflection_generic">Sudah waktunya salat %1$s.</string>
+    <string name="notif_summary_big_all_done">Anda telah menunaikan semua %1$d salat hari ini.\n\nPertahankan keistiqamahan yang indah ini!\n\"Siapa yang menjaga salatnya, baginya cahaya, bukti, dan keselamatan pada hari kiamat.\"</string>
+    <string name="notif_summary_big_all_missed">Waktu salat hari ini telah berlalu.\n\nJangan putus asa — rahmat Allah sangat luas.\nPertimbangkan untuk mengqada salat yang terlewat.\n\n\"Katakanlah: Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri, janganlah kamu berputus asa dari rahmat Allah.\" — Al-Quran 39:53</string>
+    <string name="notif_summary_big_progress">Kemajuan hari ini: %1$d/%2$d salat</string>
+    <string name="notif_summary_big_missed">Terlewat: %1$s</string>
+    <string name="notif_summary_big_closing">Semoga esok menjadi hari yang lebih baik, insya Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>\"Salat lebih baik daripada tidur.\" Mulailah hari Anda dengan berkah.</item>
+        <item>Para malaikat menyaksikan salat Fajr. Jadilah orang yang menjawab panggilan.</item>
+        <item>Bangunlah menuju rahmat Allah. Pagi buta menyimpan keberkahan istimewa.</item>
+        <item>\"Dua rakaat Fajr lebih baik daripada dunia dan seisinya.\"</item>
+        <item>Awali hari Anda dengan mengingat Allah. Keberhasilan menyertai orang yang salat.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Berhentilah sejenak dari pekerjaan dan terhubunglah dengan Pencipta Anda.</item>
+        <item>Salat tengah hari membawa ketenangan di hari yang sibuk.</item>
+        <item>Luangkan waktu untuk menyegarkan jiwa Anda dengan Dhuhr.</item>
+        <item>\"Sesungguhnya salat itu mencegah dari perbuatan keji dan mungkar.\"</item>
+        <item>Beberapa menit bersama Allah dapat mengubah seluruh hari Anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>\"Peliharalah semua salat, terutama salat wusta.\"</item>
+        <item>Salat sore – jangan biarkan berlalu begitu saja.</item>
+        <item>Asr: saat untuk merenung seiring hari berjalan.</item>
+        <item>Nabi (SAW) menekankan pentingnya salat Asr. Jawablah panggilan.</item>
+        <item>Berhentilah sejenak dan salatlah. Allah menanti munajat Anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Saat matahari terbenam, bangkitlah beribadah kepada Yang Mahatinggi.</item>
+        <item>Akhiri pekerjaan hari ini dengan bersyukur kepada Allah.</item>
+        <item>Malam dimulai dengan Maghrib. Awali dengan benar.</item>
+        <item>\"Barang siapa salat dua waktu yang sejuk, ia akan masuk surga.\"</item>
+        <item>Saksikan indahnya matahari terbenam dan bersyukurlah kepada Pencipta Anda.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Sempurnakan salat harian Anda dengan Isha.</item>
+        <item>\"Seandainya mereka tahu apa yang ada pada salat Isha dan Fajr...\"</item>
+        <item>Salat malam – munajat terakhir Anda bersama Allah hari ini.</item>
+        <item>Isha: tutup hari Anda dengan berkah dan ampunan.</item>
+        <item>Jadikan ibadah sebagai amal terakhir Anda hari ini.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Siapa yang salat Fajr, lalu berzikir kepada Allah hingga matahari terbit dan salat dua rakaat, mendapat pahala haji dan umrah.</item>
+        <item>Hari baru penuh rahmat dan kesempatan dimulai — raihlah keberkahannya.</item>
+        <item>Salat Duha adalah sedekah bagi setiap persendian tubuh.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masya Allah! Anda telah menunaikan semua salat hari ini.</item>
+        <item>Alhamdulillah! Hari salat yang sempurna.</item>
+        <item>Bagus sekali! Kelima salat ditunaikan hari ini.</item>
+        <item>Allah rida kepada orang yang menjaga salatnya.</item>
+        <item>Barakallahu fik! Anda telah menunaikan kewajiban hari ini.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Ingat, tidak ada kata terlambat untuk mengqada salat yang terlewat.</item>
+        <item>Jangan putus asa dari rahmat Allah. Qadalah salat yang terlewat.</item>
+        <item>Besok adalah kesempatan baru untuk menjaga semua salat.</item>
+        <item>Mohonlah ampunan Allah dan berusahalah menjadi lebih baik.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Salat hari ini terlewat, tetapi pintu Allah selalu terbuka.</item>
+        <item>Bertobatlah dan mulai lagi besok, insya Allah.</item>
+        <item>Jangan putus asa. Allah mencintai orang yang kembali kepada-Nya.</item>
+    </string-array>
 </resources>
