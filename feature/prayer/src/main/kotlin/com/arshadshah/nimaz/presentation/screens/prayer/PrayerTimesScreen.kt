@@ -108,10 +108,30 @@ private data class PrayerSky(
     val statusLabel: String,
 )
 
+/**
+ * The day's rows with their passed/current/next flags as of [now] — on today only.
+ *
+ * Another day has no "now" (P13). Measured against today's clock, yesterday read as six passed
+ * prayers and tomorrow lit Fajr as "next" on the arc and in the rows.
+ */
+internal fun prayersAsOf(
+    prayers: List<PrayerTimeDisplay>,
+    isToday: Boolean,
+    now: kotlin.time.Instant,
+): List<PrayerTimeDisplay> =
+    if (isToday) {
+        prayers.withClockState(now)
+    } else {
+        prayers.sortedBy { it.timeAt }
+            .map { it.copy(isPassed = false, isCurrent = false, isNext = false) }
+    }
+
 @Composable
 private fun rememberPrayerSky(state: PrayerTimesUiState, selectedDate: LocalDate): PrayerSky {
     val now by rememberNow(TickResolution.MINUTES)
-    val prayers = remember(state.prayers, now) { state.prayers.withClockState(now) }
+    val prayers = remember(state.prayers, state.isToday, now) {
+        prayersAsOf(state.prayers, state.isToday, now)
+    }
     val next = prayers.firstOrNull { it.isNext }
     val nextAt = if (state.isToday) next?.timeAt ?: state.tomorrowFajrAt else null
     val nextName = if (state.isToday) (next?.type ?: PrayerType.FAJR).displayName else ""
