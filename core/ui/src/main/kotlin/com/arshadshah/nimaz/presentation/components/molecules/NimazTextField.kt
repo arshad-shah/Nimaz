@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -130,6 +131,8 @@ fun NimazTextField(
     maxLines: Int = if (variant == NimazFieldVariant.NOTE) 8 else 1,
     imeAction: ImeAction? = null,
     onImeAction: (() -> Unit)? = null,
+    /** How [value] is drawn — the amount field groups thousands here, not in the text (C5). */
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -239,6 +242,7 @@ fun NimazTextField(
             enabled = enabled && !readOnly,
             readOnly = readOnly,
             textStyle = textStyle,
+            visualTransformation = visualTransformation,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,

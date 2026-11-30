@@ -13,6 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -29,6 +33,11 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * so a half-typed `1.234` is either one thousand two hundred and thirty-four or one-point-two-
  * three-four, and nothing in the string says which. Rather than guess at someone's money, the
  * field keeps one grammar and lets the *display* of the total localise.
+ *
+ * The one exception is the keyboard (C5): a German, French or Turkish decimal key types `,`, so a
+ * comma the person *types* is read as the point — see [acceptAmountInput]. The grouping commas are
+ * drawn by [AmountGrouping] rather than kept in the edited text, which is what lets a typed comma
+ * be told apart from them, and keeps the caret after the digit just typed.
  */
 private const val GROUP_SEPARATOR = ','
 private const val DECIMAL_POINT = '.'
@@ -82,6 +91,52 @@ internal fun formatAmountInput(raw: String): String {
 }
 
 /**
+ * Accepts an edit from [previous] to [next], reading a typed or pasted comma as the decimal point
+ * where that is what it must be (C5).
+ *
+ * The canonical grammar above stays, but the keyboard does not follow it: German, French and
+ * Turkish decimal keys type `,`, which the formatter read as a grouping separator and dropped —
+ * so "12,50" became 1250. Only the **inserted** text is reinterpreted; the field's own grouping
+ * commas in [previous] are never touched, so a backspace through "1,250" still reads 125.
+ *
+ * Within the inserted text: with both separators, the later one is the decimal point
+ * ("1.234,56", "1,234.56"); with commas only, a comma followed by exactly three digits groups
+ * ("1,250" pasted from English) and any other — a lone `,` keystroke, "12,5" — is the point.
+ * A comma never becomes a second point when the text already has one.
+ */
+internal fun acceptAmountInput(previous: String, next: String): String {
+    if (DECIMAL_COMMA !in next) return formatAmountInput(next)
+    val prefix = next.commonPrefixWith(previous).length
+    val suffix = minOf(
+        next.commonSuffixWith(previous).length,
+        next.length - prefix,
+        previous.length - prefix,
+    ).coerceAtLeast(0)
+    val inserted = next.substring(prefix, next.length - suffix)
+    if (inserted.isEmpty()) return formatAmountInput(next)
+    val around = next.substring(0, prefix) + next.substring(next.length - suffix)
+    val reread = readSeparators(inserted, alreadyHasPoint = DECIMAL_POINT in around)
+    return formatAmountInput(next.substring(0, prefix) + reread + next.substring(next.length - suffix))
+}
+
+private const val DECIMAL_COMMA = ','
+
+private fun readSeparators(inserted: String, alreadyHasPoint: Boolean): String {
+    val lastComma = inserted.lastIndexOf(DECIMAL_COMMA)
+    val lastPoint = inserted.lastIndexOf(DECIMAL_POINT)
+    if (lastComma < 0 || alreadyHasPoint || lastPoint > lastComma) return inserted
+    if (lastPoint >= 0) {
+        // "1.234,56": the points group, the comma is the decimal.
+        return inserted.replace(DECIMAL_POINT.toString(), "")
+            .let { it.substring(0, it.lastIndexOf(DECIMAL_COMMA)) + DECIMAL_POINT + it.substring(it.lastIndexOf(DECIMAL_COMMA) + 1) }
+    }
+    val digitsAfter = inserted.substring(lastComma + 1).takeWhile { it.isDigit() }.length
+    val trailing = inserted.substring(lastComma + 1 + digitsAfter)
+    if (digitsAfter == 3 && trailing.none { it.isDigit() }) return inserted
+    return inserted.substring(0, lastComma) + DECIMAL_POINT + inserted.substring(lastComma + 1)
+}
+
+/**
  * The number behind what is currently in the field.
  *
  * A half-typed `"42,180."` parses to `42180.0` rather than to `0.0`: the calculator recomputes on
@@ -105,6 +160,35 @@ internal fun amountToInput(amount: Double): String = when {
     amount == 0.0 -> ""
     amount == amount.toLong().toDouble() -> formatAmountInput(amount.toLong().toString())
     else -> formatAmountInput(amount.toString())
+}
+
+/**
+ * Draws a canonical amount ("1234.5") with its thousands grouped ("1,234.5"), mapping the caret
+ * across the inserted commas so it stays after the digit just typed.
+ */
+internal object AmountGrouping : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        val whole = raw.indexOf(DECIMAL_POINT).let { if (it < 0) raw.length else it }
+        val groupable = raw.take(whole).all { it.isDigit() }
+        // A comma goes before whole-part digit i when i > 0 and a multiple of three digits follow.
+        // Only commas before a digit *already passed* count, so a caret before "3" in "12,345"
+        // sits before the comma — where a click just left of it lands too.
+        fun commasBefore(offset: Int): Int =
+            if (!groupable) 0 else (1..minOf(offset - 1, whole - 1)).count { (whole - it) % 3 == 0 }
+        val grouped = buildString {
+            raw.forEachIndexed { i, ch ->
+                if (groupable && i in 1 until whole && (whole - i) % 3 == 0) append(GROUP_SEPARATOR)
+                append(ch)
+            }
+        }
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = offset + commasBefore(offset)
+            override fun transformedToOriginal(offset: Int): Int =
+                (raw.length downTo 0).first { originalToTransformed(it) <= offset }
+        }
+        return TransformedText(AnnotatedString(grouped), mapping)
+    }
 }
 
 /** The width an in-row amount field occupies beside its label. */
@@ -141,11 +225,16 @@ fun NimazAmountInput(
     enabled: Boolean = true,
     placeholder: String = "0.00",
 ) {
+    // The field edits the number **without** its grouping commas and draws them through
+    // [AmountGrouping]. Putting them in the text moved the caret: "1,234" kept the caret where
+    // "1234" had it, so the next digit landed before the 4 and 12345 typed as 12354 (C5).
+    val raw = value.filterNot { it == GROUP_SEPARATOR }
     NimazTextField(
-        value = value,
-        // Grouping is applied on the way in, so the field is fed its own previous output on
-        // every keystroke — which is what [formatAmountInput]'s idempotence is for.
-        onValueChange = { onValueChange(formatAmountInput(it)) },
+        value = raw,
+        // [value] stays the formatted text for callers; [formatAmountInput]'s idempotence is
+        // what lets them feed it straight back.
+        onValueChange = { onValueChange(acceptAmountInput(raw, it)) },
+        visualTransformation = AmountGrouping,
         modifier = modifier.width(AmountFieldWidth),
         variant = NimazFieldVariant.NUMERIC,
         density = NimazFieldDensity.COMPACT,

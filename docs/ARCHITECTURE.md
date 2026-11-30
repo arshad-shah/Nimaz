@@ -1346,7 +1346,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         (`components/molecules/NimazAmountInput.kt`) is the money/weight member, and it owns the
         text↔`Double` binding that `ZakatCalculatorScreen` and `ZakatSettingsScreen` each kept a
         private copy of. `prefix`/`suffix` replace `currencySymbol`/`unitSuffix`, which were the
-        same parameter written twice.
+        same parameter written twice. It edits the number **ungrouped** and draws the thousands
+        commas through a `VisualTransformation` (`AmountGrouping`, passed via `NimazTextField`'s
+        `visualTransformation`): with the commas in the text the caret lagged a character behind
+        and 12345 typed as 12354. A comma the person types — a German/French/Turkish decimal key —
+        is read as the decimal point (`acceptAmountInput`, C5), so "12,50" is 12.5, not 1250.
       - **Search is `NimazSearchBar`** (`components/organisms/NimazSearchBar.kt`) — the same
         outlined shell plus the clear button, focus border, loading slot and Ask pill. A
         screen-local "search field" built from anything else is the bug this replaced.
