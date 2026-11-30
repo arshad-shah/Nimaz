@@ -9,6 +9,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -278,6 +281,28 @@ class AdaptiveSettingsScreenTest {
 
         composeRule.onNodeWithText(string(R.string.appearance_theme)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.app_language_section)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `the notifications pane's rows open their own screens on a tablet`() {
+        // S3: the pane was given only its back button, so every row in it did nothing.
+        setContent()
+
+        composeRule.settingsRow(string(R.string.notifications)).performClick()
+        composeRule.waitForIdle()
+        listOf(
+            R.string.notif_hub_prayers_title to Route.SettingsNotificationsPrayers,
+            R.string.notif_hub_sound_title to Route.SettingsNotificationsSound,
+            R.string.worship_settings_title to Route.SettingsWorshipReminders,
+            R.string.notif_hub_weekly_title to Route.SettingsNotificationsWeekly,
+            R.string.notif_hub_diagnostics_title to Route.SettingsNotificationsDiagnostics,
+        ).forEach { (row, route) ->
+            composeRule.onNode(hasText(string(row)) and hasClickAction()).performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+            assertThat(navigated.lastOrNull()).isEqualTo(route)
+        }
     }
 
     /**

@@ -154,8 +154,20 @@ fun AdaptiveSettingsScreen(
                                 }
                             )
 
+                            // The hub's rows open their own destinations, as on a phone. Passing only
+                            // the back button left Prayers, Sound, Worship, Weekly and Diagnostics
+                            // doing nothing on a tablet (S3).
                             SettingsDetailPane.NOTIFICATIONS -> NotificationSettingsScreen(
-                                onNavigateBack = { scope.launch { navigator.navigateBack() } }
+                                onNavigateBack = { scope.launch { navigator.navigateBack() } },
+                                onNavigateToPrayers = { onNavigate(Route.SettingsNotificationsPrayers) },
+                                onNavigateToWorshipReminders = {
+                                    onNavigate(Route.SettingsWorshipReminders)
+                                },
+                                onNavigateToWeekly = { onNavigate(Route.SettingsNotificationsWeekly) },
+                                onNavigateToSound = { onNavigate(Route.SettingsNotificationsSound) },
+                                onNavigateToDiagnostics = {
+                                    onNavigate(Route.SettingsNotificationsDiagnostics)
+                                },
                             )
 
                             SettingsDetailPane.QURAN -> QuranSettingsScreen(
