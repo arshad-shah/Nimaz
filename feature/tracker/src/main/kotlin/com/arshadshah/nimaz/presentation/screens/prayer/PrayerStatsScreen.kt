@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -85,7 +86,7 @@ fun PrayerStatsScreen(
             LazyColumn(
                 state = scrollbarState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(20.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 // Period Selector
@@ -95,19 +96,15 @@ fun PrayerStatsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         StatsPeriod.entries.forEach { period ->
-                            FilterChip(
+                            NimazFilterChip(
                                 selected = state.period == period,
                                 onClick = { viewModel.onEvent(PrayerTrackerEvent.SetStatsPeriod(period)) },
-                                label = {
-                                    Text(
-                                        text = when (period) {
-                                            StatsPeriod.WEEK -> stringResource(R.string.stats_period_week)
-                                            StatsPeriod.MONTH -> stringResource(R.string.stats_period_month)
-                                            StatsPeriod.YEAR -> stringResource(R.string.stats_period_year)
-                                            StatsPeriod.ALL_TIME -> stringResource(R.string.all_time)
-                                        }
-                                    )
-                                }
+                                label = when (period) {
+                                    StatsPeriod.WEEK -> stringResource(R.string.stats_period_week)
+                                    StatsPeriod.MONTH -> stringResource(R.string.stats_period_month)
+                                    StatsPeriod.YEAR -> stringResource(R.string.stats_period_year)
+                                    StatsPeriod.ALL_TIME -> stringResource(R.string.all_time)
+                                },
                             )
                         }
                     }

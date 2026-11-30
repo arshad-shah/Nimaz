@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.Manifest
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -135,8 +138,8 @@ fun LocationScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {

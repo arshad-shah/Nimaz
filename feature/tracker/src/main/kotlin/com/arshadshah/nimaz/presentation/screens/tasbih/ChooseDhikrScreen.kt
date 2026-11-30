@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -167,11 +168,11 @@ fun ChooseDhikrScreen(
                 placeholder = stringResource(R.string.tasbih_search_dhikr),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
             )
 
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(tabs.size) { i ->
@@ -204,7 +205,7 @@ fun ChooseDhikrScreen(
                 LazyColumn(
                     state = scrollbarState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(filtered, key = { it.id }) { preset ->

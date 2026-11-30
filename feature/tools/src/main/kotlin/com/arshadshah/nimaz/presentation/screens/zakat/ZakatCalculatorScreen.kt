@@ -1,7 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
 import androidx.compose.foundation.layout.Arrangement
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
@@ -226,7 +228,7 @@ private fun ZakatCompactContent(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Each accordion header carries its running subtotal, so the shape of the
@@ -442,9 +444,12 @@ private fun ZakatTabletContent(
         state = scrollbarScrollState,
         modifier = modifier,
     ) {
+        // Capped at the content width and centred (U9): the two columns stretched across the
+        // whole tablet.
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(scrollbarScrollState)
-                .padding(horizontal = 32.dp, vertical = 16.dp),
+                .padding(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp)
+                .nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Result card spans full width

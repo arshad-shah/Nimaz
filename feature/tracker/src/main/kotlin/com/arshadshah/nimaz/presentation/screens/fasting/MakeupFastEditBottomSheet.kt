@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.animation.AnimatedVisibility
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -139,18 +139,14 @@ fun MakeupFastEditBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 MakeupFastStatus.entries.forEach { status ->
-                    FilterChip(
+                    NimazFilterChip(
                         selected = selectedStatus == status,
                         onClick = { selectedStatus = status },
-                        label = {
-                            Text(
-                                when (status) {
-                                    MakeupFastStatus.PENDING -> stringResource(R.string.fasting_pending)
-                                    MakeupFastStatus.COMPLETED -> stringResource(R.string.fasting_completed_label)
-                                    MakeupFastStatus.FIDYA_PAID -> stringResource(R.string.fasting_fidya_paid)
-                                }
-                            )
-                        }
+                        label = when (status) {
+                            MakeupFastStatus.PENDING -> stringResource(R.string.fasting_pending)
+                            MakeupFastStatus.COMPLETED -> stringResource(R.string.fasting_completed_label)
+                            MakeupFastStatus.FIDYA_PAID -> stringResource(R.string.fasting_fidya_paid)
+                        },
                     )
                 }
             }

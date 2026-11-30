@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -105,7 +106,7 @@ fun MakeupFastsScreen(
             LazyColumn(
                 state = scrollbarState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 20.dp),
             ) {
                 item {
                     MakeupFastsContent(

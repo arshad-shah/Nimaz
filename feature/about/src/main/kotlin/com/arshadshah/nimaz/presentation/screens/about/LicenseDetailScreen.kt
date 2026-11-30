@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
 import android.content.ClipData
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -137,7 +138,7 @@ private fun LibraryDetailContent(
         LazyColumn(
             state = scrollbarState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "header") { LibraryHeaderCard(library) }

@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
 import androidx.compose.foundation.Image
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
@@ -110,7 +111,7 @@ fun AboutScreen(
             LazyColumn(
                 state = scrollbarState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { AppInfoHero() }

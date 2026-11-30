@@ -1,11 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.names
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -91,7 +91,8 @@ fun FavouritesScreen(
         ) {
             LazyVerticalGrid(
                 state = scrollbarState,
-                columns = GridCells.Fixed(FavouritesGridColumns),
+                // Two columns on a phone; more on a tablet rather than ~600dp tiles (U26).
+                columns = NimazGridCells(FavouritesGridColumns, maxCellWidth = 220.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     horizontal = NimazSpacing.Large,

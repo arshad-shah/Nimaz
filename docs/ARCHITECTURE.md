@@ -1226,7 +1226,14 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `maxLines = 1` `Text` an `overflow = TextOverflow.Ellipsis`, and a figure the reader must
       see whole (zakat amounts) uses autosize down to 11sp first — `ZakatSummaryHero`'s
       `FittedLine`, whose tiles may also break after the currency onto a second line.
-<!-- design-system-bullets -->
+    - **screen layout tokens** live in `theme/NimazLayout.kt` (U9, U26, U29): every screen's side
+      margin is `NimazLayout.ScreenGutter` (16dp; 12dp and 20dp screens used to jump the content
+      edge, and `AdaptiveSpacing.screenPadding()` returns it on phones), a scrolling screen's
+      list takes `Modifier.nimazContentWidth(AdaptiveSpacing.maxContentWidth())` so a tablet
+      centres it at 700/800dp instead of running edge to edge (every settings screen, Prayer
+      Times, the prayer and fasting trackers, zakat), and a grid uses `NimazGridCells(
+      phoneColumns, maxCellWidth)` rather than `GridCells.Fixed(n)` — the same columns on a
+      phone, more on a tablet, no ~600dp tiles. A raw Material `FilterChip` is `NimazFilterChip`.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading

@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.activity.compose.BackHandler
+import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -229,7 +229,8 @@ private fun KindsTab(state: TopicBrowseState, onOpen: (QuranTopic, TopicTree) ->
     ) {
         LazyVerticalGrid(
             state = scrollbarState,
-            columns = GridCells.Fixed(2),
+            // Two columns on a phone, more on a tablet (U26).
+            columns = NimazGridCells(2, maxCellWidth = 240.dp),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

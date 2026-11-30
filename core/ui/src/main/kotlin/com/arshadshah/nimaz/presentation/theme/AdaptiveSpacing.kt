@@ -12,13 +12,13 @@ object AdaptiveSpacing {
 
     /**
      * Returns responsive horizontal screen padding.
-     * - Compact (phone): 20dp (default)
+     * - Compact (phone): [NimazLayout.ScreenGutter] (16dp) — the one margin every screen uses (U29)
      * - Medium/Expanded (tablet): 32dp
      */
     @Composable
     fun screenPadding(): Dp {
         val windowSizeClass = currentWindowSizeClass()
-        return if (windowSizeClass.isCompact) 20.dp else 32.dp
+        return if (windowSizeClass.isCompact) NimazLayout.ScreenGutter else 32.dp
     }
 
     /**

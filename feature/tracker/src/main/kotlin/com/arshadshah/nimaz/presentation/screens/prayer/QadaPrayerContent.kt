@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ fun QadaPrayerList(
     state: QadaPrayersUiState,
     onMarkCompleted: (PrayerRecord) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
 ) {
     val scrollbarState = rememberLazyListState()
     NimazScrollbarBox(

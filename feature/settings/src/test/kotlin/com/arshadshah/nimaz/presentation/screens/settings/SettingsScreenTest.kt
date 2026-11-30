@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
+import com.arshadshah.nimaz.core.navigation.ScreenTags
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import com.arshadshah.nimaz.presentation.viewmodel.settings.AppLanguage
 import com.arshadshah.nimaz.presentation.viewmodel.settings.AppTheme
 import com.arshadshah.nimaz.presentation.viewmodel.settings.GeneralSettingsUiState
@@ -114,6 +118,18 @@ class SettingsScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.location_subtitle)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun `on a tablet the list stops at the content width instead of running edge to edge`() {
+        // U9: labels sat a whole tablet-width from their chevrons.
+        setContent()
+
+        val list = composeRule.onNodeWithTag(ScreenTags.SettingsList).getUnclippedBoundsInRoot()
+        assertThat(list.right - list.left).isAtMost(800.dp)
+        // ...and is centred.
+        assertThat(list.left).isGreaterThan(200.dp)
     }
 
     @Test

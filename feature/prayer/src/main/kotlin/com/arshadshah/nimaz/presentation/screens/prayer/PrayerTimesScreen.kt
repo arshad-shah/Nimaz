@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayArc
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayPoint
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -201,7 +204,9 @@ fun PrayerTimesScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize(),
+                // At most 800dp, centred, on a tablet (U9): a name and its time ended up a whole
+                // tablet-width apart.
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
@@ -254,7 +259,7 @@ fun PrayerTimesScreen(
                         today = today,
                         onSelect = { viewModel.onEvent(PrayerTimesEvent.SelectDate(it)) },
                         onJump = { showMonthSheet = true },
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
 
@@ -263,13 +268,13 @@ fun PrayerTimesScreen(
                     SolarDayCard(
                         state = state,
                         prayers = sky.prayers,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
 
                 // 4. The six prayers, as rows in one card.
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter)) {
                         // No trailing daylight: the card directly above states it in bold, and the
                         // About-this-day table states it again. Three times in one scroll, twice of
                         // them 20dp apart.
@@ -288,7 +293,7 @@ fun PrayerTimesScreen(
 
                 // 5. The facts that are not times.
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter)) {
                         NimazSectionHeader(
                             title = stringResource(R.string.prayer_about_this_day),
                             modifier = Modifier.fillMaxWidth(),
