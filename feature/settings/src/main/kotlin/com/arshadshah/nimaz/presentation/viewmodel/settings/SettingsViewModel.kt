@@ -24,6 +24,7 @@ import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.Location
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
+import com.arshadshah.nimaz.domain.model.WorshipReminderType
 import com.arshadshah.nimaz.domain.model.PrayerTimes
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
@@ -86,7 +87,16 @@ data class NotificationSummary(
     /** Fajr's reminder — it stands for the set where one line has to speak for five. */
     val reminderEnabled: Boolean = true,
     val reminderMinutes: Int = PrayerAlertStyle.DEFAULT_REMINDER_MINUTES,
-    val fajrAlertStyle: PrayerAlertStyle = PrayerAlertStyle.NOTIFICATION
+    val fajrAlertStyle: PrayerAlertStyle = PrayerAlertStyle.NOTIFICATION,
+    // What the notifications hub's other rows report. They were read from `notificationState`,
+    // a snapshot this instance took at construction, so a change made on the Weekly, Sound or
+    // Worship screen — each its own instance — never reached the hub (S8).
+    val fridayReminderEnabled: Boolean = false,
+    val khatamReminderEnabled: Boolean = false,
+    val worshipRemindersOn: Int = 0,
+    val respectDnd: Boolean = true,
+    val vibrationEnabled: Boolean = true,
+    val selectedAdhanSound: String = "MISHARY",
 ) {
     companion object {
         /** The five obligatory prayers the notification screen exposes toggles for. */
@@ -260,6 +270,38 @@ class SettingsViewModel @Inject constructor(
             reminderEnabled = reminderEnabled,
             reminderMinutes = reminderMinutes,
             fajrAlertStyle = alertStyle
+        )
+    }.combine(
+        combine(
+            settingsRepository.fridayReminderEnabled,
+            settingsRepository.khatamReminderEnabled,
+            combine(
+                WorshipReminderType.entries.map { settingsRepository.worshipReminderEnabled(it.key) }
+            ) { flags -> flags.count { it } },
+            combine(
+                settingsRepository.adhanRespectDnd,
+                settingsRepository.notificationVibration,
+                settingsRepository.selectedAdhanSound,
+                ::Triple,
+            ),
+        ) { friday, khatam, worshipOn, (dnd, vibration, sound) ->
+            NotificationSummary(
+                fridayReminderEnabled = friday,
+                khatamReminderEnabled = khatam,
+                worshipRemindersOn = worshipOn,
+                respectDnd = dnd,
+                vibrationEnabled = vibration,
+                selectedAdhanSound = sound,
+            )
+        }
+    ) { prayers, others ->
+        prayers.copy(
+            fridayReminderEnabled = others.fridayReminderEnabled,
+            khatamReminderEnabled = others.khatamReminderEnabled,
+            worshipRemindersOn = others.worshipRemindersOn,
+            respectDnd = others.respectDnd,
+            vibrationEnabled = others.vibrationEnabled,
+            selectedAdhanSound = others.selectedAdhanSound,
         )
     }.stateIn(
         scope = viewModelScope,

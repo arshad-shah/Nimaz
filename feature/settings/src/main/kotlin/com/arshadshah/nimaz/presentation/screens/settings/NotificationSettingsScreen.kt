@@ -39,7 +39,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSettingsUiState
+import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSummary
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -48,7 +48,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 /**
  * Notifications hub (#301): a master switch and five rows into focused subscreens.
  *
- * Each row's subtitle reports what is actually set rather than describing what the screen
+ * Each row's subtitle reports what is actually set — read from [SettingsViewModel.notificationSummary],
+ * which follows DataStore, never from this instance's `notificationState` snapshot, because the
+ * subscreens each run their own ViewModel (S8) — rather than describing what the screen
  * behind it contains — the hub is where you check your settings, not just a menu. The
  * warning banner appears only when the device is genuinely in a state that would delay or
  * drop alerts; it is read from the OS on every resume, and it links to Diagnostics.
@@ -150,7 +152,7 @@ fun NotificationSettingsScreen(
                             NimazMenuDivider(inset = false)
                             NimazSettingsItem(
                                 title = stringResource(R.string.notif_hub_sound_title),
-                                subtitle = soundSubtitle(notificationState),
+                                subtitle = soundSubtitle(summary),
                                 onClick = onNavigateToSound,
                                 showArrow = true
                             )
@@ -164,7 +166,7 @@ fun NotificationSettingsScreen(
                                 subtitle = stringResource(R.string.notif_hub_worship_subtitle),
                                 value = stringResource(
                                     R.string.notif_hub_count_on,
-                                    notificationState.worshipReminders.count { it.value }
+                                    summary.worshipRemindersOn
                                 ),
                                 onClick = onNavigateToWorshipReminders,
                                 showArrow = true
@@ -172,7 +174,7 @@ fun NotificationSettingsScreen(
                             NimazMenuDivider(inset = false)
                             NimazSettingsItem(
                                 title = stringResource(R.string.notif_hub_weekly_title),
-                                subtitle = weeklySubtitle(notificationState),
+                                subtitle = weeklySubtitle(summary),
                                 onClick = onNavigateToWeekly,
                                 showArrow = true
                             )
@@ -227,13 +229,13 @@ private fun prayersSubtitle(
 }
 
 @Composable
-private fun soundSubtitle(state: NotificationSettingsUiState): String = stringResource(
+private fun soundSubtitle(state: NotificationSummary): String = stringResource(
     NotificationHubSubtitles.sound(state.respectDnd, state.vibrationEnabled),
     AdhanSound.fromName(state.selectedAdhanSound).displayName
 )
 
 @Composable
-private fun weeklySubtitle(state: NotificationSettingsUiState): String = stringResource(
+private fun weeklySubtitle(state: NotificationSummary): String = stringResource(
     NotificationHubSubtitles.weekly(
         jumuahEnabled = state.fridayReminderEnabled,
         khatamEnabled = state.khatamReminderEnabled

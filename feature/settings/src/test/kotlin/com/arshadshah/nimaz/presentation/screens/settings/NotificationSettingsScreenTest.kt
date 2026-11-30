@@ -167,7 +167,7 @@ class NotificationSettingsScreenTest {
         // Do Not Disturb outranks vibration in the subtitle because it is the one that stops a
         // sound the user is expecting.
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 respectDnd = true,
                 vibrationEnabled = true,
                 selectedAdhanSound = "MISHARY",
@@ -185,32 +185,23 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the sound row falls through to vibration when DnD is not respected`() {
         setContent(
-            NotificationSettingsUiState(respectDnd = false, vibrationEnabled = true)
+            summary = NotificationSummary(respectDnd = false, vibrationEnabled = true)
         )
 
         composeRule.onNodeWithText(
             string(
                 R.string.notif_hub_sound_vibration,
                 com.arshadshah.nimaz.data.audio.AdhanSound
-                    .fromName(NotificationSettingsUiState().selectedAdhanSound).displayName,
+                    .fromName(NotificationSummary().selectedAdhanSound).displayName,
             )
         ).assertExists()
     }
 
     @Test
     fun `the worship row counts the reminders that are on, not the ones that exist`() {
-        // `count { it.value }` against `size`. Eleven reminders exist and default to off, so the
-        // wrong one reads "11 on" for a user who has enabled none.
-        setContent(
-            NotificationSettingsUiState(
-                worshipReminders = mapOf(
-                    "tahajjud" to true,
-                    "witr" to false,
-                    "suhoor" to true,
-                    "iftar" to false,
-                )
-            )
-        )
+        // The count of reminders that are on (the ViewModel counts them from DataStore), not the
+        // eleven that exist — the wrong one reads "11 on" for a user who has enabled none.
+        setContent(summary = NotificationSummary(worshipRemindersOn = 2))
 
         composeRule.onNodeWithText(string(R.string.notif_hub_count_on, 2)).assertExists()
     }
@@ -218,7 +209,7 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the weekly row names which of the two weekly reminders are on`() {
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 fridayReminderEnabled = true,
                 khatamReminderEnabled = false,
             )
@@ -230,7 +221,7 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the weekly row says neither when neither is on`() {
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 fridayReminderEnabled = false,
                 khatamReminderEnabled = false,
             )

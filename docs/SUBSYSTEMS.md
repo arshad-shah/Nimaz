@@ -1259,7 +1259,7 @@ ViewModel and let every instance see the same live value:
 
 - `observeQuranSettings()` folds all twelve Quran preferences into `quranState` (three grouped
   `combine`s, because `combine` takes at most five typed flows).
-- `notificationSummary` does the same for the notification rollup other screens show as subtitles.
+- `notificationSummary` does the same for the notification rollup other screens show as subtitles — including every row of the Notifications hub (prayers, sound, worship count, weekly). The hub used to read the last three from `notificationState`, its own construction-time snapshot, so turning Jumu'ah on in the Weekly screen and going back still said it was off.
 
 The optimistic `_quranState.update` in `onEvent` stays: it paints the change on the frame of the
 tap, and the observer reconciles right behind it. **When you add a Quran/notification preference,
