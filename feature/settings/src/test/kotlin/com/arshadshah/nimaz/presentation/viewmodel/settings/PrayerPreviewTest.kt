@@ -181,6 +181,33 @@ class PrayerPreviewTest {
     }
 
     @Test
+    fun `midnight is a fresh start, not every prayer moving a day`() = runTest {
+        // The new day's times are about 1440 minutes after yesterday's; that is the date turning,
+        // not a setting moving them, so nothing is marked.
+        harness.build().prayerPreview.test {
+            awaitItem()
+            harness.todayProvider.now = today.plusDays(1)
+            val preview = awaitItem()
+            assertThat(preview.times[PrayerType.FAJR]).isEqualTo(at(5, 13).plusDays(1))
+            assertThat(preview.moves).isEmpty()
+            assertThat(preview.changed).isEmpty()
+        }
+    }
+
+    @Test
+    fun `midnight also clears the highlight of yesterday's change`() = runTest {
+        harness.build().prayerPreview.test {
+            awaitItem()
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.HANAFI)
+            assertThat(awaitItem().changed).containsExactly(PrayerType.ASR)
+            harness.todayProvider.now = today.plusDays(1)
+            val preview = awaitItem()
+            assertThat(preview.moves).isEmpty()
+            assertThat(preview.changed).isEmpty()
+        }
+    }
+
+    @Test
     fun `under the Moon Sighting Committee the rule is not said to change nothing, even in London`() = runTest {
         // adhan2 ignores the high-latitude rule for this method, so every rule gives the same
         // times — as the fake does — at 51.5 degrees north, where the rule would otherwise matter.

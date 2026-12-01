@@ -167,6 +167,7 @@ class SettingsViewModel @Inject constructor(
                     LocalDate.of(today.year, 12, 21)
                 }
                 PrayerPreviewUiState(
+                    date = today,
                     times = timesUnder(settings),
                     methodFajr = byMethod.mapValues { it.value.fajr },
                     methodIsha = byMethod.mapValues { it.value.isha },
@@ -184,8 +185,11 @@ class SettingsViewModel @Inject constructor(
                     seasonalLimits = methodTwilight(settings.calculationMethod).seasonalLimits,
                 )
             }
-            // Mark what the latest change moved. The first emission has nothing to compare with.
+            // Mark what the latest change moved. The first emission has nothing to compare with,
+            // and neither does a new day: across midnight every time is about 1,440 minutes later
+            // because the date turned, not because a setting moved it, so that is a fresh start.
             .runningReduce { previous, next ->
+                if (next.date != previous.date) return@runningReduce next
                 val moves = next.times.mapNotNull { (type, at) ->
                     val before = previous.times[type] ?: return@mapNotNull null
                     val minutes = java.time.Duration.between(before, at).toMinutes().toInt()

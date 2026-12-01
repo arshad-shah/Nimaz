@@ -43,7 +43,8 @@ data class PrayerSettingsUiState(
  * Built from the same use cases reminders and the Prayer Times screen read, so what the preview
  * shows is what the app will do. [changed] names the times the most recent settings change moved,
  * so the screen can mark them, and [moves] says by how many minutes each moved (positive is
- * later); both are empty on first load. [methodFajr], [methodIsha] and [asrTimes] are today's Fajr
+ * later); both are empty on first load, and again when [date] — the day [times] are for — turns
+ * over at midnight, since a new day's times are a day later without any setting having moved them. [methodFajr], [methodIsha] and [asrTimes] are today's Fajr
  * and Isha under every method and Asr under both rules, for the pickers to show beside each option.
  *
  * [highLatitudeTimes] is Fajr and Isha under each high-latitude rule on [highLatitudeDate], the
@@ -55,6 +56,7 @@ data class PrayerSettingsUiState(
  * rule gives the same times at any latitude, and that sameness says nothing about the sky here.
  */
 data class PrayerPreviewUiState(
+    val date: LocalDate? = null,
     val times: Map<PrayerType, LocalDateTime> = emptyMap(),
     val changed: Set<PrayerType> = emptySet(),
     val moves: Map<PrayerType, Int> = emptyMap(),
