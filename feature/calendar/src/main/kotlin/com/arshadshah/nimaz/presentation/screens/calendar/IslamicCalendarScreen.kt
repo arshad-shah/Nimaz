@@ -360,15 +360,12 @@ internal fun hijriSpanTitle(
 ): String {
     val first = month.days.firstOrNull()?.hijriDate
     val last = month.days.lastOrNull()?.hijriDate
-    fun one(m: Int, y: Int) = if (withYear) "${name(m)} $y" else name(m)
-    if (first == null || last == null) return one(month.hijriMonth, month.hijriYear)
-    return when {
-        first.month == last.month && first.year == last.year -> one(first.month, first.year)
-        first.year == last.year ->
-            if (withYear) "${name(first.month)} – ${name(last.month)} ${last.year}"
-            else "${name(first.month)} – ${name(last.month)}"
-        else -> "${one(first.month, first.year)} – ${one(last.month, last.year)}"
+    if (first == null || last == null) {
+        return HijriDateCalculator.spanLabel(
+            month.hijriMonth, month.hijriYear, month.hijriMonth, month.hijriYear, name, withYear,
+        )
     }
+    return HijriDateCalculator.spanLabel(first.month, first.year, last.month, last.year, name, withYear)
 }
 
 private fun getEventDotColor(events: List<IslamicEvent>): Color? {
