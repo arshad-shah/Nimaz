@@ -207,6 +207,7 @@ flowchart LR
 
     subgraph S["Settings"]
         Settings --> SettingsPrayerCalculation & SettingsAppearance & SettingsLanguage
+        SettingsPrayerCalculation --> PrayerTimesHelp
         Settings --> SettingsLocation & SettingsQuran & SettingsWidgets & SettingsSync
         Settings --> SettingsZakat
         Settings --> SettingsNotifications & SettingsHelp & SettingsAbout
@@ -230,7 +231,7 @@ flowchart LR
 
 All routes live in `core/navigation/Routes.kt` and are wired in the eleven feature graph
 extensions (`NavGraph.kt` calls them; it registers nothing itself)
-(95 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
+(96 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
 Every route below also has a `ScreenTags` entry of the same name.
 
 ### 3.1 Bottom navigation (`BottomNavDestination`)
@@ -394,6 +395,7 @@ active state updates, so marks are not accidentally attributed to a different pl
 |-------|------|--------|
 | `Settings` | — | SettingsScreen |
 | `SettingsPrayerCalculation` | — | PrayerCalculationSettingsScreen |
+| `PrayerTimesHelp` | `section: String? = null` | PrayerTimesHelpScreen — "How prayer times work": the calculation method, Asr and high-latitude settings explained, with the user's own choices marked "Yours" and the Fajr/Isha angle table read from the calculator (`methodTwilight`). Opened from each prayer picker's "How it works", which closes the picker first; `section` (`method`, `asr`, `high_latitude`) is where it scrolls to |
 | `SettingsNotifications` | — | NotificationSettingsScreen (hub → subscreens; #301) |
 | `SettingsNotificationsPrayers` | — | PrayerNotificationsScreen (5 prayers · pre-adhan · sunrise; #301) |
 | `SettingsWorshipReminders` | — | WorshipRemindersScreen (extended worship reminders: Tahajjud, Suhoor, Iftar, adhkar …; #300) |
@@ -408,7 +410,7 @@ active state updates, so marks are not accidentally attributed to a different pl
 | `SettingsSync` | — | SyncScreen |
 | `SettingsAbout` | — | AboutScreen |
 | `SettingsHelp` | — | HelpScreen |
-| `HelpTopicDetail` | `topicId: String` | HelpTopicDetailScreen |
+| `HelpTopicDetail` | `topicId: String, itemId: String? = null` | HelpTopicDetailScreen. `itemId` is one of the topic's questions to open already answered and scrolled into view (for a link about one question, e.g. `prayer_times`/`pt_q_highlat`); null from the Help list, which is every caller today |
 | `HelpGuide` | `guideId: String` | HelpGuideScreen |
 | `Licenses` | — | LicensesScreen |
 | `LicenseDetail` | `libraryHashCode: Int` | LicenseDetailScreen |

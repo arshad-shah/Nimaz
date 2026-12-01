@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "How prayer times work" (PrayerTimesHelpScreen, :feature:settings). -->
+<resources>
+    <string name="prayer_help_title">Namaz vakitleri nasıl hesaplanır</string>
+    <string name="prayer_help_intro">Vakitleriniz, bulunduğunuz yerde güneşin konumundan gelir. Öğle, güneş en yüksek noktasını geçince başlar; akşam gün batımıdır. Gerisini üç ayar belirler.</string>
+    <string name="prayer_help_section_twilight">Sabah ve yatsı</string>
+    <string name="prayer_help_section_high_lat">Uzak kuzey ve güney</string>
+    <string name="prayer_help_twilight_body">Sabah, güneş doğmadan önce ufkun belirli bir açı altındayken, yatsı ise gün batımından sonra belirli bir açıya ulaşınca başlar. Daha büyük açı, daha erken sabah ve daha geç yatsı demektir.</string>
+    <string name="prayer_help_twilight_table_lead">Her hesaplama yöntemi bu iki açının bir seçimidir:</string>
+    <string name="prayer_help_col_method">Yöntem</string>
+    <string name="prayer_help_degrees">%1$s°</string>
+    <string name="prayer_help_minutes_after_maghrib">%1$d dk</string>
+    <string name="prayer_help_interval_note">%1$s: Yatsı yıl boyunca akşamdan sabit %2$d dakika sonradır, açıya göre değil.</string>
+    <string name="prayer_help_seasonal_note">%1$s ayrıca sabah ve yatsıyı kendi mevsimsel sınırları içinde tutar, bu yüzden yüksek enlem kuralı onu değiştirmez.</string>
+    <string name="prayer_help_yours">Sizin seçiminiz</string>
+    <string name="prayer_help_asr_standard_name">Standart</string>
+    <string name="prayer_help_asr_standard_caption">Gölge nesnenin boyu kadar, artı öğle gölgesi. Şafii, Maliki, Hanbeli.</string>
+    <string name="prayer_help_asr_hanafi_caption">Gölge nesnenin boyunun iki katı, artı öğle gölgesi.</string>
+    <string name="prayer_help_asr_body">İkindi, gölge bu uzunluğa ulaşınca başlar. İki kata ulaşmak daha uzun sürer, bu yüzden Hanefi ikindi daha geçtir.</string>
+    <string name="prayer_help_asr_today_in">Bugün %1$s: Standart %2$s, Hanefi %3$s.</string>
+    <string name="prayer_help_asr_today">Bugün: Standart %1$s, Hanefi %2$s.</string>
+    <string name="prayer_help_high_lat_body">Ekvatordan uzakta, yazın güneş sabah veya yatsı açısı için yeterince alçalmayabilir. O zaman bir kural sabahın ne kadar erken, yatsının ne kadar geç olabileceğini sınırlar. Burada gece, gün batımından gün doğumuna kadardır.</string>
+    <string name="prayer_help_rule_middle">Sabah gece yarısından erken, yatsı da gece yarısından geç olmaz.</string>
+    <string name="prayer_help_rule_seventh">Yatsı gecenin ilk yedide birinin sonundan geç olmaz; sabah son yedide birinin başından erken olmaz.</string>
+    <string name="prayer_help_rule_angle">Gecenin payı, açının 60\'a bölümüdür. Yönteminizin %1$s sabah açısıyla bu, gecenin %2$s kadarıdır.</string>
+    <string name="prayer_help_rule_note">Kural, sabahı veya yatsıyı yalnızca açı onları bu sınırın ötesine koyacaksa kaydırır.</string>
+    <string name="prayer_help_back">Namaz ayarlarına dön</string>
+    <string name="prayer_help_jump_cd">%1$s bölümüne git</string>
+</resources>

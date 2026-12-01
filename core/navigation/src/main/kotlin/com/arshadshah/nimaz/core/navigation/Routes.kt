@@ -247,6 +247,14 @@ sealed interface Route {
     @Serializable
     data object SettingsPrayerCalculation : Route
 
+    /**
+     * "How prayer times work": the three calculation settings explained, with the user's own
+     * choices marked. Opened from a prayer picker's "How it works" at that picker's [section]
+     * (`method`, `asr` or `high_latitude`); null opens at the top.
+     */
+    @Serializable
+    data class PrayerTimesHelp(val section: String? = null) : Route
+
     @Serializable
     data object SettingsNotifications : Route
 
@@ -288,8 +296,12 @@ sealed interface Route {
     @Serializable
     data object SettingsHelp : Route
 
+    /**
+     * A help topic. [itemId] is one of its questions to open already answered and scrolled to —
+     * for a link about one question; null when the topic is opened from the Help list.
+     */
     @Serializable
-    data class HelpTopicDetail(val topicId: String) : Route
+    data class HelpTopicDetail(val topicId: String, val itemId: String? = null) : Route
 
     @Serializable
     data class HelpGuide(val guideId: String) : Route

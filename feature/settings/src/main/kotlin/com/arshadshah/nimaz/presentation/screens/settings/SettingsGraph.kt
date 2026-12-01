@@ -8,6 +8,7 @@ import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.navigation.taggedComposable
@@ -84,7 +85,15 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     taggedComposable<Route.SettingsPrayerCalculation>(ScreenTags.SettingsPrayerCalculation) {
         PrayerSettingsScreen(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToNotifications = { navController.navigate(Route.SettingsNotifications) }
+            onNavigateToNotifications = { navController.navigate(Route.SettingsNotifications) },
+            onOpenHelp = { navController.navigate(it) },
+        )
+    }
+
+    taggedComposable<Route.PrayerTimesHelp>(ScreenTags.PrayerTimesHelp) { backStackEntry ->
+        PrayerTimesHelpScreen(
+            section = backStackEntry.toRoute<Route.PrayerTimesHelp>().section,
+            onNavigateBack = { navController.popBackStack() },
         )
     }
 

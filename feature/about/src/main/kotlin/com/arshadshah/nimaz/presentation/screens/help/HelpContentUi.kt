@@ -141,8 +141,12 @@ fun HelpTopicTile(topic: HelpTopic, modifier: Modifier = Modifier, onClick: () -
  * said whether it was open or closed, and its whole area was one click target.
  */
 @Composable
-fun HelpQuestionRow(question: HelpItem.HelpQuestion, modifier: Modifier = Modifier) {
-    var expanded by rememberSaveable(question.id) { mutableStateOf(false) }
+fun HelpQuestionRow(
+    question: HelpItem.HelpQuestion,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+) {
+    var expanded by rememberSaveable(question.id) { mutableStateOf(initiallyExpanded) }
     NimazAccordion(
         title = question.question,
         expanded = expanded,

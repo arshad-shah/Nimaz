@@ -1,15 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
-import androidx.annotation.DrawableRes
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,12 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
@@ -85,7 +79,6 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import java.time.LocalDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.arshadshah.nimaz.feature.settings.R as SettingsR
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -95,8 +88,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
  */
 private const val HIGH_LATITUDE_DEGREES = 48.0
 
-/** The illustrations are 3:2, shown whole in their "How it works" sheet. */
-private const val ILLUSTRATION_ASPECT = 3f / 2f
+/** Where a picker's "How it works" goes: "How prayer times work", at that picker's section. */
+internal fun prayerHelpRoute(section: PrayerHelpSection): Route = Route.PrayerTimesHelp(section.key)
 
 /**
  * Prayer-time calculation: how the times are worked out, how far to shift them, and where their
@@ -110,6 +103,7 @@ private const val ILLUSTRATION_ASPECT = 3f / 2f
 fun PrayerSettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToNotifications: () -> Unit = {},
+    onOpenHelp: (Route) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val prayerState by viewModel.prayerState.collectAsStateWithLifecycle()
@@ -236,8 +230,9 @@ fun PrayerSettingsScreen(
         }
     }
 
-    // Pickers reuse NimazListPicker: one grouped list where a tap chooses and closes, today's
-    // resulting time beside each option, and the illustration behind "How it works".
+    // Pickers reuse NimazListPicker: one grouped list where a tap chooses and closes, and today's
+    // resulting time beside each option. "How it works" closes the picker and opens "How prayer
+    // times work" at that picker's section — never a second sheet on top of this one.
     if (showMethodPicker) {
         NimazListPicker(
             title = stringResource(R.string.calculation_method),
@@ -252,9 +247,7 @@ fun PrayerSettingsScreen(
             onSelected = { viewModel.onEvent(SettingsEvent.SetCalculationMethod(it)) },
             onDismiss = { showMethodPicker = false },
             intro = stringResource(R.string.prayer_method_picker_intro),
-            explainer = {
-                PickerIntro(SettingsR.drawable.prayer_settings_twilight_angle, R.string.prayer_method_picker_body)
-            },
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.METHOD)) },
             // Fajr and Isha are the two times methods disagree on, so they are what each row shows.
             trailingContent = { item ->
                 OptionTimes(
@@ -290,13 +283,7 @@ fun PrayerSettingsScreen(
             onSelected = { viewModel.onEvent(SettingsEvent.SetAsrMethod(it)) },
             onDismiss = { showAsrPicker = false },
             intro = stringResource(R.string.prayer_asr_picker_body),
-            explainer = {
-                PickerIntro(
-                    if (prayerState.asrMethod == AsrCalculation.HANAFI) SettingsR.drawable.prayer_settings_asr_hanafi
-                    else SettingsR.drawable.prayer_settings_asr_standard,
-                    R.string.prayer_asr_picker_body,
-                )
-            },
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.ASR)) },
             trailingContent = { item ->
                 preview.asrTimes[item.value]?.let { OptionTimes(listOf(PrayerType.ASR to it)) }
             },
@@ -343,9 +330,7 @@ fun PrayerSettingsScreen(
             } else {
                 stringResource(R.string.prayer_high_lat_picker_body)
             },
-            explainer = {
-                PickerIntro(SettingsR.drawable.prayer_settings_high_latitude, R.string.prayer_high_lat_picker_body)
-            },
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.HIGH_LATITUDE)) },
             trailingContent = if (label != null) {
                 { item ->
                     preview.highLatitudeTimes[item.value]?.let { (fajr, isha) ->
@@ -526,40 +511,6 @@ private fun AdjustmentRow(
     )
 }
 
-/** A picker's "How it works": the illustration, then the sentence that says what it shows. */
-@Composable
-private fun PickerIntro(@DrawableRes art: Int, body: Int) {
-    Column {
-        Illustration(art)
-        IntroText(body)
-    }
-}
-
-@Composable
-private fun Illustration(@DrawableRes art: Int) {
-    Image(
-        painter = painterResource(art),
-        // Decorative: the sentence under it says what it shows.
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        alignment = BiasAlignment(0f, 0.25f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(ILLUSTRATION_ASPECT)
-            .clip(RoundedCornerShape(16.dp)),
-    )
-}
-
-@Composable
-private fun IntroText(body: Int) {
-    Text(
-        text = stringResource(body),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 10.dp),
-    )
-}
-
 /**
  * Today's time under an option, at the row's end: the prayer's name muted, the time bold — one
  * line per prayer, so a method's Fajr and Isha line up down the list for comparison.
@@ -587,7 +538,7 @@ private fun OptionTimes(times: List<Pair<PrayerType, LocalDateTime>>) {
 
 /** A wall-clock time in the reader's 12/24-hour preference, like every other time in the app. */
 @Composable
-private fun clock(at: LocalDateTime): String =
+internal fun clock(at: LocalDateTime): String =
     formatClockTime(at.hour, at.minute, LocalUse24HourFormat.current)
 
 private fun LocalDateTime.dayFraction(): Float = (hour * 60 + minute) / 1440f
@@ -618,7 +569,7 @@ internal fun asrLabel(rule: AsrCalculation): String = stringResource(
 )
 
 @Composable
-private fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
+internal fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
     when (rule) {
         HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> R.string.middle_of_night
         HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> R.string.seventh_of_night

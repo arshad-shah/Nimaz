@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +34,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,8 +109,9 @@ data class NimazPickerItem<T>(
  *   playing — stays with the caller. The row itself is the selection target, so anything
  *   interactive here handles its own taps.
  * - [intro]: one or two lines under the title saying what the choice is.
- * - [explainer]: the longer explanation — an illustration and its text — behind a "How it works"
- *   link that opens it in a sheet of its own, so the options start near the top.
+ * - [onHowItWorks]: shows a "How it works" link under the intro. Tapping it closes the picker
+ *   ([onDismiss]) and then calls this, so the caller can navigate to a Help page with the longer
+ *   explanation. The picker never opens a second sheet on top of itself. Pass null for no link.
  * - [onCancel]: with [autoDismiss] off every tap already applies, so a Cancel that only closes the
  *   sheet would keep a choice the reader backed out of. Pass this to restore the original value;
  *   it defaults to [onDismiss].
@@ -134,11 +133,10 @@ fun <T> NimazListPicker(
     emptySearchText: String = stringResource(R.string.picker_no_matches),
     trailingContent: (@Composable (NimazPickerItem<T>) -> Unit)? = null,
     intro: String? = null,
-    explainer: (@Composable ColumnScope.() -> Unit)? = null,
+    onHowItWorks: (() -> Unit)? = null,
     onCancel: () -> Unit = onDismiss,
 ) {
     var query by remember { mutableStateOf("") }
-    var showExplainer by rememberSaveable { mutableStateOf(false) }
 
     // Filter items reactively against the search query. Description is part
     // of the search corpus because users often remember a method by where
@@ -190,10 +188,13 @@ fun <T> NimazListPicker(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (explainer != null) {
+        if (onHowItWorks != null) {
             NimazButton(
                 text = stringResource(R.string.picker_how_it_works),
-                onClick = { showExplainer = true },
+                onClick = {
+                    onDismiss()
+                    onHowItWorks()
+                },
                 variant = NimazButtonVariant.TEXT,
                 leadingIcon = Icons.Outlined.Info,
             )
@@ -248,17 +249,6 @@ fun <T> NimazListPicker(
                     }
                 }
             }
-        }
-    }
-
-    if (showExplainer && explainer != null) {
-        NimazBottomSheet(
-            onDismissRequest = { showExplainer = false },
-            title = title,
-            onClose = { showExplainer = false },
-        ) {
-            explainer()
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

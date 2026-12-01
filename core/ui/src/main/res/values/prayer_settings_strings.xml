@@ -16,7 +16,6 @@
     <string name="prayer_settings_high_lat_notice">%1$s is at %2$d° %3$s. In summer the sky may not get fully dark there, so Fajr and Isha follow the %4$s rule.</string>
     <string name="prayer_latitude_north">N</string>
     <string name="prayer_latitude_south">S</string>
-    <string name="prayer_method_picker_body">Choose the authority your community follows; most people choose by region. Methods differ in how dark the sky must be for Fajr and Isha.</string>
     <string name="prayer_asr_picker_body">When the afternoon prayer begins, measured by the length of a shadow.</string>
     <string name="prayer_high_lat_picker_body">Far from the equator the summer sky may not get dark enough for Fajr and Isha. This rule decides how they are placed.</string>
     <string name="prayer_picker_fajr_at">Fajr %1$s</string>

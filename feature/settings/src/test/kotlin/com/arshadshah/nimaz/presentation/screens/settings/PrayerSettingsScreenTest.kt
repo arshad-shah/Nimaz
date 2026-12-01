@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
@@ -66,6 +67,7 @@ class PrayerSettingsScreenTest {
     private val viewModel = FakeSettingsScreenViewModel()
     private var backs = 0
     private var notifications = 0
+    private val helpOpened = mutableListOf<Route>()
 
     private fun setContent(
         state: PrayerSettingsUiState = PrayerSettingsUiState(),
@@ -79,6 +81,7 @@ class PrayerSettingsScreenTest {
             PrayerSettingsScreen(
                 onNavigateBack = { backs++ },
                 onNavigateToNotifications = { notifications++ },
+                onOpenHelp = { helpOpened += it },
                 viewModel = viewModel.mock,
             )
         }
@@ -195,17 +198,35 @@ class PrayerSettingsScreenTest {
         composeRule.onNodeWithText(string(R.string.prayer_method_picker_intro)).assertExists()
     }
 
-    @Test
-    fun `the longer explanation is behind How it works`() {
-        setContent()
+    /**
+     * "How it works" used to open the illustration in a second sheet stacked on the picker. It now
+     * closes the picker and opens "How prayer times work" at that picker's section.
+     */
+    private fun assertHowItWorksOpensHelp(@StringRes row: Int, optionShown: String, section: String) {
+        setContent(preview = dublin)
 
-        composeRule.settingsRow(string(R.string.calculation_method)).performClick()
-        composeRule.onAllNodesWithText(string(R.string.prayer_method_picker_body)).assertCountEquals(0)
+        composeRule.settingsRow(string(row)).performClick()
+        composeRule.onAllNodesWithText(optionShown).onFirst().assertExists()
         composeRule.onNodeWithText(string(R.string.picker_how_it_works)).performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(string(R.string.prayer_method_picker_body)).assertExists()
+        assertThat(helpOpened).containsExactly(Route.PrayerTimesHelp(section = section))
+        // The sheet closed, and no other sheet took its place.
+        composeRule.onAllNodesWithText(optionShown).assertCountEquals(0)
+        composeRule.onAllNodesWithText(string(R.string.picker_how_it_works)).assertCountEquals(0)
     }
+
+    @Test
+    fun `How it works on the method picker opens How prayer times work at Fajr and Isha`() =
+        assertHowItWorksOpensHelp(R.string.calculation_method, string(R.string.calc_region_karachi), "method")
+
+    @Test
+    fun `How it works on the Asr picker opens How prayer times work at Asr`() =
+        assertHowItWorksOpensHelp(R.string.asr_calculation, string(R.string.asr_hanafi_desc), "asr")
+
+    @Test
+    fun `How it works on the high-latitude picker opens How prayer times work at the far north and south`() =
+        assertHowItWorksOpensHelp(R.string.high_latitude_method, string(R.string.high_lat_seventh_desc), "high_latitude")
 
     @Test
     fun `the calculation picker shows today's Fajr and Isha under each method`() {

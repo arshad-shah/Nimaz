@@ -1434,8 +1434,14 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         `NimazMenuSelectionStyle.CHECK` — the chosen row's name in the accent and a tick at its
         end, never a filled block, which hid the subtitle and the `trailingContent` (today's time
         under each option) a reader compares rows by. `intro` is a line under the title;
-        `explainer` (an illustration and its text) sits behind a **"How it works"** link that opens
-        it in its own `NimazBottomSheet`, so the options start near the top. A tap selects **and
+        `onHowItWorks` adds a **"How it works"** link that **closes the picker and hands over to
+        the caller** — the three prayer sheets open `Route.PrayerTimesHelp(section)` ("How prayer
+        times work", `PrayerTimesHelpScreen` in `:feature:settings`) at their own section, through
+        the screen's `onOpenHelp` callback. **Never a second sheet stacked on the picker.** That
+        screen is the only place the four `prayer_settings_*` illustrations appear, and every
+        number on it is read from code — the Fajr/Isha angle table from adhan2's parameters
+        (`methodTwilight`, pinned by `MethodTwilightTest`), the high-latitude shares from
+        `highLatitudeNightShare`, today's Asr from `prayerPreview`. A tap selects **and
         closes** — the method, Asr and high-latitude sheets all behave the same now. The one
         caller that keeps `autoDismiss = false` is the adhan voice picker, where a reader auditions
         several voices before settling; there every tap applies at once, so it passes `onCancel`

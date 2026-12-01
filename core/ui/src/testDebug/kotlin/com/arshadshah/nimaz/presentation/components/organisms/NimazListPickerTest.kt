@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performTextInput
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -203,29 +206,42 @@ class NimazListPickerTest {
         }
         composeRule.onNodeWithText("When the afternoon prayer begins").assertExists()
         composeRule.onNodeWithText("Hanafi").assertExists()
-        // No explainer, no link to one.
+        // No help action, no link to one.
         composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).assertDoesNotExist()
     }
 
     @Test
-    fun `How it works opens the explainer, which is not on the sheet until asked for`() {
+    fun `How it works closes the picker and hands over to the help action, with no second sheet`() {
+        var helpOpened = 0
+        var dismissed = 0
+        var showPicker by mutableStateOf(true)
         composeRule.setThemedContent {
-            NimazListPicker(
-                title = "Asr Calculation",
-                items = shortItems,
-                selected = "standard",
-                onSelected = {},
-                onDismiss = {},
-                intro = "When the afternoon prayer begins",
-                explainer = { androidx.compose.material3.Text("A shadow twice its object's length") },
-            )
+            if (showPicker) {
+                NimazListPicker(
+                    title = "Asr Calculation",
+                    items = shortItems,
+                    selected = "standard",
+                    onSelected = {},
+                    onDismiss = {
+                        dismissed++
+                        showPicker = false
+                    },
+                    intro = "When the afternoon prayer begins",
+                    onHowItWorks = { helpOpened++ },
+                )
+            }
         }
-        composeRule.onNodeWithText("A shadow twice its object's length").assertDoesNotExist()
 
         composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("A shadow twice its object's length").assertExists()
+        assertThat(helpOpened).isEqualTo(1)
+        assertThat(dismissed).isEqualTo(1)
+        // The picker is gone and nothing opened in its place: the explanation is a Help screen
+        // now, reached through the caller's navigation, never a sheet stacked on this one.
+        composeRule.onNodeWithText("Asr Calculation").assertDoesNotExist()
+        composeRule.onNodeWithText("Hanafi").assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).assertDoesNotExist()
     }
 
     @Test

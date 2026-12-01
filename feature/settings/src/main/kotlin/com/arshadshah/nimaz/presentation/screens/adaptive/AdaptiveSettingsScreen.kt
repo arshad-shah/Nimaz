@@ -156,7 +156,9 @@ fun AdaptiveSettingsScreen(
                                             SettingsDetailArgs(SettingsDetailPane.NOTIFICATIONS)
                                         )
                                     }
-                                }
+                                },
+                                // Help is its own destination, not a settings pane.
+                                onOpenHelp = onNavigate,
                             )
 
                             // The hub's rows open their own destinations, as on a phone. Passing only
