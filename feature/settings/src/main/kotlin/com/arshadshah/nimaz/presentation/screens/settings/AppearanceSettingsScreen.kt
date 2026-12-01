@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -93,9 +95,13 @@ fun AppearanceSettingsScreen(
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
+            // The number fields open a keyboard and the window does not pan for it
+            // (MainActivity is adjustResize), so the list makes room itself.
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         ) {
             LazyColumn(
                 state = scrollbarState,

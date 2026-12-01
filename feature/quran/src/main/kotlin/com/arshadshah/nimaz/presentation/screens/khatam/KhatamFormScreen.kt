@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.khatam
 
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Surface
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -176,6 +177,9 @@ fun KhatamFormScreen(
             )
         },
         bottomBar = {
+            // The keyboard is handled here and only here: the bar rides on top of it, and the
+            // Scaffold hands the content this bar's height. The window itself does not pan
+            // (MainActivity is adjustResize), so nothing else may add the keyboard again.
             if (!state.isLoading) Surface(color = MaterialTheme.colorScheme.surface) {
                 NimazButton(
                     text = stringResource(if (state.isEdit) R.string.khatam_action_save else R.string.khatam_action_begin),
@@ -254,9 +258,19 @@ private fun KhatamFormContent(
     }
 
     val scrollbarState = rememberLazyListState()
+    // The list ENDS at the Save bar rather than running under it with a bottom content padding.
+    // The bar grows by the keyboard's height (its imePadding), and a list that kept its full
+    // height would still count the rows behind the bar and the keyboard as "visible": the note
+    // being typed in sat under the keyboard and nothing scrolled it up. A viewport that shrinks
+    // is what makes the focused field scroll itself into view. The top keeps the content
+    // padding, so the form still scrolls behind the frosted top bar.
+    val bottomBarHeight = contentPadding.calculateBottomPadding()
     NimazScrollbarBox(
         state = scrollbarState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = bottomBarHeight)
+            .consumeWindowInsets(PaddingValues(bottom = bottomBarHeight)),
     ) {
         LazyColumn(
             state = scrollbarState,
@@ -265,7 +279,7 @@ private fun KhatamFormContent(
                 start = NimazSpacing.Large,
                 end = NimazSpacing.Large,
                 top = contentPadding.calculateTopPadding() + NimazSpacing.Small,
-                bottom = contentPadding.calculateBottomPadding() + NimazSpacing.ExtraLarge,
+                bottom = NimazSpacing.ExtraLarge,
             ),
             verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
         ) {

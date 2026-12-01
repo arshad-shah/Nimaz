@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.heading
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,7 +145,13 @@ fun AddPresetScreen(
         val scrollbarScrollState = rememberScrollState()
         NimazScrollbarBox(
             state = scrollbarScrollState,
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            // Room for the keyboard is made here: the window does not pan for it (MainActivity is
+            // adjustResize), so without imePadding the target count's number pad covered the
+            // stepper being typed into (3.0.160's khatam bug, on this form).
+            modifier = Modifier.fillMaxSize()
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)

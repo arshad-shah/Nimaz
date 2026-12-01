@@ -9,6 +9,11 @@ import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
 import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -179,6 +184,8 @@ fun ZakatCalculatorScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
             )
         } else {
             ZakatTabletContent(
@@ -189,11 +196,14 @@ fun ZakatCalculatorScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ZakatCompactContent(
     state: ZakatCalculatorUiState,
@@ -339,7 +349,11 @@ private fun ZakatCompactContent(
         // keyboard covering them is fine: they are pressed *after* typing, not during. The
         // total deliberately is not repeated here — showing €1,284.50 twice means the eye
         // never settles, and a bottom bar is exactly where the keyboard would hide it.
-        ZakatActionBar(
+        //
+        // The screen makes room for the keyboard itself (imePadding above: the window no longer
+        // pans, 3.0.160), so "covered" is spelled "hidden while the keyboard is up" — the bar
+        // would otherwise ride on the keyboard and take the list's space while typing.
+        if (!WindowInsets.isImeVisible) ZakatActionBar(
             enabled = state.calculation != null,
             isSaved = state.isSaved,
             isSaving = state.isSaving,
@@ -488,6 +502,7 @@ private fun ZakatActionBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ZakatTabletContent(
     state: ZakatCalculatorUiState,
@@ -588,7 +603,7 @@ private fun ZakatTabletContent(
             // The tablet layout does not collapse its hero — there is no scroll pressure on a wide
             // screen where the whole form fits — but save and share live in the same bar, so there is
             // one place to look for them whatever the size class.
-            ZakatActionBar(
+            if (!WindowInsets.isImeVisible) ZakatActionBar(
                 enabled = state.calculation != null,
                 isSaved = state.isSaved,
                 isSaving = state.isSaving,
