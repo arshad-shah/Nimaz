@@ -60,6 +60,7 @@ import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
@@ -175,6 +176,8 @@ fun ChooseDhikrSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f),
+            // The sheet is `surface`: a BASE card on it would show only its edge.
+            cardLevel = NimazCardLevel.RAISED,
         )
     }
 }
@@ -182,7 +185,8 @@ fun ChooseDhikrSheet(
 /**
  * Choosing what to count: search, the category chips, the recently counted adhkar first, the
  * list, and New tasbih. Shared by the `TasbihPresets` screen and [ChooseDhikrSheet]; the caller
- * decides what choosing does (go back, or close the sheet).
+ * decides what choosing does (go back, or close the sheet), and [cardLevel] — BASE on the screen,
+ * RAISED on the sheet, which is itself `surface`.
  */
 @Composable
 fun ChooseDhikrContent(
@@ -195,6 +199,7 @@ fun ChooseDhikrContent(
     onEditPreset: (Long) -> Unit,
     onNewTasbih: () -> Unit,
     modifier: Modifier = Modifier,
+    cardLevel: NimazCardLevel = NimazCardLevel.BASE,
 ) {
     var query by remember { mutableStateOf("") }
     var tabIndex by remember { mutableIntStateOf(0) }
@@ -285,6 +290,7 @@ fun ChooseDhikrContent(
         FreeCountRow(
             selected = selectedPresetId == null,
             onClick = onSelectFreeCount,
+            level = cardLevel,
         )
 
         val scrollbarState = rememberLazyListState()
@@ -314,6 +320,7 @@ fun ChooseDhikrContent(
                                 isFavorite = preset.id in favorites,
                                 onClick = { onSelectPreset(preset) },
                                 onToggleFavorite = { onToggleFavorite(preset.id) },
+                                level = cardLevel,
                             )
                         }
                     }
@@ -361,7 +368,8 @@ fun ChooseDhikrContent(
                                 onClick = { onSelectPreset(preset) },
                                 onToggleFavorite = { onToggleFavorite(preset.id) },
                                 onEdit = { onEditPreset(preset.id) },
-                                onRequestDelete = { presetToDelete = preset }
+                                onRequestDelete = { presetToDelete = preset },
+                                level = cardLevel,
                             )
                         }
                     }
@@ -413,9 +421,10 @@ private fun SwipeableDhikrRow(
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
     onRequestDelete: () -> Unit,
+    level: NimazCardLevel,
 ) {
     if (!isCustom) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite)
+        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, level = level)
         return
     }
     // Swipe is not the only way to delete (U17): TalkBack cannot swipe a row, so Delete is also
@@ -466,19 +475,20 @@ private fun SwipeableDhikrRow(
             }
         }
     ) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit, deleteAction)
+        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit, deleteAction, level)
     }
 }
 
 /** "Count anything" — the choice of no dhikr, so it is a choice card like the adhkar below it. */
 @Composable
-private fun FreeCountRow(selected: Boolean, onClick: () -> Unit) {
+private fun FreeCountRow(selected: Boolean, onClick: () -> Unit, level: NimazCardLevel) {
     NimazChoiceCard(
         title = stringResource(R.string.free_count_label),
         subtitle = stringResource(R.string.tasbih_free_count_subtitle),
         icon = Icons.Default.Calculate,
         selected = selected,
         onClick = onClick,
+        level = level,
         modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
     )
 }
@@ -498,12 +508,14 @@ private fun DhikrRow(
     /** Non-null only for a custom preset — the default adhkar are not the user's to change. */
     onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    level: NimazCardLevel = NimazCardLevel.BASE,
 ) {
     NimazChoiceCard(
         title = preset.name,
         selected = selected,
         onClick = onClick,
         modifier = modifier,
+        level = level,
         supporting = preset.arabicText?.takeIf { it.isNotEmpty() }?.let { arabicText ->
             {
                 ArabicText(

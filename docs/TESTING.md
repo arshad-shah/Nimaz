@@ -1329,8 +1329,8 @@ one 48dp "Change dhikr" control that opens the list **as a sheet** and closes it
 without navigating; the count chip opens the target sheet, whose stepper and 33/99/100/1000 quick
 picks raise `SetTargetCount`; the pill holds exactly Reset and two toggles; and the old bottom
 peek is gone. `TasbihRecentDhikrTest` (3) pins the list's Recent section — newest first, each
-dhikr once, free counts skipped. `ChooseDhikrScreenTest` (22) pins that the tab and the search box narrow **together**, that
-Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. `AddPresetScreenTest` (10) pins
+dhikr once, free counts skipped. `ChooseDhikrScreenTest` (24) pins that the tab and the search box narrow **together**, that
+Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. `ChooseDhikrCardLevelTest` (2) reads drawn pixels to pin that the bottom sheet's choice cards fill RAISED (a BASE card on a sheet is the sheet's own colour, only its edge showing) while the full screen keeps BASE. `AddPresetScreenTest` (10) pins
 the edit form's seeding rule: the fields are copied from the loaded preset **once**, because the
 presets flow re-emits on any write to that table and re-seeding would discard whatever the user
 had typed. `TasbihHistoryScreenTest` (9) pins the live today total and the `%d:%02d` session
