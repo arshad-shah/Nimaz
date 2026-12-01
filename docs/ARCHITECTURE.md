@@ -71,7 +71,7 @@ These are the rules most often broken. Keep this checklist in mind for every cha
      arrow/chevron comes from `NimazIcons`** — `Forward` for "this row opens something", never a
      per-call-site pick between `ArrowForward`, `ChevronRight` and `KeyboardArrowRight`. Both in §8.
    > **Exception (Location screen only):** country flags on the Location screen
-   > (`LocationScreen`, curated cities in `LocationCatalog.kt`) are rendered as emoji.
+   > (`LocationScreen`, curated cities in `CityCatalog.kt` in `:core:domain`) are rendered as emoji.
    > This is the single sanctioned emoji use in the app; no other emoji are permitted.
 8. **Verify before you finish.** `./gradlew :app:compileDebugKotlin` must pass (this runs
    KSP, so it validates Hilt + Room wiring too).
@@ -1243,9 +1243,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       is the emphasis (`PRIMARY`/`QUIET`/`TEXT`/`DESTRUCTIVE`; the old `FILLED`/`TONAL`/`OUTLINED`
       are deprecated aliases), `size` is `SMALL`/`STANDARD`, `type` is `STANDARD` or `PILL`. A
       `QUIET` button's label is `onSurface`, not `onSurfaceVariant`: the grey one was 4.2:1 on its
-      fill and made an enabled button look disabled (`NimazButtonQuietContrastTest`); `leadingIcon`/`trailingIcon`,
-      `loading`, `fullWidth` and an `accent` escape-hatch (for Islamic feature-art colours the
-      Material scheme has no role for) round it out. Icon-only buttons are `NimazIconButton`,
+      fill and made an enabled button look disabled (`NimazButtonQuietContrastTest`). `leadingIcon`,
+      `enabled`, `loading` and `fullWidth` round it out, plus a `colors` override for the rare
+      call site whose colour no variant provides (a banner's CTA, say) — not a per-screen restyle. Icon-only buttons are `NimazIconButton`,
       which draws at its `size` but **always reserves a 48dp target in the layout** (U15) — a
       raw `IconButton` reserves 48dp, and Material only *extends* a smaller button's touch area
       into space nobody else claims, so the shared button used to shrink targets it replaced.
@@ -1474,6 +1474,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       typography bullet below. `selectionStyle = NimazMenuSelectionStyle.CHECK` is the quieter
       form the shared `NimazListPicker` uses: no fill, the title in the accent and a tick, so a
       value at the row's end (a prayer time) stays readable on the chosen row.
+    - a `NimazMenuItem`'s **`trailing` content (a status badge, a count) never squeezes the
+      title into a mid-word break.** The title has priority for width; when its longest word and
+      the trailing content cannot share a line, the trailing content moves under the title.
+      Moving beats shrinking, because the badge is usually the row's answer. Diagnostics at
+      360dp and 130% text drew "optimisatio / n" beside "Restricted" (`NimazMenuItemTrailingWrapTest`).
     - a **scrollbar** is **`NimazScrollbarBox`** (`components/molecules/NimazScrollbar.kt`), which
       wraps the scrolling content and overlays a themed Rail (`:core:rail`) thumb on its end edge.
       It takes the same `LazyListState`, `LazyGridState` or `ScrollState` the content scrolls with.
@@ -2200,7 +2205,7 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 >   itself is reached through the composition.
 > - **Flag emoji on the Location screen** — the Location screen renders country flags as emoji,
 >   the one sanctioned exception to the "Material icons via `NimazIcon`, no emoji" rule (§7).
->   Bounded to curated cities in `LocationCatalog.kt` / `LocationScreen.kt`; do not generalise.
+>   Bounded to curated cities in `CityCatalog.kt` / `LocationScreen.kt`; do not generalise.
 > - Exposing multiple `StateFlow`s from one ViewModel for distinct sub-screens (list/detail) is
 >   the house style (see `AsmaUlHusnaViewModel`). Do **not** "consolidate" them into one mega-state.
 > - Audio-playback ViewModels (`QaidaReaderViewModel`, `QuranViewModel`, `SettingsViewModel`)

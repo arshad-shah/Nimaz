@@ -37,6 +37,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.TranslationLanguage
@@ -71,7 +73,9 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  *   in the same 40dp column the icon well uses. Ignored when [icon] is set.
  * @param trailing optional content rendered before [trailingIcon] — a status [NimazBadge], for
  *   instance, on a row whose state the reader needs at a glance. The row is the tap target, so
- *   anything interactive placed here handles its own taps.
+ *   anything interactive placed here handles its own taps. The title has priority for width:
+ *   when its longest word and this content cannot share a line, this content moves under the
+ *   text rather than the title breaking mid-word (see `TextWithTrailing`).
  * @param selectionStyle how a [selected] row looks — see [NimazMenuSelectionStyle].
  */
 @Composable
@@ -209,27 +213,34 @@ fun NimazMenuItem(
                 Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
             }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = titleColor
-                )
-                if (subtitle != null) {
+            val text: @Composable () -> Unit = {
+                Column {
                     Text(
-                        text = subtitle,
-                        style = subtitleStyle,
-                        color = subtitleColor,
-                        maxLines = subtitleMaxLines,
-                        overflow = TextOverflow.Ellipsis,
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = titleColor
                     )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = subtitleStyle,
+                            color = subtitleColor,
+                            maxLines = subtitleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
-            if (trailing != null) {
-                trailing()
-                Spacer(modifier = Modifier.width(8.dp))
+            if (trailing == null) {
+                Box(modifier = Modifier.weight(1f)) { text() }
+            } else {
+                TextWithTrailing(
+                    modifier = Modifier.weight(1f),
+                    text = text,
+                    trailing = { Row(verticalAlignment = Alignment.CenterVertically) { trailing() } },
+                )
             }
 
             when {
@@ -330,7 +341,68 @@ fun NimazMenuGroup(
  * icon and a grey-versus-tinted well (D5). One geometry now: the same padding, the same 40dp
  * [NimazIconWell], the same gap to the text.
  */
+/**
+ * The row's text beside its [NimazMenuItem] `trailing` content — or above it, when they cannot
+ * share a line.
+ *
+ * The text has priority for width. Side by side, the text gets whatever the trailing content
+ * leaves, so a status badge on a small phone at large text squeezed "Battery optimisation" into
+ * "optimisatio / n". Now, when the text's longest word plus the trailing content does not fit,
+ * the trailing content moves under the text, start-aligned. Moving beats shrinking it: the badge
+ * *is* the row's answer ("Restricted"), and an ellipsised "Restr…" would hide it.
+ *
+ * A single word wider than the whole row still breaks — nothing short of hyphenation avoids that.
+ */
+@Composable
+private fun TextWithTrailing(
+    modifier: Modifier,
+    text: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(text, trailing), modifier = modifier) { (textMeasurables, trailingMeasurables), constraints ->
+        val textMeasurable = textMeasurables.single()
+        val trailingMeasurable = trailingMeasurables.single()
+        val width = constraints.maxWidth
+        val gap = NimazMenuDefaults.TrailingGap.roundToPx()
+        val trailingWidth = trailingMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        // The narrowest the text can be without breaking a word: its longest word.
+        val textMinWidth = textMeasurable.minIntrinsicWidth(Constraints.Infinity)
+
+        if (textMinWidth + gap + trailingWidth + gap <= width) {
+            val trailingPlaceable = trailingMeasurable.measure(Constraints(maxWidth = width))
+            val textPlaceable = textMeasurable.measure(
+                Constraints(maxWidth = (width - trailingPlaceable.width - gap * 2).coerceAtLeast(0))
+            )
+            val height = maxOf(textPlaceable.height, trailingPlaceable.height)
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(width, height) {
+                textPlaceable.placeRelative(0, (height - textPlaceable.height) / 2)
+                trailingPlaceable.placeRelative(
+                    width - gap - trailingPlaceable.width,
+                    (height - trailingPlaceable.height) / 2,
+                )
+            }
+        } else {
+            val textPlaceable = textMeasurable.measure(Constraints(maxWidth = width))
+            val trailingPlaceable = trailingMeasurable.measure(Constraints(maxWidth = width))
+            val below = NimazMenuDefaults.StackedTrailingGap.roundToPx()
+            val height = (textPlaceable.height + below + trailingPlaceable.height)
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(width, height) {
+                textPlaceable.placeRelative(0, 0)
+                trailingPlaceable.placeRelative(0, textPlaceable.height + below)
+            }
+        }
+    }
+}
+
 object NimazMenuDefaults {
+    /** Space on each side of a row's `trailing` content when it sits beside the text. */
+    val TrailingGap: Dp = 8.dp
+
+    /** Space between the text and the `trailing` content when the latter moves under it. */
+    val StackedTrailingGap: Dp = 6.dp
+
     /** Side padding of a row. */
     val RowHorizontalPadding: Dp = 16.dp
 
