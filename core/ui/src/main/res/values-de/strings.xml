@@ -884,7 +884,6 @@
     <string name="cd_close">Schließen</string>
     <string name="cd_clear_search">Suche löschen</string>
     <string name="cd_clear">Löschen</string>
-    <string name="cd_item_selected">%1$s ausgewählt</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Perlen</string>
     <string name="tasbih_mode_classic">Klassisch</string>
@@ -1447,6 +1446,11 @@
     <string name="tafseer_selection_active">Text ausgewählt</string>
     <string name="tafseer_clear">Aufheben</string>
     <string name="tafseer_colour">Farbe</string>
+    <string name="tafseer_colour_yellow">Gelb</string>
+    <string name="tafseer_colour_green">Grün</string>
+    <string name="tafseer_colour_blue">Blau</string>
+    <string name="tafseer_colour_pink">Rosa</string>
+    <string name="tafseer_colour_orange">Orange</string>
     <string name="tafseer_note_optional">Notiz (optional)</string>
     <string name="tafseer_delete_highlight_title">Hervorhebung löschen?</string>
     <string name="tafseer_delete_highlight_message">Dadurch werden die Hervorhebung und die zugehörige Notiz entfernt. Dies kann nicht rückgängig gemacht werden.</string>

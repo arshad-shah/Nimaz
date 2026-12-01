@@ -904,7 +904,6 @@
     <string name="cd_close">Fermer</string>
     <string name="cd_clear_search">Effacer la recherche</string>
     <string name="cd_clear">Effacer</string>
-    <string name="cd_item_selected">%1$s sélectionné</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Perles</string>
     <string name="tasbih_mode_classic">Classique</string>
@@ -1474,6 +1473,11 @@
     <string name="tafseer_selection_active">Texte sélectionné</string>
     <string name="tafseer_clear">Effacer</string>
     <string name="tafseer_colour">Couleur</string>
+    <string name="tafseer_colour_yellow">Jaune</string>
+    <string name="tafseer_colour_green">Vert</string>
+    <string name="tafseer_colour_blue">Bleu</string>
+    <string name="tafseer_colour_pink">Rose</string>
+    <string name="tafseer_colour_orange">Orange</string>
     <string name="tafseer_note_optional">Note (facultatif)</string>
     <string name="tafseer_delete_highlight_title">Supprimer le surlignage ?</string>
     <string name="tafseer_delete_highlight_message">Cela supprime le surlignage et la note qui y est associée. Cette action est irréversible.</string>

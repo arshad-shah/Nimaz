@@ -867,7 +867,6 @@
     <string name="cd_close">Tutup</string>
     <string name="cd_clear_search">Hapus pencarian</string>
     <string name="cd_clear">Hapus</string>
-    <string name="cd_item_selected">%1$s dipilih</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Manik</string>
     <string name="tasbih_mode_classic">Klasik</string>
@@ -1423,6 +1422,11 @@
     <string name="tafseer_selection_active">Teks dipilih</string>
     <string name="tafseer_clear">Bersihkan</string>
     <string name="tafseer_colour">Warna</string>
+    <string name="tafseer_colour_yellow">Kuning</string>
+    <string name="tafseer_colour_green">Hijau</string>
+    <string name="tafseer_colour_blue">Biru</string>
+    <string name="tafseer_colour_pink">Merah muda</string>
+    <string name="tafseer_colour_orange">Oranye</string>
     <string name="tafseer_note_optional">Catatan (opsional)</string>
     <string name="tafseer_delete_highlight_title">Hapus sorotan?</string>
     <string name="tafseer_delete_highlight_message">Ini menghapus sorotan dan catatan yang menyertainya. Tindakan ini tidak dapat dibatalkan.</string>

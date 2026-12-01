@@ -25,9 +25,13 @@ import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.PlusJakartaSansFontFamily
 
-val highlightColors = listOf(
-    "#FDE68A" to "Yellow", "#BBF7D0" to "Green", "#BFDBFE" to "Blue",
-    "#FBCFE8" to "Pink", "#FED7AA" to "Orange",
+/** The colours a tafseer highlight may take: the stored hex, and the name shown under its swatch. */
+val highlightColors: List<Pair<String, Int>> = listOf(
+    "#FDE68A" to R.string.tafseer_colour_yellow,
+    "#BBF7D0" to R.string.tafseer_colour_green,
+    "#BFDBFE" to R.string.tafseer_colour_blue,
+    "#FBCFE8" to R.string.tafseer_colour_pink,
+    "#FED7AA" to R.string.tafseer_colour_orange,
 )
 
 fun parseColor(hex: String): Color = runCatching {

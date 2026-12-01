@@ -866,7 +866,6 @@
     <string name="cd_close">Tutup</string>
     <string name="cd_clear_search">Kosongkan carian</string>
     <string name="cd_clear">Kosongkan</string>
-    <string name="cd_item_selected">%1$s dipilih</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Manik</string>
     <string name="tasbih_mode_classic">Klasik</string>
@@ -1424,6 +1423,11 @@
     <string name="tafseer_selection_active">Teks dipilih</string>
     <string name="tafseer_clear">Kosongkan</string>
     <string name="tafseer_colour">Warna</string>
+    <string name="tafseer_colour_yellow">Kuning</string>
+    <string name="tafseer_colour_green">Hijau</string>
+    <string name="tafseer_colour_blue">Biru</string>
+    <string name="tafseer_colour_pink">Merah jambu</string>
+    <string name="tafseer_colour_orange">Jingga</string>
     <string name="tafseer_note_optional">Nota (pilihan)</string>
     <string name="tafseer_delete_highlight_title">Padam sorotan?</string>
     <string name="tafseer_delete_highlight_message">Ini akan membuang sorotan dan sebarang nota yang dilampirkan. Tindakan ini tidak boleh dibatalkan.</string>

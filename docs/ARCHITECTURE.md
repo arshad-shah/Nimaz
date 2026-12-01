@@ -1500,9 +1500,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `NimazListPicker`, `NimazDropdownField`'s sheet, the popup menus' `NimazDropdownChoiceRow`,
       Language, Translation, Reciter (`VoiceOptionCard`), Location, Choose dhikr, the theme
       (Follow device / Light / Dark) and the nisab basis. A choice made **by eye** — a background
-      pattern, a bead design — stays a picture in a row or grid as a `NimazChoiceTile`: the same
-      2dp `primary` outline and the filled mark as a corner badge on the chosen one, the whole
-      tile the tap target. Chips and segmented controls are not pick-one lists in this sense
+      pattern, a bead design, a tafseer highlight colour — stays a picture in a row or grid as a
+      `NimazChoiceTile`: the same 2dp `primary` outline and the filled mark as a corner badge on
+      the chosen one, the whole tile the tap target, its name under it (a translated string, so a
+      swatch is never read out as a bare hex or as nothing). A row of tiles whose names vary in
+      length (the highlight colours, in five languages) gives each tile its name's width and
+      wraps (`FlowRow`, `widthIn(min)` + `width(IntrinsicSize.Max)`) rather than equal shares,
+      which ellipsize the longer names on a narrow phone. Chips and segmented controls are not pick-one lists in this sense
       and keep their own look.
     - **`NimazMenuItem(…, selected = true)` is for navigation, not choosing** — the destination
       you are already on in a list-detail pane: it fills with the accent container, swaps the

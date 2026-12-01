@@ -462,6 +462,7 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 | Selecting commentary | `components/molecules/TafseerHighlightableTextGesturesTest` | a long press seeding a whole word, a tap inside a highlight reopening it, a tap outside one clearing the selection |
 | The saved-item card | `components/organisms/SwipeableSavedCardTest` | the overflow menu closing *before* its action fires; a card opted out of swiping not deleting itself |
 | The note editor | `components/molecules/NoteEditorSheetTest` | an emptied field saving `null` rather than `""`; the draft keyed on the subject so a different verse starts blank |
+| The highlight colours | `components/organisms/HighlightColourChoiceTest` (4) | the five colours are picture tiles (`NimazChoiceTile`): each a radio in one selectable group that says whether it is chosen, only the starting colour chosen, a tap choosing another and Save keeping it, a highlight in a colour no longer offered choosing nothing and saving its own; no colour's name cut at 360dp and 130% text in Malay (native graphics) — equal fifths had cut "Merah jambu" to "Mer…" |
 | The running head over a long document | `components/organisms/NimazScrollSpyIndexTest` | two sections with the same heading both surviving the lazy row's key; scrolling through a long section still naming it |
 
 **What is left uncovered, and why.** `TafseerPdfExporter` and `PageWriter` (209 lines) cannot run

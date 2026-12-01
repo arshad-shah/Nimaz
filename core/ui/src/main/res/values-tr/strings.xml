@@ -888,7 +888,6 @@
     <string name="cd_close">Kapat</string>
     <string name="cd_clear_search">Aramayı temizle</string>
     <string name="cd_clear">Temizle</string>
-    <string name="cd_item_selected">%1$s seçildi</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Boncuk</string>
     <string name="tasbih_mode_classic">Klasik</string>
@@ -1453,6 +1452,11 @@
     <string name="tafseer_selection_active">Metin seçildi</string>
     <string name="tafseer_clear">Temizle</string>
     <string name="tafseer_colour">Renk</string>
+    <string name="tafseer_colour_yellow">Sarı</string>
+    <string name="tafseer_colour_green">Yeşil</string>
+    <string name="tafseer_colour_blue">Mavi</string>
+    <string name="tafseer_colour_pink">Pembe</string>
+    <string name="tafseer_colour_orange">Turuncu</string>
     <string name="tafseer_note_optional">Not (isteğe bağlı)</string>
     <string name="tafseer_delete_highlight_title">Vurgu silinsin mi?</string>
     <string name="tafseer_delete_highlight_message">Bu, vurguyu ve ona ekli notu kaldırır. Bu işlem geri alınamaz.</string>

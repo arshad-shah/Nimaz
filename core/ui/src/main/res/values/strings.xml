@@ -1257,7 +1257,6 @@
     <string name="cd_close">Close</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_clear">Clear</string>
-    <string name="cd_item_selected">%1$s selected</string>
 
     <!-- Qaida journey reset -->
     <string name="qaida_reset_journey">Reset journey</string>
@@ -1694,6 +1693,11 @@
     <string name="tafseer_selection_active">Text selected</string>
     <string name="tafseer_clear">Clear</string>
     <string name="tafseer_colour">Colour</string>
+    <string name="tafseer_colour_yellow">Yellow</string>
+    <string name="tafseer_colour_green">Green</string>
+    <string name="tafseer_colour_blue">Blue</string>
+    <string name="tafseer_colour_pink">Pink</string>
+    <string name="tafseer_colour_orange">Orange</string>
     <string name="tafseer_note_optional">Note (optional)</string>
     <string name="tafseer_delete_highlight_title">Delete highlight?</string>
     <string name="tafseer_delete_highlight_message">This removes the highlight and any note attached to it. This can\'t be undone.</string>
