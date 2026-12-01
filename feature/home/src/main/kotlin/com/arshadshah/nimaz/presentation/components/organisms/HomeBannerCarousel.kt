@@ -83,7 +83,7 @@ private fun BannerCard(banner: HomeBannerItem) {
     val actionLabel = if (banner.isLoading) null else banner.actionLabel
     val onAction = if (banner.isLoading) null else banner.onAction
     // Promote the subtitle to the banner body so the title stays the heading;
-    // with no subtitle the title itself becomes the single-line message.
+    // with no subtitle the title stands alone.
     val hasSubtitle = !banner.subtitle.isNullOrBlank()
 
     NimazBanner(
@@ -99,9 +99,8 @@ private fun BannerCard(banner: HomeBannerItem) {
         actionLabel = actionLabel,
         onAction = onAction,
         isLoading = banner.isLoading,
+        // No line cap: the carousel is as tall as its tallest page, so a banner says all of it.
         onClick = if (cardIsTappable) { { banner.onAction.invoke() } } else null,
-        // A permission banner's message is the reason to act; let it say all of it.
-        maxMessageLines = 4,
     )
 }
 

@@ -142,7 +142,6 @@ fun LanguageScreen(
                         variant = NimazBannerVariant.INFO,
                         icon = Icons.Default.Info,
                         density = NimazBannerDensity.INLINE,
-                        maxTitleLines = 4,
                     )
                 }
 
