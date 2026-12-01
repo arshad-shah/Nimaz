@@ -10,6 +10,8 @@ import com.arshadshah.nimaz.domain.model.Location
 import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.SearchLocation
 import com.arshadshah.nimaz.domain.model.isLocationSet
+import com.arshadshah.nimaz.domain.model.mergeSearchResults
+import com.arshadshah.nimaz.domain.model.searchCuratedCities
 import com.arshadshah.nimaz.domain.repository.DeviceLocationRepository
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.settings.LocationPickerSettings
@@ -51,11 +53,18 @@ class LocationViewModel @Inject constructor(
     fun onEvent(event: LocationEvent) {
         when (event) {
             is LocationEvent.UpdateSearchQuery -> {
-                _state.update { it.copy(searchQuery = event.query) }
                 if (event.query.length >= 2) {
+                    // The built-in cities answer at once, offline; the geocoder's places are
+                    // merged in when it answers.
+                    _state.update {
+                        it.copy(searchQuery = event.query, searchResults = curatedMatches(event.query))
+                    }
                     searchLocations(event.query)
                 } else {
-                    _state.update { it.copy(searchResults = emptyList()) }
+                    searchJob?.cancel()
+                    _state.update {
+                        it.copy(searchQuery = event.query, searchResults = emptyList(), isSearching = false)
+                    }
                 }
             }
 
@@ -198,7 +207,9 @@ class LocationViewModel @Inject constructor(
                 // blocks belongs — and a ViewModel that hardcodes a real dispatcher cannot be
                 // driven by a test scheduler, which is half of why this debounce shipped
                 // untested.
-                val results = searchWithGeocoder(query)
+                // Built-in cities first, then the geocoder's places they do not already hold.
+                // Only now — with both sources done — may an empty list mean "no results".
+                val results = mergeSearchResults(curatedMatches(query), searchWithGeocoder(query))
                 _state.update {
                     it.copy(searchResults = results, searchedQuery = query, isSearching = false)
                 }
@@ -213,6 +224,10 @@ class LocationViewModel @Inject constructor(
             }
         }
     }
+
+    /** The built-in cities (the ones Browse lists) that [query] starts the name or country of. */
+    private fun curatedMatches(query: String): List<SearchLocation> =
+        searchCuratedCities(_state.value.popularCities, query)
 
     /**
      * What places match what the user typed.

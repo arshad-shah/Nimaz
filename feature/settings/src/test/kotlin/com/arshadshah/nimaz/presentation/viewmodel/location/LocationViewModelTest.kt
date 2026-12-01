@@ -149,6 +149,9 @@ class LocationViewModelTest {
     private val london = SearchLocation("London", "United Kingdom", 51.5074, -0.1278)
     private val istanbul = SearchLocation("Istanbul", "Türkiye", 41.0082, 28.9784)
 
+    /** A real town the built-in city list does not hold, so only the geocoder can answer it. */
+    private val abbeyleix = SearchLocation("Abbeyleix", "Ireland", 52.9150, -7.3480)
+
     // ── Loading what is already stored ───────────────────────────────────────────────────────
 
     @Test
@@ -256,17 +259,116 @@ class LocationViewModelTest {
 
     // ── Search ───────────────────────────────────────────────────────────────────────────────
 
+    // ── Search: the built-in cities first, the geocoder merged in ────────────────────────────
+    //
+    // The owner, on 3.0.160: typing "dub" said "No results for 'dub'". Search asked only the
+    // device Geocoder, which answers a partial word with nothing (and needs a network). The
+    // built-in catalogue Browse shows is now searched on every keystroke, and the geocoder's
+    // answer is merged in when it arrives.
+
     @Test
-    fun `an explicit search runs the current query and records it`() = runTest(dispatcher) {
-        searchResults = listOf(london)
+    fun `dub finds Dublin and Dubai from the built-in list when the geocoder finds nothing`() =
+        runTest(dispatcher) {
+            searchResults = emptyList()
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.UpdateSearchQuery("dub"))
+            // Immediately — before the debounce, before any geocode.
+            assertThat(vm.state.value.searchResults.map { it.name }).containsAtLeast("Dublin", "Dubai")
+            advanceUntilIdle()
+
+            assertThat(vm.state.value.searchResults.map { it.name }).containsAtLeast("Dublin", "Dubai")
+        }
+
+    @Test
+    fun `Dubl narrows the built-in matches to Dublin`() = runTest(dispatcher) {
+        searchResults = emptyList()
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(LocationEvent.UpdateSearchQuery("london"))
+        vm.onEvent(LocationEvent.UpdateSearchQuery("Dubl"))
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.searchResults.map { it.name }).containsExactly("Dublin")
+    }
+
+    @Test
+    fun `a query nothing matches ends in the no-results state once the geocoder has answered`() =
+        runTest(dispatcher) {
+            searchResults = emptyList()
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.UpdateSearchQuery("xyzq"))
+            // Still waiting on the geocoder: not "no results" yet.
+            assertThat(vm.state.value.searchedQuery).isNull()
+            advanceUntilIdle()
+
+            assertThat(vm.state.value.searchResults).isEmpty()
+            assertThat(vm.state.value.searchedQuery).isEqualTo("xyzq")
+            assertThat(vm.state.value.isSearching).isFalse()
+        }
+
+    @Test
+    fun `geocoder results are merged after the built-in ones without repeating a city`() =
+        runTest(dispatcher) {
+            // The geocoder's Dublin sits a few hundred metres from the catalogue's; it is the
+            // same place and must not appear twice. Dublin, Ohio is a different one.
+            val dublinFromGeocoder = SearchLocation("Dublin", "Ireland", 53.3441, -6.2675)
+            val dublinOhio = SearchLocation("Dublin", "United States", 40.0992, -83.1141)
+            searchResults = listOf(dublinFromGeocoder, dublinOhio)
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onEvent(LocationEvent.UpdateSearchQuery("dubl"))
+            advanceUntilIdle()
+
+            val results = vm.state.value.searchResults
+            assertThat(results.map { "${it.name}, ${it.country}" })
+                .containsExactly("Dublin, Ireland", "Dublin, United States").inOrder()
+            // The Irish row is the catalogue's, flag and all.
+            assertThat(results.first().flag).isNotNull()
+        }
+
+    @Test
+    fun `with the geocoder failing (offline), the built-in matches stay`() = runTest(dispatcher) {
+        searchThrows = IllegalStateException("no network")
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UpdateSearchQuery("dub"))
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.searchResults.map { it.name }).containsExactly("Dubai", "Dublin")
+        assertThat(vm.state.value.error).isNull()
+    }
+
+    @Test
+    fun `accents and case do not matter`() = runTest(dispatcher) {
+        searchResults = emptyList()
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        // "Türkiye" is the catalogue's country for Istanbul.
+        vm.onEvent(LocationEvent.UpdateSearchQuery("TURK"))
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.searchResults.map { it.name }).contains("Istanbul")
+    }
+
+    @Test
+    fun `an explicit search runs the current query and records it`() = runTest(dispatcher) {
+        // A place only the geocoder knows: the built-in list would answer "london" itself.
+        searchResults = listOf(abbeyleix)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(LocationEvent.UpdateSearchQuery("abbeyleix"))
         vm.onEvent(LocationEvent.Search)
         advanceUntilIdle()
 
-        assertThat(vm.state.value.searchResults).containsExactly(london)
+        assertThat(vm.state.value.searchResults).containsExactly(abbeyleix)
         assertThat(telemetry.featureUsages.map { it.action }).contains("search")
     }
 
@@ -292,7 +394,7 @@ class LocationViewModelTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(LocationEvent.UpdateSearchQuery("london"))
+        vm.onEvent(LocationEvent.UpdateSearchQuery("abbeyleix"))
         advanceUntilIdle()
 
         assertThat(vm.state.value.searchResults).isEmpty()

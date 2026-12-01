@@ -121,7 +121,9 @@ class LocationSearchDebounceTest {
         vm.onEvent(LocationEvent.UpdateSearchQuery("london"))
         advanceUntilIdle()
 
-        assertThat(vm.state.value.searchResults.map { it.name })
+        // Only the geocoder's rows: the built-in London answers "london" too, and is not what
+        // this ordering test is about.
+        assertThat(vm.state.value.searchResults.filter { it.region == null }.map { it.name })
             .containsExactly("result-for-london")
     }
 

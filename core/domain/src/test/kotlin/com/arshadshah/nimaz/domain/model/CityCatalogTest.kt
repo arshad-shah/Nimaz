@@ -126,4 +126,64 @@ class CityCatalogTest {
 
         assertThat(citiesForRegion(onlyEurope, CityRegion.AFRICA)).isEmpty()
     }
+
+    // ---- Search ----
+
+    @Test
+    fun `dub finds Dubai and Dublin, Dubl only Dublin`() {
+        assertThat(searchCuratedCities(defaultPopularCities, "dub").map { it.name })
+            .containsExactly("Dubai", "Dublin").inOrder()
+        assertThat(searchCuratedCities(defaultPopularCities, "Dubl").map { it.name })
+            .containsExactly("Dublin")
+    }
+
+    @Test
+    fun `search ignores case, accents and surrounding spaces`() {
+        assertThat(searchCuratedCities(defaultPopularCities, "  DUBAI ").map { it.name })
+            .containsExactly("Dubai")
+        // Istanbul's country is "Türkiye".
+        assertThat(searchCuratedCities(defaultPopularCities, "turk").map { it.name })
+            .containsExactly("Istanbul")
+    }
+
+    @Test
+    fun `a later word of a name matches, the middle of a word does not`() {
+        assertThat(searchCuratedCities(defaultPopularCities, "lum").map { it.name })
+            .containsExactly("Kuala Lumpur")
+        assertThat(searchCuratedCities(defaultPopularCities, "ubli")).isEmpty()
+    }
+
+    @Test
+    fun `name matches come before country matches`() {
+        // "pak" names no city, so it finds Pakistan's through the country.
+        val pak = searchCuratedCities(defaultPopularCities, "pak")
+        assertThat(pak.map { it.country }.toSet()).containsExactly("Pakistan")
+        val a = SearchLocation("Alpha", "Ireland", 1.0, 1.0)
+        val b = SearchLocation("Irbid", "Jordan", 2.0, 2.0)
+        assertThat(searchCuratedCities(listOf(a, b), "ir").map { it.name })
+            .containsExactly("Irbid", "Alpha").inOrder()
+    }
+
+    @Test
+    fun `nothing matches gibberish or a blank query`() {
+        assertThat(searchCuratedCities(defaultPopularCities, "xyzq")).isEmpty()
+        assertThat(searchCuratedCities(defaultPopularCities, "  ")).isEmpty()
+    }
+
+    @Test
+    fun `folding keeps one character per character`() {
+        assertThat(foldForSearch("Türkiye")).isEqualTo("turkiye")
+        assertThat(foldForSearch("Zürich São Paulo").length).isEqualTo("Zürich São Paulo".length)
+    }
+
+    @Test
+    fun `merging drops a remote place the catalogue already has, and keeps a namesake elsewhere`() {
+        val local = searchCuratedCities(defaultPopularCities, "dubl")
+        val sameDublin = SearchLocation("DUBLIN", "Éire", 53.3441, -6.2675)
+        val ohio = SearchLocation("Dublin", "United States", 40.0992, -83.1141)
+
+        val merged = mergeSearchResults(local, listOf(sameDublin, ohio))
+
+        assertThat(merged.map { it.country }).containsExactly("Ireland", "United States").inOrder()
+    }
 }

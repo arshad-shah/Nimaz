@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.presentation.screens.settings
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import com.arshadshah.nimaz.domain.model.foldForSearch
 import java.util.Locale
 import kotlin.math.abs
 
@@ -38,7 +39,7 @@ fun splitPlaceName(stored: String): PlaceName {
 }
 
 /**
- * [text] with every case-insensitive occurrence of [query] drawn in [highlight] — the letters a
+ * [text] with every occurrence of [query], ignoring case and accents, drawn in [highlight] — the letters a
  * search matched, so a reader can see *why* "Dubrovnik" answered "dub". [base], when given, spans
  * the whole text first (the chosen city's accent), and the highlight is drawn over it.
  */
@@ -50,11 +51,14 @@ fun highlightMatches(
 ): AnnotatedString = buildAnnotatedString {
     append(text)
     if (base != null) addStyle(base, 0, text.length)
-    val needle = query.trim()
+    // Folded the way search matches — case and accents ignored, one character for one, so an
+    // index in the folded name is the same index in the name drawn.
+    val needle = foldForSearch(query.trim())
     if (needle.isEmpty()) return@buildAnnotatedString
+    val haystack = foldForSearch(text)
     var from = 0
     while (from <= text.length - needle.length) {
-        val at = text.indexOf(needle, startIndex = from, ignoreCase = true)
+        val at = haystack.indexOf(needle, startIndex = from)
         if (at < 0) break
         addStyle(highlight, at, at + needle.length)
         from = at + needle.length

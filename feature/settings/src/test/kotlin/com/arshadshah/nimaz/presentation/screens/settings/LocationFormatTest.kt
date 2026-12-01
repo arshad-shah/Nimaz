@@ -41,6 +41,12 @@ class LocationFormatTest {
     }
 
     @Test
+    fun `accents are ignored, the way search matches`() {
+        val text = highlightMatches("Zürich", "zur", bold)
+        assertThat(text.spanStyles.map { it.start to it.end }).containsExactly(0 to 3)
+    }
+
+    @Test
     fun `no query, or one that is not there, marks nothing`() {
         assertThat(highlightMatches("Dublin", "", bold).spanStyles).isEmpty()
         assertThat(highlightMatches("Dublin", "  ", bold).spanStyles).isEmpty()
