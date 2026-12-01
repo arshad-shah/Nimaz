@@ -93,8 +93,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -188,10 +189,10 @@ fun SearchScreen(
                                 expanded = filterMenuExpanded,
                                 onDismissRequest = { filterMenuExpanded = false },
                             ) {
-                                SearchFilter.entries.forEach { filter ->
+                                NimazDropdownChoiceList(items = SearchFilter.entries) { filter ->
                                     val count = state.allResults.count { filter.accepts(it) }
                                     val name = filterLabels.getValue(filter)
-                                    NimazDropdownRow(
+                                    NimazDropdownChoiceRow(
                                         text = if (count > 0) "$name  $count" else name,
                                         selected = state.selectedFilter == filter,
                                         onClick = {

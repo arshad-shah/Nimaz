@@ -1,6 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.bookmarks
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -168,6 +174,21 @@ class SavedScreenMenusTest {
         composeRule.onNodeWithText(str(R.string.bookmarks_sort_oldest)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.bookmarks_sort_type)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.bookmarks_sort_alphabetical)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the sort menu says which order is in use`() {
+        seed(bookmark())
+        render()
+
+        composeRule.onNodeWithContentDescription(str(R.string.bookmarks_sort)).performClick()
+
+        // Choice cards in the menu: each a radio, the current order the selected one.
+        fun order(res: Int) = composeRule.onNode(
+            hasText(str(res)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        )
+        order(R.string.bookmarks_sort_newest).assertIsSelected()
+        order(R.string.bookmarks_sort_oldest).assertIsNotSelected()
     }
 
     @Test

@@ -1414,6 +1414,13 @@ which row is current at both ends of the day — the two regressions `PrayerCloc
 `ExpandableSearchBarTest` (14) and `NimazSearchBarOptionsTest` (5): the search bar's panel state
 machine and its autofocus. `NimazListPickerVariantsTest` (8): that the search corpus includes the
 description, because people remember a calculation method by where it is used.
+`NimazChoiceCardTest` (11): the stacked choice card — every card a radio with its selected
+state, the stack a selectable group that says how many choices it holds and where each sits, a
+chosen card exactly as big as an unchosen one, an opaque chosen tint, trailing buttons that keep
+their own taps, two columns only once the list itself is 600dp wide, and the picture tile.
+`NimazChoiceOptionsTest` (5): the option sweep — every slot in both sizes and states, the round
+picture tile, the dropdown choice row, an overflow menu mixing options with commands, and the
+select field's sheet.
 `NimazNumberStepperFieldTest` (5): typing into a stepper, its digit filter and its clamp.
 `AdaptiveSpacingTest` (5) at three window widths, `NimazThemeTest` (8) including the deliberate
 `surfaceTint` deviation from Material, `BeadColorsTest` (6), `DesignScaleTest` (5),
@@ -1498,7 +1505,7 @@ still works. Reuse it for anything that takes the whole `SettingsRepository`.
 | `QuranSettingsScreenTest` (19), `DuaSettingsScreenTest` (11), `HadithSettingsScreenTest` (10), `SelectReciterScreenTest` (9), `SelectTranslationScreenTest` (12) | The reading settings and their two pickers. Tajweed is gated on the Madani script and *says why* it is unavailable; the colour-blind underline is gated on tajweed. The reciter preview auditions the reciter whose row it is in — that button previously played silence from a fresh ViewModel's empty playlist. |
 | `AppearanceSettingsScreenTest` (16), `LanguageScreenTest` (7), `SettingsScreenTest` (11), `PrayerSettingsScreenTest` (16), `ZakatSettingsScreenTest` (12) | Theme, language, the hub and the two calculation screens. "Follow device" is a switch above two cards, so three states are expressed through two controls and turning following *off* must land on the theme the device currently resolves to. The hub's two destructive confirmations are asserted apart, because crossing them makes "reset settings" clear every tracked prayer. |
 | `PrayerTimesHelpScreenTest`, `MethodTwilightTest` | "How prayer times work". It opens at the section the picker was about and is *displayed* there (a phone-height screen, not a 4000dp one), the jump cards scroll, and the reader's method, Asr rule and high-latitude rule are each marked "Yours" — three marks, no more. The angle table is pinned twice: `MethodTwilightTest` against adhan2's own parameters for every method, the screen test against what it prints. No Ramadan footnote, because adhan2 0.0.7 applies none. |
-| `VoiceOptionCardTest` (14, `src/testDebug`) | The shared voice row: its two taps stay separate, so pressing play does not also change the user's reciter. |
+| `VoiceOptionCardTest` (15, `src/testDebug`) | The shared voice row: its two taps stay separate, so pressing play does not also change the user's reciter, and it is a choice card that says whether it is chosen. |
 
 **Two matchers were needed and are worth knowing about.** `testing/SettingsRowMatchers.kt` holds
 them. A settings row must be addressed as `hasText(title) and hasClickAction()` rather than by

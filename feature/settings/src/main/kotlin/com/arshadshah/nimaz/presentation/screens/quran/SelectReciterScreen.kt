@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.QuranReciter
 import com.arshadshah.nimaz.domain.model.RecitationStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.VoiceOptionCard
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
@@ -102,7 +102,7 @@ fun SelectReciterScreen(
                 }
 
                 // One selection, shown once: the chosen reciter's own card in the list is
-                // highlighted and ticked. A separate "currently selected" hero above the list
+                // the chosen choice card. A separate "currently selected" hero above the list
                 // repeated it, so the screen showed two selected states for one choice.
                 // Popular Reciters Section
                 item {
@@ -114,34 +114,34 @@ fun SelectReciterScreen(
                     )
                 }
 
-                items(
-                    items = filteredReciters,
-                    key = { it.id }
-                ) { reciter ->
-                    val isSelected = reciter == currentReciter
-                    val isThisPreviewing = preview.reciterId == reciter.id
+                // One stack of choice cards, two to a row on a tablet.
+                item(key = "reciters") {
+                    NimazChoiceList(items = filteredReciters, adaptiveColumns = true) { reciter ->
+                        val isSelected = reciter == currentReciter
+                        val isThisPreviewing = preview.reciterId == reciter.id
 
-                    VoiceOptionCard(
-                        name = reciter.displayName,
-                        primaryTag = recitationStyleLabel(reciter.style),
-                        secondaryTag = reciter.country,
-                        isSelected = isSelected,
-                        isPlaying = isThisPreviewing && preview.isPlaying,
-                        isDownloading = isThisPreviewing && preview.isDownloading,
-                        // Reciter audio streams — no separate download step to gate.
-                        isDownloaded = true,
-                        previewContentDescription = stringResource(R.string.cd_preview),
-                        onClick = {
-                            viewModel.onEvent(SettingsEvent.SetReciter(reciter.id))
-                        },
-                        onPreviewClick = {
-                            if (isThisPreviewing && preview.isPlaying) {
-                                viewModel.onEvent(SettingsEvent.StopReciterPreview)
-                            } else {
-                                viewModel.onEvent(SettingsEvent.PreviewReciter(reciter.id))
+                        VoiceOptionCard(
+                            name = reciter.displayName,
+                            primaryTag = recitationStyleLabel(reciter.style),
+                            secondaryTag = reciter.country,
+                            isSelected = isSelected,
+                            isPlaying = isThisPreviewing && preview.isPlaying,
+                            isDownloading = isThisPreviewing && preview.isDownloading,
+                            // Reciter audio streams — no separate download step to gate.
+                            isDownloaded = true,
+                            previewContentDescription = stringResource(R.string.cd_preview),
+                            onClick = {
+                                viewModel.onEvent(SettingsEvent.SetReciter(reciter.id))
+                            },
+                            onPreviewClick = {
+                                if (isThisPreviewing && preview.isPlaying) {
+                                    viewModel.onEvent(SettingsEvent.StopReciterPreview)
+                                } else {
+                                    viewModel.onEvent(SettingsEvent.PreviewReciter(reciter.id))
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 item { Spacer(modifier = Modifier.height(16.dp)) }

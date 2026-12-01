@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Public
@@ -61,9 +60,7 @@ import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.SearchLocation
 import com.arshadshah.nimaz.domain.model.citiesForRegion
 import com.arshadshah.nimaz.domain.model.groupCitiesByRegion
-import com.arshadshah.nimaz.presentation.components.atoms.ACCENT_WELL_ALPHA
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
@@ -74,6 +71,10 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceMark
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
@@ -96,8 +97,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.location.LocationViewModel
  * by region. The picker reopens on the tab last used. A query replaces both tabs with its results.
  *
  * The chosen city is marked the same way in every list it can appear in (Recent, Browse, search
- * results): its name in the accent colour and a trailing check, and the row reports itself
- * selected to accessibility services. Choosing a city confirms with "Location set to …" and an
+ * results): every list is a stack of choice cards, and the city you are set to is the chosen
+ * card, reported selected to accessibility services. Choosing a city confirms with "Location set to …" and an
  * Undo that puts the previous place back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -413,7 +414,8 @@ private fun CurrentPlaceRow(current: CurrentLocationState) {
         }
         if (isSet) {
             Spacer(modifier = Modifier.width(8.dp))
-            SelectedCheck()
+            // The same filled mark a chosen card carries: this is the place that is chosen.
+            NimazChoiceMark(selected = true)
         }
     }
 }
@@ -505,17 +507,14 @@ private fun CityGroup(
     query: String = "",
     fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.LocationOn,
 ) {
-    NimazMenuGroup {
-        cities.forEachIndexed { index, city ->
-            if (index > 0) NimazMenuDivider()
-            CityRow(
-                city = city,
-                isSelected = isLocationSelected(current, city),
-                query = query,
-                fallbackIcon = fallbackIcon,
-                onClick = { onSelect(city) },
-            )
-        }
+    NimazChoiceList(items = cities) { city ->
+        CityRow(
+            city = city,
+            isSelected = isLocationSelected(current, city),
+            query = query,
+            fallbackIcon = fallbackIcon,
+            onClick = { onSelect(city) },
+        )
     }
 }
 
@@ -527,60 +526,34 @@ private fun CityRow(
     fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    NimazMenuItem(
+    // A choice card: the place you are set to is the chosen one, in every list it appears in.
+    NimazChoiceCard(
         title = highlightMatches(
             text = city.name,
             query = query,
-            highlight = SpanStyle(color = accent, fontWeight = FontWeight.Bold),
-            base = if (isSelected) SpanStyle(color = accent, fontWeight = FontWeight.SemiBold) else null,
+            highlight = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold),
         ),
         subtitle = city.country.ifEmpty { null },
-        // A picker list: every row says whether it is the chosen one. The row's own `selected`
-        // is not used, because it fills the row — the approved look is the accent name and a
-        // check on an unfilled row, the same as the current place above.
-        modifier = Modifier.semantics { selected = isSelected },
-        leadingContent = { CityWell(city.flag, fallbackIcon) },
-        trailingIcon = null,
-        trailing = if (isSelected) {
-            { SelectedCheck() }
-        } else {
-            null
-        },
+        selected = isSelected,
+        // A place without a flag leads with a pin, which turns primary when it is the chosen one.
+        icon = if (city.flag == null) fallbackIcon else null,
+        leading = city.flag?.let { flag -> { CityFlag(flag) } },
         onClick = onClick,
     )
 }
 
-/** The 40dp well a row leads with: the country's flag for curated cities, a glyph otherwise. */
+/** A curated city's flag, in the card's 40dp leading square. */
 @Composable
-private fun CityWell(
-    flag: String?,
-    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector,
-) {
-    if (flag == null) {
-        NimazIconWell(icon = fallbackIcon, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
+private fun CityFlag(flag: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(NimazMenuDefaults.IconWellSize / 3))
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = ACCENT_WELL_ALPHA)),
+            .clip(RoundedCornerShape(NimazChoiceDefaults.LeadingCorner))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = flag, style = MaterialTheme.typography.titleMedium)
     }
-}
-
-/** The chosen place's check, in the accent. Silent: the row already reports "selected". */
-@Composable
-private fun SelectedCheck() {
-    NimazIcon(
-        imageVector = Icons.Default.Check,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        iconSize = 22.dp,
-    )
 }
 
 private fun isLocationSelected(

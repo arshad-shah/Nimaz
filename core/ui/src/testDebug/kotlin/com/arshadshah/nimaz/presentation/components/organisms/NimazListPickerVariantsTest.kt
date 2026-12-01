@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,7 +59,6 @@ class NimazListPickerVariantsTest {
             title = "Method $it",
             description = if (it == 1) "Used in Karachi" else null,
             icon = if (it == 2) Icons.Filled.Star else null,
-            iconTint = if (it == 2) Color.Magenta else null,
             group = if (n > 3) (if (it <= n / 2) "First half" else "Second half") else null,
         )
     }

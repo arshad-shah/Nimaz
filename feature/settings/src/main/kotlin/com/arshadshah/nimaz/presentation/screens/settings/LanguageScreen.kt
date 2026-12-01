@@ -5,7 +5,6 @@ import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -27,11 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.CollectionItemInfo
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collectionInfo
-import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,10 +37,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerDensity
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
@@ -100,39 +92,19 @@ fun LanguageScreen(
             ) {
                 item { NimazSectionHeader(title = stringResource(R.string.app_language_section)) }
 
-                // One radio group on the design system's rows (S14): the same margins and type
-                // as every other settings list, and TalkBack hears "Türkçe, selected, 2 of 6".
+                // One stack of choice cards (S14): TalkBack hears "Türkçe, selected, 2 of 6", and
+                // a tablet lays them two to a row.
                 item {
-                    val languages = AppLanguage.entries
-                    NimazMenuGroup(
-                        modifier = Modifier.semantics {
-                            collectionInfo = CollectionInfo(rowCount = languages.size, columnCount = 1)
-                        }
-                    ) {
-                        Column(modifier = Modifier.selectableGroup()) {
-                            languages.forEachIndexed { index, language ->
-                                NimazMenuItem(
-                                    // The native name first: it is what someone who does not
-                                    // read the current language will recognise.
-                                    title = language.nativeName,
-                                    subtitle = language.displayName,
-                                    onClick = { viewModel.onEvent(SettingsEvent.SetLanguage(language)) },
-                                    selected = generalState.language == language,
-                                    selectionRole = Role.RadioButton,
-                                    trailingIcon = null,
-                                    leadingContent = { LanguageCode(language.flag) },
-                                    modifier = Modifier.semantics {
-                                        collectionItemInfo = CollectionItemInfo(
-                                            rowIndex = index,
-                                            rowSpan = 1,
-                                            columnIndex = 0,
-                                            columnSpan = 1,
-                                        )
-                                    },
-                                )
-                                if (index < languages.lastIndex) NimazMenuDivider()
-                            }
-                        }
+                    NimazChoiceList(items = AppLanguage.entries, adaptiveColumns = true) { language ->
+                        NimazChoiceCard(
+                            // The native name first: it is what someone who does not read the
+                            // current language will recognise.
+                            title = language.nativeName,
+                            subtitle = language.displayName,
+                            selected = generalState.language == language,
+                            onClick = { viewModel.onEvent(SettingsEvent.SetLanguage(language)) },
+                            leading = { LanguageCode(language.flag) },
+                        )
                     }
                 }
 
@@ -151,13 +123,13 @@ fun LanguageScreen(
     }
 }
 
-/** The two-letter code in the row's 40dp well, where an icon would sit. */
+/** The two-letter code in the card's 40dp leading square, where an icon would sit. */
 @Composable
 private fun LanguageCode(code: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(NimazMenuDefaults.IconWellSize / 3))
+            .clip(RoundedCornerShape(NimazChoiceDefaults.LeadingCorner))
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {

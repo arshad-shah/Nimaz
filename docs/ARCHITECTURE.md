@@ -1422,18 +1422,22 @@ with no label and a touch target under 48dp fail the lane we already run. It can
     - a **choose-one / act** surface picks by list shape, **never** a raw Material
       `DropdownMenu`/`ExposedDropdownMenuBox`/`DropdownMenuItem`. The whole anchored-dropdown system
       lives in one file, `components/molecules/NimazDropdown.kt`. The rule:
-      - **short simple option list (≤ ~7)** → inline `NimazDropdownField(items, selected, onSelected,
-        …)` — a filled trigger that pops an anchored menu.
-      - **long / searchable / grouped list** → the modal `NimazListPicker(title, items, selected,
-        onSelected, onDismiss, searchable = …)` (`components/organisms/NimazListPicker.kt`), opened
-        from a `NimazSettingsItem` that shows the current value (the prayer-settings pattern).
-        The options are **one grouped list**: a `NimazMenuGroup(level = RAISED)` per section — a
-        BASE group is `surface`, the sheet's own colour, and vanishes on it —
-        (`NimazPickerItem.group` is the section's label, shown above its card in the accent), rows separated by
-        `NimazMenuDivider`, each row a `NimazMenuItem` in the radio role with
-        `NimazMenuSelectionStyle.CHECK` — the chosen row's name in the accent and a tick at its
-        end, never a filled block, which hid the subtitle and the `trailingContent` (today's time
-        under each option) a reader compares rows by. `intro` is a line under the title;
+      - **a form field** → `NimazDropdownField(items, selected, onSelected, …)` — a filled
+        trigger showing the value that opens a `NimazListPicker` sheet of choice cards. It no
+        longer drops an anchored menu: that menu was its own look for a choice (a teal pill with a
+        round tick) and could not carry a subtitle or a font sample at a large font size. The
+        Mushaf layout, the three Arabic-font fields (each name in its own face, via
+        `NimazDropdownItem.textFontFamily` → `NimazPickerItem.titleFontFamily`) and the khatam pace
+        all open it.
+      - **a settings value, long / searchable / grouped list** → the modal
+        `NimazListPicker(title, items, selected, onSelected, onDismiss, searchable = …)`
+        (`components/organisms/NimazListPicker.kt`), opened from a `NimazSettingsItem` that shows
+        the current value (the prayer-settings pattern). The options are **stacked choice cards**:
+        a `NimazChoiceList` per section (`NimazPickerItem.group` is the section's label, shown
+        above it in the accent), one `NimazChoiceCard(level = RAISED)` per option — a BASE card is
+        `surface`, the sheet's own colour. The chosen card's tint is light enough that the
+        `trailingContent` (today's time under each option) a reader compares options by stays
+        readable on it. `intro` is a line under the title;
         `onHowItWorks` adds a **"How it works"** link that **closes the picker and hands over to
         the caller** — the three prayer sheets open `Route.PrayerTimesHelp(section)` ("How prayer
         times work", `PrayerTimesHelpScreen` in `:feature:settings`) at their own section, through
@@ -1446,17 +1450,21 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         caller that keeps `autoDismiss = false` is the adhan voice picker, where a reader auditions
         several voices before settling; there every tap applies at once, so it passes `onCancel`
         to restore the voice the sheet opened with.
+      - **a pick-one value in a popup menu** (a filter, a sort order, the reader's view mode) →
+        `NimazDropdownChoiceRow(text, selected, onClick, …)`s inside a `NimazDropdownChoiceList`
+        in a `NimazDropdownMenu`: a compact `NimazChoiceCard`, the same card and mark with tighter
+        padding, and one selectable group so TalkBack counts the options.
       - **action / overflow menu** (icon-triggered commands, not a value) → `NimazDropdownMenu(expanded,
-        onDismissRequest) { … }`.
-      Both `NimazDropdownField` and `NimazDropdownMenu` are built from the **single**
-      `NimazDropdownRow(text, onClick, selected = …, leadingIcon = …, destructive = …)` row — pass
-      `selected` for a value choice (accent fill + circular check) or `destructive` for an
-      irreversible command — and render on one popover surface via `NimazDropdownDefaults` (16dp
+        onDismissRequest) { … }` of `NimazDropdownRow(text, onClick, leadingIcon = …, destructive = …)`
+        rows — `destructive` for an irreversible command. `NimazDropdownRow` is **action-only**;
+        it used to take `selected` and fill with `primaryContainer`. A `NimazMenuAction` with a
+        non-null `selected` renders as a choice row inside `NimazOverflowMenu`.
+      Menus render on one popover surface via `NimazDropdownDefaults` (16dp
       `surface` card, tonal elevation, faint outline — **not** Material's heavy drop-shadow menu).
       `NimazDropdownField`'s trigger is drawn on the shared `NimazFieldShell` (the shell's
       geometry came from it), so it takes `label`/`required`/`helper`/`error` like every other
       field. One behaviour changed on the way in: the border used to go primary whenever a value
-      was *set*, and is now primary only while the menu is open — in a form of eight completed
+      was *set*, and is now primary only while its sheet is open — in a form of eight completed
       fields, eight primary boxes stop the colour meaning "you are here", and a value going from
       muted placeholder to full ink already says the field is filled.
       variant. **Not** for on/off toggles (use `NimazSwitch`) or genuine single-choice `RadioButton`
@@ -1470,16 +1478,39 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `SliderDefaults.colors(…)` triple, and they had already drifted on padding. Pass
       `contentDescription` — the title `Text` is a sibling node, not the slider's label, so without
       it TalkBack announces only a bare percentage.
-    - a **picker row** — a list row that represents the currently-chosen value rather than a place
-      to navigate to — is `NimazMenuItem(…, selected = true)`. The `selected` flag fills the row
-      with the accent container, sets the title in the on-container colour, swaps the trailing
-      chevron for a check, and publishes `selected` to accessibility services. Without it a picker
-      list is visually identical to a navigation list: the row you are already on looks exactly like
-      the twelve you are not (this is what the translation picker shipped as). `subtitleStyle`
-      exists for the same rows, whose subtitle is often a **non-Latin endonym** — see the
-      typography bullet below. `selectionStyle = NimazMenuSelectionStyle.CHECK` is the quieter
-      form the shared `NimazListPicker` uses: no fill, the title in the accent and a tick, so a
-      value at the row's end (a prayer time) stays readable on the chosen row.
+    - **every pick-one list is a stack of `NimazChoiceCard`s** (`components/molecules/NimazChoiceCard.kt`),
+      in a `NimazChoiceList` — never a `NimazMenuGroup` of rows, a filled row, a hand-drawn accent
+      name and tick, or a bordered card of the screen's own. One card per choice, 4dp apart, no
+      group background and no dividers: 14dp corners, the card surface for its `level`
+      (`BASE` on a screen, `RAISED` on a sheet or a menu), a 1dp edge (`outlineVariant`; on a
+      raised card `onSurface` at 14%, because dark `surfaceContainer` *is* `outlineVariant`), and a
+      24dp `NimazChoiceMark` at the end — an empty 2dp `onSurfaceVariant` ring, or a filled `primary` circle with an
+      `onPrimary` tick. The chosen card gets a 2dp `primary` edge, `primary` at 12% composited
+      **opaque** over the card colour (`NimazChoiceDefaults.selectedContainerColor` — a
+      translucent container lets a card's shadow show through), and a SemiBold title; nothing
+      changes size between the states. Slots: a leading `icon` (a 40dp rounded-12 square that
+      turns `primary` when chosen) or `leading` content (a flag, a language code, a reciter's
+      monogram), a `subtitle`, `supporting` content (a dhikr's Arabic), and `trailing` content
+      before the mark (Fajr/Isha times, a play button, a threshold) that moves under the text
+      rather than squeezing the title. Each card is a `Role.RadioButton` with its selected
+      state, built on `NimazCard(onClick)` so the ripple keeps the card's shape; the list is a
+      `selectableGroup` with `collectionInfo` and each card reports its position, so TalkBack
+      says "Dark, selected, 3 of 3". `adaptiveColumns = true` lays a full-screen list two to a
+      row once the **list** is 600dp wide (language, translation, reciter, choose dhikr). Used by
+      `NimazListPicker`, `NimazDropdownField`'s sheet, the popup menus' `NimazDropdownChoiceRow`,
+      Language, Translation, Reciter (`VoiceOptionCard`), Location, Choose dhikr, the theme
+      (Follow device / Light / Dark) and the nisab basis. A choice made **by eye** — a background
+      pattern, a bead design — stays a picture in a row or grid as a `NimazChoiceTile`: the same
+      2dp `primary` outline and the filled mark as a corner badge on the chosen one, the whole
+      tile the tap target. Chips and segmented controls are not pick-one lists in this sense
+      and keep their own look.
+    - **`NimazMenuItem(…, selected = true)` is for navigation, not choosing** — the destination
+      you are already on in a list-detail pane: it fills with the accent container, swaps the
+      chevron for a check and reports `selected`. A list where the reader picks a value is a
+      `NimazChoiceList`. `subtitleStyle` exists for rows whose subtitle is a **non-Latin
+      endonym** — see the typography bullet below. (`NimazMenuSelectionStyle` and
+      `selectionRole`, the two earlier ways a menu row showed a choice, were removed with the
+      choice card.)
     - a `NimazMenuItem`'s **`trailing` content (a status badge, a count) never squeezes the
       title into a mid-word break.** The title has priority for width; when its longest word and
       the trailing content cannot share a line, the trailing content moves under the title.
@@ -1551,10 +1582,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       to the text), so the two mix in one card without a step in height or text start. A
       disabled row keeps its transparent container and dims its content to 0.38 — `NimazCard`'s
       disabled colours are its own container and dimmed content, never Material's grey block. A
-      navigation `NimazMenuItem` reports `selected` only when it *is* selected; picker rows pass
-      `selectionRole = Role.RadioButton` and then report both states with a radio mark (the
-      Language picker is the model: one `selectableGroup`, native name first, and a
-      `collectionInfo` so TalkBack says "Türkçe, selected, 2 of 6"). A leading element that is
+      navigation `NimazMenuItem` reports `selected` only when it *is* selected; pick-one lists are
+      `NimazChoiceCard`s (above), which report both states. A leading element that is
       not an icon (a language code) goes in `leadingContent`, in the same 40dp column. A long
       subtitle is capped with **`subtitleMaxLines`** and ends in "…" at the row's real width —
       never `text.take(80) + "…"`, which cut mid-word on a phone and early on a tablet (U25).

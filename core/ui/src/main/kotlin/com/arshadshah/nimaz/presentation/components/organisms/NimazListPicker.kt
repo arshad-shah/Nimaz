@@ -38,10 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,10 +53,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuSelectionStyle
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSheetFooterButtons
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
@@ -68,16 +65,18 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  * - [icon]: optional leading icon (region flag, reciter avatar etc.).
  *   Pass null to reserve no leading space; the title left-aligns.
  * - [group]: optional section label. Items with the same group appear in one
- *   grouped card under that label, in insertion order. Items with a null group
- *   render first, in a card of their own with no label.
+ *   stack under that label, in insertion order. Items with a null group
+ *   render first, in a stack of their own with no label.
+ * - [titleFontFamily]: sets the title in another face — the Arabic-font picker shows each name
+ *   in the font it names.
  */
 data class NimazPickerItem<T>(
     val value: T,
     val title: String,
     val description: String? = null,
     val icon: ImageVector? = null,
-    val iconTint: Color? = null,
     val group: String? = null,
+    val titleFontFamily: FontFamily? = null,
 )
 
 /**
@@ -86,11 +85,9 @@ data class NimazPickerItem<T>(
  * etc.). Presented as a modal bottom sheet ([NimazBottomSheet]) — thumb-reachable,
  * swipe-dismissible, and less boxed-in than a dialog.
  *
- * **The options are one grouped list**: a [NimazMenuGroup] per section, rows separated by
- * [NimazMenuDivider], each row a [NimazMenuItem] in the radio role with the
- * [NimazMenuSelectionStyle.CHECK] look — the chosen row's name in the accent and a tick at its
- * end, and no filled block, which used to hide the very values ([trailingContent]) a reader
- * compares rows by.
+ * **The options are stacked choice cards**: a [NimazChoiceList] per section, one
+ * [NimazChoiceCard] per option — the app's one pick-one look. The chosen card's tint is light
+ * enough that the values a reader compares options by ([trailingContent]) stay readable on it.
  *
  * Defaults are tuned for the common case (single-select, auto-dismiss):
  * tapping an item calls [onSelected] and [onDismiss] together. Override
@@ -228,23 +225,16 @@ fun <T> NimazListPicker(
                         item(key = "__label_$group") { SectionLabel(text = group) }
                     }
                     item(key = "__group_${group.orEmpty()}") {
-                        // One inset rule for the whole card: a divider starts where the text
-                        // does only when the rows have an icon column to clear.
-                        val inset = groupItems.any { it.icon != null }
-                        // RAISED: the sheet is `surface`, and a BASE group would vanish into it.
-                        NimazMenuGroup(level = NimazCardLevel.RAISED) {
-                            groupItems.forEachIndexed { index, item ->
-                                if (index > 0) NimazMenuDivider(inset = inset)
-                                PickerRow(
-                                    item = item,
-                                    isSelected = item.value == selected,
-                                    onClick = {
-                                        onSelected(item.value)
-                                        if (autoDismiss) onDismiss()
-                                    },
-                                    trailingContent = trailingContent,
-                                )
-                            }
+                        NimazChoiceList(items = groupItems) { item ->
+                            PickerRow(
+                                item = item,
+                                isSelected = item.value == selected,
+                                onClick = {
+                                    onSelected(item.value)
+                                    if (autoDismiss) onDismiss()
+                                },
+                                trailingContent = trailingContent,
+                            )
                         }
                     }
                 }
@@ -267,18 +257,17 @@ private fun <T> PickerRow(
     if (isSelected) {
         LaunchedEffect(Unit) { requester.bringIntoView() }
     }
-    NimazMenuItem(
+    NimazChoiceCard(
         title = item.title,
+        selected = isSelected,
         onClick = onClick,
         modifier = Modifier.bringIntoViewRequester(requester),
         subtitle = item.description?.takeIf { it.isNotBlank() },
+        titleFontFamily = item.titleFontFamily,
         icon = item.icon,
-        iconTint = item.iconTint ?: MaterialTheme.colorScheme.primary,
-        trailingIcon = null,
         trailing = trailingContent?.let { content -> { content(item) } },
-        selected = isSelected,
-        selectionRole = Role.RadioButton,
-        selectionStyle = NimazMenuSelectionStyle.CHECK,
+        // RAISED: the sheet is `surface`, and a BASE card would only show its edge.
+        level = NimazCardLevel.RAISED,
     )
 }
 

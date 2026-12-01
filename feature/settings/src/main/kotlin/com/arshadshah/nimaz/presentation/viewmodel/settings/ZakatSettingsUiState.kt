@@ -32,5 +32,9 @@ data class ZakatSettingsUiState(
      * computed its own would eventually promise a threshold the calculation does not use.
      */
     val nisabValue: Double
-        get() = ZakatCalculator.nisabValue(nisabType, goldPricePerGram, silverPricePerGram)
+        get() = nisabValueFor(nisabType)
+
+    /** What [type] would price out to — each basis card shows its own, so they can be compared. */
+    fun nisabValueFor(type: NisabType): Double =
+        ZakatCalculator.nisabValue(type, goldPricePerGram, silverPricePerGram)
 }

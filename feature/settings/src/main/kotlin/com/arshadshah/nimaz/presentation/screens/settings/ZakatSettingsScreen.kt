@@ -3,7 +3,6 @@ package com.arshadshah.nimaz.presentation.screens.settings
 import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +33,6 @@ import com.arshadshah.nimaz.core.common.currencySymbolOf
 import com.arshadshah.nimaz.core.common.formatCurrency
 import com.arshadshah.nimaz.domain.model.NisabType
 import com.arshadshah.nimaz.domain.model.ZakatDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAmountField
@@ -47,13 +40,14 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.organisms.NimazListPicker
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.organisms.NimazPickerItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatHeroStat
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatSummaryHero
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.settings.ZakatSettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.ZakatSettingsUiState
 import com.arshadshah.nimaz.presentation.viewmodel.settings.ZakatSettingsViewModel
@@ -146,37 +140,31 @@ fun ZakatSettingsScreen(
                     )
                 }
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        NisabOptionCard(
-                            label = stringResource(R.string.gold),
+                    // Two stacked choice cards, each with the threshold it would set.
+                    NimazChoiceList(items = listOf(NisabType.GOLD, NisabType.SILVER)) { type ->
+                        val gold = type == NisabType.GOLD
+                        NimazChoiceCard(
+                            title = stringResource(if (gold) R.string.gold else R.string.silver),
                             // Formatted, not truncated: `price.toInt()` rendered a silver price of
                             // 0.80 as "0", and a hardcoded "$" ignored the chosen currency.
                             subtitle = stringResource(
-                                R.string.zakat_nisab_gold_subtitle,
-                                formatCurrency(state.goldPricePerGram, state.currency),
+                                if (gold) R.string.zakat_nisab_gold_subtitle
+                                else R.string.zakat_nisab_silver_subtitle,
+                                formatCurrency(
+                                    if (gold) state.goldPricePerGram else state.silverPricePerGram,
+                                    state.currency,
+                                ),
                             ),
-                            isSelected = state.nisabType == NisabType.GOLD,
-                            accentColor = NimazColors.ZakatColors.Gold,
-                            onClick = {
-                                viewModel.onEvent(ZakatSettingsEvent.SetNisabType(NisabType.GOLD))
+                            selected = state.nisabType == type,
+                            onClick = { viewModel.onEvent(ZakatSettingsEvent.SetNisabType(type)) },
+                            trailing = {
+                                Text(
+                                    text = formatCurrency(state.nisabValueFor(type), state.currency),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
                             },
-                            modifier = Modifier.weight(1f),
-                        )
-                        NisabOptionCard(
-                            label = stringResource(R.string.silver),
-                            subtitle = stringResource(
-                                R.string.zakat_nisab_silver_subtitle,
-                                formatCurrency(state.silverPricePerGram, state.currency),
-                            ),
-                            isSelected = state.nisabType == NisabType.SILVER,
-                            accentColor = NimazColors.ZakatColors.Silver,
-                            onClick = {
-                                viewModel.onEvent(ZakatSettingsEvent.SetNisabType(NisabType.SILVER))
-                            },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -341,55 +329,3 @@ private fun PriceRow(
     }
 }
 
-/**
- * One of the two nisab bases, as a selectable card.
- *
- * Two peers on the page background: elevation gives each option a card boundary, the accent
- * fill + border carries the selection. FILLED (not ELEVATED) because only Material's `Card`
- * renders a border — `ElevatedCard` has no border slot, so an ELEVATED card would drop
- * `activeBorder` silently. Elevation is passed explicitly to keep the lift.
- */
-@Composable
-private fun NisabOptionCard(
-    label: String,
-    subtitle: String,
-    isSelected: Boolean,
-    accentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val surface = MaterialTheme.colorScheme.surface
-    NimazCard(
-        onClick = onClick,
-        modifier = modifier,
-        style = NimazCardStyle.FILLED,
-        elevation = 1.dp,
-        shape = RoundedCornerShape(14.dp),
-        selected = isSelected,
-        colors = NimazCardDefaults.selectable(
-            container = surface,
-            // Composited to an OPAQUE colour on purpose. A translucent container on a
-            // shadow-casting surface makes the RenderNode non-opaque, so Android fills the
-            // shadow's interior behind it — which showed up as a pale box in the middle of
-            // the selected card.
-            activeContainer = accentColor.copy(alpha = 0.15f).compositeOver(surface),
-            // Border alpha is safe — it is stroked on top, not behind the shadow.
-            activeBorder = accentColor.copy(alpha = 0.5f),
-        ),
-    ) {
-        Column(modifier = Modifier.padding(15.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}

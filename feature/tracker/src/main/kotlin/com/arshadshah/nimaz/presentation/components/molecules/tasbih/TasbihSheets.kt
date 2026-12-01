@@ -1,14 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.molecules.tasbih
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +36,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceTile
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperSize
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
@@ -66,35 +67,24 @@ fun BeadDesignPickerSheet(
         Column {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(BeadDesigns.all, key = { it.key }) { design ->
-                    val selected = design.key == selectedKey
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { onSelect(design.key) }
+                    // A picture tile: the chosen bead gets the primary outline and the tick
+                    // badge every other choice in the app has, not a gold ring of its own.
+                    NimazChoiceTile(
+                        label = beadDesignLabel(design.key),
+                        selected = design.key == selectedKey,
+                        onClick = { onSelect(design.key) },
+                        pictureModifier = Modifier.size(48.dp),
+                        pictureShape = CircleShape,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
+                                .fillMaxSize()
                                 .background(Brush.radialGradient(design.resting))
-                                .then(
-                                    if (selected) Modifier.border(
-                                        width = 2.5.dp,
-                                        color = NimazColors.TasbihColors.Milestone,
-                                        shape = CircleShape
-                                    ) else Modifier
-                                )
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = beadDesignLabel(design.key),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

@@ -414,4 +414,28 @@ class ChooseDhikrScreenTest {
 
         composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
     }
+
+    @Test
+    fun `the dhikr being counted is the chosen card, and free count is not`() {
+        counterState.value = TasbihCounterUiState(selectedPreset = subhanAllah)
+        setContent()
+
+        composeRule.onNode(radio(subhanAllah.name)).assertIsSelected()
+        composeRule.onNode(radio(morningDua.name)).assertIsNotSelected()
+        composeRule.onNode(radio(string(R.string.free_count_label))).assertIsNotSelected()
+    }
+
+    @Test
+    fun `with no dhikr chosen, free count is the chosen card`() {
+        setContent()
+
+        composeRule.onNode(radio(string(R.string.free_count_label))).assertIsSelected()
+        composeRule.onNode(radio(subhanAllah.name)).assertIsNotSelected()
+    }
+
+    private fun radio(text: String) =
+        androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.Role,
+            androidx.compose.ui.semantics.Role.RadioButton,
+        )
 }

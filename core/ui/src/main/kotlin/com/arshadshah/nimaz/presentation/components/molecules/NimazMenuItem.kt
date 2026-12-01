@@ -17,8 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fastfood
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -31,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -59,18 +55,14 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
 /**
  * A row inside a [NimazMenuGroup].
  *
- * @param selected marks this row as the group's current choice. A picker list is otherwise
- *   indistinguishable from a navigation list — the row you are already on looks exactly like
- *   the twelve you are not — so a selected row fills with the accent container, sets its title
- *   in the on-container colour, and swaps [trailingIcon] for a check. Selection is announced
- *   to accessibility services too, which a colour fill alone never is.
+ * @param selected marks this row as the destination you are already on — the current row of a
+ *   list-detail pane. A selected row fills with the accent container, sets its title in the
+ *   on-container colour, swaps [trailingIcon] for a check, and is announced as "selected".
+ *   **Not for pick-one lists:** a list where the reader chooses one value is a stack of
+ *   [NimazChoiceCard]s, which says "pick one" before anything is tapped.
  * @param subtitleStyle overrides the subtitle's style. Needed where the subtitle is not Latin
  *   text: an Urdu endonym set in the body font falls back to a system Naskh face (see
  *   [com.arshadshah.nimaz.presentation.theme.asLanguageLabel]).
- * @param selectionRole set this on the rows of a *picker* (e.g. `Role.RadioButton`): every row
- *   then reports its role and its selected state, "selected" and "not selected" alike. Leave it
- *   null on navigation rows, which only announce "selected" when they are the current one — a
- *   plain row saying "not selected" is noise (D3).
  * @param leadingContent a leading element that is not an icon (a language code, say), laid out
  *   in the same 40dp column the icon well uses. Ignored when [icon] is set.
  * @param trailing optional content rendered before [trailingIcon] — a status [NimazBadge], for
@@ -78,7 +70,6 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  *   anything interactive placed here handles its own taps. The title has priority for width:
  *   when its longest word and this content cannot share a line, this content moves under the
  *   text rather than the title breaking mid-word (see `TextWithTrailing`).
- * @param selectionStyle how a [selected] row looks — see [NimazMenuSelectionStyle].
  */
 @Composable
 fun NimazMenuItem(
@@ -93,14 +84,12 @@ fun NimazMenuItem(
     enabled: Boolean = true,
     selected: Boolean = false,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
-    selectionRole: Role? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     /**
      * Cap the subtitle at this many lines, ending in "…". Cut by the layout, at the row's real
      * width — not by character count, which cut mid-word on a phone and early on a tablet (U25).
      */
     subtitleMaxLines: Int = Int.MAX_VALUE,
-    selectionStyle: NimazMenuSelectionStyle = NimazMenuSelectionStyle.FILL,
 ) {
     NimazMenuItem(
         title = AnnotatedString(title),
@@ -114,10 +103,8 @@ fun NimazMenuItem(
         enabled = enabled,
         selected = selected,
         subtitleStyle = subtitleStyle,
-        selectionRole = selectionRole,
         leadingContent = leadingContent,
         subtitleMaxLines = subtitleMaxLines,
-        selectionStyle = selectionStyle,
     )
 }
 
@@ -140,35 +127,25 @@ fun NimazMenuItem(
     enabled: Boolean = true,
     selected: Boolean = false,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
-    selectionRole: Role? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     /**
      * Cap the subtitle at this many lines, ending in "…". Cut by the layout, at the row's real
      * width — not by character count, which cut mid-word on a phone and early on a tablet (U25).
      */
     subtitleMaxLines: Int = Int.MAX_VALUE,
-    selectionStyle: NimazMenuSelectionStyle = NimazMenuSelectionStyle.FILL,
 ) {
     // A disabled row is the same transparent row with its content at the Material disabled
     // alpha — not the disabled Card's grey fill under full-strength text (D4).
     val contentAlpha = if (enabled) 1f else NimazMenuDefaults.DisabledContentAlpha
-    val checkStyle = selectionStyle == NimazMenuSelectionStyle.CHECK
     NimazCard(
         style = NimazCardStyle.FILLED,
         onClick = onClick,
         enabled = enabled,
-        // A CHECK row never fills: the name and the tick say which one is chosen.
-        selected = selected && !checkStyle,
+        selected = selected,
         modifier = modifier
             .fillMaxWidth()
-            .semantics {
-                if (selectionRole != null) {
-                    role = selectionRole
-                    this.selected = selected
-                } else if (selected) {
-                    this.selected = true
-                }
-            },
+            // Only the current row says "selected"; a plain row saying "not selected" is noise (D3).
+            .semantics { if (selected) this.selected = true },
         shape = RoundedCornerShape(0.dp),
         colors = NimazCardDefaults.selectable(
             container = Color.Transparent,
@@ -178,11 +155,10 @@ fun NimazMenuItem(
         elevation = 0.dp,
     ) {
         val titleColor = when {
-            selected && checkStyle -> MaterialTheme.colorScheme.primary
             selected -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
         }.let { it.copy(alpha = it.alpha * contentAlpha) }
-        val subtitleColor = if (selected && !checkStyle) {
+        val subtitleColor = if (selected) {
             MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
@@ -246,36 +222,6 @@ fun NimazMenuItem(
             }
 
             when {
-                // A CHECK picker row marks only the chosen one, with a tick in the accent; the
-                // others keep the tick's width so trailing values line up down the list.
-                checkStyle && selectionRole != null -> if (selected) {
-                    NimazIcon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary.let { it.copy(alpha = it.alpha * contentAlpha) },
-                        iconSize = 22.dp,
-                    )
-                } else {
-                    Spacer(modifier = Modifier.width(22.dp))
-                }
-
-                // A picker row shows a radio mark in both states; the row's own semantics already
-                // say "selected" / "not selected", so the mark itself is silent.
-                selectionRole == Role.RadioButton -> NimazIcon(
-                    imageVector = if (selected) {
-                        Icons.Default.RadioButtonChecked
-                    } else {
-                        Icons.Default.RadioButtonUnchecked
-                    },
-                    contentDescription = null,
-                    tint = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }.let { it.copy(alpha = it.alpha * contentAlpha) },
-                    iconSize = 22.dp
-                )
-
                 selected -> NimazIcon(
                     imageVector = Icons.Default.Check,
                     // The row's `selected` semantics already say it; a described check would
@@ -295,22 +241,6 @@ fun NimazMenuItem(
             }
         }
     }
-}
-
-/**
- * How a selected [NimazMenuItem] shows that it is the chosen one.
- *
- * Added for the shared list picker (`NimazListPicker`), whose approved look is a plain grouped
- * list: a filled accent block behind the chosen row drowned its subtitle and any trailing value
- * (today's Fajr under a method, say), which is the very thing the reader compares. Navigation rows
- * keep [FILL].
- */
-enum class NimazMenuSelectionStyle {
-    /** The row fills with the accent container and its title turns on-container (the default). */
-    FILL,
-
-    /** No fill: the title turns the accent colour and a tick sits at the end of the row. */
-    CHECK,
 }
 
 /**
@@ -362,7 +292,7 @@ internal val LocalNimazMenuGroupLevel = staticCompositionLocalOf { NimazCardLeve
  * A single word wider than the whole row still breaks — nothing short of hyphenation avoids that.
  */
 @Composable
-private fun TextWithTrailing(
+internal fun TextWithTrailing(
     modifier: Modifier,
     text: @Composable () -> Unit,
     trailing: @Composable () -> Unit,

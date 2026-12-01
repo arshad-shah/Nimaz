@@ -18,8 +18,8 @@ AI is enabled and there is text, the shared `NimazSearchBar` shows a trailing
 **Ask** pill; tapping it — or pressing Enter — submits the question. The
 source filter (All / Qur'an / Hadith / Duas / Names) opens from a **filter icon
 in the top bar**, beside search settings, and scopes the results list. It reuses
-`NimazIconButton`, `NimazDropdownMenu` and `NimazDropdownRow`; the selected
-option is marked, existing source counts are retained, and choosing an option
+`NimazIconButton`, `NimazDropdownMenu` and `NimazDropdownChoiceRow`; the
+options are compact choice cards and the selected one is marked, existing source counts are retained, and choosing an option
 closes the menu. A non-All scope gives the icon a tonal fill and is announced
 as its accessibility state. As before, filtering is offered when there is a
 query or an answer. The search input and result cards are unchanged.

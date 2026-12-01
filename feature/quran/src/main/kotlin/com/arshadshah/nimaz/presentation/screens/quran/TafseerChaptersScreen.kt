@@ -29,8 +29,9 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.automirrored.filled.Sort
 import com.arshadshah.nimaz.domain.model.TafseerSource
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.components.organisms.TafseerSavedNoteCard
 import com.arshadshah.nimaz.presentation.components.organisms.TafseerNotesEditor
@@ -121,11 +122,13 @@ fun TafseerChaptersScreen(
                                 },
                             )
                             NimazDropdownMenu(filterExpanded, { filterExpanded = false }) {
-                                NimazDropdownRow(stringResource(R.string.all), selected = sourceId == null,
-                                    onClick = { sourceId = null; filterExpanded = false })
-                                TafseerSource.entries.forEach { source ->
-                                    NimazDropdownRow(source.displayName, selected = sourceId == source.id,
-                                        onClick = { sourceId = source.id; filterExpanded = false })
+                                // "All" is the null source: one list, so TalkBack counts it in.
+                                NimazDropdownChoiceList(items = listOf<TafseerSource?>(null) + TafseerSource.entries) { source ->
+                                    NimazDropdownChoiceRow(
+                                        text = source?.displayName ?: stringResource(R.string.all),
+                                        selected = sourceId == source?.id,
+                                        onClick = { sourceId = source?.id; filterExpanded = false },
+                                    )
                                 }
                             }
                         }
@@ -136,9 +139,12 @@ fun TafseerChaptersScreen(
                                 contentDescription = stringResource(R.string.bookmarks_sort),
                             )
                             NimazDropdownMenu(sortExpanded, { sortExpanded = false }) {
-                                listOf(false, true).forEach { oldest ->
-                                    NimazDropdownRow(stringResource(if (oldest) R.string.bookmarks_sort_oldest else R.string.bookmarks_sort_newest),
-                                        selected = oldestFirst == oldest, onClick = { oldestFirst = oldest; sortExpanded = false })
+                                NimazDropdownChoiceList(items = listOf(false, true)) { oldest ->
+                                    NimazDropdownChoiceRow(
+                                        text = stringResource(if (oldest) R.string.bookmarks_sort_oldest else R.string.bookmarks_sort_newest),
+                                        selected = oldestFirst == oldest,
+                                        onClick = { oldestFirst = oldest; sortExpanded = false },
+                                    )
                                 }
                             }
                         }

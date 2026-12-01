@@ -8,20 +8,17 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -107,31 +104,6 @@ class NimazRowGeometryTest {
     }
 
     @Test
-    fun `a radio row reports its role and both selection states`() {
-        composeRule.setThemedContent {
-            Column {
-                NimazMenuItem(
-                    title = "English",
-                    onClick = {},
-                    selected = true,
-                    selectionRole = Role.RadioButton,
-                )
-                NimazMenuItem(
-                    title = "Türkçe",
-                    onClick = {},
-                    selected = false,
-                    selectionRole = Role.RadioButton,
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("English").assertIsSelected()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-        composeRule.onNodeWithText("Türkçe").assertIsNotSelected()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-    }
-
-    @Test
     fun `a disabled menu row dims its text instead of keeping it at full strength`() {
         composeRule.setThemedContent {
             Column {
@@ -145,34 +117,6 @@ class NimazRowGeometryTest {
         val disabledColour = textColour("Qibla")
         assertThat(enabledColour.alpha).isWithin(0.01f).of(1f)
         assertThat(disabledColour.alpha).isLessThan(0.5f)
-    }
-
-    @Test
-    fun `a disabled picker row keeps its radio semantics and cannot be chosen`() {
-        var picked = 0
-        composeRule.setThemedContent {
-            Column {
-                NimazMenuItem(
-                    title = "On",
-                    onClick = { picked++ },
-                    selected = true,
-                    enabled = false,
-                    selectionRole = Role.RadioButton,
-                    icon = Icons.Filled.Palette,
-                )
-                NimazMenuItem(
-                    title = "Off",
-                    onClick = { picked++ },
-                    enabled = false,
-                    selectionRole = Role.RadioButton,
-                    leadingContent = { androidx.compose.material3.Text("TR") },
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("On").assertIsSelected().assertIsNotEnabled()
-        composeRule.onNodeWithText("Off").assertIsNotSelected().performClick()
-        assertThat(picked).isEqualTo(0)
     }
 
     private fun textColour(text: String): Color {

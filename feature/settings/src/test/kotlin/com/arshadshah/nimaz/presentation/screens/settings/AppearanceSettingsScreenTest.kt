@@ -2,7 +2,13 @@ package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -28,16 +34,10 @@ import org.robolectric.annotation.Config
 /**
  * The Appearance screen: the theme picker, the ornament row, and the display toggles.
  *
- * The theme control is the part worth pinning, because it is the one place in the app where the
- * stored value and the control are deliberately *not* one-to-one. "System" is a switch above two
- * cards rather than a third card, so three states are expressed through two controls and the
- * mapping has to be exact in both directions:
- *
- * - Following the device must show **neither** card as picked, or the user reads their theme as
- *   pinned when it is not.
- * - Turning following **off** must land on the theme the device currently resolves to, not on a
- *   fixed one — otherwise switching the toggle off visibly changes the app's appearance, which is
- *   the opposite of what "stop following" means.
+ * The theme control is three stacked choice cards — Follow device, Light, Dark — one per stored
+ * [AppTheme], so the control and the stored value are one-to-one: following the device chooses
+ * the Follow device card and **neither** theme card, or the user would read their theme as pinned
+ * when it is not.
  *
  * The ornament row is a `LazyRow`, so it composes only what fits; the swatch tests run wide enough
  * for all five. Its five labels come from a `when` over the enum, which is the shape that goes
@@ -93,7 +93,7 @@ class AppearanceSettingsScreenTest {
     }
 
     @Test
-    fun `switching follow-device on stores SYSTEM`() {
+    fun `tapping follow-device stores SYSTEM`() {
         setContent(GeneralSettingsUiState(theme = AppTheme.DARK))
 
         composeRule.onNodeWithText(string(R.string.theme_follow_device)).performClick()
@@ -102,23 +102,42 @@ class AppearanceSettingsScreenTest {
     }
 
     @Test
-    fun `switching follow-device off lands on the theme the device currently resolves to`() {
-        // The test runs under the light system theme, so stopping following must pin LIGHT. A
-        // hardcoded `AppTheme.DARK` here would compile, pass a naive assertion, and visibly flip
-        // the app dark the moment someone stopped following their device.
+    fun `following the device chooses that card and neither theme`() {
         setContent(GeneralSettingsUiState(theme = AppTheme.SYSTEM))
 
-        composeRule.onNodeWithText(string(R.string.theme_follow_device)).performClick()
-
-        assertThat(viewModel.only<SettingsEvent.SetTheme>().theme).isEqualTo(AppTheme.LIGHT)
+        themeCard(R.string.theme_follow_device).assertIsSelected()
+        themeCard(R.string.theme_light).assertIsNotSelected()
+        themeCard(R.string.theme_dark).assertIsNotSelected()
     }
 
     @Test
-    fun `both theme cards are offered whichever theme is stored`() {
-        // The cards are a radio pair rendered by one composable with `dark` flipped. A card that
-        // rendered only its selected state would leave no way back to the other theme.
+    fun `a pinned theme is the one chosen card`() {
         setContent(GeneralSettingsUiState(theme = AppTheme.DARK))
 
+        themeCard(R.string.theme_dark).assertIsSelected()
+        themeCard(R.string.theme_light).assertIsNotSelected()
+        themeCard(R.string.theme_follow_device).assertIsNotSelected()
+    }
+
+    @Test
+    fun `the chosen background pattern says it is selected`() {
+        setContent(GeneralSettingsUiState(patternStyle = NimazPatternStyle.LATTICE))
+
+        composeRule.onNode(radio(string(R.string.pattern_lattice))).assertIsSelected()
+        composeRule.onNode(radio(string(R.string.pattern_none))).assertIsNotSelected()
+    }
+
+    private fun radio(text: String) =
+        hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
+    private fun themeCard(@StringRes res: Int) = composeRule.onNode(radio(string(res)))
+
+    @Test
+    fun `every theme card is offered whichever theme is stored`() {
+        // A list that rendered only its selected card would leave no way back to the others.
+        setContent(GeneralSettingsUiState(theme = AppTheme.DARK))
+
+        composeRule.onNodeWithText(string(R.string.theme_follow_device)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.theme_light)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.theme_dark)).assertIsDisplayed()
     }

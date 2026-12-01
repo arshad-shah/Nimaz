@@ -40,17 +40,15 @@ fun splitPlaceName(stored: String): PlaceName {
 
 /**
  * [text] with every occurrence of [query], ignoring case and accents, drawn in [highlight] — the letters a
- * search matched, so a reader can see *why* "Dubrovnik" answered "dub". [base], when given, spans
- * the whole text first (the chosen city's accent), and the highlight is drawn over it.
+ * search matched, so a reader can see *why* "Dubrovnik" answered "dub". The chosen city is marked
+ * by its choice card, not by a span here.
  */
 fun highlightMatches(
     text: String,
     query: String,
     highlight: SpanStyle,
-    base: SpanStyle? = null,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
-    if (base != null) addStyle(base, 0, text.length)
     // Folded the way search matches — case and accents ignored, one character for one, so an
     // index in the folded name is the same index in the name drawn.
     val needle = foldForSearch(query.trim())

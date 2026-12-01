@@ -2,6 +2,13 @@ package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -180,6 +187,28 @@ class ZakatSettingsScreenTest {
 
         composeRule.onNodeWithText(string(R.string.zakat_gold_price_label)).assertExists()
         composeRule.onNodeWithText(string(R.string.zakat_silver_price_label)).assertExists()
+    }
+
+    @Test
+    fun `the chosen basis is the selected choice card, and each card shows its own threshold`() {
+        setContent(
+            ZakatSettingsUiState(
+                nisabType = NisabType.SILVER,
+                goldPricePerGram = 70.0,
+                silverPricePerGram = 0.9,
+                currency = "USD",
+            )
+        )
+
+        fun card(label: Int) = composeRule.onNode(
+            hasText(string(label)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        )
+        card(R.string.silver).assertIsSelected()
+        card(R.string.gold).assertIsNotSelected()
+        // The value each basis would set, on its own card — the comparison the choice is about.
+        val goldThreshold = formatCurrency(ZakatCalculator.nisabValue(NisabType.GOLD, 70.0, 0.9), "USD")
+        card(R.string.gold).assert(hasText(goldThreshold, substring = true))
     }
 
     @Test

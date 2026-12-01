@@ -45,9 +45,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
@@ -61,7 +60,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Picks the Quran translation, as a dedicated screen in the shape of [SelectReciterScreen]:
- * search, a "currently selected" hero card, then the full list.
+ * search, a "currently selected" hero card, then the full list as stacked choice cards under
+ * language headers (two to a row on a tablet).
+ *
+ * The hero stays even though the chosen card now says which one is active: it is the only place
+ * the translation can be *read*, which is how a reader actually chooses one.
  *
  * It gets its own screen rather than living in Quran settings because the catalogue is 15
  * translations across 11 languages — inlined, that dominated a screen that already carries
@@ -200,27 +203,16 @@ fun SelectTranslationScreen(
                         }
                     }
                     item(key = "group-${language.code}") {
-                        NimazMenuGroup {
-                            translations.forEachIndexed { index, translation ->
-                                NimazMenuItem(
-                                    title = translation.translator,
-                                    subtitle = language.nativeName,
-                                    // The endonym again — Urdu needs Nastaliq and the extra
-                                    // leading that comes with it, even at subtitle size.
-                                    subtitleStyle = MaterialTheme.typography.bodySmall
-                                        .asLanguageLabel(language),
-                                    trailingIcon = null,
-                                    selected = translation == selected,
-                                    onClick = {
-                                        viewModel.onEvent(
-                                            SettingsEvent.SetTranslator(translation.id)
-                                        )
-                                    }
-                                )
-                                if (index < translations.lastIndex) {
-                                    NimazMenuDivider(inset = false)
-                                }
-                            }
+                        // The language header above already names the language in both
+                        // scripts, so a card carries the translator alone.
+                        NimazChoiceList(items = translations, adaptiveColumns = true) { translation ->
+                            NimazChoiceCard(
+                                title = translation.translator,
+                                selected = translation == selected,
+                                onClick = {
+                                    viewModel.onEvent(SettingsEvent.SetTranslator(translation.id))
+                                },
+                            )
                         }
                     }
                 }

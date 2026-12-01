@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,6 +54,31 @@ class TasbihSheetsTest {
         // The modal bottom sheet renders in its own window, so onRoot() is
         // ambiguous; assert a distinctive piece of the sheet's content instead.
         composeRule.onNodeWithText("Left-handed").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the chosen bead design says it is selected, and a tap picks another`() {
+        var picked: String? = null
+        composeRule.setThemedContent {
+            BeadDesignPickerSheet(
+                selectedKey = "wood",
+                onSelect = { picked = it },
+                leftHanded = false,
+                onToggleHanded = {},
+                onDismiss = {}
+            )
+        }
+        composeRule.waitForIdle()
+        fun bead(label: String) = composeRule.onNode(
+            androidx.compose.ui.test.hasText(label) and
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.Role,
+                    androidx.compose.ui.semantics.Role.RadioButton,
+                )
+        )
+        bead("Wood").assertIsSelected()
+        bead("Pearl").assertIsNotSelected().performClick()
+        assertThat(picked).isEqualTo("pearl")
     }
 
     @Test

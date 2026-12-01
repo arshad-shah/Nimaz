@@ -95,8 +95,9 @@ class SelectReciterScreenTest {
         setContent()
 
         composeRule.onAllNodesWithText(first.displayName).onFirst().assertExists()
-        composeRule.onAllNodesWithText(first.country).onFirst().assertExists()
-        composeRule.onAllNodesWithText(recitationStyleLabelFor(first)).onFirst().assertExists()
+        // Style and country share the card's subtitle: "Murattal · Kuwait".
+        composeRule.onAllNodesWithText(first.country, substring = true).onFirst().assertExists()
+        composeRule.onAllNodesWithText(recitationStyleLabelFor(first), substring = true).onFirst().assertExists()
     }
 
     @Test

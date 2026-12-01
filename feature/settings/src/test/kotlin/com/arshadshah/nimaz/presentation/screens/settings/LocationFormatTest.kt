@@ -53,12 +53,4 @@ class LocationFormatTest {
         assertThat(highlightMatches("Dublin", "xyz", bold).spanStyles).isEmpty()
         assertThat(highlightMatches("Dub", "Dublin", bold).spanStyles).isEmpty()
     }
-
-    @Test
-    fun `the chosen city's accent spans the whole name, under the highlight`() {
-        val base = SpanStyle(fontWeight = FontWeight.SemiBold)
-        val text = highlightMatches("Dublin", " dub ", bold, base = base)
-        assertThat(text.spanStyles.map { Triple(it.start, it.end, it.item) })
-            .containsExactly(Triple(0, 6, base), Triple(0, 3, bold)).inOrder()
-    }
 }

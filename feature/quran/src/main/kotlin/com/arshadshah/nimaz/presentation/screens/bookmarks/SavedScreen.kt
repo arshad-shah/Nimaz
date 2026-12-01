@@ -59,6 +59,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDialog
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDialogCancelButton
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDialogDestructiveButton
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
@@ -204,8 +206,8 @@ fun SavedScreen(
                             // Each row carries its count, which is what the corpus tab strip
                             // was really for — telling you there is nothing under Hadith
                             // before you tap it.
-                            savedCorpusOptions(statsState).forEach { (type, label) ->
-                                NimazDropdownRow(
+                            NimazDropdownChoiceList(items = savedCorpusOptions(statsState)) { (type, label) ->
+                                NimazDropdownChoiceRow(
                                     text = label,
                                     selected = state.selectedFilter == type,
                                     onClick = {
@@ -225,8 +227,8 @@ fun SavedScreen(
                             expanded = sortMenuExpanded,
                             onDismissRequest = { sortMenuExpanded = false },
                         ) {
-                            BookmarkSortOrder.entries.forEach { order ->
-                                NimazDropdownRow(
+                            NimazDropdownChoiceList(items = BookmarkSortOrder.entries) { order ->
+                                NimazDropdownChoiceRow(
                                     text = stringResource(order.labelRes()),
                                     selected = state.sortOrder == order,
                                     onClick = {

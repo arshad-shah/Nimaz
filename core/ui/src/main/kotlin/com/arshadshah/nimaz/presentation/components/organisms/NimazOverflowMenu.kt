@@ -16,14 +16,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 
 /**
  * A single command in a [NimazOverflowMenu] or a top bar's [NimazTopBarActions].
  * [destructive] tints irreversible actions (delete, remove) with the error colour.
- * [selected] marks the current choice when the menu holds a set of options — the Quran reader's
- * reading mode, when a narrow bar moves it into the menu.
+ * [selected] makes the command one of a set of options — the Quran reader's reading mode, when a
+ * narrow bar moves it into the menu — and says whether it is the current one; such commands
+ * render as [NimazDropdownChoiceRow]s, consecutive ones in one [NimazDropdownChoiceList]. Leave
+ * it null for a plain command.
  */
 data class NimazMenuAction(
     val text: String,
@@ -31,7 +35,7 @@ data class NimazMenuAction(
     val onClick: () -> Unit,
     val destructive: Boolean = false,
     val enabled: Boolean = true,
-    val selected: Boolean = false,
+    val selected: Boolean? = null,
 )
 
 /**
@@ -60,18 +64,35 @@ fun NimazOverflowMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            actions.forEach { action ->
-                NimazDropdownRow(
-                    text = action.text,
-                    leadingIcon = action.icon,
-                    destructive = action.destructive,
-                    enabled = action.enabled,
-                    selected = action.selected,
-                    onClick = {
-                        expanded = false
-                        action.onClick()
-                    },
-                )
+            // Runs of options become one choice list (a selectable group); commands stay rows.
+            actions.groupConsecutive { it.selected != null }.forEach { (isChoice, run) ->
+                if (isChoice) {
+                    NimazDropdownChoiceList(items = run) { action ->
+                        NimazDropdownChoiceRow(
+                            text = action.text,
+                            selected = action.selected == true,
+                            leadingIcon = action.icon,
+                            enabled = action.enabled,
+                            onClick = {
+                                expanded = false
+                                action.onClick()
+                            },
+                        )
+                    }
+                } else {
+                    run.forEach { action ->
+                        NimazDropdownRow(
+                            text = action.text,
+                            leadingIcon = action.icon,
+                            destructive = action.destructive,
+                            enabled = action.enabled,
+                            onClick = {
+                                expanded = false
+                                action.onClick()
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -108,4 +129,15 @@ fun RowScope.NimazTopBarActions(actions: List<NimazMenuAction>) {
 object NimazTopBarDefaults {
     /** The most icons a top bar shows; the rest go in the overflow menu. */
     const val MaxActions: Int = 2
+}
+
+/** Splits a list into runs of consecutive items sharing [key], in order. */
+private fun <T, K> List<T>.groupConsecutive(key: (T) -> K): List<Pair<K, List<T>>> {
+    val runs = mutableListOf<Pair<K, MutableList<T>>>()
+    forEach { item ->
+        val k = key(item)
+        if (runs.isNotEmpty() && runs.last().first == k) runs.last().second.add(item)
+        else runs.add(k to mutableListOf(item))
+    }
+    return runs
 }

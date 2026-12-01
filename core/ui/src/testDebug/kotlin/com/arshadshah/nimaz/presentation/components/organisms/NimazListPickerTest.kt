@@ -298,4 +298,47 @@ class NimazListPickerTest {
         assertThat(cancelled).isEqualTo(1)
         assertThat(dismissed).isEqualTo(0)
     }
+
+    @Test
+    fun `each section is a stack of choice cards that says how many choices it holds`() {
+        // "Hanafi, selected, 2 of 2": the section is a selectable group with a size, and each
+        // card knows its place in it.
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "hanafi",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        val hanafi = composeRule.onNode(
+            hasText("Hanafi") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        ).fetchSemanticsNode()
+        assertThat(hanafi.config[SemanticsProperties.CollectionItemInfo].rowIndex).isEqualTo(1)
+        val group = hanafi.parent!!
+        assertThat(group.config.contains(SemanticsProperties.SelectableGroup)).isTrue()
+        assertThat(group.config[SemanticsProperties.CollectionInfo].rowCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `an item can set its title in its own typeface`() {
+        // The Arabic-font picker shows each name in the font it names.
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Arabic font",
+                items = listOf(
+                    NimazPickerItem(
+                        value = "amiri",
+                        title = "Amiri",
+                        titleFontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    ),
+                ),
+                selected = "amiri",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        composeRule.onNodeWithText("Amiri").assertExists()
+    }
 }

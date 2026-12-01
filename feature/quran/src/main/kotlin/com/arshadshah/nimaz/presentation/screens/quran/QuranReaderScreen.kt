@@ -89,8 +89,9 @@ import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.AyahActionSheet
 import com.arshadshah.nimaz.presentation.components.molecules.AyahSheetActions
 import com.arshadshah.nimaz.presentation.components.molecules.MushafPageBar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NoteEditorSheet
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderAnchorBar
@@ -659,24 +660,18 @@ fun QuranReaderScreen(
                             expanded = modeMenuExpanded,
                             onDismissRequest = { modeMenuExpanded = false },
                         ) {
-                            NimazDropdownRow(
-                                text = translationModeLabel,
-                                leadingIcon = Icons.AutoMirrored.Filled.ViewList,
-                                selected = !usePageView,
-                                onClick = {
-                                    usePageView = false
-                                    modeMenuExpanded = false
-                                },
-                            )
-                            NimazDropdownRow(
-                                text = mushafModeLabel,
-                                leadingIcon = Icons.Default.AutoStories,
-                                selected = usePageView,
-                                onClick = {
-                                    usePageView = true
-                                    modeMenuExpanded = false
-                                },
-                            )
+                            NimazDropdownChoiceList(items = listOf(false, true)) { page ->
+                                NimazDropdownChoiceRow(
+                                    text = if (page) mushafModeLabel else translationModeLabel,
+                                    leadingIcon = if (page) Icons.Default.AutoStories
+                                    else Icons.AutoMirrored.Filled.ViewList,
+                                    selected = usePageView == page,
+                                    onClick = {
+                                        usePageView = page
+                                        modeMenuExpanded = false
+                                    },
+                                )
+                            }
                         }
                     }
 

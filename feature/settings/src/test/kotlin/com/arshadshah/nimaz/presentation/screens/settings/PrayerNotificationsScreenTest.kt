@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
@@ -379,7 +380,8 @@ class PrayerNotificationsScreenTest {
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_lead_title)).performClick()
-        composeRule.onNodeWithText(minutesBefore(60)).performClick()
+        // The last of the choice cards sits below the sheet's fold; scroll the list to it.
+        composeRule.onNodeWithText(minutesBefore(60)).performScrollTo().performClick()
 
         assertThat(viewModel.events)
             .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 60))
