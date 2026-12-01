@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.core.ui.R
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import java.time.LocalDate
 import java.time.LocalDateTime
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -155,10 +156,23 @@ class SettingsViewModel @Inject constructor(
             .map { (settings, today) ->
                 fun timesUnder(s: PrayerCalculationSettings) =
                     prayerUseCases.getPrayerTimesForDate(today, s).byType()
+                val byMethod = CalculationMethod.entries.associateWith { method ->
+                    prayerUseCases.getPrayerTimesForDate(today, settings.copy(calculationMethod = method))
+                }
+                // The longest day where the reader is — the day the high-latitude rule is for.
+                val longestDay = if (settings.location.latitude >= 0) {
+                    LocalDate.of(today.year, 6, 21)
+                } else {
+                    LocalDate.of(today.year, 12, 21)
+                }
                 PrayerPreviewUiState(
                     times = timesUnder(settings),
-                    methodFajr = CalculationMethod.entries.associateWith { method ->
-                        prayerUseCases.getPrayerTimesForDate(today, settings.copy(calculationMethod = method)).fajr
+                    methodFajr = byMethod.mapValues { it.value.fajr },
+                    methodIsha = byMethod.mapValues { it.value.isha },
+                    highLatitudeDate = longestDay,
+                    highLatitudeTimes = HighLatitudeRule.entries.associateWith { rule ->
+                        prayerUseCases.getPrayerTimesForDate(longestDay, settings.copy(highLatitudeRule = rule))
+                            .let { it.fajr to it.isha }
                     },
                     asrTimes = AsrCalculation.entries.associateWith { rule ->
                         prayerUseCases.getPrayerTimesForDate(today, settings.copy(asrCalculation = rule)).asr
@@ -170,9 +184,17 @@ class SettingsViewModel @Inject constructor(
             }
             // Mark what the latest change moved. The first emission has nothing to compare with.
             .runningReduce { previous, next ->
-                val moved = next.times.filter { (type, at) -> previous.times[type] != at }.keys
+                val moves = next.times.mapNotNull { (type, at) ->
+                    val before = previous.times[type] ?: return@mapNotNull null
+                    val minutes = java.time.Duration.between(before, at).toMinutes().toInt()
+                    if (minutes == 0 && before == at) null else type to minutes
+                }.toMap()
                 // Something that moved no time (a location rename, say) keeps the last highlight.
-                next.copy(changed = moved.ifEmpty { previous.changed })
+                if (moves.isEmpty()) {
+                    next.copy(changed = previous.changed, moves = previous.moves)
+                } else {
+                    next.copy(changed = moves.keys, moves = moves)
+                }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerPreviewUiState())
 

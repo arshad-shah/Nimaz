@@ -2167,9 +2167,11 @@
         <item quantity="other">%1$d Tage in Folge</item>
     </plurals>
     <!-- Prayer Times: the solar day card -->
-    <string name="prayer_arc_cd">Der Sonnenlauf: Sonnenaufgang %1$s, Sonnenuntergang %2$s</string>
     <string name="prayer_window_lede">Du befindest dich im Zeitfenster von</string>
-    <string name="prayer_window_until">bis %1$s</string>
+    <string name="picker_how_it_works">So funktioniert es</string>
+    <string name="prayer_window_until_left">bis %1$s · noch %2$s</string>
+    <string name="prayer_strip_times_cd">Gebetszeiten: %1$s</string>
+    <string name="prayer_strip_window_cd">%1$s. Du befindest dich im Zeitfenster von %2$s, bis %3$s.</string>
     <string name="prayer_daylight_lede">Der Tagesbogen</string>
     <string name="prayer_daylight_amount">%1$s Tageslicht</string>
     <string name="prayer_jumuah">Dschumu\'a</string>

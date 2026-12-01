@@ -246,6 +246,50 @@ class PrayerTimesScreenTest {
     }
 
     /**
+     * The window says when it ends and how long is left: at 13:00, Dhuhr's window runs to Asr at
+     * 15:15 — 2 h 15 m.
+     */
+    @Test
+    fun `the window card says when the window ends and how long is left`() {
+        show()
+        render()
+
+        val until = com.arshadshah.nimaz.core.common.formatClockTime(15, 15, use24Hour = false)
+        val left = ApplicationProvider.getApplicationContext<Context>().getString(R.string.countdown_hm, 2, 15)
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.prayer_window_until_left, until, left)
+        ).assertIsDisplayed()
+    }
+
+    /** After Isha the window runs to tomorrow's Fajr, which is not one of today's rows. */
+    @Test
+    fun `after Isha the window runs to tomorrow's Fajr`() {
+        nowAt = at(today, 21, 0)
+        show()
+        render()
+
+        val until = com.arshadshah.nimaz.core.common.formatClockTime(5, 44, use24Hour = false)
+        val left = ApplicationProvider.getApplicationContext<Context>().getString(R.string.countdown_hm, 8, 44)
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.prayer_window_until_left, until, left)
+        ).assertIsDisplayed()
+    }
+
+    /** The strip speaks the times and the window as one sentence. */
+    @Test
+    fun `the strip speaks the day and the window you are in`() {
+        show()
+        render()
+
+        composeRule.onNode(
+            androidx.compose.ui.test.hasContentDescription("Dhuhr", substring = true) and
+                androidx.compose.ui.test.hasContentDescription("Isha", substring = true)
+        ).assertExists()
+    }
+
+    /**
      * On any other day there is no "now", so "you are in the window of Dhuhr" is a sentence that
      * does not exist. The card leads with the day's daylight instead.
      */

@@ -2211,9 +2211,11 @@
         <item quantity="other">%1$d jours d\'affilée</item>
     </plurals>
     <!-- Prayer Times: the solar day card -->
-    <string name="prayer_arc_cd">La course du soleil : lever %1$s, coucher %2$s</string>
     <string name="prayer_window_lede">Vous êtes dans la période de</string>
-    <string name="prayer_window_until">jusqu\'à %1$s</string>
+    <string name="picker_how_it_works">Comment ça marche</string>
+    <string name="prayer_window_until_left">jusqu\'à %1$s · encore %2$s</string>
+    <string name="prayer_strip_times_cd">Heures de prière : %1$s</string>
+    <string name="prayer_strip_window_cd">%1$s. Vous êtes dans la période de %2$s, jusqu\'à %3$s.</string>
     <string name="prayer_daylight_lede">L\'arc du jour</string>
     <string name="prayer_daylight_amount">%1$s de clarté</string>
     <string name="prayer_jumuah">Joumou\'a</string>

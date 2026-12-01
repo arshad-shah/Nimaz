@@ -2125,9 +2125,11 @@
         <item quantity="other">%1$d hari beruntun</item>
     </plurals>
     <!-- Prayer Times: the solar day card -->
-    <string name="prayer_arc_cd">Lintasan matahari: terbit %1$s, terbenam %2$s</string>
     <string name="prayer_window_lede">Anda berada dalam waktu</string>
-    <string name="prayer_window_until">hingga %1$s</string>
+    <string name="picker_how_it_works">Cara kerjanya</string>
+    <string name="prayer_window_until_left">hingga %1$s · %2$s lagi</string>
+    <string name="prayer_strip_times_cd">Waktu salat: %1$s</string>
+    <string name="prayer_strip_window_cd">%1$s. Anda berada dalam waktu %2$s, hingga %3$s.</string>
     <string name="prayer_daylight_lede">Lengkung hari</string>
     <string name="prayer_daylight_amount">%1$s siang hari</string>
     <string name="prayer_jumuah">Jumat</string>

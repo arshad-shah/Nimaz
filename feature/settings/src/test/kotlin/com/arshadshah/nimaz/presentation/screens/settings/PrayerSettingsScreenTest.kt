@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.arshadshah.nimaz.core.common.formatDayMonth
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
@@ -87,6 +88,7 @@ class PrayerSettingsScreenTest {
         context.getString(res, *args)
 
     private fun at(h: Int, m: Int) = LocalDateTime.of(2026, 9, 23, h, m)
+    private fun june(h: Int, m: Int) = LocalDateTime.of(2026, 6, 21, h, m)
 
     /** A time as the screen writes it — the app's own formatter, in its default 12-hour form. */
     private fun clock(h: Int, m: Int) = formatClockTime(h, m, use24Hour = false)
@@ -98,6 +100,13 @@ class PrayerSettingsScreenTest {
             PrayerType.ASR to at(16, 31), PrayerType.MAGHRIB to at(19, 21), PrayerType.ISHA to at(21, 13),
         ),
         methodFajr = mapOf(CalculationMethod.MUSLIM_WORLD_LEAGUE to at(5, 13), CalculationMethod.EGYPTIAN to at(5, 2)),
+        methodIsha = mapOf(CalculationMethod.MUSLIM_WORLD_LEAGUE to at(21, 13), CalculationMethod.EGYPTIAN to at(21, 29)),
+        highLatitudeDate = java.time.LocalDate.of(2026, 6, 21),
+        highLatitudeTimes = mapOf(
+            HighLatitudeRule.MIDDLE_OF_THE_NIGHT to (june(1, 28) to june(1, 29)),
+            HighLatitudeRule.SEVENTH_OF_THE_NIGHT to (june(3, 1) to june(23, 2)),
+            HighLatitudeRule.TWILIGHT_ANGLE to (june(2, 54) to june(0, 6)),
+        ),
         asrTimes = mapOf(AsrCalculation.STANDARD to at(16, 31), AsrCalculation.HANAFI to at(17, 18)),
         locationName = "Dublin",
         latitude = 53.35,
@@ -129,11 +138,27 @@ class PrayerSettingsScreenTest {
     }
 
     @Test
-    fun `a change the reader just made is called out`() {
-        setContent(preview = dublin.copy(changed = setOf(PrayerType.FAJR, PrayerType.ISHA)))
+    fun `a change the reader just made is called out, with how far it moved`() {
+        setContent(
+            preview = dublin.copy(
+                changed = setOf(PrayerType.FAJR, PrayerType.ASR),
+                moves = mapOf(PrayerType.FAJR to -11, PrayerType.ASR to 31),
+            )
+        )
 
-        composeRule.onNodeWithText(string(R.string.prayer_preview_note_changed)).assertExists()
-        composeRule.onNodeWithText(string(R.string.prayer_preview_note_default)).assertDoesNotExist()
+        val fajr = string(R.string.prayer_preview_moved_earlier, string(R.string.prayer_fajr), 11)
+        val asr = string(R.string.prayer_preview_moved_later, string(R.string.prayer_asr), 31)
+        composeRule.onNodeWithText("$fajr · $asr").assertExists()
+        // The note keeps saying what the times are for.
+        composeRule.onNodeWithText(string(R.string.prayer_preview_note_default)).assertExists()
+    }
+
+    @Test
+    fun `on first load nothing has moved, so there is no delta line`() {
+        setContent(preview = dublin)
+
+        composeRule.onAllNodesWithText(string(R.string.prayer_preview_moved_later, string(R.string.prayer_asr), 31))
+            .assertCountEquals(0)
     }
 
     @Test
@@ -167,19 +192,33 @@ class PrayerSettingsScreenTest {
             composeRule.onAllNodesWithText(method.displayName()).onFirst().assertExists()
         }
         composeRule.onNodeWithText(string(R.string.calc_region_karachi)).assertExists()
+        composeRule.onNodeWithText(string(R.string.prayer_method_picker_intro)).assertExists()
+    }
+
+    @Test
+    fun `the longer explanation is behind How it works`() {
+        setContent()
+
+        composeRule.settingsRow(string(R.string.calculation_method)).performClick()
+        composeRule.onAllNodesWithText(string(R.string.prayer_method_picker_body)).assertCountEquals(0)
+        composeRule.onNodeWithText(string(R.string.picker_how_it_works)).performClick()
+        composeRule.waitForIdle()
+
         composeRule.onNodeWithText(string(R.string.prayer_method_picker_body)).assertExists()
     }
 
     @Test
-    fun `the calculation picker shows today's Fajr under each method`() {
-        // Methods differ by a degree or two of twilight; the minutes that makes is the thing a
-        // reader can actually compare.
+    fun `the calculation picker shows today's Fajr and Isha under each method`() {
+        // Methods differ by a degree or two of twilight; the minutes that makes to Fajr and Isha
+        // are the thing a reader can actually compare.
         setContent(preview = dublin)
 
         composeRule.settingsRow(string(R.string.calculation_method)).performClick()
 
-        composeRule.onNodeWithText(string(R.string.prayer_picker_fajr_at, clock(5, 13))).assertExists()
-        composeRule.onNodeWithText(string(R.string.prayer_picker_fajr_at, clock(5, 2))).assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_fajr)} ${clock(5, 13)}").assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_isha)} ${clock(21, 13)}").assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_fajr)} ${clock(5, 2)}").assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_isha)} ${clock(21, 29)}").assertExists()
     }
 
     @Test
@@ -198,7 +237,7 @@ class PrayerSettingsScreenTest {
         setContent(PrayerSettingsUiState(asrMethod = AsrCalculation.STANDARD), preview = dublin)
 
         composeRule.settingsRow(string(R.string.asr_calculation)).performClick()
-        composeRule.onNodeWithText(clock(17, 18)).assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_asr)} ${clock(17, 18)}").assertExists()
         composeRule.onNodeWithText(string(R.string.asr_hanafi_desc)).performClick()
 
         assertThat(viewModel.only<SettingsEvent.SetAsrMethod>().method)
@@ -206,19 +245,20 @@ class PrayerSettingsScreenTest {
     }
 
     @Test
-    fun `cancelling the asr picker puts back the school it opened with`() {
-        // The sheet stays open so its picture can change with the choice, which means every tap
-        // has already applied. A Cancel that only closed it would keep the choice backed out of.
-        setContent(PrayerSettingsUiState(asrMethod = AsrCalculation.STANDARD))
+    fun `choosing an asr school closes the sheet, with no Cancel or Done to press`() {
+        // It used to stay open so its picture could follow the choice, behind Cancel and Done —
+        // the only one of the three sheets that did. The picture is behind "How it works" now,
+        // and all three choose on tap.
+        setContent(PrayerSettingsUiState(asrMethod = AsrCalculation.STANDARD), preview = dublin)
 
         composeRule.settingsRow(string(R.string.asr_calculation)).performClick()
+        composeRule.onAllNodesWithText(string(R.string.cancel)).assertCountEquals(0)
+        // The section label, and the preview card's own heading behind the sheet.
+        composeRule.onAllNodesWithText(string(R.string.prayer_preview_today, "Dublin")).assertCountEquals(2)
         composeRule.onNodeWithText(string(R.string.asr_hanafi_desc)).performClick()
-        viewModel.prayerState.value = PrayerSettingsUiState(asrMethod = AsrCalculation.HANAFI)
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(string(R.string.cancel)).performClick()
 
-        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetAsrMethod>().map { it.method })
-            .containsExactly(AsrCalculation.HANAFI, AsrCalculation.STANDARD).inOrder()
+        composeRule.onAllNodesWithText(string(R.string.asr_hanafi_desc)).assertCountEquals(0)
     }
 
     @Test
@@ -233,6 +273,37 @@ class PrayerSettingsScreenTest {
         assertThat(viewModel.only<SettingsEvent.SetHighLatitudeRule>().rule)
             .isEqualTo(HighLatitudeRule.SEVENTH_OF_THE_NIGHT)
         assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetAsrMethod>()).isEmpty()
+    }
+
+    @Test
+    fun `the high-latitude rules show Fajr and Isha on the longest day`() {
+        setContent(preview = dublin)
+
+        composeRule.settingsRow(string(R.string.high_latitude_method)).performClick()
+
+        val date = java.time.LocalDate.of(2026, 6, 21).formatDayMonth()
+        composeRule.onNodeWithText(string(R.string.prayer_high_lat_on_date_in, date, "Dublin")).assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_fajr)} ${clock(3, 1)}").assertExists()
+        composeRule.onNodeWithText("${string(R.string.prayer_isha)} ${clock(23, 2)}").assertExists()
+    }
+
+    @Test
+    fun `where the rule changes nothing the sheet says so in one line`() {
+        val same = june(4, 40) to june(19, 50)
+        setContent(
+            preview = dublin.copy(
+                locationName = "Makkah",
+                latitude = 21.42,
+                highLatitudeTimes = HighLatitudeRule.entries.associateWith { same },
+            )
+        )
+
+        composeRule.settingsRow(string(R.string.high_latitude_method)).performClick()
+
+        composeRule.onNodeWithText(
+            string(R.string.prayer_high_lat_no_effect, 21, string(R.string.prayer_latitude_north))
+        ).assertExists()
+        composeRule.onAllNodesWithText("${string(R.string.prayer_fajr)} ${clock(4, 40)}").assertCountEquals(0)
     }
 
     @Test

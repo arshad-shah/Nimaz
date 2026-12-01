@@ -196,10 +196,10 @@ class NimazListPickerVariantsTest {
             )
         }
 
-        // The header uppercases its text, so the group name is not what is on screen.
-        composeRule.onNodeWithText("FIRST HALF").assertExists()
-        composeRule.onNodeWithText("SECOND HALF").assertExists()
-        composeRule.onNodeWithText("t-Method 1").assertExists()
+        // Each section's label sits above its card as written.
+        composeRule.onNodeWithText("First half").assertExists()
+        composeRule.onNodeWithText("Second half").assertExists()
+        composeRule.onNodeWithText("t-Method 1", useUnmergedTree = true).assertExists()
     }
 
     @Test

@@ -52,6 +52,9 @@ class PrayerPreviewTest {
         )
     )
 
+    /** Every date the preview asked the calculator about. */
+    private val longestDays = mutableListOf<LocalDate>()
+
     private fun at(h: Int, m: Int) = LocalDateTime.of(today.year, today.month, today.dayOfMonth, h, m)
 
     /** Fajr moves with the method, Asr with the school, everything else stays. */
@@ -72,7 +75,10 @@ class PrayerPreviewTest {
         every { harness.prayerUseCases.observeCalculationSettings() } returns settings
         every {
             harness.prayerUseCases.getPrayerTimesForDate.invoke(any<LocalDate>(), any<PrayerCalculationSettings>())
-        } answers { fakeTimes(secondArg()) }
+        } answers {
+            longestDays += firstArg<LocalDate>()
+            fakeTimes(secondArg())
+        }
     }
 
     @After
@@ -113,6 +119,46 @@ class PrayerPreviewTest {
                 AsrCalculation.STANDARD, at(16, 31),
                 AsrCalculation.HANAFI, at(17, 18),
             )
+        }
+    }
+
+    @Test
+    fun `a change says how far each time it moved, and which way`() = runTest {
+        harness.build().prayerPreview.test {
+            awaitItem()
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.HANAFI)
+            // 16:31 to 17:18 is 47 minutes later.
+            assertThat(awaitItem().moves).containsExactly(PrayerType.ASR, 47)
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.STANDARD)
+            assertThat(awaitItem().moves).containsExactly(PrayerType.ASR, -47)
+        }
+    }
+
+    @Test
+    fun `the method picker gets today's Isha under every method too`() = runTest {
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            assertThat(preview.methodIsha.keys).containsExactlyElementsIn(CalculationMethod.entries)
+            assertThat(preview.methodIsha[CalculationMethod.KARACHI]).isEqualTo(at(21, 13))
+        }
+    }
+
+    @Test
+    fun `the high-latitude picker gets Fajr and Isha under every rule on the longest day`() = runTest {
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            // Dublin is north, so its longest day is 21 June.
+            assertThat(preview.highLatitudeDate).isEqualTo(LocalDate.of(2026, 6, 21))
+            assertThat(preview.highLatitudeTimes.keys).containsExactlyElementsIn(HighLatitudeRule.entries)
+            assertThat(longestDays).contains(LocalDate.of(2026, 6, 21))
+        }
+    }
+
+    @Test
+    fun `south of the equator the longest day is 21 December`() = runTest {
+        settings.value = settings.value.copy(location = dublin.copy(name = "Cape Town", latitude = -33.9))
+        harness.build().prayerPreview.test {
+            assertThat(awaitItem().highLatitudeDate).isEqualTo(LocalDate.of(2026, 12, 21))
         }
     }
 

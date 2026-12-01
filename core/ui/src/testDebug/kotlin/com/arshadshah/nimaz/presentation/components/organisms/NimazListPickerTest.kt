@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import com.arshadshah.nimaz.core.ui.R
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 class NimazListPickerTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     private val shortItems = listOf(
         NimazPickerItem(value = "standard", title = "Standard", description = "Shafi'i"),
@@ -173,15 +182,15 @@ class NimazListPickerTest {
                 searchable = false,
             )
         }
-        // GroupHeader uppercases the group name.
-        composeRule.onNodeWithText("MIDDLE EAST").assertExists()
-        composeRule.onNodeWithText("SOUTH ASIA").assertExists()
+        // A section's label is shown as written, above its own card.
+        composeRule.onNodeWithText("Middle East").assertExists()
+        composeRule.onNodeWithText("South Asia").assertExists()
         composeRule.onNodeWithText("Egyptian").assertExists()
         composeRule.onNodeWithText("Karachi").assertExists()
     }
 
     @Test
-    fun `a header renders above the options`() {
+    fun `an intro renders above the options`() {
         composeRule.setThemedContent {
             NimazListPicker(
                 title = "Asr Calculation",
@@ -189,11 +198,67 @@ class NimazListPickerTest {
                 selected = "standard",
                 onSelected = {},
                 onDismiss = {},
-                header = { androidx.compose.material3.Text("When the afternoon prayer begins") },
+                intro = "When the afternoon prayer begins",
             )
         }
         composeRule.onNodeWithText("When the afternoon prayer begins").assertExists()
         composeRule.onNodeWithText("Hanafi").assertExists()
+        // No explainer, no link to one.
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `How it works opens the explainer, which is not on the sheet until asked for`() {
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "standard",
+                onSelected = {},
+                onDismiss = {},
+                intro = "When the afternoon prayer begins",
+                explainer = { androidx.compose.material3.Text("A shadow twice its object's length") },
+            )
+        }
+        composeRule.onNodeWithText("A shadow twice its object's length").assertDoesNotExist()
+
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("A shadow twice its object's length").assertExists()
+    }
+
+    @Test
+    fun `the chosen row is a selected radio with a tick, the others are not selected`() {
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "hanafi",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        composeRule.onNode(hasText("Hanafi") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsSelected()
+        composeRule.onNode(hasText("Standard") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsNotSelected()
+    }
+
+    @Test
+    fun `a row shows the caller's trailing value`() {
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "standard",
+                onSelected = {},
+                onDismiss = {},
+                trailingContent = { androidx.compose.material3.Text("Asr ${it.title.length}:00") },
+            )
+        }
+        composeRule.onNodeWithText("Asr 8:00", substring = true, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Asr 6:00", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test

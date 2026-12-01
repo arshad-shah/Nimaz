@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
-import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayArc
+import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
+import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
+import com.arshadshah.nimaz.core.common.formatClockCompact
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
@@ -88,7 +92,7 @@ private const val RailReach = 3
 /**
  * An instant as a fraction of its own local day — 0f at midnight, 1f at the next.
  *
- * The arc's x-axis is the clock, so every marker on it is one of these.
+ * The strip's x-axis is the clock, so every marker on it is one of these.
  */
 private fun kotlin.time.Instant.dayFraction(): Float {
     val local = java.time.Instant.ofEpochMilli(toEpochMilliseconds())
@@ -421,11 +425,11 @@ private fun LocalDate.narrowWeekday(): String =
     dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
 
 /**
- * The day as a drawing: where the sun is, where the prayers sit on its path, and — on today —
- * which prayer's window the reader is currently inside.
+ * The day on the daylight strip: a tick at each prayer, where "now" is, and — on today — the
+ * window of the prayer the reader is inside, outlined, with how long it has left.
  *
- * On any other day there is no "now", so the card leads with the daylight instead and the arc
- * carries no sun. That is the same card in two states rather than two cards.
+ * On any other day there is no "now", so the card leads with the daylight instead and the strip
+ * carries no dot and no window. That is the same card in two states rather than two cards.
  */
 @Composable
 private fun SolarDayCard(
@@ -435,8 +439,11 @@ private fun SolarDayCard(
 ) {
     val now by rememberNow(TickResolution.MINUTES)
     val isToday = state.isToday
-    val current = prayers.lastOrNull { it.isPassed }
-    val next = prayers.firstOrNull { it.isNext }
+    val use24 = LocalUse24HourFormat.current
+    val current = if (isToday) prayers.lastOrNull { it.isPassed } else null
+    // After Isha the window runs to tomorrow's Fajr, which is not one of today's rows.
+    val until = if (current == null) null
+        else prayers.firstOrNull { it.isNext }?.timeAt ?: state.tomorrowFajrAt
 
     val points = prayers.mapNotNull { prayer ->
         val at = prayer.timeAt ?: return@mapNotNull null
@@ -444,16 +451,14 @@ private fun SolarDayCard(
             position = at.dayFraction(),
             name = prayer.type.displayName,
             time = clockTimeText(at),
-            // Sunrise and Maghrib are the horizon crossings; the component draws them as bare
-            // dots and states their times under the arc — six labels do not fit.
-            isHorizon = prayer.type == PrayerType.SUNRISE || prayer.type == PrayerType.MAGHRIB,
-            tone = if (prayer.isNext) NimazTone.WARNING else NimazTone.MUTED,
+            shortName = prayerShortNameRes(prayer.type.name)?.let { stringResource(it) }
+                ?: prayer.type.displayName,
+            shortTime = at.localTime().formatClockCompact(use24),
         )
     }
 
-    // NEUTRAL, not ACCENT. An accent card fills with the primary hue in dark, and the arc's
-    // daylight limb is drawn from that same hue — so the rising limb vanished into its own
-    // container. The card is the ground; the arc is the figure.
+    // NEUTRAL, not ACCENT: the strip is a sky of blues, and an accent card in dark is a blue-
+    // green ground it would sit on. The card is the ground; the strip is the figure.
     NimazCard(
         modifier = modifier,
         style = NimazCardStyle.FILLED,
@@ -461,31 +466,30 @@ private fun SolarDayCard(
         tone = NimazTone.NEUTRAL,
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            if (isToday && current != null) {
+            val currentAt = current?.timeAt
+            if (current != null && currentAt != null) {
                 Text(
                     text = stringResource(R.string.prayer_window_lede),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = current.type.displayName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (until != null) {
                     Text(
-                        text = current.type.displayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = stringResource(
+                            R.string.prayer_window_until_left,
+                            clockTimeText(until),
+                            timeLeftText(now, until),
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = NimazPrayerDayStripDefaults.changedTextColor(),
                     )
-                    val until = next?.timeAt
-                    if (until != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.prayer_window_until,
-                                clockTimeText(until),
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
-                        )
-                    }
                 }
             } else {
                 Text(
@@ -501,39 +505,55 @@ private fun SolarDayCard(
                 )
             }
 
-            val sunriseText = state.sunriseAt?.let { clockTimeText(it) } ?: Placeholder
-            val sunsetText = state.sunsetAt?.let { clockTimeText(it) } ?: Placeholder
-
-            NimazPrayerDayArc(
+            val times = stringResource(
+                R.string.prayer_strip_times_cd,
+                points.joinToString { "${it.name} ${it.time}" },
+            )
+            NimazPrayerDayStrip(
                 points = points,
                 sunriseFraction = state.sunriseFraction,
                 sunsetFraction = state.sunsetFraction,
-                contentDescription = stringResource(
-                    R.string.prayer_arc_cd,
-                    sunriseText,
-                    sunsetText,
-                ),
-                // The rows below list every time, so the arc carries names only.
-                showTimes = false,
-                sunPosition = if (isToday) now.dayFraction() else null,
+                contentDescription = if (current != null && until != null) {
+                    stringResource(
+                        R.string.prayer_strip_window_cd,
+                        times,
+                        current.type.displayName,
+                        clockTimeText(until),
+                    )
+                } else {
+                    times
+                },
+                nowPosition = if (isToday) now.dayFraction() else null,
                 // Kotlin will not smart-cast a `val` from another module, so both ends are bound
-                // locally before the range is built.
-                litSpan = if (isToday) {
-                    val from = current?.timeAt
-                    val to = next?.timeAt
-                    if (from != null && to != null) {
-                        from.dayFraction()..to.dayFraction()
-                    } else {
-                        null
-                    }
+                // locally before the range is built. A window that starts after it ends (Isha to
+                // tomorrow's Fajr) crosses midnight, which the strip draws at both ends.
+                window = if (currentAt != null && until != null) {
+                    currentAt.dayFraction()..until.dayFraction()
                 } else {
                     null
                 },
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
     }
 }
+
+/** "1 h 57 m" until [until] — whole minutes, in the countdown's own translated units. */
+@Composable
+private fun timeLeftText(now: kotlin.time.Instant, until: kotlin.time.Instant): String {
+    val minutes = ((until.toEpochMilliseconds() - now.toEpochMilliseconds()) / 60_000L)
+        .coerceAtLeast(0L).toInt()
+    return if (minutes >= 60) {
+        stringResource(R.string.countdown_hm, minutes / 60, minutes % 60)
+    } else {
+        stringResource(R.string.countdown_m, minutes)
+    }
+}
+
+private fun kotlin.time.Instant.localTime(): java.time.LocalTime =
+    java.time.Instant.ofEpochMilli(toEpochMilliseconds())
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalTime()
 
 @Composable
 private fun PrayerRowsCard(

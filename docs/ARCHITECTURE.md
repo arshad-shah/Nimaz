@@ -1216,23 +1216,27 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       answers *when* and the prayer tracker answers what the reader did about it (§9). A row that
       looked tappable would promise logging the screen does not perform, and a test asserts it
       never gains one.
-    - the sun's day is **`NimazSolarArc`** (`components/atoms/NimazSolarArc.kt`), with its
-      geometry in `foundation/geometry/SolarArcGeometry.kt` as a **pure function** rather than
-      inline in the `Canvas` — solar altitude is sinusoidal and solar noon is midway between
-      sunrise and sunset, so the curve has a closed form that plain JVM tests can pin exactly.
-      Two rules it exists to encode: **a container token is not a stroke colour** (`surfaceVariant`
-      on a container-coloured card is invisible), and **`NimazTone.NEUTRAL` at `BASE` is
-      `colorScheme.surface`** — the screen's own background, so a card that wants to read as a
-      card takes `MUTED` or `RAISED`. Both were shipped-looking bugs that passed every assertion;
-      see `PrayerTimesScreenRenderTest` and `NimazSolarArcPreviewRenderTest`, which draw for real
-      and write PNGs to `build/reports/`.
-      A node can carry a **`time`** (drawn under its name, so the arc *is* the timetable) and be
-      **`highlighted`** (a larger dot, a halo, an accent label — for a time that just moved). A
-      day label away from solar noon leans outward so it never sits on the limb it labels. A
-      whole day is **`NimazPrayerDayArc`** (`components/molecules/NimazPrayerDayArc.kt`): points
-      from a day's times, sunrise and Maghrib as bare horizon dots with their times in a row under
-      the arc. The Prayer Times card uses it with `showTimes = false` (its list carries the
-      times); the prayer settings' live preview uses it with times on the curve — one component.
+    - a day of prayer times is **`NimazPrayerDayStrip`** (`components/molecules/NimazPrayerDayStrip.kt`):
+      a midnight-to-midnight bar painted from the sky palette (`SkyColors`) by the sun's altitude
+      — dark at night, light by day, following *that* day's sunrise and sunset — with a tick at
+      each prayer, a gold "now" dot on today, and an optional gold outline round the current
+      window (`window = from..to`; a start after its end crosses midnight, Isha to the next Fajr,
+      and is drawn at both ends). Under it sits one row of the six times, abbreviated
+      (`prayerShortNameRes`, "Rise"/"Mgrb") with the clock's am/pm dropped
+      (`formatClockCompact`), because six full labels do not fit a 360dp phone. A point marked
+      **`changed`** — the latest settings change moved it — is drawn in the accent gold, tick and
+      text (`NimazPrayerDayStripDefaults.changedTextColor()` is the legible gold for text on
+      either theme). The whole thing is **one spoken sentence** (`clearAndSetSemantics`): the
+      caller passes the times and the window as its `contentDescription`. The Prayer Settings
+      preview and the Prayer Times window card are this one component. It replaced
+      `NimazPrayerDayArc`/`NimazSolarArc`, which carried the same day fractions at 160dp and pushed
+      every setting below the fold. The altitude is still `foundation/geometry/SolarArcGeometry.kt`,
+      a **pure function** plain JVM tests pin exactly; the strip reads it for colour. Where a tick
+      lands, the window's span and the gold of a moved time are pixel claims the semantics tree
+      cannot see, so `NimazPrayerDayStripArtTest` draws the strip for real (`@GraphicsMode(NATIVE)`)
+      and reads the bitmap. Two rules from the arc it inherits: **a container token is not a
+      stroke colour**, and **`NimazTone.NEUTRAL` at `BASE` is `colorScheme.surface`** — see
+      `PrayerTimesScreenRenderTest`.
     - a button is `NimazButton(text, onClick, variant = …, size = …, type = …)`
       (`components/atoms/NimazButton.kt`), **not** a raw Material `Button`/`OutlinedButton`/
       `TextButton` and **never** a `Text`/`Box`/`Surface` carrying a `Modifier.clickable`. `variant`
@@ -1421,12 +1425,21 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       - **short simple option list (≤ ~7)** → inline `NimazDropdownField(items, selected, onSelected,
         …)` — a filled trigger that pops an anchored menu.
       - **long / searchable / grouped list** → the modal `NimazListPicker(title, items, selected,
-        onSelected, onDismiss, searchable = …)` (`components/molecules/NimazListPicker.kt`), opened
+        onSelected, onDismiss, searchable = …)` (`components/organisms/NimazListPicker.kt`), opened
         from a `NimazSettingsItem` that shows the current value (the prayer-settings pattern).
-        `header` puts content above the options (the prayer pickers' illustrations), and a picker
-        with a header or without `autoDismiss` opens fully expanded so its footer is on-screen.
-        With `autoDismiss = false` every tap applies at once, so pass `onCancel` to restore the
-        value the sheet opened with — a Cancel that only closes it keeps the choice.
+        The options are **one grouped list**: a `NimazMenuGroup(level = RAISED)` per section — a
+        BASE group is `surface`, the sheet's own colour, and vanishes on it —
+        (`NimazPickerItem.group` is the section's label, shown above its card in the accent), rows separated by
+        `NimazMenuDivider`, each row a `NimazMenuItem` in the radio role with
+        `NimazMenuSelectionStyle.CHECK` — the chosen row's name in the accent and a tick at its
+        end, never a filled block, which hid the subtitle and the `trailingContent` (today's time
+        under each option) a reader compares rows by. `intro` is a line under the title;
+        `explainer` (an illustration and its text) sits behind a **"How it works"** link that opens
+        it in its own `NimazBottomSheet`, so the options start near the top. A tap selects **and
+        closes** — the method, Asr and high-latitude sheets all behave the same now. The one
+        caller that keeps `autoDismiss = false` is the adhan voice picker, where a reader auditions
+        several voices before settling; there every tap applies at once, so it passes `onCancel`
+        to restore the voice the sheet opened with.
       - **action / overflow menu** (icon-triggered commands, not a value) → `NimazDropdownMenu(expanded,
         onDismissRequest) { … }`.
       Both `NimazDropdownField` and `NimazDropdownMenu` are built from the **single**
@@ -1458,7 +1471,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       list is visually identical to a navigation list: the row you are already on looks exactly like
       the twelve you are not (this is what the translation picker shipped as). `subtitleStyle`
       exists for the same rows, whose subtitle is often a **non-Latin endonym** — see the
-      typography bullet below.
+      typography bullet below. `selectionStyle = NimazMenuSelectionStyle.CHECK` is the quieter
+      form the shared `NimazListPicker` uses: no fill, the title in the accent and a tick, so a
+      value at the row's end (a prayer time) stays readable on the chosen row.
     - a **scrollbar** is **`NimazScrollbarBox`** (`components/molecules/NimazScrollbar.kt`), which
       wraps the scrolling content and overlays a themed Rail (`:core:rail`) thumb on its end edge.
       It takes the same `LazyListState`, `LazyGridState` or `ScrollState` the content scrolls with.
