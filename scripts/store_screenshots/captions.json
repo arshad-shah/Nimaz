@@ -1,0 +1,106 @@
+{
+  "_comment": "Store screenshot captions. `screens` is the order on the listing (1_ to 8_) and the raw render each frame uses; `clock` is the status-bar time, matching the time the render's clock was pinned to. `locales` maps each fastlane locale to the app locale whose renders it shows and its captions: headline, then subline. ar and ur have no app strings, so they show the English screens with translated captions. Keep each caption true to what its screen shows.",
+  "screens": [
+    { "id": "home", "raw": "home", "clock": "15:47" },
+    { "id": "mushaf", "raw": "mushaf", "clock": "15:47" },
+    { "id": "qaida", "raw": "qaida", "clock": "15:47" },
+    { "id": "prayer_times", "raw": "prayer_times", "clock": "20:41" },
+    { "id": "tasbih", "raw": "tasbih", "clock": "15:47" },
+    { "id": "browse", "raw": "browse", "clock": "15:47" },
+    { "id": "qibla", "raw": "qibla", "clock": "15:47" },
+    { "id": "prayer_help", "raw": "prayer_help", "clock": "15:47" }
+  ],
+  "locales": {
+    "en-US": { "app": "en", "captions": "en" },
+    "en-GB": { "app": "en", "captions": "en" },
+    "de-DE": { "app": "de", "captions": "de" },
+    "fr-FR": { "app": "fr", "captions": "fr" },
+    "id": { "app": "id", "captions": "id" },
+    "ms": { "app": "ms", "captions": "ms" },
+    "tr-TR": { "app": "tr", "captions": "tr" },
+    "ar": { "app": "en", "captions": "ar", "rtl": true },
+    "ur": { "app": "en", "captions": "ur", "rtl": true }
+  },
+  "captions": {
+    "en": {
+      "home": ["Never miss a prayer", "Today's times, a live countdown and the prayers you've prayed, at a glance."],
+      "mushaf": ["Recite along with the Mushaf", "Each verse lights up as it is recited, on the real Madani page."],
+      "qaida": ["Learn to read the Qur'an", "A step-by-step Qaida journey, from the very first letter."],
+      "prayer_times": ["Prayer times under a living sky", "Accurate times wherever you are, day by day."],
+      "tasbih": ["Dhikr, bead by bead", "Slide a bead for every remembrance, with a gentle vibration."],
+      "browse": ["The whole Qur'an, juz by juz", "Find any surah, juz or page in seconds."],
+      "qibla": ["Find the Qibla anywhere", "A clear compass that tells you when you're facing Makkah."],
+      "prayer_help": ["See how your times are worked out", "Every prayer-time setting, explained in plain words."]
+    },
+    "de": {
+      "home": ["Kein Gebet mehr verpassen", "Die Zeiten von heute, ein Countdown und deine verrichteten Gebete auf einen Blick."],
+      "mushaf": ["Lies mit im Mushaf", "Jeder Vers leuchtet auf, während er rezitiert wird – auf der echten Madani-Seite."],
+      "qaida": ["Lerne, den Koran zu lesen", "Eine Qaida-Reise Schritt für Schritt, vom ersten Buchstaben an."],
+      "prayer_times": ["Gebetszeiten unter lebendigem Himmel", "Genaue Zeiten, wo immer du bist – Tag für Tag."],
+      "tasbih": ["Dhikr, Perle für Perle", "Schiebe für jedes Gedenken eine Perle weiter – mit sanfter Vibration."],
+      "browse": ["Der ganze Koran, Juz für Juz", "Finde jede Sure, jeden Juz und jede Seite in Sekunden."],
+      "qibla": ["Finde die Qibla überall", "Ein klarer Kompass zeigt dir, wann du Richtung Mekka blickst."],
+      "prayer_help": ["So entstehen deine Gebetszeiten", "Jede Einstellung für die Gebetszeiten, verständlich erklärt."]
+    },
+    "fr": {
+      "home": ["Ne manquez plus aucune prière", "Les horaires du jour, un compte à rebours et vos prières accomplies, d’un coup d’œil."],
+      "mushaf": ["Récitez avec le Mushaf", "Chaque verset s’illumine pendant la récitation, sur la vraie page de Médine."],
+      "qaida": ["Apprenez à lire le Coran", "Un parcours Qaida pas à pas, dès la toute première lettre."],
+      "prayer_times": ["Les horaires sous un ciel vivant", "Des horaires précis où que vous soyez, jour après jour."],
+      "tasbih": ["Le dhikr, grain par grain", "Faites glisser un grain à chaque invocation, avec une douce vibration."],
+      "browse": ["Tout le Coran, juz par juz", "Trouvez une sourate, un juz ou une page en quelques secondes."],
+      "qibla": ["Trouvez la Qibla partout", "Une boussole claire vous indique quand vous faites face à La Mecque."],
+      "prayer_help": ["Comprenez le calcul de vos horaires", "Chaque réglage des horaires de prière, expliqué simplement."]
+    },
+    "id": {
+      "home": ["Jangan lewatkan satu salat pun", "Jadwal hari ini, hitung mundur, dan salat yang sudah Anda kerjakan, sekilas pandang."],
+      "mushaf": ["Membaca bersama Mushaf", "Setiap ayat menyala saat dibacakan, di halaman Madani yang asli."],
+      "qaida": ["Belajar membaca Al-Qur'an", "Perjalanan Qaida langkah demi langkah, mulai dari huruf pertama."],
+      "prayer_times": ["Jadwal salat di bawah langit hidup", "Waktu yang akurat di mana pun Anda berada, hari demi hari."],
+      "tasbih": ["Zikir, butir demi butir", "Geser satu butir untuk setiap zikir, dengan getaran lembut."],
+      "browse": ["Seluruh Al-Qur'an, juz demi juz", "Temukan surah, juz, atau halaman mana pun dalam hitungan detik."],
+      "qibla": ["Temukan kiblat di mana saja", "Kompas yang jelas memberi tahu saat Anda menghadap Makkah."],
+      "prayer_help": ["Pahami cara jadwal Anda dihitung", "Setiap pengaturan waktu salat, dijelaskan dengan bahasa sederhana."]
+    },
+    "ms": {
+      "home": ["Jangan terlepas solat lagi", "Waktu hari ini, kiraan detik dan solat yang telah anda tunaikan, sekilas pandang."],
+      "mushaf": ["Baca bersama Mushaf", "Setiap ayat bercahaya ketika dibacakan, pada halaman Madani yang sebenar."],
+      "qaida": ["Belajar membaca al-Quran", "Perjalanan Qaida langkah demi langkah, bermula dari huruf pertama."],
+      "prayer_times": ["Waktu solat di bawah langit yang hidup", "Waktu yang tepat di mana jua anda berada, hari demi hari."],
+      "tasbih": ["Zikir, biji demi biji", "Gerakkan sebiji tasbih bagi setiap zikir, dengan getaran lembut."],
+      "browse": ["Seluruh al-Quran, juzuk demi juzuk", "Cari mana-mana surah, juzuk atau halaman dalam beberapa saat."],
+      "qibla": ["Cari arah kiblat di mana-mana", "Kompas yang jelas memberitahu bila anda menghadap Makkah."],
+      "prayer_help": ["Fahami cara waktu solat dikira", "Setiap tetapan waktu solat, diterangkan dengan bahasa mudah."]
+    },
+    "tr": {
+      "home": ["Hiçbir namazı kaçırmayın", "Günün vakitleri, geri sayım ve kıldığınız namazlar bir bakışta."],
+      "mushaf": ["Mushaf ile birlikte okuyun", "Her ayet okunurken parlar; gerçek Medine sayfasında."],
+      "qaida": ["Kur'an okumayı öğrenin", "İlk harften başlayan, adım adım bir Qaida yolculuğu."],
+      "prayer_times": ["Canlı bir gökyüzü altında vakitler", "Nerede olursanız olun, her gün doğru vakitler."],
+      "tasbih": ["Tane tane zikir", "Her zikirde bir tane kaydırın, hafif bir titreşimle."],
+      "browse": ["Kur'an'ın tamamı, cüz cüz", "Her sureyi, cüzü veya sayfayı saniyeler içinde bulun."],
+      "qibla": ["Kıbleyi her yerde bulun", "Net bir pusula, Kâbe'ye döndüğünüz anı gösterir."],
+      "prayer_help": ["Vakitlerin nasıl hesaplandığını görün", "Namaz vakti ayarlarının her biri, sade bir dille anlatılır."]
+    },
+    "ar": {
+      "home": ["لا تفوّتك أي صلاة", "مواقيت اليوم والعدّ التنازلي والصلوات التي أدّيتها، في لمحة واحدة."],
+      "mushaf": ["اقرأ مع المصحف", "تُضاء كل آية أثناء تلاوتها، على صفحة المصحف المدني نفسها."],
+      "qaida": ["تعلّم قراءة القرآن", "رحلة القاعدة خطوة بخطوة، من الحرف الأول."],
+      "prayer_times": ["مواقيت الصلاة تحت سماء حيّة", "مواقيت دقيقة أينما كنت، يومًا بعد يوم."],
+      "tasbih": ["سبّح حبّةً حبّة", "حرّك حبّة مع كل ذكر، مع اهتزاز لطيف."],
+      "browse": ["القرآن كاملًا، جزءًا جزءًا", "اعثر على أي سورة أو جزء أو صفحة في ثوانٍ."],
+      "qibla": ["حدّد القبلة أينما كنت", "بوصلة واضحة تخبرك حين تتّجه نحو مكة المكرمة."],
+      "prayer_help": ["اعرف كيف تُحسب مواقيتك", "شرح مبسّط لكل إعداد من إعدادات مواقيت الصلاة."]
+    },
+    "ur": {
+      "home": ["کوئی نماز نہ چھوٹے", "آج کے اوقات، الٹی گنتی اور آپ کی ادا کی ہوئی نمازیں، ایک نظر میں۔"],
+      "mushaf": ["مصحف کے ساتھ تلاوت کریں", "تلاوت کے دوران ہر آیت روشن ہوتی ہے، اصل مدنی صفحے پر۔"],
+      "qaida": ["قرآن پڑھنا سیکھیں", "پہلے حرف سے شروع ہونے والا قاعدے کا مرحلہ وار سفر۔"],
+      "prayer_times": ["زندہ آسمان تلے نماز کے اوقات", "آپ جہاں بھی ہوں، ہر روز درست اوقات۔"],
+      "tasbih": ["دانہ بہ دانہ ذکر", "ہر ذکر پر ایک دانہ سرکائیں، ہلکی سی لرزش کے ساتھ۔"],
+      "browse": ["پورا قرآن، پارہ بہ پارہ", "کوئی بھی سورت، پارہ یا صفحہ چند لمحوں میں تلاش کریں۔"],
+      "qibla": ["ہر جگہ قبلہ معلوم کریں", "ایک واضح قطب نما بتاتا ہے کہ کب آپ کا رخ مکہ کی طرف ہے۔"],
+      "prayer_help": ["اوقات کیسے نکلتے ہیں؟", "نماز کے اوقات کی ہر ترتیب کی آسان وضاحت۔"]
+    }
+  }
+}
