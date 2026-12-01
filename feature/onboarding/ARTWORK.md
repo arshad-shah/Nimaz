@@ -1,6 +1,6 @@
 # Illustrated onboarding assets
 
-Six original illustrations generated with the built-in image-generation tool from the supplied
+Five original illustrations generated with the built-in image-generation tool from the supplied
 Nimaz onboarding reference, then encoded as WebP at quality 85 without resizing. They live in
 `src/main/res/drawable-nodpi/`. No text or functioning UI is baked into them.
 
@@ -13,12 +13,12 @@ footer regions; full bleed; no text, UI, buttons, logos or phone frame.
 | `onboarding_welcome.webp` | Pointed arch, crescent, mountain mosque, prayer rug, lantern and plant. |
 | `onboarding_prayer.webp` | Open sunrise landscape, layered mountains, mosque and minaret at right, foreground foliage. |
 | `onboarding_learning.webp` | Adult man in cream thobe and cap standing in prayer on a mat, lower left, hands folded, mihrab behind. Decorative, not an instructional posture diagram. |
-| `onboarding_quran.webp` | Open Quran respectfully resting on a wooden rehal, warm lantern and mosque interior. No legible scripture. |
 | `onboarding_progress.webp` | Sunrise mountain view through an arch, mosque silhouette, leafy plants, dark lower region for native content. |
 | `onboarding_permissions.webp` | Open mosque arch, sunrise and plants, lower dark region for three permission cards. |
 
-The four-page flow uses welcome, prayer, learning and progress art; Quran and permissions
-art remain unused resources. The learning message accompanies Learn to Pray PR #643.
+The four intro pages use welcome, prayer, learning and progress art; the permissions art heads
+the setup sheet after page four. A sixth piece, `onboarding_quran.webp`, was generated with the
+set but never shown on any page, so it was deleted to keep it out of the APK (≈60 KB). The learning message accompanies Learn to Pray PR #643.
 Permission setup is an optional shared bottom sheet after page four. Reminder/progress
 overlays are native controls and explicitly labeled examples, not fabricated personal data.
 All intro copy is translated into en/de/fr/id/ms/tr without exceptions.
