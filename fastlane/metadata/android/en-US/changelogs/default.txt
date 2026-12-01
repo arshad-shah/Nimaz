@@ -1,8 +1,9 @@
 What's new:
 
-• Qur'an: 15 translations, a refreshed reader, and search across Qur'an, Hadith and duas.
-• Bookmarks: search, sort, undo. Tafseer: your own notes.
-• More reports what's true — today's prayers, your khatam's juz, this year's zakat — plus five pinned shortcuts.
-• Zakat: the total stays in view as you type, and amounts take decimals in your own currency.
-• Fasting: live figures, and the fasts you owe as a badge.
-• Clearer loading, empty and error states throughout.
+• One clear look for every list where you pick an option.
+• New guide: how prayer times are worked out, with your settings marked.
+• Prayer settings: a daylight strip of today's times. Location search finds cities offline.
+• Qur'an: browse by juz, a slim player, clearer verse highlight and khatam progress.
+• Tasbih: a real 33-bead string. Qaida: rebuilt lessons with stars to earn.
+• Zakat keeps each calculation's currency, with Undo.
+• Many fixes and accessibility improvements.
