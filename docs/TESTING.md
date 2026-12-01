@@ -1272,10 +1272,14 @@ list which is still **loading** is not called caught up.
 
 #### Fasting
 
-`FastTrackerScreenTest` (22) pins which Ramadan card shows — banner during, countdown within
+`FastTrackerScreenTest` (24) pins which Ramadan card shows — banner during, countdown within
 thirty days, neither outside, and the banner winning when both would qualify — the month-paging
 arithmetic across a year boundary in both directions, and that the exemption and note sheets
-write against the **selected** day rather than today. `FastingWindowTest` (7) supplies a fixed
+write against the **selected** day rather than today. The exemption reasons are pick-one cards:
+seven radios in one selectable group that says it holds seven, only the reason on file selected,
+a tap moving the choice rather than adding one, and none selected on a blank sheet, whose Save
+still records `OTHER`. On a 411×891dp phone the sheet opens fully, with Cancel and Save on screen
+— half-open, seven cards pushed them below the edge. `FastingWindowTest` (7) supplies a fixed
 clock through `ProvideNimazClock`'s `timeSource` seam and walks the suhoor→iftar band through all
 four of its sentences, including the half-a-schedule case a location change can leave behind.
 `FastingComingUpTest` (11) pins the upcoming-fasts list: sorted by date (built unsorted it opened

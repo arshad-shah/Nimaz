@@ -1499,7 +1499,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       row once the **list** is 600dp wide (language, translation, reciter, choose dhikr). Used by
       `NimazListPicker`, `NimazDropdownField`'s sheet, the popup menus' `NimazDropdownChoiceRow`,
       Language, Translation, Reciter (`VoiceOptionCard`), Location, Choose dhikr, the theme
-      (Follow device / Light / Dark) and the nisab basis. A choice made **by eye** — a background
+      (Follow device / Light / Dark), the nisab basis and the fasting exemption reasons ("Why
+      exempt?", RAISED on its sheet, which opens fully so seven cards never push Save off a
+      phone). A choice made **by eye** — a background
       pattern, a bead design, a tafseer highlight colour — stays a picture in a row or grid as a
       `NimazChoiceTile`: the same 2dp `primary` outline and the filled mark as a corner badge on
       the chosen one, the whole tile the tap target, its name under it (a translated string, so a

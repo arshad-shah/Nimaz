@@ -2,7 +2,15 @@ package com.arshadshah.nimaz.presentation.screens.fasting
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasSetTextAction
@@ -27,6 +35,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.tracker.RamadanTrackerUiState
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -365,6 +374,9 @@ class FastTrackerScreenTest {
 
         exemptCell().performClick()
         composeRule.waitForIdle()
+        // Nothing on file, so no card is chosen: the sheet does not pretend the user answered.
+        composeRule.onAllNodes(anyReasonCard).assertCountEquals(ExemptionReason.entries.size)
+        composeRule.onAllNodes(anyReasonCard and isSelected()).assertCountEquals(0)
         composeRule.onNodeWithText(string(R.string.save)).performClick()
         composeRule.waitForIdle()
 
@@ -373,6 +385,73 @@ class FastTrackerScreenTest {
         assertThat(events).containsExactly(
             FastingEvent.SaveExemption(today, ExemptionReason.OTHER)
         )
+    }
+
+    /** A reason as the sheet offers it: a pick-one card, which TalkBack reads as a radio. */
+    private fun reasonCard(reason: ExemptionReason) =
+        hasText(reason.displayName()) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
+    /** Any of the reason cards — not the day card's Fasted / Not fasted / Exempt radios. */
+    private val anyReasonCard = ExemptionReason.entries.map(::reasonCard).reduce { a, b -> a or b }
+
+    @Test
+    fun `the reasons are pick-one cards, one per reason, and only the chosen one is selected`() {
+        trackerState.value = trackerState.value.copy(
+            selectedRecord = record(today, FastStatus.EXEMPTED, reason = ExemptionReason.ILLNESS),
+        )
+        setContent()
+
+        exemptCell().performClick()
+        composeRule.waitForIdle()
+
+        // Seven reasons, seven radios, in one group that says it holds seven — "Travel, 1 of 7".
+        composeRule.onAllNodes(anyReasonCard).assertCountEquals(ExemptionReason.entries.size)
+        val travel = composeRule.onNode(reasonCard(ExemptionReason.TRAVEL)).fetchSemanticsNode()
+        val group = generateSequence(travel.parent) { it.parent }
+            .firstOrNull { SemanticsProperties.SelectableGroup in it.config }
+        assertWithMessage("the reasons' selectable group").that(group).isNotNull()
+        val groupConfig = group!!.config
+        assertThat(groupConfig[SemanticsProperties.CollectionInfo].rowCount)
+            .isEqualTo(ExemptionReason.entries.size)
+
+        composeRule.onNode(reasonCard(ExemptionReason.ILLNESS)).assertIsSelected()
+        composeRule.onAllNodes(anyReasonCard and isSelected()).assertCountEquals(1)
+
+        // A tap moves the choice rather than adding a second one.
+        composeRule.onNode(reasonCard(ExemptionReason.TRAVEL)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(reasonCard(ExemptionReason.TRAVEL)).assertIsSelected()
+        composeRule.onNode(reasonCard(ExemptionReason.ILLNESS)).assertIsNotSelected()
+        composeRule.onAllNodes(anyReasonCard and isSelected()).assertCountEquals(1)
+
+        composeRule.onNodeWithText(string(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        assertThat(events).containsExactly(FastingEvent.SaveExemption(today, ExemptionReason.TRAVEL))
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `on a phone the exemption sheet opens with Save on screen`() {
+        // Seven cards are taller than half a phone. A sheet that opened half-expanded left Cancel
+        // and Save below the screen's edge, reachable only by dragging the sheet up first.
+        var saved: ExemptionReason? = null
+        composeRule.setThemedContent {
+            FastExemptionSheet(
+                isVisible = true,
+                date = today,
+                initialReason = null,
+                onSave = { saved = it },
+                onDismiss = {},
+            )
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.save)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.cancel)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        assertThat(saved).isEqualTo(ExemptionReason.OTHER)
     }
 
     @Test
