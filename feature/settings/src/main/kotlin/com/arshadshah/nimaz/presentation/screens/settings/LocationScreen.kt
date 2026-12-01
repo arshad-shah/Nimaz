@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -38,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -186,53 +186,80 @@ fun LocationScreen(
             )
         }
     ) { paddingValues ->
-        val scrollbarState = rememberLazyListState()
-        NimazScrollbarBox(
-            state = scrollbarState,
+        // Only the list scrolls. The search field, the tabs and — on Browse — the region chips
+        // stay pinned above it (the chips scroll sideways on their own): the owner on 3.0.160,
+        // "in browse tab the whole page scrolls; it should just be the horizontal list and
+        // vertical list that scrolls."
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            LazyColumn(
-                state = scrollbarState,
-                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
-                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier
+                    .nimazContentWidth(AdaptiveSpacing.maxContentWidth())
+                    .padding(horizontal = NimazLayout.ScreenGutter)
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "search") {
-                    NimazSearchBar(
-                        query = state.searchQuery,
-                        onQueryChange = { viewModel.onEvent(LocationEvent.UpdateSearchQuery(it)) },
-                        onSearch = {
-                            focusManager.clearFocus()
-                            viewModel.onEvent(LocationEvent.Search)
-                        },
-                        onClear = { viewModel.onEvent(LocationEvent.ClearSearch) },
-                        isLoading = state.isSearching,
-                        placeholder = stringResource(R.string.location_search_hint)
+                NimazSearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onEvent(LocationEvent.UpdateSearchQuery(it)) },
+                    onSearch = {
+                        focusManager.clearFocus()
+                        viewModel.onEvent(LocationEvent.Search)
+                    },
+                    onClear = { viewModel.onEvent(LocationEvent.ClearSearch) },
+                    isLoading = state.isSearching,
+                    placeholder = stringResource(R.string.location_search_hint)
+                )
+                if (!state.isSearchActive) {
+                    LocationTabs(
+                        selected = state.tab,
+                        onSelect = { viewModel.onEvent(LocationEvent.SelectTab(it)) },
                     )
-                }
-
-                if (state.isSearchActive) {
-                    searchResults(state, onSelect)
-                } else {
-                    item(key = "tabs") {
-                        LocationTabs(
-                            selected = state.tab,
-                            onSelect = { viewModel.onEvent(LocationEvent.SelectTab(it)) },
-                        )
-                    }
-                    when (state.tab) {
-                        LocationPickerTab.PLACES -> yourPlaces(state, onUseCurrentLocation, onSelect)
-                        LocationPickerTab.BROWSE -> browse(
-                            state = state,
-                            onSelectRegion = { viewModel.onEvent(LocationEvent.SelectRegion(it)) },
-                            onSelect = onSelect,
+                    if (state.tab == LocationPickerTab.BROWSE) {
+                        NimazSectionHeader(title = stringResource(R.string.location_browse_by_region))
+                        RegionFilterRow(
+                            selectedRegion = state.selectedRegion,
+                            onSelect = { viewModel.onEvent(LocationEvent.SelectRegion(it)) },
                         )
                     }
                 }
+            }
 
-                item(key = "end") { Spacer(modifier = Modifier.height(16.dp)) }
+            // One list state per list, so switching tabs or searching starts each at its top.
+            val listKey = when {
+                state.isSearchActive -> "search"
+                else -> state.tab.name
+            }
+            val scrollbarState = key(listKey) { rememberLazyListState() }
+            NimazScrollbarBox(
+                state = scrollbarState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                    contentPadding = PaddingValues(
+                        start = NimazLayout.ScreenGutter,
+                        end = NimazLayout.ScreenGutter,
+                        top = 12.dp,
+                        bottom = 24.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.isSearchActive) {
+                        searchResults(state, onSelect)
+                    } else {
+                        when (state.tab) {
+                            LocationPickerTab.PLACES -> yourPlaces(state, onUseCurrentLocation, onSelect)
+                            LocationPickerTab.BROWSE -> browse(state = state, onSelect = onSelect)
+                        }
+                    }
+                }
             }
         }
     }
@@ -416,15 +443,9 @@ private fun UseCurrentLocationRow(isLoading: Boolean, onClick: () -> Unit) {
 
 private fun LazyListScope.browse(
     state: LocationUiState,
-    onSelectRegion: (CityRegion?) -> Unit,
     onSelect: (SearchLocation) -> Unit,
 ) {
-    item(key = "browse-header") {
-        NimazSectionHeader(title = stringResource(R.string.location_browse_by_region))
-    }
-    item(key = "regions") {
-        RegionFilterRow(selectedRegion = state.selectedRegion, onSelect = onSelectRegion)
-    }
+    // The "Browse by region" header and the chips are pinned above the list, not items in it.
     if (state.selectedRegion == null) {
         // "All" → one group per region, each under its own heading.
         groupCitiesByRegion(state.popularCities).forEach { (region, cities) ->

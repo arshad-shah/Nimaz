@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.core.app.ApplicationProvider
@@ -545,6 +546,54 @@ class LocationScreenTest {
         composeRule.waitForIdle()
 
         assertThat(events).contains(LocationEvent.DismissError)
+    }
+
+    // ── What scrolls ─────────────────────────────────────────────────────────────────────────
+
+    /** Where [matcher]'s node sits on screen, or null when it is not composed at all. */
+    private fun topOf(matcher: androidx.compose.ui.test.SemanticsMatcher): Float? =
+        composeRule.onAllNodes(matcher).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.top
+
+    @Test
+    @Config(qualifiers = "w411dp-h800dp")
+    fun `on Browse only the city list scrolls - search, tabs and chips stay put`() {
+        // The owner, on 3.0.160: "in browse tab the whole page scrolls; it should just be the
+        // horizontal list and vertical list that scrolls." Scrolled to the last city, the
+        // search field, the tabs and the region chips must still be where they started.
+        setContent(LocationUiState(tab = LocationPickerTab.BROWSE))
+        val search = androidx.compose.ui.test.hasContentDescription(string(R.string.location_search_hint))
+        val tabs = hasText(string(R.string.location_tab_places))
+        val chips = hasText(string(R.string.location_region_all))
+        val before = listOf(topOf(search), topOf(tabs), topOf(chips))
+        assertThat(before).doesNotContain(null)
+
+        val lastCity = groupCitiesByRegionForTest().last().second.last().name
+        composeRule.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
+            .performScrollToNode(hasText(lastCity))
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithText(lastCity).onFirst().assertIsDisplayed()
+        assertThat(listOf(topOf(search), topOf(tabs), topOf(chips))).isEqualTo(before)
+        composeRule.onNode(search).assertIsDisplayed()
+        composeRule.onNode(tabs).assertIsDisplayed()
+        composeRule.onNode(chips).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h640dp")
+    fun `on Your places the tabs stay put while the groups scroll`() {
+        val recents = defaultPopularCities.take(5)
+        setContent(LocationUiState(recentLocations = recents))
+        val tabs = hasText(string(R.string.location_tab_places))
+        val before = topOf(tabs)
+        assertThat(before).isNotNull()
+
+        composeRule.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
+            .performScrollToNode(hasText(recents.last().name))
+        composeRule.waitForIdle()
+
+        assertThat(topOf(tabs)).isEqualTo(before)
+        composeRule.onNode(tabs).assertIsDisplayed()
     }
 
     @Test
