@@ -212,6 +212,41 @@ class PrayerTimesHelpScreenTest {
             .assertDoesNotExist()
     }
 
+    /** Every high-latitude rule giving the same Fajr and Isha on the longest day. */
+    private fun rulesAgree(latitude: Double, seasonalLimits: Boolean) = PrayerPreviewUiState(
+        times = mapOf(com.arshadshah.nimaz.domain.model.PrayerType.FAJR to at(5, 13)),
+        highLatitudeDate = java.time.LocalDate.of(2026, 6, 21),
+        highLatitudeTimes = HighLatitudeRule.entries.associateWith {
+            LocalDateTime.of(2026, 6, 21, 2, 40) to LocalDateTime.of(2026, 6, 21, 23, 10)
+        },
+        locationName = "Here",
+        latitude = latitude,
+        seasonalLimits = seasonalLimits,
+    )
+
+    @Test
+    fun `where every rule agrees near the equator the section says the rule changes nothing`() {
+        setContent(section = "high_latitude", preview = rulesAgree(latitude = 21.42, seasonalLimits = false))
+
+        composeRule.onNodeWithText(
+            string(R.string.prayer_high_lat_no_effect, 21, string(R.string.prayer_latitude_north))
+        ).assertExists()
+    }
+
+    @Test
+    fun `under the Moon Sighting Committee the section does not claim the rule changes nothing`() {
+        // The rules agree only because adhan2 ignores them for this method — in London too.
+        setContent(
+            section = "high_latitude",
+            state = PrayerSettingsUiState(calculationMethod = CalculationMethod.MOON_SIGHTING_COMMITTEE),
+            preview = rulesAgree(latitude = 51.51, seasonalLimits = true),
+        )
+
+        composeRule.onNodeWithText(
+            string(R.string.prayer_high_lat_no_effect, 52, string(R.string.prayer_latitude_north))
+        ).assertDoesNotExist()
+    }
+
     @Test
     fun `the button at the bottom goes back to prayer settings`() {
         setContent()

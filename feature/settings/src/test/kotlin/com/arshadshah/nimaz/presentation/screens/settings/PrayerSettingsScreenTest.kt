@@ -328,6 +328,34 @@ class PrayerSettingsScreenTest {
     }
 
     @Test
+    fun `under the Moon Sighting Committee the sheet says the method's own limits apply, not that the sky is dark`() {
+        // adhan2 ignores the rule for this method, so every rule gives the same times — in London,
+        // where the sky is far from dark enough all year. "This rule changes nothing here" would
+        // be a false reason; the method's seasonal limits are the true one.
+        val same = june(2, 40) to june(23, 10)
+        setContent(
+            state = PrayerSettingsUiState(calculationMethod = CalculationMethod.MOON_SIGHTING_COMMITTEE),
+            preview = dublin.copy(
+                locationName = "London",
+                latitude = 51.51,
+                highLatitudeTimes = HighLatitudeRule.entries.associateWith { same },
+                seasonalLimits = true,
+            ),
+        )
+
+        composeRule.settingsRow(string(R.string.high_latitude_method)).performClick()
+
+        composeRule.onNodeWithText(
+            string(R.string.prayer_help_seasonal_note, CalculationMethod.MOON_SIGHTING_COMMITTEE.displayName())
+        ).assertExists()
+        composeRule.onAllNodesWithText(
+            string(R.string.prayer_high_lat_no_effect, 52, string(R.string.prayer_latitude_north))
+        ).assertCountEquals(0)
+        // Three identical pairs would say nothing, so none is shown.
+        composeRule.onAllNodesWithText("${string(R.string.prayer_fajr)} ${clock(2, 40)}").assertCountEquals(0)
+    }
+
+    @Test
     fun `the offsets are not on the page, only in their sheet`() {
         // A scroll that lands on a stepper moves a prayer time without anyone noticing.
         setContent()

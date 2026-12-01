@@ -439,10 +439,10 @@ private fun HighLatitudeSection(
     }
     NoteText(stringResource(R.string.prayer_help_rule_note))
     // Said only when it is computed: every rule gives the same times here on the longest day.
+    // Never under a method with its own seasonal limits, where the rules agree at any latitude
+    // because adhan2 does not use them — the twilight section's seasonal note says why.
     val latitude = preview.latitude
-    if (latitude != null && preview.highLatitudeDate != null && preview.highLatitudeTimes.isNotEmpty() &&
-        !preview.highLatitudeMatters
-    ) {
+    if (latitude != null && preview.ruleHasNoEffect) {
         NoteText(
             stringResource(
                 R.string.prayer_high_lat_no_effect,

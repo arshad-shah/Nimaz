@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import java.time.LocalDate
 import java.time.LocalDateTime
+import com.arshadshah.nimaz.domain.prayer.methodTwilight
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import kotlinx.coroutines.flow.runningReduce
@@ -180,6 +181,7 @@ class SettingsViewModel @Inject constructor(
                     locationName = settings.location.name.takeUnless { settings.location.isFallback },
                     latitude = settings.location.latitude,
                     isFallbackLocation = settings.location.isFallback,
+                    seasonalLimits = methodTwilight(settings.calculationMethod).seasonalLimits,
                 )
             }
             // Mark what the latest change moved. The first emission has nothing to compare with.

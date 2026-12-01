@@ -1490,7 +1490,7 @@ no deps). All third-party usage is isolated here.
 **Integration.** The calculator maps domain enums → Adhan2 `CalculationParameters`:
 - **Method** — `adhanMethodFor(method)` maps 11 domain `CalculationMethod`s to `AdhanMethod` (MWL, Egyptian, Karachi, Umm al-Qura, Dubai, MoonSighting, North America, Kuwait, Qatar, Singapore, Turkey).
 - **Madhab / Asr** — `AsrCalculation.STANDARD → SHAFI`, `HANAFI → HANAFI`.
-- **High-latitude rule** — optional; maps MIDDLE_OF_THE_NIGHT / SEVENTH_OF_THE_NIGHT / TWILIGHT_ANGLE, else library default.
+- **High-latitude rule** — optional; maps MIDDLE_OF_THE_NIGHT / SEVENTH_OF_THE_NIGHT / TWILIGHT_ANGLE, else library default. Adhan2 ignores it under **MoonSighting**, which keeps Fajr and Isha within the Moon Sighting Committee's own seasonal limits instead (`methodTwilight(method).seasonalLimits`). So under that method every rule gives the same times at any latitude, and the prayer settings' preview (`PrayerPreviewUiState.seasonalLimits`) says *the method's limits apply*, never *the sky is dark enough here* — `ruleHasNoEffect` is false whenever `seasonalLimits` is true.
 
 **Inputs/outputs.** `getPrayerTimes(lat, lon, date, method, asr, highLat, adjustments)` → `List<PrayerTime>` (raw `Instant`s; supports per-prayer minute `adjustments`). `calculatePrayerTimes(date, location)` / `…ForRange(...)` take a domain `Location` and return `PrayerTimes`/`List<PrayerTimes>` (Adhan `Instant`s converted to `LocalDateTime` in the location's zone). Returns **domain models** (`domain/model/PrayerModels.kt`), never Adhan types. Settings come from `PreferencesDataStore` (string prefs parsed to enums by the caller).
 

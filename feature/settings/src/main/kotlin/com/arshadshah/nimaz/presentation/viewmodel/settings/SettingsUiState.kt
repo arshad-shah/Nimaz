@@ -49,6 +49,10 @@ data class PrayerSettingsUiState(
  * [highLatitudeTimes] is Fajr and Isha under each high-latitude rule on [highLatitudeDate], the
  * longest day at the reader's location (21 June in the north, 21 December in the south): the rule
  * only matters in summer, so that is the day that shows what it does.
+ *
+ * [seasonalLimits] is true when the method keeps Fajr and Isha within its own seasonal limits
+ * (the Moon Sighting Committee's) — adhan2 then ignores the high-latitude rule altogether, so every
+ * rule gives the same times at any latitude, and that sameness says nothing about the sky here.
  */
 data class PrayerPreviewUiState(
     val times: Map<PrayerType, LocalDateTime> = emptyMap(),
@@ -62,6 +66,7 @@ data class PrayerPreviewUiState(
     val locationName: String? = null,
     val latitude: Double? = null,
     val isFallbackLocation: Boolean = false,
+    val seasonalLimits: Boolean = false,
 ) {
     /**
      * Whether the high-latitude rule changes anything here. Near the equator the night is dark
@@ -70,6 +75,16 @@ data class PrayerPreviewUiState(
      */
     val highLatitudeMatters: Boolean
         get() = highLatitudeTimes.values.toSet().size > 1
+
+    /**
+     * Whether it is true to tell the reader "the sky gets dark enough here, so this rule changes
+     * nothing": every rule gives the same times on the longest day *because of where they are*.
+     * Not under a method with its own [seasonalLimits] — there the rules agree everywhere, London
+     * included, because the method never asks the rule at all.
+     */
+    val ruleHasNoEffect: Boolean
+        get() = !seasonalLimits && highLatitudeDate != null && highLatitudeTimes.isNotEmpty() &&
+            times.isNotEmpty() && !highLatitudeMatters
 }
 
 data class NotificationSettingsUiState(

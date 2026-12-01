@@ -292,12 +292,15 @@ fun PrayerSettingsScreen(
 
     if (showHighLatitudePicker) {
         // The rule only acts in summer, so each row shows what it does on the longest day here —
-        // unless every rule gives the same times there, which one line says instead.
+        // unless every rule gives the same times there, which one line says instead. Under a
+        // method with its own seasonal limits the rules agree everywhere, because adhan2 never
+        // asks them; the line then says that, and no times, since all three would be identical.
         val longestDay = preview.highLatitudeDate
         val known = longestDay != null && preview.highLatitudeTimes.isNotEmpty()
-        val noEffect = known && !preview.highLatitudeMatters
+        val noEffect = preview.ruleHasNoEffect
+        val seasonal = preview.seasonalLimits
         val latitude = preview.latitude
-        val label = if (known && !noEffect) {
+        val label = if (known && !noEffect && !seasonal) {
             val date = longestDay.formatDayMonth()
             preview.locationName?.let { stringResource(R.string.prayer_high_lat_on_date_in, date, it) }
                 ?: stringResource(R.string.prayer_high_lat_on_date, date)
@@ -321,14 +324,14 @@ fun PrayerSettingsScreen(
             selected = prayerState.highLatitudeRule,
             onSelected = { viewModel.onEvent(SettingsEvent.SetHighLatitudeRule(it)) },
             onDismiss = { showHighLatitudePicker = false },
-            intro = if (noEffect && latitude != null) {
-                stringResource(
+            intro = when {
+                seasonal -> stringResource(R.string.prayer_help_seasonal_note, prayerState.calculationMethod.displayName())
+                noEffect && latitude != null -> stringResource(
                     R.string.prayer_high_lat_no_effect,
                     abs(latitude).roundToInt(),
                     stringResource(if (latitude >= 0) R.string.prayer_latitude_north else R.string.prayer_latitude_south),
                 )
-            } else {
-                stringResource(R.string.prayer_high_lat_picker_body)
+                else -> stringResource(R.string.prayer_high_lat_picker_body)
             },
             onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.HIGH_LATITUDE)) },
             trailingContent = if (label != null) {
