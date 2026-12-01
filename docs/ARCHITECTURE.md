@@ -1534,7 +1534,12 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       symmetrically (`SectionDividerInset`, 16dp) between blocks that have no icon column — a
       slider, a dropdown, a section of prose. A group of one row takes none; a group of two or
       more takes one between each pair, including where a row is drawn conditionally (guard the
-      divider on what precedes it, as `SurahInfoSheet` does).
+      divider on what precedes it, as `SurahInfoSheet` does). **Its colour follows the group:**
+      `outlineVariant` on a default group, but on a `NimazMenuGroup(level = RAISED)` (a group on
+      a sheet) `onSurface` at `NimazMenuDefaults.RaisedDividerAlpha` — the raised fill,
+      `surfaceContainer`, *is* `outlineVariant` in dark theme, so the line vanished on the shared
+      picker and "Adjust by minutes". The group passes its level down in a CompositionLocal;
+      callers change nothing (`NimazMenuDividerRaisedTest`).
     - **`NimazMenuItem` and `NimazSettingsItem` are one row geometry** (`NimazMenuDefaults`:
       16dp side / 14dp vertical padding, 56dp minimum height, the same 40dp `NimazIconWell`, 16dp
       to the text), so the two mix in one card without a step in height or text start. A

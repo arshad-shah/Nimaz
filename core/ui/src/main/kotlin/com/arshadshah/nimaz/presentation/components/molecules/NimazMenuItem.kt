@@ -24,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -331,9 +333,15 @@ fun NimazMenuGroup(
         shape = RoundedCornerShape(16.dp),
         elevation = 1.dp
     ) {
-        Column(content = content)
+        // The dividers inside need to know what they are drawn on — see [NimazMenuDivider].
+        CompositionLocalProvider(LocalNimazMenuGroupLevel provides level) {
+            Column(content = content)
+        }
     }
 }
+
+/** The [NimazCardLevel] of the [NimazMenuGroup] a row or divider sits in. */
+internal val LocalNimazMenuGroupLevel = staticCompositionLocalOf { NimazCardLevel.BASE }
 
 /**
  * The measurements every [NimazMenuGroup] and its rows share — [NimazMenuItem] *and*
@@ -418,6 +426,9 @@ object NimazMenuDefaults {
     /** Gap between the icon well and the text. */
     val IconTextGap: Dp = 16.dp
 
+    /** Strength of `onSurface` for a [NimazMenuDivider] inside a raised or nested group. */
+    const val RaisedDividerAlpha: Float = 0.16f
+
     /** Material's disabled-content alpha, applied to a disabled row's text and icons. */
     const val DisabledContentAlpha: Float = 0.38f
 
@@ -448,13 +459,26 @@ object NimazMenuDefaults {
  *   group of [NimazMenuItem]/`NimazSettingsItem` rows wants. Pass `false` between blocks that
  *   have no icon column — a slider, a dropdown, a section of prose — where a start-inset line
  *   would hang off the content it is meant to divide.
+ *
+ * The line's colour follows the group it sits in: `outlineVariant` on a default group, and
+ * `onSurface` at [NimazMenuDefaults.RaisedDividerAlpha] on a [NimazCardLevel.RAISED] or `NESTED`
+ * one, whose container would otherwise swallow it.
  */
 @Composable
 fun NimazMenuDivider(
     modifier: Modifier = Modifier,
     inset: Boolean = true,
 ) {
+    // A raised group fills with surfaceContainer, which in dark theme *is* outlineVariant
+    // (Stone800): the line vanished into the card on the picker and "Adjust by minutes" sheets.
+    // On a raised or nested group the line is onSurface at a fixed strength instead, so it
+    // reads against whichever container it lands on, in both themes. A default group keeps
+    // outlineVariant exactly (NimazMenuDividerRaisedTest).
+    // (The strength goes through `alpha`: NimazDivider replaces a colour's own alpha with it.)
+    val raised = LocalNimazMenuGroupLevel.current != NimazCardLevel.BASE
     NimazDivider(
+        color = if (raised) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+        alpha = if (raised) NimazMenuDefaults.RaisedDividerAlpha else 1f,
         modifier = modifier.padding(
             start = if (inset) {
                 NimazMenuDefaults.RowDividerInset
