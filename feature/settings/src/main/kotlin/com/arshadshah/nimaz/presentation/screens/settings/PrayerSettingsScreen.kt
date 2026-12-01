@@ -60,6 +60,7 @@ import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
@@ -365,8 +366,9 @@ fun PrayerSettingsScreen(
             onClose = { showAdjustments = false },
         ) {
             // A sheet of its own, so scrolling the settings page can no longer land on a stepper
-            // and move a prayer time without the reader noticing.
-            NimazMenuGroup {
+            // and move a prayer time without the reader noticing. RAISED: the sheet is `surface`,
+            // and a BASE group would vanish into it.
+            NimazMenuGroup(level = NimazCardLevel.RAISED) {
                 prayerState.adjustments().forEachIndexed { index, (prayer, minutes) ->
                     if (index > 0) NimazMenuDivider(inset = false)
                     AdjustmentRow(
@@ -514,7 +516,8 @@ private fun AdjustmentRow(
                         text = clock(result),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (changed) FontWeight.SemiBold else null,
-                        color = if (changed) MaterialTheme.colorScheme.primary
+                        // The same gold the preview strip marks a moved time with.
+                        color = if (changed) NimazPrayerDayStripDefaults.changedTextColor()
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
