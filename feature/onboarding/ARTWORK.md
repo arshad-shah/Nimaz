@@ -3,6 +3,8 @@
 Five original illustrations generated with the built-in image-generation tool from the supplied
 Nimaz onboarding reference, then encoded as WebP at quality 85 without resizing. They live in
 `src/main/res/drawable-nodpi/`. No text or functioning UI is baked into them.
+`onboarding_permissions.webp` was replaced later at a much higher quality (208 KB); it was
+re-encoded at quality 85 like the rest (91 KB, PSNR 41.7 dB against the 208 KB file).
 
 Shared prompt: portrait 2:3, layered painterly/vector-like Islamic illustration; Nimaz deep
 teal `#061A1C` / `#0A2A2A`, muted greens and warm cream/gold dawn light; quiet dark title and

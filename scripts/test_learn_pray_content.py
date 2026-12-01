@@ -65,7 +65,7 @@ class LearnPrayContentTest(unittest.TestCase):
     def test_female_artwork_is_full_resolution_not_contact_sheet_crops(self):
         # The guard is on *resolution*: the 444×295 approval-sheet crops were unsuitable for phone
         # rendering. The encoding is not the guarded property — the set shipped lossless until it
-        # was re-encoded as lossy quality-90 WebP at the same 1536×1024 (≈9 MB → ≈0.7 MB) — so
+        # was re-encoded as lossy WebP (quality 90, then 82) at the same 1536×1024 (≈9 MB → ≈0.5 MB) — so
         # both simple WebP formats are read here.
         assets = list((FEATURE / "res/drawable-nodpi").glob("learn_pray_female_*.webp"))
         self.assertEqual(len(assets), 9)
