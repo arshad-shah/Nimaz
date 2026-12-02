@@ -174,6 +174,7 @@
     <string name="calibration_step_4">Doğruluk Orta veya Yüksek seviyeye çıkana kadar tekrarlayın</string>
     <string name="calibration_tip">İpucu: Doğruluk düşük kalırsa, elektronik cihazlardan uzak bir konuma geçmeyi deneyin.</string>
     <string name="got_it">Anladım</string>
+    <string name="qibla_aim_notch">HEDEF</string>
     <string name="accuracy_high">Yüksek</string>
     <string name="accuracy_high_hint">Pusula doğru</string>
     <string name="accuracy_medium">Orta</string>

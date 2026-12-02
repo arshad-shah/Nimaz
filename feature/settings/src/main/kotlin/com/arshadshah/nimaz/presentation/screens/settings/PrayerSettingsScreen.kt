@@ -42,6 +42,7 @@ import com.arshadshah.nimaz.core.common.formatClockCompact
 import com.arshadshah.nimaz.core.common.formatDayMonth
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -547,16 +548,7 @@ internal fun clock(at: LocalDateTime): String =
 private fun LocalDateTime.dayFraction(): Float = (hour * 60 + minute) / 1440f
 
 @Composable
-private fun prayerLabel(type: PrayerType): String = stringResource(
-    when (type) {
-        PrayerType.FAJR -> R.string.prayer_fajr
-        PrayerType.SUNRISE -> R.string.prayer_sunrise
-        PrayerType.DHUHR -> R.string.prayer_dhuhr
-        PrayerType.ASR -> R.string.prayer_asr
-        PrayerType.MAGHRIB -> R.string.prayer_maghrib
-        PrayerType.ISHA -> R.string.prayer_isha
-    },
-)
+private fun prayerLabel(type: PrayerType): String = localizedPrayerName(type)
 
 /** The short name under the strip — "Rise", "Mgrb" — from the widgets' translated set. */
 @Composable

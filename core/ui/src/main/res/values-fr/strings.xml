@@ -174,6 +174,7 @@
     <string name="calibration_step_4">Répétez jusqu\'à ce que la précision s\'améliore à Moyenne ou Élevée</string>
     <string name="calibration_tip">Conseil : si la précision reste faible, essayez de vous déplacer loin des appareils électroniques.</string>
     <string name="got_it">Compris</string>
+    <string name="qibla_aim_notch">VISÉE</string>
     <string name="accuracy_high">Élevée</string>
     <string name="accuracy_high_hint">La boussole est précise</string>
     <string name="accuracy_medium">Moyenne</string>

@@ -5,6 +5,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
@@ -172,6 +174,26 @@ class HomeScreenTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         composeRule.onNodeWithText(day.plusDays(1).formatFullDate()).assertExists()
+    }
+
+    /**
+     * The prayer card and the hero name prayers from the string resources. They printed
+     * `PrayerTimeDisplay.name` — `PrayerType.displayName`, English — so Turkish Home said "Fajr"
+     * and "Sunrise" where Turkish says "Sabah" and "Güneş Doğuşu". Found by the store
+     * screenshots.
+     */
+    @Test
+    @Config(qualifiers = "tr-w411dp-h2200dp")
+    fun `prayer names are in the app language, not English`() {
+        state.value = loadedState()
+
+        setContent()
+
+        composeRule.onAllNodesWithText("Sabah").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Güneş Doğuşu").onFirst().assertExists()
+        listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { english ->
+            composeRule.onAllNodesWithText(english).assertCountEquals(0)
+        }
     }
 
     // ── Banners ─────────────────────────────────────────────────────────────────

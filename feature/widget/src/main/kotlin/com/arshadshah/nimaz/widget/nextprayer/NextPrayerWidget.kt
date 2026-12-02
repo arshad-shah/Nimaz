@@ -122,7 +122,7 @@ private fun NextPrayerSuccessContent(
                     resId = prayerIconRes(entry.prayerName),
                     tint = primaryColor,
                     size = 16.dp,
-                    contentDescription = entry.prayerName,
+                    contentDescription = context.prayerShortName(entry.prayerName),
                 )
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 WidgetLabel(

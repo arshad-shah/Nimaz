@@ -45,6 +45,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.rememberGlassBackdrop
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
 import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.foundation.tokens.getArabicPrayerName
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import com.arshadshah.nimaz.presentation.theme.LocalUseHijriPrimary
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -188,7 +189,7 @@ fun HomeHero(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = nextPrayer?.displayName ?: "—",
+                            text = nextPrayer?.let { localizedPrayerName(it) } ?: "—",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.widget.core.launchAppComponent
 
 import com.arshadshah.nimaz.feature.widget.R
 import com.arshadshah.nimaz.domain.model.PrayerStatus
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerNameRes
 import com.arshadshah.nimaz.domain.model.PrayerRecord
 import com.arshadshah.nimaz.domain.model.PrayerName
 
@@ -166,7 +167,7 @@ private fun PrayerTrackerSuccessContent(
                 )
                 prayers.forEach { (type, prayer, isPrayed) ->
                     PrayerCheckbox(
-                        label = type.displayName,
+                        label = context.getString(prayerNameRes(type)),
                         prayer = prayer,
                         isPrayed = isPrayed,
                         context = context,

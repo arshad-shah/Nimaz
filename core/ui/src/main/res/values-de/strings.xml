@@ -174,6 +174,7 @@
     <string name="calibration_step_4">Wiederholen Sie dies, bis sich die Genauigkeit auf Mittel oder Hoch verbessert</string>
     <string name="calibration_tip">Tipp: Wenn die Genauigkeit niedrig bleibt, versuchen Sie, sich an einen anderen Ort fernab von elektronischen Geräten zu begeben.</string>
     <string name="got_it">Verstanden</string>
+    <string name="qibla_aim_notch">ZIEL</string>
     <string name="accuracy_high">Hoch</string>
     <string name="accuracy_high_hint">Kompass ist genau</string>
     <string name="accuracy_medium">Mittel</string>

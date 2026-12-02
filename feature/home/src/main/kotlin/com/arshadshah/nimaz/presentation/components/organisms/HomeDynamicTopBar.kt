@@ -45,6 +45,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.countdownText
 import com.arshadshah.nimaz.presentation.components.atoms.rememberCountdownTo
 import com.arshadshah.nimaz.presentation.components.atoms.rememberGlassBackdrop
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.theme.MiscArtColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlin.time.Clock
@@ -181,7 +182,7 @@ private fun CompactPrayerTitle(
             PrayerColorDot(color = color)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = nextPrayer?.displayName ?: "—",
+                text = nextPrayer?.let { localizedPrayerName(it) } ?: "—",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface

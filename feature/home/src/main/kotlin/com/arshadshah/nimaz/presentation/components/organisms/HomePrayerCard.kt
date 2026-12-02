@@ -61,6 +61,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.PrayerStatusBadge
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.model.isDone
 import com.arshadshah.nimaz.presentation.model.toDisplayStatus
@@ -191,7 +192,7 @@ private fun PrayerRow(
         )
         Spacer(Modifier.width(12.dp))
         Text(
-            text = prayer.name,
+            text = localizedPrayerName(prayer.type),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.widthIn(min = 62.dp),
         )

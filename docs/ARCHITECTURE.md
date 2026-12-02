@@ -1216,6 +1216,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       answers *when* and the prayer tracker answers what the reader did about it (§9). A row that
       looked tappable would promise logging the screen does not perform, and a test asserts it
       never gains one.
+    - a prayer's **name on screen** is **`localizedPrayerName(type)`** / `prayerNameRes(type)`
+      (`foundation/tokens/PrayerVisuals.kt`) — the translated `prayer_*` resource — and never
+      `PrayerType.displayName` or `PrayerTimeDisplay.name`, which are the domain's English
+      labels (the domain has no resources). Printing them put "Sunrise" on German Home and
+      "Fajr" on Turkish Prayer Times, where Turkish says "Sabah". Widgets use the same resources
+      through `prayerNameRes` / `prayerShortNameRes`; notifications through
+      `NotificationContentHelper.prayerLabel`.
     - a day of prayer times is **`NimazPrayerDayStrip`** (`components/molecules/NimazPrayerDayStrip.kt`):
       a midnight-to-midnight bar painted from the sky palette (`SkyColors`) by the sun's altitude
       — dark at night, light by day, following *that* day's sunrise and sunset — with a tick at

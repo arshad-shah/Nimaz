@@ -137,6 +137,26 @@ class PrayerTimesScreenTest {
     }
 
     /**
+     * Prayer names come from the string resources. The rows, the hero's "next" and the window
+     * lede printed `PrayerType.displayName` — English — so a Turkish reader read "Fajr" and
+     * "Sunrise" in a list whose own day strip said "Sabah" and "Doğuş". Found by the store
+     * screenshots. 13:00 is inside Dhuhr's window, so the lede names Dhuhr too.
+     */
+    @Test
+    @Config(qualifiers = "tr-w411dp-h2200dp-mdpi")
+    fun `prayer names are in the app language, not English`() {
+        show()
+        render()
+
+        composeRule.onAllNodesWithText("Sabah").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Güneş Doğuşu").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Öğle").onFirst().assertExists()
+        listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { english ->
+            composeRule.onAllNodesWithText(english).assertCountEquals(0)
+        }
+    }
+
+    /**
      * P12. Within a quarter-hour of a prayer the hero's countdown ticks every second, and it was
      * read at the screen's root — so the whole screen, rail, arc, rows and all, recomposed every
      * second. Only the countdown should.

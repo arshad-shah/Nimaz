@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.prayer
 
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import com.arshadshah.nimaz.core.common.formatClockCompact
@@ -162,7 +163,7 @@ private fun skyStatusLabel(
 ): String {
     val next = prayers.firstOrNull { it.isNext }
     val nextAt = if (state.isToday) next?.timeAt ?: state.tomorrowFajrAt else null
-    val nextName = if (state.isToday) (next?.type ?: PrayerType.FAJR).displayName else ""
+    val nextName = if (state.isToday) localizedPrayerName(next?.type ?: PrayerType.FAJR) else ""
     return if (state.isToday && nextAt != null) {
         val parts by rememberCountdownTo(nextAt)
         stringResource(
@@ -449,10 +450,10 @@ private fun SolarDayCard(
         val at = prayer.timeAt ?: return@mapNotNull null
         NimazPrayerDayPoint(
             position = at.dayFraction(),
-            name = prayer.type.displayName,
+            name = localizedPrayerName(prayer.type),
             time = clockTimeText(at),
             shortName = prayerShortNameRes(prayer.type.name)?.let { stringResource(it) }
-                ?: prayer.type.displayName,
+                ?: localizedPrayerName(prayer.type),
             shortTime = at.localTime().formatClockCompact(use24),
         )
     }
@@ -474,7 +475,7 @@ private fun SolarDayCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = current.type.displayName,
+                    text = localizedPrayerName(current.type),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -517,7 +518,7 @@ private fun SolarDayCard(
                     stringResource(
                         R.string.prayer_strip_window_cd,
                         times,
-                        current.type.displayName,
+                        localizedPrayerName(current.type),
                         clockTimeText(until),
                     )
                 } else {
@@ -571,7 +572,7 @@ private fun PrayerRowsCard(
                 if (index > 0) NimazDivider()
                 NimazPrayerRow(
                     type = prayer.type,
-                    name = prayer.type.displayName,
+                    name = localizedPrayerName(prayer.type),
                     time = prayer.timeAt?.let { clockTimeText(it) } ?: Placeholder,
                     qualifier = jumuahQualifier(prayer.type, selectedDate),
                     isPassed = prayer.isPassed,

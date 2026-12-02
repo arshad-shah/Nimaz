@@ -123,7 +123,7 @@ class PrayerTimeCardTest {
     fun `passed inactive prayer renders (faded path)`() {
         composeRule.setThemedContent {
             PrayerTimeCard(
-                prayer = display(name = "Fajr", isPassed = true),
+                prayer = display(type = PrayerType.FAJR, name = "Fajr", isPassed = true),
                 isActive = false,
                 onClick = {},
                 onToggle = {}
@@ -138,7 +138,7 @@ class PrayerTimeCardTest {
         var clicked = false
         composeRule.setThemedContent {
             PrayerTimeCard(
-                prayer = display(name = "Dhuhr"),
+                prayer = display(type = PrayerType.DHUHR, name = "Dhuhr"),
                 isActive = false,
                 onClick = { clicked = true },
                 onToggle = {}

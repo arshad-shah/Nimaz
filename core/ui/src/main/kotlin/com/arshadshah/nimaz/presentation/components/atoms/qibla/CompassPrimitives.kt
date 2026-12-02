@@ -26,12 +26,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.theme.CompassArtColors
@@ -370,6 +372,9 @@ fun CompassNeedles(
 fun CompassLubberNotch(modifier: Modifier = Modifier) {
     val textMeasurer = rememberTextMeasurer()
     val notchColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // Resolved here, outside the draw scope: a Canvas lambda cannot read resources. This was the
+    // literal "AIM" on every locale's compass.
+    val aimLabel = stringResource(R.string.qibla_aim_notch)
 
     Canvas(modifier = modifier) {
         val cx = size.width / 2
@@ -388,7 +393,7 @@ fun CompassLubberNotch(modifier: Modifier = Modifier) {
             letterSpacing = 1.sp,
             color = notchColor
         )
-        val textResult = textMeasurer.measure("AIM", style)
+        val textResult = textMeasurer.measure(aimLabel, style)
         drawText(
             textLayoutResult = textResult,
             topLeft = Offset(cx - textResult.size.width / 2, triSize + 5.dp.toPx())

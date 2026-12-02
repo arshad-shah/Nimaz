@@ -299,6 +299,8 @@
     <string name="back_to_compass">Back to the compass</string>
     <string name="point_with_camera">Point with the camera</string>
     <string name="got_it">Got it</string>
+    <!-- The compass's top notch: "point the phone this way". Short, upper-case. -->
+    <string name="qibla_aim_notch">AIM</string>
     <string name="accuracy_high">High</string>
     <string name="accuracy_high_hint">Compass is accurate</string>
     <string name="accuracy_medium">Medium</string>

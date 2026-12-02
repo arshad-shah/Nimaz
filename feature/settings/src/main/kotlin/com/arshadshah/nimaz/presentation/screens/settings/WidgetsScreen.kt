@@ -986,7 +986,7 @@ private fun buildWidgetPreviewData(
         }
 
         val nextPrayer = prayerTimes.getOrNull(nextPrayerIndex)
-        val nextPrayerName = nextPrayer?.type?.displayName
+        val nextPrayerName = nextPrayer?.type?.displayName?.let { context.prayerShortName(it) }
             ?: context.getString(R.string.prayer_fajr)
         val nextPrayerLocalTime = nextPrayer?.time?.toLocalDateTime(timeZone)
         val nextPrayerTimeStr = nextPrayerLocalTime?.let {
@@ -1014,7 +1014,7 @@ private fun buildWidgetPreviewData(
 
         // Mark next prayer in the list
         val prayersWithNext = prayers.map { prayer ->
-            prayer.copy(isNext = prayer.name == context.prayerShortName(nextPrayerName))
+            prayer.copy(isNext = prayer.name == nextPrayerName)
         }
 
         // Get dates

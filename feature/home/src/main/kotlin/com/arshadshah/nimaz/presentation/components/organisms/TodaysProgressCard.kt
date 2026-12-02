@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.prayerTimelineProgressAt
 import com.arshadshah.nimaz.domain.model.PrayerStatus
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerNameRes
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
@@ -182,7 +184,7 @@ private fun PrayerTimeline(
             prayers.forEach { prayer ->
                 TimelineNode(
                     modifier = Modifier.weight(1f),
-                    label = prayer.name.take(5),
+                    label = stringResource(prayerShortNameRes(prayer.type.name) ?: prayerNameRes(prayer.type)).take(5),
                     time = clockTimeText(prayer.timeAt),
                     isPrayed = prayer.prayerStatus == PrayerStatus.PRAYED,
                     isCurrent = prayer.isCurrent,
