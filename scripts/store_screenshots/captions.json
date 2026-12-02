@@ -1,5 +1,5 @@
 {
-  "_comment": "Store screenshot captions. `screens` is the order on the listing (1_ to 8_) and the raw render each frame uses; `clock` is the status-bar time, matching the time the render's clock was pinned to. `locales` maps each fastlane locale to the app locale whose renders it shows and its captions: headline, then subline. ar and ur have no app strings, so they show the English screens with translated captions. Keep each caption true to what its screen shows.",
+  "_comment": "Store screenshot captions. A \\u2060 (word joiner) after a hyphen keeps a name like Al-Qur'an on one line. `screens` is the order on the listing (1_ to 8_) and the raw render each frame uses; `clock` is the status-bar time, matching the time the render's clock was pinned to. `locales` maps each fastlane locale to the app locale whose renders it shows and its captions: headline, then subline. ar and ur have no app strings, so they show the English screens with translated captions. Keep each caption true to what its screen shows.",
   "screens": [
     { "id": "home", "raw": "home", "clock": "15:47" },
     { "id": "mushaf", "raw": "mushaf", "clock": "15:47" },
@@ -55,20 +55,20 @@
     "id": {
       "home": ["Jangan lewatkan satu salat pun", "Jadwal hari ini, hitung mundur, dan salat yang sudah Anda kerjakan, sekilas pandang."],
       "mushaf": ["Membaca bersama Mushaf", "Setiap ayat menyala saat dibacakan, di halaman Madani yang asli."],
-      "qaida": ["Belajar membaca Al-Qur'an", "Perjalanan Qaida langkah demi langkah, mulai dari huruf pertama."],
+      "qaida": ["Belajar membaca Al-\u2060Qur'an", "Perjalanan Qaida langkah demi langkah, mulai dari huruf pertama."],
       "prayer_times": ["Jadwal salat di bawah langit hidup", "Waktu yang akurat di mana pun Anda berada, hari demi hari."],
       "tasbih": ["Zikir, butir demi butir", "Geser satu butir untuk setiap zikir, dengan getaran lembut."],
-      "browse": ["Seluruh Al-Qur'an, juz demi juz", "Temukan surah, juz, atau halaman mana pun dalam hitungan detik."],
+      "browse": ["Seluruh Al-\u2060Qur'an, juz demi juz", "Temukan surah, juz, atau halaman mana pun dalam hitungan detik."],
       "qibla": ["Temukan kiblat di mana saja", "Kompas yang jelas memberi tahu saat Anda menghadap Makkah."],
       "prayer_help": ["Pahami cara jadwal Anda dihitung", "Setiap pengaturan waktu salat, dijelaskan dengan bahasa sederhana."]
     },
     "ms": {
       "home": ["Jangan terlepas solat lagi", "Waktu hari ini, kiraan detik dan solat yang telah anda tunaikan, sekilas pandang."],
       "mushaf": ["Baca bersama Mushaf", "Setiap ayat bercahaya ketika dibacakan, pada halaman Madani yang sebenar."],
-      "qaida": ["Belajar membaca al-Quran", "Perjalanan Qaida langkah demi langkah, bermula dari huruf pertama."],
+      "qaida": ["Belajar membaca al-\u2060Quran", "Perjalanan Qaida langkah demi langkah, bermula dari huruf pertama."],
       "prayer_times": ["Waktu solat di bawah langit yang hidup", "Waktu yang tepat di mana jua anda berada, hari demi hari."],
       "tasbih": ["Zikir, biji demi biji", "Gerakkan sebiji tasbih bagi setiap zikir, dengan getaran lembut."],
-      "browse": ["Seluruh al-Quran, juzuk demi juzuk", "Cari mana-mana surah, juzuk atau halaman dalam beberapa saat."],
+      "browse": ["Seluruh al-\u2060Quran, juzuk demi juzuk", "Cari mana-mana surah, juzuk atau halaman dalam beberapa saat."],
       "qibla": ["Cari arah kiblat di mana-mana", "Kompas yang jelas memberitahu bila anda menghadap Makkah."],
       "prayer_help": ["Fahami cara waktu solat dikira", "Setiap tetapan waktu solat, diterangkan dengan bahasa mudah."]
     },
