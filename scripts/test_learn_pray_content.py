@@ -88,7 +88,7 @@ class LearnPrayContentTest(unittest.TestCase):
 
     def test_pose_copy_is_complete_in_every_supported_locale(self):
         base = {e.attrib["name"] for e in ET.parse(STRINGS.parent / "learn_pray_pose_strings.xml").getroot()}
-        for locale in ("de", "fr", "id", "ms", "tr"):
+        for locale in ("de", "fr", "in", "ms", "tr"):
             entries = ET.parse(STRINGS.parent.parent / f"values-{locale}" / "learn_pray_pose_strings.xml").getroot()
             self.assertEqual(base, {e.attrib["name"] for e in entries}, locale)
             self.assertTrue(all(e.text and e.text.strip() for e in entries), locale)
