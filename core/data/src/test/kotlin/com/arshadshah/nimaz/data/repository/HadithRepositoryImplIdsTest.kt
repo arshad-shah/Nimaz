@@ -197,24 +197,27 @@ class HadithRepositoryImplIdsTest {
     }
 
     @Test
-    fun `a chapter's hadiths are read by the raw chapter id, not the displayed number`() =
+    fun `a chapter's hadiths are read by its book and the raw chapter id, not the displayed number`() =
         runTest {
-            every { hadithDao.getHadithsByChapter(11) } returns flowOf(listOf(hadith(1)))
+            every { hadithDao.getHadithsByChapter(3, 11) } returns flowOf(listOf(hadith(1)))
 
             assertThat(repository.getHadithsByChapter("3_11").first()).hasSize(1)
         }
 
     @Test
-    fun `a bare chapter id still resolves, for a caller that has only the number`() = runTest {
-        every { hadithDao.getHadithsByChapter(11) } returns flowOf(listOf(hadith(1)))
+    fun `a bare chapter id names a chapter in every book, so it opens none`() = runTest {
+        // chapter_id repeats across books: reading "11" alone is what opened Sahih Muslim's
+        // first chapter at Bukhari 299. Book 0 does not exist, so the list is empty.
+        every { hadithDao.getHadithsByChapter(any(), any()) } returns flowOf(emptyList())
 
-        assertThat(repository.getHadithsByChapter("11").first()).hasSize(1)
+        assertThat(repository.getHadithsByChapter("11").first()).isEmpty()
+        verify { hadithDao.getHadithsByChapter(0, any()) }
     }
 
     @Test
     fun `a chapter id that resolves to nothing reads chapter zero rather than crashing`() =
         runTest {
-            every { hadithDao.getHadithsByChapter(0) } returns flowOf(emptyList())
+            every { hadithDao.getHadithsByChapter(any(), 0) } returns flowOf(emptyList())
 
             assertThat(repository.getHadithsByChapter("intro").first()).isEmpty()
             assertThat(repository.getHadithsByChapter("1_intro").first()).isEmpty()
@@ -291,7 +294,9 @@ class HadithRepositoryImplIdsTest {
         val result = repository.searchHadiths("intention").first().single()
 
         assertThat(result.bookName).isEqualTo("Sahih al-Bukhari")
-        assertThat(result.chapterName).isEqualTo("Chapter 1")
+        // chapter_id 1 is the list's "Chapter 2" (stored 0-based, shown 1-based). This used to
+        // assert "Chapter 1", pinning a search result one chapter behind the chapter list.
+        assertThat(result.chapterName).isEqualTo("Chapter 2")
         assertThat(result.matchedText).isEqualTo("Actions are by intentions")
     }
 

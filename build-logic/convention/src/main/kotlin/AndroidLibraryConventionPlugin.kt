@@ -3,6 +3,7 @@ import com.arshadshah.nimaz.buildlogic.NimazBuild
 import com.arshadshah.nimaz.buildlogic.configureAndroidCommon
 import com.arshadshah.nimaz.buildlogic.configureModuleCoverage
 import com.arshadshah.nimaz.buildlogic.configureRobolectricCoverage
+import com.arshadshah.nimaz.buildlogic.configureStoreShots
 import com.arshadshah.nimaz.buildlogic.isForbiddenModuleDependency
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -35,6 +36,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         extensions.configure<LibraryExtension> { configureAndroidCommon(this) }
         configureRobolectricCoverage()
         configureModuleCoverage()
+        configureStoreShots()
         extensions.configure<KotlinAndroidProjectExtension> {
             compilerOptions.freeCompilerArgs.add(NimazBuild.ANNOTATION_DEFAULT_TARGET_ARG)
         }

@@ -29,8 +29,17 @@ interface HadithDao {
     suspend fun insertBooks(books: List<HadithBookEntity>)
 
     // Hadith operations
-    @Query("SELECT * FROM hadiths WHERE chapter_id = :chapterId ORDER BY number_in_chapter ASC")
-    fun getHadithsByChapter(chapterId: Int): Flow<List<HadithEntity>>
+    /**
+     * One book's chapter. `chapter_id` values repeat in every book (chapter 0 is in four of
+     * the six), so a query on `chapter_id` alone returned every book's chapter at once —
+     * Sahih Muslim's first chapter opened at Bukhari 299, "1 / 1003". `number_in_chapter`
+     * has ties in the shipped data, so `number_in_book` settles the order.
+     */
+    @Query(
+        "SELECT * FROM hadiths WHERE book_id = :bookId AND chapter_id = :chapterId " +
+            "ORDER BY number_in_chapter ASC, number_in_book ASC"
+    )
+    fun getHadithsByChapter(bookId: Int, chapterId: Int): Flow<List<HadithEntity>>
 
     @Query("SELECT * FROM hadiths WHERE book_id = :bookId ORDER BY number_in_book ASC")
     fun getHadithsByBook(bookId: Int): Flow<List<HadithEntity>>

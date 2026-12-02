@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.hadith
 
 import com.arshadshah.nimaz.presentation.components.molecules.SahihGreen
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import com.arshadshah.nimaz.presentation.components.molecules.HadithGradeChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +83,7 @@ fun HadithSettingsScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }

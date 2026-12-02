@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,10 +51,16 @@ class LanguageScreenTest {
     private val viewModel = FakeSettingsScreenViewModel()
     private var backs = 0
 
+    private var languageApplied = 0
+
     private fun setContent(language: AppLanguage = AppLanguage.ENGLISH) {
         viewModel.generalState.value = GeneralSettingsUiState(language = language)
         composeRule.setThemedContent {
-            LanguageScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            LanguageScreen(
+                onNavigateBack = { backs++ },
+                onLanguageApplied = { languageApplied++ },
+                viewModel = viewModel.mock,
+            )
         }
     }
 
@@ -78,7 +91,9 @@ class LanguageScreenTest {
     fun `each language shows its country code badge`() {
         setContent()
 
-        AppLanguage.entries.forEach { composeRule.onNodeWithText(it.flag).assertExists() }
+        AppLanguage.entries.forEach {
+            composeRule.onNodeWithText(it.flag, useUnmergedTree = true).assertExists()
+        }
     }
 
     @Test
@@ -128,11 +143,51 @@ class LanguageScreenTest {
     }
 
     @Test
+    fun `the rows are one radio group that says which language is selected, and where`() {
+        // S14: TalkBack should say "Türkçe, selected, 2 of 6".
+        setContent(AppLanguage.TURKISH)
+
+        val turkish = composeRule.onNodeWithText(AppLanguage.TURKISH.nativeName)
+        turkish.assertIsSelected()
+        turkish.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        turkish.assert(
+            SemanticsMatcher("is item 2") {
+                it.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.rowIndex ==
+                    AppLanguage.entries.indexOf(AppLanguage.TURKISH)
+            }
+        )
+        composeRule.onNodeWithText(AppLanguage.GERMAN.nativeName).assertIsNotSelected()
+        composeRule.onNode(
+            SemanticsMatcher("a 6-row collection") {
+                it.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount ==
+                    AppLanguage.entries.size
+            }
+        ).assertExists()
+    }
+
+    @Test
     fun `the back button navigates back`() {
         setContent()
 
         composeRule.onNodeWithContentDescription(string(R.string.cd_back)).performClick()
 
         assertThat(backs).isEqualTo(1)
+    }
+
+    /**
+     * S10: the screen promises a restart, and the restart flag was only ever observed by the
+     * Settings list — a different ViewModel instance, not even composed while this screen is up.
+     * On Android 10–12 nothing changed until the user closed the app. The language screen now
+     * reacts to its own ViewModel's flag.
+     */
+    @Test
+    fun `once the language is applied, the screen asks its host to show it`() {
+        setContent()
+        assertThat(languageApplied).isEqualTo(0)
+
+        viewModel.shouldRestart.value = true
+        composeRule.waitForIdle()
+
+        assertThat(languageApplied).isEqualTo(1)
     }
 }

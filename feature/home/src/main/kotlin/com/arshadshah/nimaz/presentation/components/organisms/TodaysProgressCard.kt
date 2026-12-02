@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.prayerTimelineProgressAt
 import com.arshadshah.nimaz.domain.model.PrayerStatus
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerNameRes
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
@@ -181,7 +184,7 @@ private fun PrayerTimeline(
             prayers.forEach { prayer ->
                 TimelineNode(
                     modifier = Modifier.weight(1f),
-                    label = prayer.name.take(5),
+                    label = stringResource(prayerShortNameRes(prayer.type.name) ?: prayerNameRes(prayer.type)).take(5),
                     time = clockTimeText(prayer.timeAt),
                     isPrayed = prayer.prayerStatus == PrayerStatus.PRAYED,
                     isCurrent = prayer.isCurrent,
@@ -249,7 +252,7 @@ private fun TimelineNode(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             fontWeight = FontWeight.SemiBold,
             color = if (isCurrent) {
                 MaterialTheme.colorScheme.secondary
@@ -257,13 +260,15 @@ private fun TimelineNode(
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
         Text(
             text = time,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
     }

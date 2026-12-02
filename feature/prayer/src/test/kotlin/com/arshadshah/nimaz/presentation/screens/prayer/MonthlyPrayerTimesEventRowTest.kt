@@ -133,8 +133,10 @@ class MonthlyPrayerTimesEventRowTest {
         render(listOf(day(date)))
 
         // Holidays get a star ahead of the name — the one event kind the row distinguishes
-        // visually rather than only by colour.
-        composeRule.onNodeWithText("★ $name").assertIsDisplayed()
+        // visually rather than only by colour. A Material star icon now, not a "★" glyph in the
+        // text that TalkBack reads as "black star" (U13).
+        composeRule.onNodeWithText(name).assertIsDisplayed()
+        composeRule.onNodeWithText("★", substring = true).assertDoesNotExist()
     }
 
     @Test

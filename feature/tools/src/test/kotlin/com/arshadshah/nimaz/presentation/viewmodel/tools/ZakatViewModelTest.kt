@@ -58,6 +58,9 @@ class ZakatViewModelTest {
         every { settings.zakatSilverPricePerGram } returns silverPrice
         every { settings.zakatCurrency } returns currency
         every { settings.zakatNisabType } returns nisabType
+        // Never recorded, as on an install from before C4: prices match the currency.
+        every { settings.zakatGoldPriceCurrency } returns flowOf("")
+        every { settings.zakatSilverPriceCurrency } returns flowOf("")
     }
 
     @After

@@ -147,18 +147,30 @@ abstract class CatalogViewModel<T : Any>(
     }
 
     private fun loadDetail(itemId: Int) {
-        _detailState.update { it.copy(isLoading = true) }
+        // The previous entry is dropped while another loads (C12): its favourite button stayed
+        // on screen, so a tap during the load starred the entry being left.
+        _detailState.update { state ->
+            CatalogDetailState(
+                item = state.item?.takeIf { source.idOf(it) == itemId },
+                isLoading = true,
+            )
+        }
         requestedItemId = itemId
         detailJob?.cancel()
         detailJob = launchSafely(
             telemetry,
             feature,
             "load_detail",
-            onFailure = { _detailState.update { it.copy(isLoading = false) } },
+            onFailure = {
+                if (requestedItemId == itemId) {
+                    _detailState.update { it.copy(isLoading = false, failed = true) }
+                }
+            },
         ) {
             val item = source.byId(itemId)
             if (requestedItemId != itemId) return@launchSafely
-            _detailState.update { it.copy(item = item, isLoading = false) }
+            // No such entry is an answer, not a reason to keep spinning (C12).
+            _detailState.update { it.copy(item = item, isLoading = false, notFound = item == null) }
         }
     }
 

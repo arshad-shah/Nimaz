@@ -112,7 +112,7 @@ class SettingsTelemetryTest {
     @Test
     fun `actions and previews report no setting change`() {
         val notSettings = listOf(
-            SettingsEvent.PreviewAdhanSound,
+            SettingsEvent.PreviewAdhanSound("MISHARY"),
             SettingsEvent.StopAdhanPreview,
             SettingsEvent.TestNotification,
             SettingsEvent.TestAllNotifications,

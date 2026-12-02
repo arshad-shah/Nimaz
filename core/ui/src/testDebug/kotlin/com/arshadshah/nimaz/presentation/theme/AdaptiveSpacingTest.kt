@@ -73,7 +73,8 @@ class AdaptiveSpacingTest {
         assertThat(phone.maxReadable).isEqualTo(Dp.Unspecified)
         assertThat(phone.maxForm).isEqualTo(Dp.Unspecified)
         assertThat(phone.maxSearchBar).isEqualTo(Dp.Unspecified)
-        assertThat(phone.screenPadding.value).isEqualTo(20f)
+        // U29: one 16dp gutter on every phone screen (it was 20dp here, 12dp and 16dp elsewhere).
+        assertThat(phone.screenPadding.value).isEqualTo(16f)
         assertThat(phone.sectionSpacing.value).isEqualTo(16f)
         assertThat(phone.cardCorner.value).isEqualTo(14f)
     }

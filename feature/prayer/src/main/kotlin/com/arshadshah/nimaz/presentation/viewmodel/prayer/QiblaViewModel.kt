@@ -103,11 +103,9 @@ class QiblaViewModel @Inject constructor(
             is QiblaEvent.SetVibrationEnabled -> _settingsState.update { it.copy(vibrationEnabled = event.enabled) }
             is QiblaEvent.SetSoundEnabled -> _settingsState.update { it.copy(soundEnabled = event.enabled) }
             is QiblaEvent.SetQiblaThreshold -> _settingsState.update { it.copy(qiblaThreshold = event.threshold) }
-            QiblaEvent.RefreshLocation -> { /* Location is observed reactively */
-            }
+            // The retry on a failed resolve: re-collect the stored location and resolve again.
+            QiblaEvent.RefreshLocation -> observeLocation()
 
-            QiblaEvent.ShowLocationPicker -> _qiblaState.update { it.copy(showLocationPicker = true) }
-            QiblaEvent.HideLocationPicker -> _qiblaState.update { it.copy(showLocationPicker = false) }
             QiblaEvent.ShowCalibrationDialog -> _qiblaState.update { it.copy(showCalibrationDialog = true) }
             QiblaEvent.DismissCalibrationDialog -> _qiblaState.update {
                 it.copy(
@@ -149,8 +147,11 @@ class QiblaViewModel @Inject constructor(
         _qiblaState.update { it.copy(isCompassReady = false, animatedAzimuth = 0f) }
     }
 
+    private var locationJob: Job? = null
+
     private fun observeLocation() {
-        launchSafely(telemetry, AppAnalytics.Feature.QIBLA, "observe_location") {
+        locationJob?.cancel()
+        locationJob = launchSafely(telemetry, AppAnalytics.Feature.QIBLA, "observe_location") {
             combine(
                 locationSettings.latitude,
                 locationSettings.longitude,

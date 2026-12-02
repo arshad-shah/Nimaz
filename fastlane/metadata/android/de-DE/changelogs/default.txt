@@ -1,8 +1,9 @@
 Neu:
 
-• Qur'an: 15 Übersetzungen, überarbeiteter Reader, Suche über Qur'an, Hadith und Bittgebete.
-• Lesezeichen: suchen, sortieren, widerrufen. Tafsir: eigene Notizen.
-• „Mehr“ zeigt Fakten — heutige Gebete, Dschus deines Khatam, Zakat dieses Jahres — plus fünf angepinnte Verknüpfungen.
-• Zakat: Summe bleibt beim Tippen sichtbar, Beträge mit Dezimalstellen in deiner Währung.
-• Fasten: aktuelle Zahlen, offene Fastentage als Zähler.
-• Klarere Lade-, Leer- und Fehlerzustände.
+• Ein klares Design für jede Auswahlliste.
+• Neue Anleitung: wie Gebetszeiten berechnet werden, deine Einstellungen markiert.
+• Gebetszeiten als Tageslicht-Leiste. Ortssuche findet Städte offline.
+• Qur'an: nach Dschuz blättern, schlanker Player, klarere Vers-Markierung und Khatam-Fortschritt.
+• Tasbih: echte 33-Perlen-Kette. Qaida: neue Lektionen mit Sternen.
+• Zakat behält die Währung jeder Berechnung, mit Rückgängig.
+• Viele Korrekturen und Barrierefreiheit.

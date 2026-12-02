@@ -129,7 +129,7 @@ class PreferencesDataStoreTest {
         Setting("hadithShowGrade", { store.hadithShowGrade }, { store.setHadithShowGrade(it) }, true, !(true)),
         Setting("hadithShowChain", { store.hadithShowChain }, { store.setHadithShowChain(it) }, true, !(true)),
         Setting("tasbihVibrationEnabled", { store.tasbihVibrationEnabled }, { store.setTasbihVibrationEnabled(it) }, true, !(true)),
-        Setting("tasbihSoundEnabled", { store.tasbihSoundEnabled }, { store.setTasbihSoundEnabled(it) }, true, !(true)),
+        Setting("tasbihSoundEnabled", { store.tasbihSoundEnabled }, { store.setTasbihSoundEnabled(it) }, false, !(false)),
         Setting("searchResultsPerSource", { store.searchResultsPerSource }, { store.setSearchResultsPerSource(it) }, SearchPreferences.DEFAULT_RESULTS_PER_SOURCE, ((SearchPreferences.DEFAULT_RESULTS_PER_SOURCE) + 7)),
         Setting("searchSources", { store.searchSources }, { store.setSearchSources(it) }, "", "probe-value"),
         Setting("searchStrictness", { store.searchStrictness }, { store.setSearchStrictness(it) }, MatchStrictness.BALANCED.name, "probe-value"),

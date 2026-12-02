@@ -23,10 +23,14 @@ sealed interface ZakatEvent {
     data class UpdateBillsDue(val amount: Double) : ZakatEvent
     data class UpdateOtherLiabilities(val amount: Double) : ZakatEvent
     data object ClearAll : ZakatEvent
+    /** Puts back what the last [ClearAll] emptied (C14). */
+    data object UndoClear : ZakatEvent
     data object ToggleBreakdown : ZakatEvent
     data object SaveCalculation : ZakatEvent
     data class MarkAsPaid(val entryId: Long) : ZakatEvent
     data class DeleteCalculation(val entryId: Long) : ZakatEvent
+    /** Restores the entry the last [DeleteCalculation] removed (C14). */
+    data object UndoDelete : ZakatEvent
     data object LoadHistory : ZakatEvent
 
     /** Runs the sum again over the figures already entered, after a failed calculation. */

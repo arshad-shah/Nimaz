@@ -66,6 +66,7 @@ class DuaReaderScreenTest {
     }
 
     private var settingsOpened = 0
+    private var tasbihOpened = 0
 
     private fun setContent(duaId: String = "dua_1") {
         composeRule.setThemedContent {
@@ -73,6 +74,7 @@ class DuaReaderScreenTest {
                 duaId = duaId,
                 onNavigateBack = {},
                 onNavigateToSettings = { settingsOpened++ },
+                onOpenTasbih = { tasbihOpened++ },
                 viewModel = viewModel,
             )
         }
@@ -312,8 +314,22 @@ class DuaReaderScreenTest {
             .performClick()
 
         assertThat(events).contains(DuaEvent.AddToTasbih(target))
-        assertThat(ShadowToast.getTextOfLatestToast())
-            .isEqualTo(string(R.string.dua_reader_added_tasbih))
+        // The app's snackbar, not an Android toast: a toast cannot carry an action, and the
+        // action is the point — the dhikr was just added somewhere the reader cannot see.
+        composeRule.onNodeWithText(string(R.string.dua_reader_added_tasbih)).assertIsDisplayed()
+        assertThat(ShadowToast.getLatestToast()).isNull()
+    }
+
+    @Test
+    fun `the snackbar's Open goes to the Tasbih tab`() {
+        loaded(dua(id = "dua_9"))
+
+        setContent()
+        composeRule.onNodeWithContentDescription(string(R.string.dua_reader_add_tasbih))
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.dua_reader_open_tasbih)).performClick()
+
+        assertThat(tasbihOpened).isEqualTo(1)
     }
 
     @Test

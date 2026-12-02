@@ -1,6 +1,12 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
@@ -96,5 +102,49 @@ class NimazAccordionTest {
         }
         composeRule.onNodeWithText("Asr").assertExists()
         composeRule.onNodeWithText("picker").assertExists()
+    }
+
+    @Test
+    fun `tapping inside the open body leaves it open`() {
+        composeRule.setThemedContent {
+            NimazAccordion(title = "Fajr", initiallyExpanded = true) {
+                Text("Alert style and reminder settings")
+            }
+        }
+
+        composeRule.onNodeWithText("Alert style and reminder settings").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Alert style and reminder settings").assertExists()
+    }
+
+    @Test
+    fun `the header alone is the button, and it says whether it is open`() {
+        composeRule.setThemedContent {
+            NimazAccordion(title = "Fajr") { Text("body") }
+        }
+
+        // Only the header is a tap target; it is not merged with the body.
+        val header = composeRule.onNode(hasText("Fajr") and hasClickAction())
+        header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        header.performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText("Fajr") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        composeRule.onNode(hasText("body") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an opened section stays open across a configuration change`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            NimazAccordion(title = "Question?") { Text("Answer body") }
+        }
+        composeRule.onNodeWithText("Question?").performClick()
+        composeRule.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Answer body").assertExists()
     }
 }

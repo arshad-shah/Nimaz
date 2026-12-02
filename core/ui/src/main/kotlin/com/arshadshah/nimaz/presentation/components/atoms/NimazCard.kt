@@ -319,6 +319,10 @@ fun NimazCard(
             val cardColors = CardDefaults.elevatedCardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             val cardElevation =
                 elevation?.let { CardDefaults.elevatedCardElevation(defaultElevation = it) }
@@ -340,6 +344,10 @@ fun NimazCard(
             val cardColors = CardDefaults.outlinedCardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             // Honour `elevation` here too. Previously this branch dropped it, so
             // an outlined card silently ignored the parameter — callers passing
@@ -365,6 +373,10 @@ fun NimazCard(
             val cardColors = CardDefaults.cardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             val cardElevation = elevation?.let { CardDefaults.cardElevation(defaultElevation = it) }
                 ?: CardDefaults.cardElevation()

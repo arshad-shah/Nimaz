@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
@@ -63,7 +64,9 @@ fun HomeBannerCarousel(
     NimazCarousel(
         count = banners.size,
         modifier = modifier,
-        pageHeight = 72.dp,
+        // As tall as the tallest banner (U6): a fixed 72dp cut a banner's message to one line at
+        // 1.0x text, and to almost nothing at 1.5x.
+        pageHeight = Dp.Unspecified,
         horizontalPadding = 20.dp,
         pageSpacing = 10.dp,
     ) { page ->
@@ -80,7 +83,7 @@ private fun BannerCard(banner: HomeBannerItem) {
     val actionLabel = if (banner.isLoading) null else banner.actionLabel
     val onAction = if (banner.isLoading) null else banner.onAction
     // Promote the subtitle to the banner body so the title stays the heading;
-    // with no subtitle the title itself becomes the single-line message.
+    // with no subtitle the title stands alone.
     val hasSubtitle = !banner.subtitle.isNullOrBlank()
 
     NimazBanner(
@@ -96,6 +99,7 @@ private fun BannerCard(banner: HomeBannerItem) {
         actionLabel = actionLabel,
         onAction = onAction,
         isLoading = banner.isLoading,
+        // No line cap: the carousel is as tall as its tallest page, so a banner says all of it.
         onClick = if (cardIsTappable) { { banner.onAction.invoke() } } else null,
     )
 }

@@ -24,8 +24,17 @@ sealed interface QuranEvent {
     data class ToggleFavorite(val ayahId: Int, val surahNumber: Int, val ayahNumber: Int) :
         QuranEvent
 
-    data class UpdateReadingPosition(val surah: Int, val ayah: Int, val page: Int, val juz: Int) :
-        QuranEvent
+    /**
+     * Where the reader is. Saved once they settle; [saveNow] is for the report made on leaving,
+     * which cannot wait for the reader to settle.
+     */
+    data class UpdateReadingPosition(
+        val surah: Int,
+        val ayah: Int,
+        val page: Int,
+        val juz: Int,
+        val saveNow: Boolean = false,
+    ) : QuranEvent
 
     data object ToggleTranslation : QuranEvent
 

@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,7 +45,8 @@ fun QaidaLetterBoard(
         ) {
             LazyVerticalGrid(
                 state = scrollbarState,
-                columns = GridCells.Fixed(4),
+                // Four letters a row on a phone, more on a tablet (U26).
+                columns = NimazGridCells(4, maxCellWidth = 120.dp),
                 modifier = Modifier.fillMaxSize().testTag("qaida-letter-board").padding(horizontal = NimazSpacing.Large),
                 horizontalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
                 verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small),

@@ -8,6 +8,9 @@ import com.arshadshah.nimaz.domain.model.NameSearchResult
 import com.arshadshah.nimaz.domain.model.QuranSearchResult
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.usecase.SearchLibraryUseCase.Companion.PHRASE_SCORE
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -96,28 +99,25 @@ class SearchLibraryUseCase @Inject constructor(
             addAll(wordQueries.take(prefs.strictness.wordPasses).map { it to 1 })
         }
 
-        for ((term, score) in passes) {
-            // A source the user switched off is not queried at all — the cost of a search is
-            // one query per source per pass, so this is the setting that makes a long query
-            // cheaper as well as the one that makes its results narrower.
-            if (LibrarySource.QURAN in prefs.sources) {
-                quranUseCases.searchQuran(term, translatorId).first()
-                    .forEach { quran.add(it.ayah.id, it, score) }
-                quranUseCases.getSurahList.search(term).first()
-                    .forEach { surahs.add(it.number, it, score) }
-            }
-            if (LibrarySource.HADITH in prefs.sources) {
-                hadithUseCases.searchHadiths(term).first()
-                    .forEach { hadith.add(it.hadith.id, it, score) }
-            }
-            if (LibrarySource.DUAS in prefs.sources) {
-                duaUseCases.searchDuas(term).first()
-                    .forEach { duas.add(it.dua.id, it, score) }
-            }
-            if (LibrarySource.NAMES in prefs.sources) {
-                searchNames(term)
-                    .forEach { names.add("${it.catalog}:${it.id}", it, score) }
-            }
+        // The database passes run together rather than one after another (C13) — each is an
+        // independent read — and are merged in pass order, so the ranking is unchanged.
+        val passResults = coroutineScope {
+            passes.map { (term, _) -> async { readPass(term, prefs.sources, translatorId) } }.awaitAll()
+        }
+        // The name catalogues are read once for every pass, not once per pass.
+        val namesByTerm = if (LibrarySource.NAMES in prefs.sources) {
+            searchNames.forTerms(passes.map { it.first })
+        } else {
+            emptyMap()
+        }
+
+        passes.forEachIndexed { index, (term, score) ->
+            val pass = passResults[index]
+            pass.quran.forEach { quran.add(it.ayah.id, it, score) }
+            pass.surahs.forEach { surahs.add(it.number, it, score) }
+            pass.hadith.forEach { hadith.add(it.hadith.id, it, score) }
+            pass.duas.forEach { duas.add(it.dua.id, it, score) }
+            namesByTerm[term.trim()]?.forEach { names.add("${it.catalog}:${it.id}", it, score) }
         }
 
         return LibrarySearchResults(
@@ -127,6 +127,39 @@ class SearchLibraryUseCase @Inject constructor(
             duas = duas.top(prefs.resultsPerSource),
             names = names.top(prefs.resultsPerSource),
         )
+    }
+
+    /** One pass's hits from the database-backed sources. */
+    private class PassResult(
+        val quran: List<QuranSearchResult>,
+        val surahs: List<Surah>,
+        val hadith: List<HadithSearchResult>,
+        val duas: List<DuaSearchResult>,
+    )
+
+    /**
+     * One term against every database source the user has on. A source the user switched off
+     * is not queried at all — the cost of a search is one query per source per pass, so this is
+     * the setting that makes a long query cheaper as well as the one that makes it narrower.
+     */
+    private suspend fun readPass(
+        term: String,
+        sources: Set<LibrarySource>,
+        translatorId: String,
+    ): PassResult = coroutineScope {
+        val quran = async {
+            if (LibrarySource.QURAN in sources) quranUseCases.searchQuran(term, translatorId).first() else emptyList()
+        }
+        val surahs = async {
+            if (LibrarySource.QURAN in sources) quranUseCases.getSurahList.search(term).first() else emptyList()
+        }
+        val hadith = async {
+            if (LibrarySource.HADITH in sources) hadithUseCases.searchHadiths(term).first() else emptyList()
+        }
+        val duas = async {
+            if (LibrarySource.DUAS in sources) duaUseCases.searchDuas(term).first() else emptyList()
+        }
+        PassResult(quran.await(), surahs.await(), hadith.await(), duas.await())
     }
 
     /** Accumulates per-record scores while keeping first-seen insertion order. */
@@ -160,7 +193,9 @@ class SearchLibraryUseCase @Inject constructor(
         // unchangeable, so a search for الله returning 180 results — three sources at their
         // cap — read as a defect rather than as a setting.
 
-        private val NON_WORD = Regex("[^\\p{L}\\p{N}']+")
+        // \p{M} too (C10): Arabic vowel marks are combining marks, not letters, so without it
+        // pasted vocalised text split at every mark and the word passes searched fragments.
+        private val NON_WORD = Regex("[^\\p{L}\\p{M}\\p{N}']+")
         private val STOPWORDS = setOf(
             "the", "and", "for", "are", "but", "not", "you", "all", "any", "can",
             "her", "was", "one", "our", "out", "has", "him", "his", "how", "what",

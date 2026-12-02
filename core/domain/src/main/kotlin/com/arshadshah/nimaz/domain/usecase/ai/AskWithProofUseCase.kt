@@ -6,6 +6,7 @@ import com.arshadshah.nimaz.domain.model.CitationId
 import com.arshadshah.nimaz.domain.model.ContentTarget
 import com.arshadshah.nimaz.domain.model.HadithRef
 import com.arshadshah.nimaz.domain.model.Proof
+import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.repository.AiRepository
 import com.arshadshah.nimaz.domain.repository.AiRequestException
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
@@ -68,12 +69,18 @@ class AskWithProofUseCase @Inject constructor(
             return Outcome.Failed(error)
         }
 
-        val quranProofs = assist.quranRefs
-            .mapNotNull { ref -> resolve(ref) }
-            .take(MAX_PROOFS)
-        val hadithProofs = assist.hadithRefs
-            .mapNotNull { ref -> resolve(ref) }
-            .take(MAX_HADITH_PROOFS)
+        // Resolved until the cap is met and no further (C13), with each cited surah loaded
+        // once however many of its verses are cited: twelve refs into one surah used to be
+        // twelve full surah reads, one after another, to show eight of them.
+        val surahs = mutableMapOf<Int, SurahWithAyahs?>()
+        val quranProofs = firstResolved(assist.quranRefs, MAX_PROOFS) { ref ->
+            resolve(ref) { surah ->
+                surahs.getOrPut(surah) {
+                    quranUseCases.getSurahWithAyahs(surah, SearchLibraryUseCase.DEFAULT_TRANSLATOR).first()
+                }
+            }
+        }
+        val hadithProofs = firstResolved(assist.hadithRefs, MAX_HADITH_PROOFS) { ref -> resolve(ref) }
 
         return Outcome.Answered(
             answer = assist.answer,
@@ -88,10 +95,11 @@ class AskWithProofUseCase @Inject constructor(
      * The lookup joins the same translator the local keyword search uses, so a
      * cited verse shows the same English translation a keyword result would.
      */
-    private suspend fun resolve(ref: CitationId.Quran): Proof? {
-        val surahWithAyahs = quranUseCases
-            .getSurahWithAyahs(ref.surah, SearchLibraryUseCase.DEFAULT_TRANSLATOR)
-            .first() ?: return null
+    private suspend fun resolve(
+        ref: CitationId.Quran,
+        surahOf: suspend (Int) -> SurahWithAyahs?,
+    ): Proof? {
+        val surahWithAyahs = surahOf(ref.surah) ?: return null
         val ayah = surahWithAyahs.ayahs
             .firstOrNull { it.ayahNumber == ref.ayah } ?: return null
         return Proof.Quran(
@@ -118,6 +126,20 @@ class AskWithProofUseCase @Inject constructor(
             displayText = hadith.textEnglish.takeIf { it.isNotBlank() } ?: hadith.textArabic,
             target = ContentTarget.Hadith(hadith.id),
         )
+    }
+
+    /** The first [limit] refs that resolve, without resolving any after them. */
+    private suspend fun <R> firstResolved(
+        refs: List<R>,
+        limit: Int,
+        resolve: suspend (R) -> Proof?,
+    ): List<Proof> {
+        val out = mutableListOf<Proof>()
+        for (ref in refs) {
+            if (out.size >= limit) break
+            resolve(ref)?.let(out::add)
+        }
+        return out
     }
 
     companion object {

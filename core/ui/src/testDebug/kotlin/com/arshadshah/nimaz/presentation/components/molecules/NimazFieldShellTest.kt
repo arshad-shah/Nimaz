@@ -155,6 +155,46 @@ class NimazFieldShellTest {
     }
 
     @Test
+    fun `a comma typed as the decimal point is a decimal point (C5)`() {
+        // German, French and Turkish keyboards put "," on the decimal key. The field read it
+        // as a grouping separator and dropped it, so "12,50" became 1250.
+        var reported = 0.0
+        composeRule.setThemedContent {
+            NimazAmountField(value = 0.0, onValueChange = { reported = it }, currencySymbol = "€")
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("12,50")
+
+        assertThat(reported).isEqualTo(12.5)
+        composeRule.onNodeWithText("12.50").assertExists()
+    }
+
+    @Test
+    fun `a comma typed key by key after some digits is a decimal point too`() {
+        var reported = 0.0
+        composeRule.setThemedContent {
+            NimazAmountField(value = 0.0, onValueChange = { reported = it })
+        }
+        val field = composeRule.onNode(hasSetTextAction())
+        "1250,5".forEach { field.performTextInput(it.toString()) }
+
+        assertThat(reported).isEqualTo(1250.5)
+        composeRule.onNodeWithText("1,250.5").assertExists()
+    }
+
+    @Test
+    fun `digits typed one key at a time land in order, past the grouping commas (C5)`() {
+        // The commas were in the text, so the caret stayed where "1234" had it once "1,234"
+        // came back, and the 5 landed before the 4: 12345 typed as 12354.
+        var reported = 0.0
+        composeRule.setThemedContent {
+            NimazAmountField(value = 0.0, onValueChange = { reported = it })
+        }
+        val field = composeRule.onNode(hasSetTextAction())
+        "12345".forEach { field.performTextInput(it.toString()) }
+        assertThat(reported).isEqualTo(12345.0)
+    }
+
+    @Test
     fun `a stored amount arrives already formatted and a real change still wins`() {
         var stored by mutableStateOf(42180.5)
         composeRule.setThemedContent {

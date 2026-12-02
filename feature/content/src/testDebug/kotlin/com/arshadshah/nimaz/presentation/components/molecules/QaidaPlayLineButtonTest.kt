@@ -42,9 +42,4 @@ class QaidaPlayLineButtonTest {
         composeRule.onNodeWithText("Play line").performClick()
         assertThat(fired).isFalse()
     }
-
-    @Test
-    fun `audio ui flag is disabled`() {
-        assertThat(QAIDA_AUDIO_UI_ENABLED).isFalse()
-    }
 }

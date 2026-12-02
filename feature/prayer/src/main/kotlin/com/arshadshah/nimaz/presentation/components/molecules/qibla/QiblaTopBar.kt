@@ -31,6 +31,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.CompassAccuracy
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.qibla.QiblaGreen
+import com.arshadshah.nimaz.presentation.foundation.tokens.accuracyVisuals
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 /**
@@ -53,7 +54,8 @@ fun QiblaTopBar(
         CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.secondary
         CompassAccuracy.HIGH -> QiblaGreen
     }
-    val accuracyLabel = accuracy.name.lowercase().replaceFirstChar { it.uppercase() }
+    // The translated label, not the enum name: "High" showed on every locale's compass.
+    val accuracyLabel = accuracyVisuals(accuracy).label
 
     Surface(
         modifier = modifier.fillMaxWidth(),

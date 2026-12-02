@@ -1,0 +1,526 @@
+# id	lesson_id	highlight_group	text_arabic — every qaida_cells row of nimaz-data data-v11 (upstream/json/qaida_cells.json)
+1001	1		ا
+1002	1		ب
+1003	1		ت
+1004	1		ث
+1005	1		ج
+1006	1		ح
+1007	1		خ
+1008	1		د
+1009	1		ذ
+1010	1		ر
+1011	1		ز
+1012	1		س
+1013	1		ش
+1014	1		ص
+1015	1		ض
+1016	1		ط
+1017	1		ظ
+1018	1		ع
+1019	1		غ
+1020	1		ف
+1021	1		ق
+1022	1		ك
+1023	1		ل
+1024	1		م
+1025	1		ن
+1026	1		ه
+1027	1		و
+1028	1		ي
+1029	1		ء
+1030	2		بب
+1031	2		تت
+1032	2		ثث
+1033	2		جج
+1034	2		حح
+1035	2		خخ
+1036	2		سس
+1037	2		شش
+1038	2		صص
+1039	2		ضض
+1040	2		طط
+1041	2		ظظ
+1042	2		عع
+1043	2		غغ
+1044	2		فف
+1045	2		قق
+1046	2		كك
+1047	2		لل
+1048	2		مم
+1049	2		نن
+1050	2		هه
+1051	2		يي
+1052	3	muqattaat	الٓمٓ
+1053	3	muqattaat	الٓمٓصٓ
+1054	3	muqattaat	الٓرٰ
+1055	3	muqattaat	الٓمٓرٰ
+1056	3	muqattaat	كٓهٰيٰعٓصٓ
+1057	3	muqattaat	طٰهٰ
+1058	3	muqattaat	طٰسٓمٓ
+1059	3	muqattaat	طٰسٓ
+1060	3	muqattaat	يٰسٓ
+1061	3	muqattaat	صٓ
+1062	3	muqattaat	حٰمٓ
+1063	3	muqattaat	عٓسٓقٓ
+1064	3	muqattaat	قٓ
+1065	3	muqattaat	نٓ
+1066	4	fatha	اَ
+1067	4	kasra	اِ
+1068	4	damma	اُ
+1069	4	fatha	بَ
+1070	4	kasra	بِ
+1071	4	damma	بُ
+1072	4	fatha	تَ
+1073	4	kasra	تِ
+1074	4	damma	تُ
+1075	4	fatha	ثَ
+1076	4	kasra	ثِ
+1077	4	damma	ثُ
+1078	4	fatha	جَ
+1079	4	kasra	جِ
+1080	4	damma	جُ
+1081	4	fatha	حَ
+1082	4	kasra	حِ
+1083	4	damma	حُ
+1084	4	fatha	خَ
+1085	4	kasra	خِ
+1086	4	damma	خُ
+1087	4	fatha	دَ
+1088	4	kasra	دِ
+1089	4	damma	دُ
+1090	4	fatha	ذَ
+1091	4	kasra	ذِ
+1092	4	damma	ذُ
+1093	4	fatha	رَ
+1094	4	kasra	رِ
+1095	4	damma	رُ
+1096	4	fatha	زَ
+1097	4	kasra	زِ
+1098	4	damma	زُ
+1099	4	fatha	سَ
+1100	4	kasra	سِ
+1101	4	damma	سُ
+1102	4	fatha	شَ
+1103	4	kasra	شِ
+1104	4	damma	شُ
+1105	4	fatha	صَ
+1106	4	kasra	صِ
+1107	4	damma	صُ
+1108	4	fatha	ضَ
+1109	4	kasra	ضِ
+1110	4	damma	ضُ
+1111	4	fatha	طَ
+1112	4	kasra	طِ
+1113	4	damma	طُ
+1114	4	fatha	ظَ
+1115	4	kasra	ظِ
+1116	4	damma	ظُ
+1117	4	fatha	عَ
+1118	4	kasra	عِ
+1119	4	damma	عُ
+1120	4	fatha	غَ
+1121	4	kasra	غِ
+1122	4	damma	غُ
+1123	4	fatha	فَ
+1124	4	kasra	فِ
+1125	4	damma	فُ
+1126	4	fatha	قَ
+1127	4	kasra	قِ
+1128	4	damma	قُ
+1129	4	fatha	كَ
+1130	4	kasra	كِ
+1131	4	damma	كُ
+1132	4	fatha	لَ
+1133	4	kasra	لِ
+1134	4	damma	لُ
+1135	4	fatha	مَ
+1136	4	kasra	مِ
+1137	4	damma	مُ
+1138	4	fatha	نَ
+1139	4	kasra	نِ
+1140	4	damma	نُ
+1141	4	fatha	هَ
+1142	4	kasra	هِ
+1143	4	damma	هُ
+1144	4	fatha	وَ
+1145	4	kasra	وِ
+1146	4	damma	وُ
+1147	4	fatha	يَ
+1148	4	kasra	يِ
+1149	4	damma	يُ
+1150	4	fatha	ءَ
+1151	4	kasra	ءِ
+1152	4	damma	ءُ
+1153	5	tanween_fath	اً
+1154	5	tanween_kasr	اٍ
+1155	5	tanween_damm	اٌ
+1156	5	tanween_fath	بً
+1157	5	tanween_kasr	بٍ
+1158	5	tanween_damm	بٌ
+1159	5	tanween_fath	تً
+1160	5	tanween_kasr	تٍ
+1161	5	tanween_damm	تٌ
+1162	5	tanween_fath	ثً
+1163	5	tanween_kasr	ثٍ
+1164	5	tanween_damm	ثٌ
+1165	5	tanween_fath	جً
+1166	5	tanween_kasr	جٍ
+1167	5	tanween_damm	جٌ
+1168	5	tanween_fath	حً
+1169	5	tanween_kasr	حٍ
+1170	5	tanween_damm	حٌ
+1171	5	tanween_fath	خً
+1172	5	tanween_kasr	خٍ
+1173	5	tanween_damm	خٌ
+1174	5	tanween_fath	دً
+1175	5	tanween_kasr	دٍ
+1176	5	tanween_damm	دٌ
+1177	5	tanween_fath	ذً
+1178	5	tanween_kasr	ذٍ
+1179	5	tanween_damm	ذٌ
+1180	5	tanween_fath	رً
+1181	5	tanween_kasr	رٍ
+1182	5	tanween_damm	رٌ
+1183	5	tanween_fath	زً
+1184	5	tanween_kasr	زٍ
+1185	5	tanween_damm	زٌ
+1186	5	tanween_fath	سً
+1187	5	tanween_kasr	سٍ
+1188	5	tanween_damm	سٌ
+1189	5	tanween_fath	شً
+1190	5	tanween_kasr	شٍ
+1191	5	tanween_damm	شٌ
+1192	5	tanween_fath	صً
+1193	5	tanween_kasr	صٍ
+1194	5	tanween_damm	صٌ
+1195	5	tanween_fath	ضً
+1196	5	tanween_kasr	ضٍ
+1197	5	tanween_damm	ضٌ
+1198	5	tanween_fath	طً
+1199	5	tanween_kasr	طٍ
+1200	5	tanween_damm	طٌ
+1201	5	tanween_fath	ظً
+1202	5	tanween_kasr	ظٍ
+1203	5	tanween_damm	ظٌ
+1204	5	tanween_fath	عً
+1205	5	tanween_kasr	عٍ
+1206	5	tanween_damm	عٌ
+1207	5	tanween_fath	غً
+1208	5	tanween_kasr	غٍ
+1209	5	tanween_damm	غٌ
+1210	5	tanween_fath	فً
+1211	5	tanween_kasr	فٍ
+1212	5	tanween_damm	فٌ
+1213	5	tanween_fath	قً
+1214	5	tanween_kasr	قٍ
+1215	5	tanween_damm	قٌ
+1216	5	tanween_fath	كً
+1217	5	tanween_kasr	كٍ
+1218	5	tanween_damm	كٌ
+1219	5	tanween_fath	لً
+1220	5	tanween_kasr	لٍ
+1221	5	tanween_damm	لٌ
+1222	5	tanween_fath	مً
+1223	5	tanween_kasr	مٍ
+1224	5	tanween_damm	مٌ
+1225	5	tanween_fath	نً
+1226	5	tanween_kasr	نٍ
+1227	5	tanween_damm	نٌ
+1228	5	tanween_fath	هً
+1229	5	tanween_kasr	هٍ
+1230	5	tanween_damm	هٌ
+1231	5	tanween_fath	وً
+1232	5	tanween_kasr	وٍ
+1233	5	tanween_damm	وٌ
+1234	5	tanween_fath	يً
+1235	5	tanween_kasr	يٍ
+1236	5	tanween_damm	يٌ
+1237	5	tanween_fath	ءً
+1238	5	tanween_kasr	ءٍ
+1239	5	tanween_damm	ءٌ
+1240	6		بَتٍ
+1241	6		تِثٌ
+1242	6		ثُجً
+1243	6		جَحٍ
+1244	6		حَدٍ
+1245	6		دِرٌ
+1246	6		رُسً
+1247	6		سَشٍ
+1248	6		شَعٍ
+1249	6		عِفٌ
+1250	6		فُقً
+1251	6		قَكٍ
+1252	6		كَلٍ
+1253	6		لِمٌ
+1254	6		مُنً
+1255	6		نَبٍ
+1256	7	standing_fatha	بٰ
+1257	7	standing_kasra	بٖ
+1258	7	inverted_damma	بٗ
+1259	7	standing_fatha	جٰ
+1260	7	standing_kasra	جٖ
+1261	7	inverted_damma	جٗ
+1262	7	standing_fatha	دٰ
+1263	7	standing_kasra	دٖ
+1264	7	inverted_damma	دٗ
+1265	7	standing_fatha	رٰ
+1266	7	standing_kasra	رٖ
+1267	7	inverted_damma	رٗ
+1268	7	standing_fatha	سٰ
+1269	7	standing_kasra	سٖ
+1270	7	inverted_damma	سٗ
+1271	7	standing_fatha	كٰ
+1272	7	standing_kasra	كٖ
+1273	7	inverted_damma	كٗ
+1274	7	standing_fatha	هَٰذَا
+1275	7	standing_fatha	ذَٰلِكَ
+1276	7	standing_fatha	الرَّحْمَٰن
+1277	8	madd	بَا
+1278	8	madd	بُو
+1279	8	madd	بِي
+1280	8	madd	تَا
+1281	8	madd	تُو
+1282	8	madd	تِي
+1283	8	madd	جَا
+1284	8	madd	جُو
+1285	8	madd	جِي
+1286	8	madd	دَا
+1287	8	madd	دُو
+1288	8	madd	دِي
+1289	8	madd	سَا
+1290	8	madd	سُو
+1291	8	madd	سِي
+1292	8	madd	فَا
+1293	8	madd	فُو
+1294	8	madd	فِي
+1295	8	madd	كَا
+1296	8	madd	كُو
+1297	8	madd	كِي
+1298	8	madd	لَا
+1299	8	madd	لُو
+1300	8	madd	لِي
+1301	8	madd	مَا
+1302	8	madd	مُو
+1303	8	madd	مِي
+1304	8	madd	نَا
+1305	8	madd	نُو
+1306	8	madd	نِي
+1307	8	leen	بَوْ
+1308	8	leen	بَيْ
+1309	8	leen	تَوْ
+1310	8	leen	تَيْ
+1311	8	leen	جَوْ
+1312	8	leen	جَيْ
+1313	8	leen	سَوْ
+1314	8	leen	سَيْ
+1315	8	leen	كَوْ
+1316	8	leen	كَيْ
+1317	8	leen	مَوْ
+1318	8	leen	مَيْ
+1319	9		كِتَابٌ
+1320	9		نُورٌ
+1321	9		سَمِيعٌ
+1322	9		قَوْلٌ
+1323	9		بَيْتٌ
+1324	9		خَيْرٌ
+1325	9		دُعَاءً
+1326	9		هُدًى
+1327	9		مَاءً
+1328	10	sukoon	اَبْ
+1329	10	sukoon	اَتْ
+1330	10	sukoon	اَثْ
+1331	10	sukoon	اَجْ
+1332	10	sukoon	اَحْ
+1333	10	sukoon	اَدْ
+1334	10	sukoon	اَرْ
+1335	10	sukoon	اَسْ
+1336	10	sukoon	اَشْ
+1337	10	sukoon	اَعْ
+1338	10	sukoon	اَفْ
+1339	10	sukoon	اَقْ
+1340	10	sukoon	اَكْ
+1341	10	sukoon	اَلْ
+1342	10	sukoon	اَمْ
+1343	10	sukoon	اَنْ
+1344	10	sukoon	مِنْ
+1345	10	sukoon	قُلْ
+1346	10	sukoon	هَلْ
+1347	10	sukoon	كَمْ
+1348	10	sukoon	أَنْتَ
+1349	11	sukoon	اِقْرَأْ
+1350	11	sukoon	اُدْخُلْ
+1351	11	sukoon	اِجْلِسْ
+1352	11	sukoon	يَوْمْ
+1353	11	sukoon	أَكْبَرْ
+1354	11	sukoon	اِسْمْ
+1355	11	sukoon	صَبْرْ
+1356	11	sukoon	فَجْرْ
+1357	11	sukoon	عَصْرْ
+1358	12		نَزَلَ
+1359	12	shadda	نَزَّلَ
+1360	12	shadda	رَبَّ
+1361	12	shadda	مَدَّ
+1362	12	shadda	حَجَّ
+1363	12	shadda	أُمَّ
+1364	12	shadda	شَدَّ
+1365	12	shadda	سَرَّ
+1366	13	shadda	اللَّهُ
+1367	13	shadda	الَّذِي
+1368	13	shadda	رَبِّ
+1369	13	shadda	إِيَّاكَ
+1370	13	shadda	حَقًّا
+1371	13	shadda	مُحَمَّدٌ
+1372	14	shadda	الْحَقُّ
+1373	14	shadda	الْجَنَّةْ
+1374	14	shadda	رَبَّكْ
+1375	14	shadda	أَشَدّْ
+1376	14	shadda	الْبِرّْ
+1377	14	shadda	مُسْتَقِرّْ
+1378	15	shadda	الضَّالِّينَ
+1379	15	shadda	دُرِّيٌّ
+1380	15	shadda	السَّيِّئَةُ
+1381	15	shadda	مُزَّمِّلُ
+1382	16	madd	دَآبَّةٍ
+1383	16	madd	جَآنٌّ
+1384	16	madd	الضَّآلِّينَ
+1385	16	madd	الطَّآمَّةُ
+1386	17	word	بِسْمِ
+1387	17	word	ٱللَّهِ
+1388	17	word	ٱلرَّحْمَٰنِ
+1389	17	word	ٱلرَّحِيمِ
+1390	17	word	ٱلْحَمْدُ
+1391	17	word	لِلَّهِ
+1392	17	word	رَبِّ
+1393	17	word	ٱلْعَٰلَمِينَ
+1394	17	word	ٱلرَّحْمَٰنِ
+1395	17	word	ٱلرَّحِيمِ
+1396	17	word	مَٰلِكِ
+1397	17	word	يَوْمِ
+1398	17	word	ٱلدِّينِ
+1399	17	word	إِيَّاكَ
+1400	17	word	نَعْبُدُ
+1401	17	word	وَإِيَّاكَ
+1402	17	word	نَسْتَعِينُ
+1403	17	word	ٱهْدِنَا
+1404	17	word	ٱلصِّرَٰطَ
+1405	17	word	ٱلْمُسْتَقِيمَ
+1406	17	word	صِرَٰطَ
+1407	17	word	ٱلَّذِينَ
+1408	17	word	أَنْعَمْتَ
+1409	17	word	عَلَيْهِمْ
+1410	17	word	غَيْرِ
+1411	17	word	ٱلْمَغْضُوبِ
+1412	17	word	عَلَيْهِمْ
+1413	17	word	وَلَا
+1414	17	word	ٱلضَّآلِّينَ
+1415	17	word	قُلْ
+1416	17	word	أَعُوذُ
+1417	17	word	بِرَبِّ
+1418	17	word	ٱلنَّاسِ
+1419	17	word	مَلِكِ
+1420	17	word	ٱلنَّاسِ
+1421	17	word	إِلَٰهِ
+1422	17	word	ٱلنَّاسِ
+1423	17	word	مِن
+1424	17	word	شَرِّ
+1425	17	word	ٱلْوَسْوَاسِ
+1426	17	word	ٱلْخَنَّاسِ
+1427	17	word	ٱلَّذِى
+1428	17	word	يُوَسْوِسُ
+1429	17	word	فِى
+1430	17	word	صُدُورِ
+1431	17	word	ٱلنَّاسِ
+1432	17	word	مِنَ
+1433	17	word	ٱلْجِنَّةِ
+1434	17	word	وَٱلنَّاسِ
+1435	2		بـ
+1436	2		ـبـ
+1437	2		ـب
+1438	2		تـ
+1439	2		ـتـ
+1440	2		ـت
+1441	2		ثـ
+1442	2		ـثـ
+1443	2		ـث
+1444	2		جـ
+1445	2		ـجـ
+1446	2		ـج
+1447	2		حـ
+1448	2		ـحـ
+1449	2		ـح
+1450	2		خـ
+1451	2		ـخـ
+1452	2		ـخ
+1453	2		سـ
+1454	2		ـسـ
+1455	2		ـس
+1456	2		شـ
+1457	2		ـشـ
+1458	2		ـش
+1459	2		صـ
+1460	2		ـصـ
+1461	2		ـص
+1462	2		ضـ
+1463	2		ـضـ
+1464	2		ـض
+1465	2		طـ
+1466	2		ـطـ
+1467	2		ـط
+1468	2		ظـ
+1469	2		ـظـ
+1470	2		ـظ
+1471	2		عـ
+1472	2		ـعـ
+1473	2		ـع
+1474	2		غـ
+1475	2		ـغـ
+1476	2		ـغ
+1477	2		فـ
+1478	2		ـفـ
+1479	2		ـف
+1480	2		قـ
+1481	2		ـقـ
+1482	2		ـق
+1483	2		كـ
+1484	2		ـكـ
+1485	2		ـك
+1486	2		لـ
+1487	2		ـلـ
+1488	2		ـل
+1489	2		مـ
+1490	2		ـمـ
+1491	2		ـم
+1492	2		نـ
+1493	2		ـنـ
+1494	2		ـن
+1495	2		هـ
+1496	2		ـهـ
+1497	2		ـه
+1498	2		يـ
+1499	2		ـيـ
+1500	2		ـي
+1501	2		ا
+1502	2		ـا
+1503	2		د
+1504	2		ـد
+1505	2		ذ
+1506	2		ـذ
+1507	2		ر
+1508	2		ـر
+1509	2		ز
+1510	2		ـز
+1511	2		و
+1512	2		ـو
+1513	2		با
+1514	2		بد
+1515	2		بذ
+1516	2		بر
+1517	2		بز
+1518	2		بو
+1519	2		اب
+1520	2		دب
+1521	2		ذب
+1522	2		رب
+1523	2		زب
+1524	2		وب
+1525	2		ء

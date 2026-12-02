@@ -241,7 +241,8 @@ class SyncDataExporter @Inject constructor(
                 it.isPaid,
                 it.paidAt,
                 it.notes,
-                it.updatedAt
+                it.updatedAt,
+                it.currency,
             )
         }
 

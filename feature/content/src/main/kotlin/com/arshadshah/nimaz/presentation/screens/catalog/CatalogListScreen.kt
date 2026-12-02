@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +69,9 @@ fun <T : Any> CatalogList(
     ) {
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(columns),
+            // The caller's phone column count; more columns on a tablet (U26). A one-column list
+            // stays a list.
+            columns = if (columns > 1) NimazGridCells(columns, maxCellWidth = 220.dp) else GridCells.Fixed(1),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 horizontal = NimazSpacing.Large,

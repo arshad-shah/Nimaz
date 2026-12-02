@@ -169,7 +169,11 @@ private fun NimazBannerVariant.actionButtonVariant(): NimazButtonVariant = Nimaz
  * INFO, WARNING, ERROR, UPDATE and EVENT — through the same layout.
  *
  * - [title] is required; it is the primary text.
- * - [message] is optional, clamped to 2 lines.
+ * - [message] is optional.
+ * - Title and message are shown in full, however long: a banner is guidance, and an "…" cuts
+ *   off the part that says what to do (Diagnostics' battery note lost half of itself that way).
+ *   [maxTitleLines] / [maxMessageLines] exist only for a caller whose space is genuinely fixed;
+ *   none in the app needs one today.
  * - [onDismiss] adds an × button.
  * - [onClick] makes the whole banner tappable (adds a chevron, hides the action pill).
  * - [isLoading] replaces the action pill with a spinner.
@@ -188,8 +192,9 @@ fun NimazBanner(
     isLoading: Boolean = false,
     onClick: (() -> Unit)? = null,
     density: NimazBannerDensity = NimazBannerDensity.STANDALONE,
-    maxTitleLines: Int = 2,
+    maxTitleLines: Int = Int.MAX_VALUE,
     leadingContent: (@Composable () -> Unit)? = null,
+    maxMessageLines: Int = Int.MAX_VALUE,
 ) {
     val palette = variantPalette(variant)
     val cornerRadius = if (density == NimazBannerDensity.INLINE) 14.dp else 17.dp
@@ -249,7 +254,7 @@ fun NimazBanner(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.onMessage,
-                    maxLines = 2,
+                    maxLines = maxMessageLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

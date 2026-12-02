@@ -45,7 +45,8 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * into a grid where each cell has a written reason to exist.
  *
  * - [PRIMARY]: high-emphasis call to action. `primary` / `onPrimary`.
- * - [QUIET]: medium-emphasis. Filled `surfaceVariant`, no border. Replaces the old TONAL and OUTLINED.
+ * - [QUIET]: medium-emphasis. Filled `surfaceVariant`, `onSurface` label, no border. Replaces the
+ *   old TONAL and OUTLINED.
  * - [DESTRUCTIVE]: irreversible action. `error` / `onError`.
  * - [TEXT]: lowest-emphasis link/cancel. No container.
  *
@@ -55,7 +56,13 @@ enum class NimazButtonVariant {
     /** High-emphasis primary call to action. `primary` / `onPrimary`. */
     PRIMARY,
 
-    /** Medium-emphasis. `surfaceVariant` container, `onSurfaceVariant` label. No border. */
+    /**
+     * Medium-emphasis. `surfaceVariant` container, `onSurface` label. No border.
+     *
+     * The label was `onSurfaceVariant` until build 3.0.160: #757575 on #F5F5F5 is 4.2:1, under
+     * WCAG's 4.5:1 for 14sp text, and it is the grey of a disabled label — Diagnostics' "Test all
+     * five prayers" read as switched off while it worked. `NimazButtonQuietContrastTest` pins it.
+     */
     QUIET,
 
     /** Destructive action (delete, reset). `error` / `onError`. */
@@ -176,7 +183,7 @@ fun NimazButton(
             shape = shape,
             colors = colors ?: ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
             contentPadding = contentPadding,
             content = content,

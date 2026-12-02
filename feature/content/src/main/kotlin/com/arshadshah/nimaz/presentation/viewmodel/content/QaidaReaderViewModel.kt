@@ -15,14 +15,15 @@ import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.map
-import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.QaidaCell
 import com.arshadshah.nimaz.domain.model.QaidaCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaLessonContent
-import com.arshadshah.nimaz.domain.model.QaidaLessonState
 import com.arshadshah.nimaz.domain.model.QaidaLetter
 import com.arshadshah.nimaz.domain.usecase.QaidaUseCases
+import com.arshadshah.nimaz.domain.usecase.QaidaCellRecord
+import com.arshadshah.nimaz.domain.usecase.QaidaLessonReview
+import com.arshadshah.nimaz.domain.model.QaidaProgressRules
+import kotlinx.coroutines.flow.first
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,7 @@ import javax.inject.Inject
  * (later) Compose screen needs as reactive [StateFlow]s. There is no UI here —
  * just playback orchestration and reactive state.
  *
- * Completed playback credits listening; explicit self-checks credit practice.
+ * Completed playback credits listening; "I read it" credits practice.
  * Playback is stopped on lesson change and on [onCleared].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,19 +63,11 @@ class QaidaReaderViewModel @Inject constructor(
         if (journey != null) journey.updateSettings(value) else fallbackSettings.value = value
         audioManager.setSlow(value.slowPlayback)
     }
-    private val _sessionHeard = MutableStateFlow<Set<Int>>(emptySet())
-    val sessionHeard: StateFlow<Set<Int>> = _sessionHeard.asStateFlow()
     private val _download = MutableStateFlow(QaidaDownloadState())
     val download: StateFlow<QaidaDownloadState> = _download.asStateFlow()
     private var downloadJob: Job? = null
     private val _cacheBytes = MutableStateFlow(0L)
     val cacheBytes: StateFlow<Long> = _cacheBytes.asStateFlow()
-    val dueLessons: StateFlow<Set<Int>> = (journey?.let { store -> store.revision.map { store.dueLessonIds() } }
-        ?: flowOf(emptySet())).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
-    val todayCount: StateFlow<Int> = (journey?.let { store -> store.revision.map { store.todayCount() } }
-        ?: flowOf(0)).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    fun refreshReview() { journey?.refresh() }
-    fun dueCells(lessonId: Int): Set<Int> = journey?.dueCellIds(lessonId).orEmpty()
     fun resumeCell(lessonId: Int): Int? = journey?.resumeCell(lessonId)
     fun savePosition(cell: QaidaCell) { journey?.setResume(cell.lessonId,cell.id) }
     fun refreshCacheSize() { viewModelScope.launch { _cacheBytes.value = lessonAudio?.sizeBytes() ?: 0L } }
@@ -105,12 +98,6 @@ class QaidaReaderViewModel @Inject constructor(
             if (id == null) flowOf(null) else qaidaUseCases.getLessonContent(id)
         }.stateIn(viewModelScope, sharing, null)
 
-    /** Derived progress/stars for the selected lesson. */
-    val lessonProgress: StateFlow<QaidaLessonState?> =
-        _selectedLessonId.flatMapLatest { id ->
-            if (id == null) flowOf(null) else qaidaUseCases.getLessonProgress(id)
-        }.stateIn(viewModelScope, sharing, null)
-
     /**
      * Cell ids already heard in the open lesson, so the reader can mark done
      * tiles and a returning learner can see where they left off.
@@ -119,6 +106,24 @@ class QaidaReaderViewModel @Inject constructor(
         _selectedLessonId.flatMapLatest { id ->
             if (id == null) flowOf(emptySet()) else qaidaUseCases.observeCompletedCells(id)
         }.stateIn(viewModelScope, sharing, emptySet())
+
+    /**
+     * The open lesson's progress towards its third star (read it again on a later day), or null
+     * while it is not complete.
+     */
+    val lessonReview: StateFlow<QaidaLessonReview?> =
+        _selectedLessonId.flatMapLatest { id ->
+            if (id == null) flowOf(null) else qaidaUseCases.observeLessonReview(id)
+        }.stateIn(viewModelScope, sharing, null)
+
+    private val _celebration = MutableStateFlow<QaidaCelebration?>(null)
+
+    /**
+     * A star just earned at two (the lesson finished) or three (reviewed on a later day), for the
+     * lesson-complete moment. Set by the read that earned it, cleared by
+     * [QaidaReaderEvent.DismissCelebration]; never set by opening a lesson already finished.
+     */
+    val celebration: StateFlow<QaidaCelebration?> = _celebration.asStateFlow()
 
     /** Raw audio engine state (loading/playing flags + current key). */
     val audioState: StateFlow<QaidaAudioState> = audioManager.state
@@ -179,33 +184,14 @@ class QaidaReaderViewModel @Inject constructor(
                 telemetry.featureUsed(AppAnalytics.Feature.QAIDA, "play_letter")
                 playLetter(event.letter)
             }
-            // Lesson advancement is the core progression signal of the whole feature and was
-            // logged nowhere, while a single cell tap was. Both directions are recorded: a
-            // learner going backwards is repeating a lesson, which is the shape that says the
-            // gating is too tight.
-            QaidaReaderEvent.NextLesson -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QAIDA, "next_lesson")
-                nextLesson()
-            }
-
-            QaidaReaderEvent.PreviousLesson -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QAIDA, "previous_lesson")
-                previousLesson()
-            }
-
-            QaidaReaderEvent.Resume -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QAIDA, "resume")
-                resume()
-            }
-
             is QaidaReaderEvent.PractisedCell -> {
                 if (event.cell.lessonId != _selectedLessonId.value) return
                 launchSafely(telemetry, AppAnalytics.Feature.QAIDA, "practice_cell") {
-                    journey?.record(event.cell.lessonId, event.cell.id, event.confident)
-                    qaidaUseCases.markCellHeard.markPractised(event.cell.lessonId, event.cell.id)
+                    journey?.setResume(event.cell.lessonId, event.cell.id)
+                    celebrate(qaidaUseCases.markCellHeard.markPractised(event.cell.lessonId, event.cell.id))
                 }
             }
-            is QaidaReaderEvent.RepeatCell -> audioManager.playSequence(List(event.times.coerceIn(1,3)) { event.cell.audioKey })
+            QaidaReaderEvent.DismissCelebration -> _celebration.value = null
             is QaidaReaderEvent.SetSlow -> updateSettings(settings.value.copy(slowPlayback = event.enabled))
             is QaidaReaderEvent.SetTransliteration -> updateSettings(settings.value.copy(showTransliteration = event.enabled))
             QaidaReaderEvent.RetryAudio -> lessonContent.value?.let { prepareAudio(it, refresh = true) }
@@ -232,7 +218,7 @@ class QaidaReaderViewModel @Inject constructor(
         audioManager.stop()
         downloadJob?.cancel()
         _download.value = QaidaDownloadState()
-        _sessionHeard.value = emptySet()
+        _celebration.value = null
         _selectedLessonId.value = lessonId
     }
 
@@ -277,43 +263,28 @@ class QaidaReaderViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.QAIDA, "observe_heard_cells") {
             audioManager.completions.collect { key ->
                 val cell = loadedCells.firstOrNull { it.audioKey == key } ?: return@collect
-                qaidaUseCases.markCellHeard(cell.lessonId, cell.id)
-                _sessionHeard.value += cell.id
-                journey?.recordActivity(cell.id)
+                celebrate(qaidaUseCases.markCellHeard(cell.lessonId, cell.id))
             }
         }
+    }
+
+    /** Shows the lesson-complete moment when [record] earned the second or third star. */
+    private suspend fun celebrate(record: QaidaCellRecord?) {
+        if (record == null || !record.celebrate) return
+        val lessons = qaidaUseCases.getLessons().first().sortedBy { it.displayOrder }
+        val index = lessons.indexOfFirst { it.id == record.lessonId }
+        _celebration.value = QaidaCelebration(
+            lessonId = record.lessonId,
+            stars = record.starsAfter,
+            cellsRead = record.completedCells,
+            nextLessonId = lessons.getOrNull(index + 1)?.takeIf { index >= 0 }?.id,
+            reviewed = record.starsAfter >= QaidaProgressRules.MAX_STARS,
+        )
     }
 
     /** Play a single letter's clip from the letter explorer (no progress change). */
     private fun playLetter(letter: QaidaLetter) {
         audioManager.play(letter.audioKey)
-    }
-
-    /** Move to the next lesson in display order, if it exists and is not locked. */
-    private fun nextLesson() {
-        val lessons = courseProgress.value?.lessons ?: return
-        val index = lessons.indexOfFirst { it.lesson.id == _selectedLessonId.value }
-        if (index < 0 || index >= lessons.lastIndex) return
-        val next = lessons[index + 1]
-        if (next.status != LessonStatus.LOCKED) selectLesson(next.lesson.id)
-    }
-
-    /** Move to the previous lesson in display order, if there is one. */
-    private fun previousLesson() {
-        val lessons = courseProgress.value?.lessons ?: return
-        val index = lessons.indexOfFirst { it.lesson.id == _selectedLessonId.value }
-        if (index <= 0) return
-        selectLesson(lessons[index - 1].lesson.id)
-    }
-
-    /**
-     * Open the "continue where you left off" lesson: the first unlocked-but-
-     * incomplete lesson, falling back to the first lesson if everything is done.
-     */
-    private fun resume() {
-        val course = courseProgress.value ?: return
-        val target = course.nextLessonId ?: course.lessons.firstOrNull()?.lesson?.id
-        if (target != null) selectLesson(target)
     }
 
     /**
@@ -354,6 +325,17 @@ class QaidaReaderViewModel @Inject constructor(
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }
+
+/** The lesson-complete moment: what was earned and where to go next. */
+data class QaidaCelebration(
+    val lessonId: Int,
+    val stars: Int,
+    val cellsRead: Int,
+    /** The lesson after this one, now open; null after the last lesson. */
+    val nextLessonId: Int?,
+    /** True for the third star (a review on a later day), false for finishing the lesson. */
+    val reviewed: Boolean,
+)
 
 /** User-facing status contains no server details or raw exceptions. */
 data class QaidaDownloadState(

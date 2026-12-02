@@ -118,6 +118,18 @@ class LegacyUserDataImportTest {
                 "VALUES ('Dublin', 53.35, -6.26, 'Europe/Dublin', 'Ireland', 'Dublin', " +
                 "1, 0, 'MWL', 'standard', NULL, NULL, NULL, 1100, 1100, 'dropped')"
         )
+        // As the content database shipped it — before user-database v2 added `currency` (C3).
+        helper.execSQL(
+            "CREATE TABLE zakat_history (id INTEGER PRIMARY KEY AUTOINCREMENT, calculatedAt INTEGER NOT NULL, " +
+                "totalAssets REAL NOT NULL, totalLiabilities REAL NOT NULL, netWorth REAL NOT NULL, " +
+                "zakatDue REAL NOT NULL, nisabType TEXT NOT NULL, nisabValue REAL NOT NULL, " +
+                "isPaid INTEGER NOT NULL, paidAt INTEGER, notes TEXT, updatedAt INTEGER NOT NULL)"
+        )
+        helper.execSQL(
+            "INSERT INTO zakat_history (calculatedAt, totalAssets, totalLiabilities, netWorth, zakatDue, " +
+                "nisabType, nisabValue, isPaid, paidAt, notes, updatedAt) " +
+                "VALUES (1200, 10000.0, 0.0, 10000.0, 250.0, 'GOLD', 5686.2, 1, 1300, NULL, 1300)"
+        )
         helper.execSQL(
             "CREATE TABLE reading_progress (id INTEGER PRIMARY KEY, lastReadSurah INTEGER NOT NULL, " +
                 "lastReadAyah INTEGER NOT NULL, lastReadPage INTEGER NOT NULL, lastReadJuz INTEGER NOT NULL, " +
@@ -194,6 +206,17 @@ class LegacyUserDataImportTest {
         assertThat(row.colour).isEqualTo("#ffcc00")
         assertThat(row.contextId).isEqualTo(2)     // surah
         assertThat(row.ordinal).isEqualTo(255)     // ayah in surah
+    }
+
+    @Test
+    fun `zakat history from before the currency column still copies, with no currency`() = runTest {
+        // Selecting `currency` from a legacy table that never had it failed the whole copy.
+        import()
+
+        val row = db.zakatDao().getAllHistorySync().single()
+        assertThat(row.zakatDue).isEqualTo(250.0)
+        assertThat(row.isPaid).isTrue()
+        assertThat(row.currency).isEmpty()
     }
 
     @Test

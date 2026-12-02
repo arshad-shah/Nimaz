@@ -47,7 +47,8 @@ class SearchLibraryUseCaseTest {
         every { getSurahListUC.search(any()) } returns flowOf(emptyList())
         every { searchHadithsUC.invoke(any()) } returns flowOf(emptyList())
         every { searchDuasUC.invoke(any()) } returns flowOf(emptyList())
-        coEvery { searchNamesUC.invoke(any()) } returns emptyList()
+        // Library search asks for every pass's names in one call (C13).
+        coEvery { searchNamesUC.forTerms(any()) } answers { firstArg<List<String>>().associateWith { emptyList() } }
 
         useCase = searchingUnder(FakeSearchSettings())
     }
@@ -166,14 +167,14 @@ class SearchLibraryUseCaseTest {
         verify(exactly = 1) { getSurahListUC.search("patience") }
         verify(exactly = 0) { searchHadithsUC.invoke(any()) }
         verify(exactly = 0) { searchDuasUC.invoke(any()) }
-        coVerify(exactly = 0) { searchNamesUC.invoke(any()) }
+        coVerify(exactly = 0) { searchNamesUC.forTerms(any()) }
     }
 
     @Test
     fun `the three name catalogues are one source, and reach the results`() = runTest {
         // The Names screen merged three destinations into one, so global search treats them as
         // one source too — one switch, one filter chip, one merged list.
-        coEvery { searchNamesUC.invoke("rahman") } returns listOf(
+        coEvery { searchNamesUC.forTerms(listOf("rahman")) } returns mapOf("rahman" to listOf(
             NameSearchResult(
                 catalog = NameCatalog.ASMA_UL_HUSNA,
                 id = 1,
@@ -188,7 +189,7 @@ class SearchLibraryUseCaseTest {
                 transliteration = "Rahmatun lil-Alamin",
                 english = "Mercy to the Worlds",
             ),
-        )
+        ))
 
         val results = useCase("rahman")
 

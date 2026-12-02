@@ -5,13 +5,8 @@ package com.arshadshah.nimaz.presentation.foundation.calendar
  */
 
 /**
- * Weekday abbreviations, uppercase for header-style typography. Kept as a
- * module-level constant so the rendering composable stays declarative.
+ * The weekday the header emphasises, as a nod to Jumu'ah. Weekday labels themselves come from
+ * the app's locale ([weekdayLabel]) and the week starts on the locale's first day
+ * ([firstDayOfWeek]) — they used to be a fixed English, Sunday-first list (U10).
  */
-internal val WEEKDAY_LABELS = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
-
-/**
- * Index of Friday within [WEEKDAY_LABELS]. Friday gets special emphasis in the
- * header as a nod to Jumu'ah, the most significant day of the Islamic week.
- */
-internal const val FRIDAY_INDEX = 5
+internal val EMPHASISED_WEEKDAY: java.time.DayOfWeek = java.time.DayOfWeek.FRIDAY

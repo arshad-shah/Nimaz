@@ -52,6 +52,7 @@ the other instead. Find your change on the left; the middle column is mandatory.
 | retires shipped data, a seeder, or a migration path | [`DATA_RETIREMENT.md`](DATA_RETIREMENT.md) + [`retirement.yaml`](retirement.yaml) | review |
 | changes how CI authenticates to the content repo | [`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md) | review |
 | bundles, replaces or removes a font | [`FONT_LICENSES.md`](FONT_LICENSES.md) | review |
+| changes the store screenshots' screens, captions, frame design or render gate | [`STORE_LISTING.md`](STORE_LISTING.md) | review |
 | adds a doc, or changes these rules | this file + [`README.md`](README.md) | `DOC-01`, `DOC-02` |
 
 **Nothing owns "general knowledge".** If a fact has no owner in this table, it belongs in the

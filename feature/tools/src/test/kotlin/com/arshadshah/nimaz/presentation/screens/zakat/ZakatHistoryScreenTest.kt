@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.common.formatCurrency
 import com.arshadshah.nimaz.core.ui.R
@@ -102,6 +105,31 @@ class ZakatHistoryScreenTest {
         paidAt = paidAt,
     )
 
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `on a phone, scrolled to the end, the new-calculation button covers no delete icon`() {
+        // Three cards, the last unpaid, as in the render: its delete icon sits in the card's
+        // bottom-right corner, exactly where the + button floats.
+        state.value = ZakatHistoryUiState(
+            isLoading = false,
+            history = listOf(
+                entry(id = 1, isPaid = true, paidAt = marchTwentieth),
+                entry(id = 2, isPaid = true, paidAt = marchTwentieth),
+                entry(id = 3),
+            ),
+        )
+        render()
+
+        repeat(6) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val fab = composeRule.onNodeWithContentDescription(str(R.string.cd_new_calculation))
+            .fetchSemanticsNode().boundsInRoot
+        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete)).fetchSemanticsNodes().forEach {
+            assertThat(it.boundsInRoot.overlaps(fab)).isFalse()
+        }
+    }
+
     // ------------------------------------------------------------------
     // The three states, in the order that matters
     // ------------------------------------------------------------------
@@ -189,6 +217,59 @@ class ZakatHistoryScreenTest {
         composeRule.onNodeWithText(str(R.string.net_worth)).assertIsDisplayed()
         composeRule.onNodeWithText(
             str(R.string.nisab_label_format, "Gold", formatCurrency(5_686.2))
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an entry calculated in euros reads back in euros (C3)`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(entry(zakatDue = 450.0, netWorth = 18_000.0).copy(currency = "EUR")),
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onAllNodesWithText(formatCurrency(450.0, "EUR")).onFirst().assertExists()
+        composeRule.onNodeWithText(formatCurrency(18_000.0, "EUR")).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            str(R.string.nisab_label_format, "Gold", formatCurrency(5_686.2, "EUR"))
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(formatCurrency(18_000.0)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an entry saved before currencies were stored reads in the current zakat currency`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(entry(netWorth = 18_000.0)),
+            currency = "GBP",
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText(formatCurrency(18_000.0, "GBP")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the total paid is in the zakat currency, one figure per currency paid in`() {
+        state.value = ZakatHistoryUiState(
+            history = listOf(
+                entry(id = 1L, zakatDue = 450.0, isPaid = true).copy(currency = "GBP"),
+                entry(id = 2L, zakatDue = 100.0, isPaid = true).copy(currency = "EUR"),
+                entry(id = 3L, zakatDue = 50.0, isPaid = true),
+                entry(id = 4L, zakatDue = 999.0).copy(currency = "GBP"),
+            ),
+            totalZakatPaid = 600.0,
+            currency = "GBP",
+            isLoading = false,
+        )
+        render()
+
+        // 450 + the legacy 50 (read as GBP), then the euros on their own — never one sum of both.
+        composeRule.onNodeWithContentDescription(
+            str(
+                R.string.zakat_a11y_stat_format,
+                str(R.string.zakat_history_total_paid),
+                formatCurrency(500.0, "GBP") + " + " + formatCurrency(100.0, "EUR"),
+            )
         ).assertIsDisplayed()
     }
 
@@ -342,6 +423,20 @@ class ZakatHistoryScreenTest {
         composeRule.waitForIdle()
 
         assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L))
+    }
+
+    @Test
+    fun `a delete offers undo, and undo asks for the entry back (C14)`() {
+        state.value = ZakatHistoryUiState(history = listOf(entry(id = 11L)), isLoading = false)
+        render()
+
+        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete))[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.zakat_calculation_deleted)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L), ZakatEvent.UndoDelete).inOrder()
     }
 
     // ------------------------------------------------------------------

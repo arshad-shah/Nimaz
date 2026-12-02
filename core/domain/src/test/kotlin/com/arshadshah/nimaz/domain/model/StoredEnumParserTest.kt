@@ -130,6 +130,10 @@ class StoredEnumParserTest {
         ),
         Parser("PinnedShortcut", PinnedShortcut.entries, { it.key }, { PinnedShortcut.fromKey(it) }, null),
         Parser(
+            "LocationPickerTab", LocationPickerTab.entries, { it.name }, { LocationPickerTab.fromName(it) },
+            LocationPickerTab.DEFAULT, LocationPickerTab.DEFAULT, { LocationPickerTab.fromName(it) },
+        ),
+        Parser(
             "NisabType", NisabType.entries, { it.name }, { NisabType.fromName(it) },
             NisabType.DEFAULT, NisabType.DEFAULT, { NisabType.fromName(it) },
         ),

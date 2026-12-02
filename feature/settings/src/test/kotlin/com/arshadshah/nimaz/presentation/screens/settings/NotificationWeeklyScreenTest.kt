@@ -49,10 +49,17 @@ class NotificationWeeklyScreenTest {
     private val viewModel = FakeSettingsScreenViewModel()
     private var backs = 0
 
-    private fun setContent(state: NotificationSettingsUiState = NotificationSettingsUiState()) {
+    private fun setContent(
+        state: NotificationSettingsUiState = NotificationSettingsUiState(),
+        use24Hour: Boolean = true,
+    ) {
         viewModel.notificationState.value = state
         composeRule.setThemedContent {
-            NotificationWeeklyScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat provides use24Hour
+            ) {
+                NotificationWeeklyScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            }
         }
     }
 
@@ -133,6 +140,17 @@ class NotificationWeeklyScreenTest {
         composeRule.onNodeWithText("21:30").assertExists()
     }
 
+    /** S13: the stored "21:30" was shown as-is, whatever the clock preference. */
+    @Test
+    fun `with the 12-hour clock, the Khatam time reads as the rest of the app does`() {
+        setContent(
+            NotificationSettingsUiState(khatamReminderEnabled = true, khatamReminderTime = "21:30"),
+            use24Hour = false,
+        )
+
+        composeRule.onNodeWithText("9:30 PM").assertExists()
+    }
+
     @Test
     fun `the first switch is Jumuah's and the second is Khatam's`() {
         // Two accordions built from one block, in an order only the source states. A switch
@@ -183,7 +201,7 @@ class NotificationWeeklyScreenTest {
         // stepper's own +/- nodes exist only in the unmerged tree, and the merged card reports
         // `ContentDescription=[Decrease, Increase]` as its own.
         composeRule
-            .onAllNodesWithContentDescription(string(R.string.cd_increase), useUnmergedTree = true)
+            .onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true, useUnmergedTree = true)
             .onFirst()
             .performClick()
 
@@ -200,7 +218,7 @@ class NotificationWeeklyScreenTest {
         composeRule.onNodeWithText(string(R.string.notification_settings_friday_reminder))
             .performClick()
         composeRule
-            .onAllNodesWithContentDescription(string(R.string.cd_decrease), useUnmergedTree = true)
+            .onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true, useUnmergedTree = true)
             .onFirst()
             .performClick()
 

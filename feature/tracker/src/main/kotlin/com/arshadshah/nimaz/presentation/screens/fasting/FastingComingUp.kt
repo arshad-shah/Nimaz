@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import android.content.res.Configuration
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -242,7 +243,7 @@ fun ComingUpRow(
     fasts: List<ComingUpFast>,
     onLogFast: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter),
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),

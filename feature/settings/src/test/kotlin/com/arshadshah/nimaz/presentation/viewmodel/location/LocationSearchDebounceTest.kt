@@ -8,6 +8,7 @@ import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.buildPrayerUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +84,9 @@ class LocationSearchDebounceTest {
         deviceLocation,
         permissions,
         mockk<SettingsRepository>(relaxed = true),
+        mockk<SettingsRepository>(relaxed = true),
         buildPrayerUseCases(mockk<PrayerRepository>(relaxed = true)),
+        mockk<ChangeLocationUseCase>(relaxed = true),
         RecordingTelemetry(),
     )
 
@@ -118,7 +121,9 @@ class LocationSearchDebounceTest {
         vm.onEvent(LocationEvent.UpdateSearchQuery("london"))
         advanceUntilIdle()
 
-        assertThat(vm.state.value.searchResults.map { it.name })
+        // Only the geocoder's rows: the built-in London answers "london" too, and is not what
+        // this ordering test is about.
+        assertThat(vm.state.value.searchResults.filter { it.region == null }.map { it.name })
             .containsExactly("result-for-london")
     }
 

@@ -19,17 +19,27 @@ import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.components.atoms.NavArrowDirection
 import com.arshadshah.nimaz.presentation.components.atoms.NimazActionPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazPageIndicator
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillSize
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
 /**
- * The shared reader bottom bar used by the Dua and Hadith readers: prev/next
- * chevrons flanking a [NimazActionPill] (whose contents the caller supplies via
- * [actions]) in a single row, with a page indicator directly beneath. Chevrons
- * disable at the ends; the indicator falls back to a "current / total" counter
- * when there are too many pages for dots. When [pageCount] <= 1 only the pill
- * shows (no chevrons or indicator).
+ * The shared reader bottom bar used by the Dua, Hadith and Tafseer readers: prev/next arrows
+ * flanking a [NimazActionPill] (whose contents the caller supplies via [actions]) in a single
+ * row, with the position beneath it as "current / total". When [pageCount] <= 1 only the pill
+ * shows (no arrows or indicator).
+ *
+ * The arrows are [ARROW_SIZE] — the pill's own height — and sit on its centre line. They used
+ * to be 48dp beside a pill that had grown to 60dp, so the row looked stepped.
+ *
+ * The position is **always** text. Short pagers used to get dots and long ones a counter, so the
+ * Dua reader said where you were in one way and the Hadith reader in another; "1 / 2" reads the
+ * same in every reader and to TalkBack.
+ *
+ * @param canGoPrevious whether the previous arrow is live; by default "not on the first page".
+ *   Tafseer overrides it, because its arrows step through a long commentary's pages before
+ *   moving on to the neighbouring verse.
+ * @param indicator the position text; by default "[currentPage] + 1 / [pageCount]".
  */
 @Composable
 fun NimazReaderBottomBar(
@@ -40,6 +50,9 @@ fun NimazReaderBottomBar(
     prevContentDescription: String,
     nextContentDescription: String,
     modifier: Modifier = Modifier,
+    canGoPrevious: Boolean = currentPage > 0,
+    canGoNext: Boolean = currentPage < pageCount - 1,
+    indicator: String? = null,
     actions: @Composable RowScope.() -> Unit
 ) {
     val hasPager = pageCount > 1
@@ -58,41 +71,37 @@ fun NimazReaderBottomBar(
             if (hasPager) {
                 NimazNavArrowButton(
                     direction = NavArrowDirection.PREVIOUS,
-                    enabled = currentPage > 0,
+                    enabled = canGoPrevious,
                     onClick = onPrev,
-                    contentDescription = prevContentDescription
+                    contentDescription = prevContentDescription,
+                    size = ARROW_SIZE,
                 )
             }
             NimazActionPill(content = actions)
             if (hasPager) {
                 NimazNavArrowButton(
                     direction = NavArrowDirection.NEXT,
-                    enabled = currentPage < pageCount - 1,
+                    enabled = canGoNext,
                     onClick = onNext,
-                    contentDescription = nextContentDescription
+                    contentDescription = nextContentDescription,
+                    size = ARROW_SIZE,
                 )
             }
         }
 
         if (hasPager) {
-
-            if (pageCount <= 12) {
-
-                NimazPageIndicator(
-                    pageCount = pageCount,
-                    currentPage = currentPage
-                )
-            } else {
-                Text(
-                    text = "${currentPage + 1} / $pageCount",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = indicator ?: "${currentPage + 1} / $pageCount",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
+
+/** The arrows' size: a regular [NimazActionPill]'s height (48dp buttons inside 6dp). */
+private val ARROW_SIZE = NimazPillSize.REGULAR.button + NimazPillSize.REGULAR.padding * 2
 
 // ==================== PREVIEWS ====================
 

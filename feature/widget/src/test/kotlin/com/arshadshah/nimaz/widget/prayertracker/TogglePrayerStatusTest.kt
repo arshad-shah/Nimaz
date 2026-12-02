@@ -145,8 +145,15 @@ class TogglePrayerStatusTest {
         togglePrayerStatus(context, PrayerName.ISHA)
 
         coVerify(timeout = 5_000) { repository.insertPrayerRecord(any()) }
-        val work = WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
+        // The refresh is enqueued on the IO thread *after* the insert returns, so seeing the
+        // insert does not mean the work is queued yet: wait for it rather than racing it.
+        val workManager = WorkManager.getInstance(context)
+        val deadline = System.currentTimeMillis() + 5_000
+        var work = workManager.getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
+        while (work.isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+            work = workManager.getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
+        }
         assertThat(work).isNotEmpty()
     }
 

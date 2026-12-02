@@ -44,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 // Density pinned, as everywhere else in this module: `lightZ` is a theme dimension resolved
 // against `DisplayMetrics.density`, and a class that inherits its density can have Robolectric's
-// renderer setup reject it. See the `forkEvery` note in the module's build file for the failure
+// renderer setup reject it. See the camera note in the module's build file for the failure
 // this belongs to.
 @Config(qualifiers = "w400dp-h800dp-mdpi")
 class QiblaArtTest {

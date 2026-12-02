@@ -33,6 +33,13 @@ interface TasbihSessionDao {
     suspend fun getActiveSession(): TasbihSessionEntity?
     @Query("UPDATE tasbih_sessions SET currentCount = :count, totalLaps = :laps WHERE id = :id")
     suspend fun updateSessionCount(id: Long, count: Int, laps: Int)
+
+    /**
+     * The count and the target together. The totals sum `currentCount + totalLaps × targetCount`,
+     * so a target changed mid-session that is not written prices every later lap at the old one.
+     */
+    @Query("UPDATE tasbih_sessions SET currentCount = :count, totalLaps = :laps, targetCount = :target WHERE id = :id")
+    suspend fun updateSessionTarget(id: Long, count: Int, laps: Int, target: Int)
     @Query("UPDATE tasbih_sessions SET isCompleted = 1, completedAt = :completedAt, duration = :duration WHERE id = :id")
     suspend fun completeSession(id: Long, completedAt: Long, duration: Long)
 

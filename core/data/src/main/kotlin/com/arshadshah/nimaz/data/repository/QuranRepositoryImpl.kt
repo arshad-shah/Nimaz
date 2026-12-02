@@ -19,6 +19,7 @@ import com.arshadshah.nimaz.data.local.search.ContentSearchIndex
 import com.arshadshah.nimaz.data.local.search.SearchKind
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.AyahTheme
+import com.arshadshah.nimaz.domain.model.JuzRange
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.PageAyahRange
@@ -212,6 +213,9 @@ class QuranRepositoryImpl @Inject constructor(
     override fun getSajdaAyahs(): Flow<List<Ayah>> {
         return quranDao.getSajdaAyahsWithText().mapItems { it.toDomain() }
     }
+
+    override suspend fun getJuzRanges(): List<JuzRange> =
+        quranDao.getJuzs().first().map { JuzRange(it.number, it.startAyahId, it.endAyahId) }
 
     override suspend fun getPageAyahRanges(script: MushafScript): List<PageAyahRange> =
         if (script.isLineAccurate) {

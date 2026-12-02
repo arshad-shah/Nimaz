@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Tests for [QiblaTopBar].
@@ -50,6 +51,23 @@ class QiblaTopBarTest {
             )
         }
         composeRule.onNodeWithText("Medium").assertExists()
+    }
+
+    /** The label is the translated resource, not the enum's name — "High" leaked into every locale. */
+    @Test
+    @Config(qualifiers = "tr")
+    fun accuracyLabelIsTranslated() {
+        composeRule.setThemedContent {
+            QiblaTopBar(
+                locationName = "Dublin",
+                accuracy = CompassAccuracy.HIGH,
+                isArMode = false,
+                onCameraToggle = {},
+                onCalibrate = {},
+            )
+        }
+        composeRule.onNodeWithText("Yüksek").assertExists()
+        composeRule.onNodeWithText("High").assertDoesNotExist()
     }
 
     @Test

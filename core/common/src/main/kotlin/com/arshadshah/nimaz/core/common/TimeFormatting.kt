@@ -29,6 +29,14 @@ fun LocalTime.formatClock(use24Hour: Boolean): String = format(clockFormatter(us
 /** Format a [LocalDateTime]'s time-of-day for display — see [formatClockTime]. */
 fun LocalDateTime.formatClock(use24Hour: Boolean): String = format(clockFormatter(use24Hour))
 
+/**
+ * The clock without its am/pm marker — "6:13" rather than "6:13 AM" — for a row of the day's six
+ * times laid side by side, where the order already says morning from evening and six markers do
+ * not fit a phone. Anywhere a time stands alone, use [formatClock].
+ */
+fun LocalTime.formatClockCompact(use24Hour: Boolean): String =
+    format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
+
 private fun clockFormatter(use24Hour: Boolean): DateTimeFormatter =
     DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm a")
 

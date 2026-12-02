@@ -1,6 +1,17 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.content.Context
+import com.arshadshah.nimaz.core.navigation.ScreenTags
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import com.arshadshah.nimaz.presentation.viewmodel.settings.AppLanguage
+import com.arshadshah.nimaz.presentation.viewmodel.settings.AppTheme
+import com.arshadshah.nimaz.presentation.viewmodel.settings.GeneralSettingsUiState
+import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSummary
+import com.arshadshah.nimaz.presentation.viewmodel.settings.PrayerSettingsUiState
+import com.arshadshah.nimaz.domain.model.AsrCalculation
+import com.arshadshah.nimaz.domain.model.CalculationMethod
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -75,6 +86,51 @@ class SettingsScreenTest {
 
     private fun string(@StringRes res: Int, vararg args: Any): String =
         context.getString(res, *args)
+
+    @Test
+    fun `the rows show the current choices up front`() {
+        // S18: "which method and city am I on?" used to need two taps.
+        viewModel.prayerState.value = PrayerSettingsUiState(
+            calculationMethod = CalculationMethod.NORTH_AMERICA,
+            asrMethod = AsrCalculation.HANAFI,
+        )
+        viewModel.calculationLocationName.value = "Dublin, IE"
+        viewModel.notificationSummary.value = NotificationSummary(enabledPrayerCount = 3)
+        viewModel.generalState.value = GeneralSettingsUiState(
+            theme = AppTheme.DARK,
+            language = AppLanguage.TURKISH,
+        )
+        setContent()
+
+        composeRule.onNodeWithText(
+            "${CalculationMethod.NORTH_AMERICA.displayName()} · ${string(R.string.asr_hanafi)}"
+        ).assertExists()
+        composeRule.onNodeWithText("Dublin, IE").assertExists()
+        composeRule.onNodeWithText(
+            string(R.string.prayer_settings_prayers_enabled_count, 3, 5)
+        ).assertExists()
+        composeRule.onNodeWithText(string(R.string.theme_dark)).assertExists()
+        composeRule.onNodeWithText("Türkçe").assertExists()
+    }
+
+    @Test
+    fun `with no location yet the row says to set one`() {
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.location_subtitle)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun `on a tablet the list stops at the content width instead of running edge to edge`() {
+        // U9: labels sat a whole tablet-width from their chevrons.
+        setContent()
+
+        val list = composeRule.onNodeWithTag(ScreenTags.SettingsList).getUnclippedBoundsInRoot()
+        assertThat(list.right - list.left).isAtMost(800.dp)
+        // ...and is centred.
+        assertThat(list.left).isGreaterThan(200.dp)
+    }
 
     @Test
     fun `every section is present`() {

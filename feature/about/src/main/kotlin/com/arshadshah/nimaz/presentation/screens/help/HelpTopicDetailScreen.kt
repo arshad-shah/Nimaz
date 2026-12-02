@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +48,7 @@ fun HelpTopicDetailScreen(
     topicId: String,
     onNavigateBack: () -> Unit,
     onOpenGuide: (String) -> Unit,
+    expandedItemId: String? = null,
     viewModel: HelpViewModel = hiltViewModel()
 ) {
     val state by viewModel.topicState.collectAsStateWithLifecycle()
@@ -116,7 +120,18 @@ fun HelpTopicDetailScreen(
                             item {
                                 NimazCard(style = NimazCardStyle.OUTLINED) {
                                     detail.questions.forEachIndexed { index, q ->
-                                        HelpQuestionRow(question = q)
+                                        // The question a "How it works" link sent the reader
+                                        // about opens answered, and is scrolled into view.
+                                        val opened = q.id == expandedItemId
+                                        val requester = remember { BringIntoViewRequester() }
+                                        if (opened) {
+                                            LaunchedEffect(Unit) { requester.bringIntoView() }
+                                        }
+                                        HelpQuestionRow(
+                                            question = q,
+                                            initiallyExpanded = opened,
+                                            modifier = Modifier.bringIntoViewRequester(requester),
+                                        )
                                         if (index != detail.questions.lastIndex) {
                                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                         }

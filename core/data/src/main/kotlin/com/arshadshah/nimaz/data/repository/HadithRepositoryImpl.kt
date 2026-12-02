@@ -109,11 +109,13 @@ class HadithRepositoryImpl @Inject constructor(
     }
 
     override fun getHadithsByChapter(chapterId: String): Flow<List<Hadith>> {
-        // Parse chapter ID (format: "{bookId}_{chapterNumber}")
+        // Composite "{bookId}_{chapterId}": the same chapter_id exists in every book, so the
+        // book is half of a chapter's identity. A bare chapter id, or a part that is not a
+        // number, names no single chapter and opens nothing (book 0 does not exist).
         val parts = chapterId.split("_")
-        val chapterNum =
-            if (parts.size == 2) parts[1].toIntOrNull() ?: 0 else chapterId.toIntOrNull() ?: 0
-        return hadithDao.getHadithsByChapter(chapterNum).mapItems { it.toDomain() }
+        val bookId = parts.takeIf { it.size == 2 }?.get(0)?.toIntOrNull() ?: 0
+        val chapterNum = parts.takeIf { it.size == 2 }?.get(1)?.toIntOrNull() ?: 0
+        return hadithDao.getHadithsByChapter(bookId, chapterNum).mapItems { it.toDomain() }
     }
 
     override fun getHadithsByBook(bookId: String): Flow<List<Hadith>> {
@@ -179,7 +181,7 @@ class HadithRepositoryImpl @Inject constructor(
                 HadithSearchResult(
                     hadith = hadith.toDomain(),
                     bookName = bookMap[hadith.bookId] ?: "Book ${hadith.bookId}",
-                    chapterName = "Chapter ${hadith.chapterId}",
+                    chapterName = "Chapter ${hadith.chapterId + 1}",
                     matchedText = hadith.textEnglish
                 )
             }
@@ -200,7 +202,7 @@ class HadithRepositoryImpl @Inject constructor(
                 HadithSearchResult(
                     hadith = hadith.toDomain(),
                     bookName = bookMap[hadith.bookId] ?: "Book ${hadith.bookId}",
-                    chapterName = "Chapter ${hadith.chapterId}",
+                    chapterName = "Chapter ${hadith.chapterId + 1}",
                     matchedText = hadith.textEnglish
                 )
             }

@@ -52,19 +52,29 @@ class PrayerPreviewTest {
         )
     )
 
+    /** Every date the preview asked the calculator about. */
+    private val longestDays = mutableListOf<LocalDate>()
+
     private fun at(h: Int, m: Int) = LocalDateTime.of(today.year, today.month, today.dayOfMonth, h, m)
 
-    /** Fajr moves with the method, Asr with the school, everything else stays. */
-    private fun fakeTimes(s: PrayerCalculationSettings) = PrayerTimes(
-        fajr = at(5, 13 + s.calculationMethod.ordinal),
-        sunrise = at(7, 12),
-        dhuhr = at(13, 17),
-        asr = if (s.asrCalculation == AsrCalculation.HANAFI) at(17, 18) else at(16, 31),
-        maghrib = at(19, 21),
-        isha = at(21, 13),
-        date = today,
-        location = testLocation(),
-    )
+    /**
+     * Fajr moves with the method, Asr with the school, everything else stays. The times fall on
+     * the [date] asked for, as the real calculator's do, so a new day's times are a day later.
+     */
+    private fun fakeTimes(s: PrayerCalculationSettings, date: LocalDate = today): PrayerTimes {
+        val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
+        fun on(h: Int, m: Int) = at(h, m).plusDays(days)
+        return PrayerTimes(
+            fajr = on(5, 13 + s.calculationMethod.ordinal),
+            sunrise = on(7, 12),
+            dhuhr = on(13, 17),
+            asr = if (s.asrCalculation == AsrCalculation.HANAFI) on(17, 18) else on(16, 31),
+            maghrib = on(19, 21),
+            isha = on(21, 13),
+            date = date,
+            location = testLocation(),
+        )
+    }
 
     @Before
     fun setUp() {
@@ -72,7 +82,10 @@ class PrayerPreviewTest {
         every { harness.prayerUseCases.observeCalculationSettings() } returns settings
         every {
             harness.prayerUseCases.getPrayerTimesForDate.invoke(any<LocalDate>(), any<PrayerCalculationSettings>())
-        } answers { fakeTimes(secondArg()) }
+        } answers {
+            longestDays += firstArg<LocalDate>()
+            fakeTimes(secondArg(), firstArg())
+        }
     }
 
     @After
@@ -117,6 +130,46 @@ class PrayerPreviewTest {
     }
 
     @Test
+    fun `a change says how far each time it moved, and which way`() = runTest {
+        harness.build().prayerPreview.test {
+            awaitItem()
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.HANAFI)
+            // 16:31 to 17:18 is 47 minutes later.
+            assertThat(awaitItem().moves).containsExactly(PrayerType.ASR, 47)
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.STANDARD)
+            assertThat(awaitItem().moves).containsExactly(PrayerType.ASR, -47)
+        }
+    }
+
+    @Test
+    fun `the method picker gets today's Isha under every method too`() = runTest {
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            assertThat(preview.methodIsha.keys).containsExactlyElementsIn(CalculationMethod.entries)
+            assertThat(preview.methodIsha[CalculationMethod.KARACHI]).isEqualTo(at(21, 13))
+        }
+    }
+
+    @Test
+    fun `the high-latitude picker gets Fajr and Isha under every rule on the longest day`() = runTest {
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            // Dublin is north, so its longest day is 21 June.
+            assertThat(preview.highLatitudeDate).isEqualTo(LocalDate.of(2026, 6, 21))
+            assertThat(preview.highLatitudeTimes.keys).containsExactlyElementsIn(HighLatitudeRule.entries)
+            assertThat(longestDays).contains(LocalDate.of(2026, 6, 21))
+        }
+    }
+
+    @Test
+    fun `south of the equator the longest day is 21 December`() = runTest {
+        settings.value = settings.value.copy(location = dublin.copy(name = "Cape Town", latitude = -33.9))
+        harness.build().prayerPreview.test {
+            assertThat(awaitItem().highLatitudeDate).isEqualTo(LocalDate.of(2026, 12, 21))
+        }
+    }
+
+    @Test
     fun `a fallback location is not named`() = runTest {
         // The screen would otherwise tell the reader about the latitude of a city they are not in.
         settings.value = settings.value.copy(location = dublin.copy(isFallback = true))
@@ -124,6 +177,58 @@ class PrayerPreviewTest {
             val preview = awaitItem()
             assertThat(preview.locationName).isNull()
             assertThat(preview.isFallbackLocation).isTrue()
+        }
+    }
+
+    @Test
+    fun `midnight is a fresh start, not every prayer moving a day`() = runTest {
+        // The new day's times are about 1440 minutes after yesterday's; that is the date turning,
+        // not a setting moving them, so nothing is marked.
+        harness.build().prayerPreview.test {
+            awaitItem()
+            harness.todayProvider.now = today.plusDays(1)
+            val preview = awaitItem()
+            assertThat(preview.times[PrayerType.FAJR]).isEqualTo(at(5, 13).plusDays(1))
+            assertThat(preview.moves).isEmpty()
+            assertThat(preview.changed).isEmpty()
+        }
+    }
+
+    @Test
+    fun `midnight also clears the highlight of yesterday's change`() = runTest {
+        harness.build().prayerPreview.test {
+            awaitItem()
+            settings.value = settings.value.copy(asrCalculation = AsrCalculation.HANAFI)
+            assertThat(awaitItem().changed).containsExactly(PrayerType.ASR)
+            harness.todayProvider.now = today.plusDays(1)
+            val preview = awaitItem()
+            assertThat(preview.moves).isEmpty()
+            assertThat(preview.changed).isEmpty()
+        }
+    }
+
+    @Test
+    fun `under the Moon Sighting Committee the rule is not said to change nothing, even in London`() = runTest {
+        // adhan2 ignores the high-latitude rule for this method, so every rule gives the same
+        // times — as the fake does — at 51.5 degrees north, where the rule would otherwise matter.
+        settings.value = settings.value.copy(
+            location = dublin.copy(name = "London", latitude = 51.51, longitude = -0.13),
+            calculationMethod = CalculationMethod.MOON_SIGHTING_COMMITTEE,
+        )
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            assertThat(preview.highLatitudeMatters).isFalse()
+            assertThat(preview.seasonalLimits).isTrue()
+            assertThat(preview.ruleHasNoEffect).isFalse()
+        }
+    }
+
+    @Test
+    fun `under any other method, rules that agree do change nothing`() = runTest {
+        harness.build().prayerPreview.test {
+            val preview = awaitItem()
+            assertThat(preview.seasonalLimits).isFalse()
+            assertThat(preview.ruleHasNoEffect).isTrue()
         }
     }
 }

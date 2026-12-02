@@ -11,8 +11,6 @@ sealed interface QiblaEvent {
     data class SetSoundEnabled(val enabled: Boolean) : QiblaEvent
     data class SetQiblaThreshold(val threshold: Float) : QiblaEvent
     data object RefreshLocation : QiblaEvent
-    data object ShowLocationPicker : QiblaEvent
-    data object HideLocationPicker : QiblaEvent
     data object ShowCalibrationDialog : QiblaEvent
     data object DismissCalibrationDialog : QiblaEvent
     data object StartCompass : QiblaEvent

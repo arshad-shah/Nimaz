@@ -13,6 +13,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -175,6 +176,27 @@ class RescheduleNotificationsUseCaseTest {
         assertThat(adjustments.captured[PrayerType.FAJR]).isEqualTo(-5)
         assertThat(fridayOn.captured).isTrue()
         assertThat(fridayMinutes.captured).isEqualTo(45)
+    }
+
+    /** S11: the settings screens call this from the main thread; the blocking work must not run there. */
+    @Test
+    fun `the scheduler is called on the dispatcher the use case was given, not the caller's thread`() = runTest {
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "alarm-io") }
+        val dispatcher = executor.asCoroutineDispatcher()
+        var thread: String? = null
+        every {
+            scheduler.scheduleTodaysPrayerNotifications(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+            )
+        } answers { thread = Thread.currentThread().name }
+
+        try {
+            RescheduleNotificationsUseCase(settings, scheduler, dispatcher).invoke()
+        } finally {
+            executor.shutdown()
+        }
+
+        assertThat(thread).isEqualTo("alarm-io")
     }
 
     private fun scheduledPrayers(): Set<PrayerType> {

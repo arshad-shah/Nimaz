@@ -1,18 +1,20 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -21,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,14 +42,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -54,18 +56,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Layout shape of a [NimazNumberStepper].
@@ -87,20 +96,25 @@ enum class NimazNumberStepperVariant {
 }
 
 /**
- * Size preset for a [NimazNumberStepper]: the +/- button diameter, the value field
- * width, and the value typography (resolved against [MaterialTheme.typography]).
+ * Size preset for a [NimazNumberStepper]: the filled +/- [button], the value field's width
+ * bounds, and the value typography (resolved against [MaterialTheme.typography]).
+ *
+ * Every size's buttons are at least 48dp — the stepper's buttons *are* its touch targets, so
+ * they are never drawn smaller than a thumb can hit.
  */
 enum class NimazNumberStepperSize(
-    val buttonSize: Dp,
-    val iconSize: Dp,
+    val button: NimazIconButtonSize,
     val minFieldWidth: Dp,
-    val corner: Dp,
-    val horizontalPadding: Dp,
-    val verticalPadding: Dp
+    val maxFieldWidth: Dp,
 ) {
-    SMALL(32.dp, 18.dp, 46.dp, 8.dp, 8.dp, 6.dp),
-    MEDIUM(40.dp, 24.dp, 60.dp, 14.dp, 8.dp, 6.dp),
-    LARGE(48.dp, 28.dp, 84.dp, 14.dp, 12.dp, 8.dp)
+    // 56dp floor: on the prayer offsets sheet "0" and "-30" sit in rows one above the other, and
+    // a floor narrower than three digits gave every row a different pill and a ragged minus column.
+    SMALL(NimazIconButtonSize.LARGE, 56.dp, 112.dp),
+    MEDIUM(NimazIconButtonSize.LARGE, 64.dp, 160.dp),
+    LARGE(NimazIconButtonSize.EXTRA_LARGE, 84.dp, 200.dp);
+
+    /** The +/- button's diameter. */
+    val buttonSize: Dp get() = button.containerSize
 }
 
 /**
@@ -111,13 +125,47 @@ enum class NimazNumberStepperType {
     DEFAULT,
 
     /** Brand-accent value, drawing the eye to the number being set.
-     *  `NimazColors.TasbihColors.Milestone`. */
+     *  `NimazColors.TasbihColors.Milestone`, darkened to `MilestoneOnLight` in the light theme. */
     ACCENT
 }
 
+/** Measurements of the stepper's pill. */
+object NimazNumberStepperDefaults {
+    /** The even inset between the pill's edge and its two buttons. */
+    val PillPadding: Dp = 6.dp
+
+    /** Space between the pill and the row of preset chips under it. */
+    val PresetsGap: Dp = 10.dp
+
+    /**
+     * An INLINE row's inset: 16dp sides, the same as NimazSettingsItem / NimazMenuItem, so a
+     * stepper row lines up with the rows above and below it in a NimazMenuGroup.
+     */
+    val InlineRowPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+
+    /** Space between an INLINE label and its pill, side by side or stacked. */
+    val LabelGap: Dp = 12.dp
+
+    /**
+     * The value's colour for [type], on the pill's `surfaceContainerHigh`. ACCENT is the Tasbih
+     * milestone amber in the dark theme and its darker [NimazColors.TasbihColors.MilestoneOnLight]
+     * in the light one, where the bright amber was about 1.5:1 on the grey pill.
+     */
+    @Composable
+    fun valueColor(type: NimazNumberStepperType): Color = when (type) {
+        NimazNumberStepperType.DEFAULT -> MaterialTheme.colorScheme.onSurface
+        NimazNumberStepperType.ACCENT -> if (LocalIsDarkTheme.current) {
+            NimazColors.TasbihColors.Milestone
+        } else {
+            NimazColors.TasbihColors.MilestoneOnLight
+        }
+    }
+}
+
 /**
- * A reusable number stepper: a decrement button, an **editable** value field, and an
- * increment button, with min/max clamping and a configurable step.
+ * A reusable number stepper: one fully rounded pill holding a filled circular decrement button,
+ * the **editable** value, and a filled circular increment button, with min/max clamping and a
+ * configurable step. Optional [presets] add a row of chips under the pill.
  *
  * Behaviours:
  * - **Tap the value to type** — opens the numeric keyboard, selects the current value,
@@ -125,28 +173,44 @@ enum class NimazNumberStepperType {
  *   Invalid / empty input reverts. Disable with [editable] = false.
  * - **Hold −/+ to repeat** — press-and-hold auto-repeats with acceleration, so large
  *   ranges don't need dozens of taps.
+ * - **TalkBack** — the buttons read "Decrease <label>" / "Increase <label>" and are disabled at
+ *   the bounds; the value is a polite live region, so a step is announced.
  *
  * Two looks via [variant]:
- * - [NimazNumberStepperVariant.INLINE] — a [label] on the left and compact controls on
- *   the right (settings rows).
- * - [NimazNumberStepperVariant.SPREAD] — a full-width tonal container with a large centred
- *   value (target dials). [label] is ignored in this variant.
+ * - [NimazNumberStepperVariant.INLINE] — a [label] on the left and the pill on the right
+ *   (settings rows).
+ * - [NimazNumberStepperVariant.SPREAD] — the pill at full width with a large centred value
+ *   (target dials). [label] is not drawn in this variant (a heading above usually says it); it
+ *   still names the buttons. A [unit] is drawn under the value.
  *
  * @param value Current integer value
  * @param onValueChange Callback when value changes (already clamped to [minValue]..[maxValue])
  * @param variant Layout shape — see [NimazNumberStepperVariant]
- * @param size Control + typography size preset
+ * @param size Button + typography size preset
  * @param type Value colour emphasis
- * @param label Text label shown on the left in [NimazNumberStepperVariant.INLINE]
+ * @param label Text label shown on the left in [NimazNumberStepperVariant.INLINE], and the name
+ *   the buttons announce
  * @param labelContent Replaces [label] with composed content — a name and a supporting line, say.
- *   It takes the width the controls leave. INLINE only.
+ *   It takes the width the controls leave. INLINE only. Pair it with [accessibilityLabel].
+ * @param accessibilityLabel What the buttons announce after "Decrease"/"Increase" when it is not
+ *   [label] — for a [labelContent] row. Defaults to [label].
  * @param editable Whether tapping the value opens the keyboard for direct entry
  * @param formatValue Custom formatter for the displayed (resting) value. Defaults to a "+"
- *   prefix for positive values in INLINE, and the plain number in SPREAD.
+ *   prefix for positive values on a signed (minValue < 0) INLINE range, and the plain number otherwise.
  * @param minValue Minimum allowed value (inclusive). Decrement disabled at this limit.
  * @param maxValue Maximum allowed value (inclusive). Increment disabled at this limit.
  * @param step Amount to increment/decrement per click / hold-tick
+ * @param presets Values offered as chips under the pill; the chip equal to [value] is selected,
+ *   and tapping one sets the value (clamped). Empty draws no chips.
+ * @param unit What the value counts ("Ayahs per day"), drawn small under the value in
+ *   [NimazNumberStepperVariant.SPREAD]. Kept out of the value itself, so the field still parses as
+ *   a number and opens the number keyboard. Null draws nothing; INLINE ignores it (its label
+ *   says it).
+ * @param rowPadding The INLINE row's inset. The default is a menu row's 16dp sides; a host that
+ *   already insets its content (a [NimazAccordion] body) passes no horizontal padding, or the
+ *   label sits 16dp in from everything else in the card and loses that width.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NimazNumberStepper(
     value: Int,
@@ -157,19 +221,20 @@ fun NimazNumberStepper(
     type: NimazNumberStepperType = NimazNumberStepperType.DEFAULT,
     label: String? = null,
     labelContent: (@Composable () -> Unit)? = null,
+    accessibilityLabel: String? = null,
     editable: Boolean = true,
     formatValue: ((Int) -> String)? = null,
     minValue: Int = Int.MIN_VALUE,
     maxValue: Int = Int.MAX_VALUE,
-    step: Int = 1
+    step: Int = 1,
+    presets: List<Int> = emptyList(),
+    unit: String? = null,
+    rowPadding: PaddingValues = NimazNumberStepperDefaults.InlineRowPadding,
 ) {
-    val valueColor = when (type) {
-        NimazNumberStepperType.DEFAULT -> MaterialTheme.colorScheme.onSurface
-        NimazNumberStepperType.ACCENT -> NimazColors.TasbihColors.Milestone
-    }
+    val valueColor = NimazNumberStepperDefaults.valueColor(type)
     val valueStyle = when (size) {
-        NimazNumberStepperSize.SMALL -> MaterialTheme.typography.bodyMedium
-        NimazNumberStepperSize.MEDIUM -> MaterialTheme.typography.titleMedium
+        NimazNumberStepperSize.SMALL -> MaterialTheme.typography.titleMedium
+        NimazNumberStepperSize.MEDIUM -> MaterialTheme.typography.titleLarge
         NimazNumberStepperSize.LARGE -> MaterialTheme.typography.headlineSmall
     }
 
@@ -177,108 +242,199 @@ fun NimazNumberStepper(
     val increment = { onValueChange((value + step).coerceIn(minValue, maxValue)) }
     val commit = { entered: Int -> onValueChange(entered.coerceIn(minValue, maxValue)) }
 
-    val defaultText = when (variant) {
-        NimazNumberStepperVariant.INLINE -> if (value > 0) "+$value" else "$value"
-        NimazNumberStepperVariant.SPREAD -> "$value"
+    // A "+" only means something on a signed range — an offset that can also go negative,
+    // like the Hijri adjustment. On a count ("results per source", "repeat 3 times") it reads
+    // as an increment rather than a quantity.
+    val signed = variant == NimazNumberStepperVariant.INLINE && minValue < 0
+    val format: (Int) -> String = formatValue ?: { v -> if (signed && v > 0) "+$v" else "$v" }
+    val displayText = format(value)
+    // The field is sized to the widest thing it can show, so it never clips its value and does
+    // not jump in width as the number changes. Bounds left at Int's extremes are not real
+    // values, so only the bounds a caller actually set are sampled.
+    val widthSamples = remember(displayText, value, minValue, maxValue, formatValue, signed) {
+        buildList {
+            add(displayText)
+            add(value.toString())
+            if (minValue != Int.MIN_VALUE) add(format(minValue))
+            if (maxValue != Int.MAX_VALUE) add(format(maxValue))
+        }
     }
-    val displayText = formatValue?.invoke(value) ?: defaultText
 
-    val field: @Composable () -> Unit = {
-        EditableValue(
-            value = value,
-            displayText = displayText,
-            editable = editable,
-            valueStyle = valueStyle,
-            valueColor = valueColor,
-            minValue = minValue,
-            maxValue = maxValue,
-            minFieldWidth = size.minFieldWidth,
-            onCommit = commit,
-        )
+    val name = accessibilityLabel ?: label
+    val decreaseLabel = if (name != null) stringResource(R.string.cd_decrease_named, name)
+        else stringResource(R.string.cd_decrease)
+    val increaseLabel = if (name != null) stringResource(R.string.cd_increase_named, name)
+        else stringResource(R.string.cd_increase)
+
+    val pill: @Composable (Modifier, Boolean) -> Unit = { pillModifier, spread ->
+        // One fully rounded pill, the buttons at its ends and the value centred between them.
+        // No dividers: the filled buttons are what separate the three parts.
+        Row(
+            modifier = pillModifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(NimazNumberStepperDefaults.PillPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            // SPREAD pushes the buttons to the ends; INLINE keeps a hair of air between a
+            // button and a focused value's outline.
+            horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp),
+        ) {
+            StepperButton(
+                icon = Icons.Default.Remove,
+                contentDescription = decreaseLabel,
+                enabled = value > minValue,
+                size = size,
+                onStep = decrement,
+            )
+            val valueField: @Composable () -> Unit = {
+                EditableValue(
+                    value = value,
+                    displayText = displayText,
+                    editable = editable,
+                    valueStyle = valueStyle,
+                    valueColor = valueColor,
+                    minValue = minValue,
+                    maxValue = maxValue,
+                    minFieldWidth = size.minFieldWidth,
+                    maxFieldWidth = size.maxFieldWidth,
+                    widthSamples = widthSamples,
+                    onCommit = commit,
+                )
+            }
+            if (spread && unit != null) {
+                // The unit under the number, centred with it: "20 / Ayahs per day". It takes
+                // the room between the buttons and wraps there rather than pushing them out.
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    valueField()
+                    Text(
+                        text = unit,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            } else {
+                valueField()
+            }
+            StepperButton(
+                icon = Icons.Default.Add,
+                contentDescription = increaseLabel,
+                enabled = value < maxValue,
+                size = size,
+                onStep = increment,
+            )
+        }
+    }
+
+    val presetChips: @Composable (Arrangement.Horizontal) -> Unit = { arrangement ->
+        if (presets.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = NimazNumberStepperDefaults.PresetsGap),
+                horizontalArrangement = arrangement,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                presets.forEach { preset ->
+                    NimazFilterChip(
+                        selected = preset == value,
+                        onClick = { onValueChange(preset.coerceIn(minValue, maxValue)) },
+                        label = format(preset),
+                        showSelectedIcon = false,
+                    )
+                }
+            }
+        }
     }
 
     when (variant) {
-        NimazNumberStepperVariant.INLINE -> Row(
+        NimazNumberStepperVariant.INLINE -> Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(rowPadding),
         ) {
-            if (labelContent != null) {
-                // Takes the space the controls leave, so a two-line label never gets squeezed.
-                Box(Modifier.weight(1f)) { labelContent() }
-            } else if (label != null) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                StepperButton(
-                    icon = Icons.Default.Remove,
-                    contentDescription = stringResource(R.string.cd_decrease),
-                    tonal = false,
-                    enabled = value > minValue,
-                    size = size,
-                    onStep = decrement,
-                )
-                field()
-                StepperButton(
-                    icon = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.cd_increase),
-                    tonal = false,
-                    enabled = value < maxValue,
-                    size = size,
-                    onStep = increment,
-                )
-            }
+            InlineRow(
+                // One box, so a labelContent that emits several nodes is still one label.
+                label = {
+                    Box {
+                        if (labelContent != null) {
+                            labelContent()
+                        } else if (label != null) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                },
+                pill = { pill(Modifier, false) },
+            )
+            presetChips(Arrangement.spacedBy(6.dp, Alignment.End))
         }
 
-        NimazNumberStepperVariant.SPREAD -> NimazCard(
-            modifier = modifier.fillMaxWidth(),
-            style = NimazCardStyle.OUTLINED,
-            shape = RoundedCornerShape(size.corner),
-            tone = NimazTone.NEUTRAL,
-            elevation = 0.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = size.horizontalPadding, vertical = size.verticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                StepperButton(
-                    icon = Icons.Default.Remove,
-                    contentDescription = stringResource(R.string.cd_decrease),
-                    tonal = true,
-                    enabled = value > minValue,
-                    size = size,
-                    onStep = decrement,
-                )
-                field()
-                StepperButton(
-                    icon = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.cd_increase),
-                    tonal = true,
-                    enabled = value < maxValue,
-                    size = size,
-                    onStep = increment,
-                )
+        NimazNumberStepperVariant.SPREAD -> Column(modifier = modifier.fillMaxWidth()) {
+            pill(Modifier.fillMaxWidth(), true)
+            presetChips(Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally))
+        }
+    }
+}
+
+/**
+ * The INLINE row: [label] on the left taking whatever width [pill] leaves, the pill at the end.
+ *
+ * The label wraps inside its share — but only between words. When the pill leaves less room than
+ * the label's longest word (a 360dp phone at font scale 1.3, a long German compound, an accordion
+ * body that is already inset), wrapping would break the word itself ("Timin / g"), so the label
+ * takes the full width instead and the pill moves to its own line under it, still at the end.
+ */
+@Composable
+private fun InlineRow(
+    label: @Composable () -> Unit,
+    pill: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(label, pill)) { (labelMeasurables, pillMeasurables), constraints ->
+        val gap = NimazNumberStepperDefaults.LabelGap.roundToPx()
+        val pillPlaceable = pillMeasurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val labelMeasurable = labelMeasurables.firstOrNull()
+        if (!constraints.hasBoundedWidth) {
+            val labelPlaceable = labelMeasurable?.measure(Constraints())
+            val labelWidth = labelPlaceable?.width ?: 0
+            val height = maxOf(labelPlaceable?.height ?: 0, pillPlaceable.height)
+            return@Layout layout(labelWidth + gap + pillPlaceable.width, height) {
+                labelPlaceable?.place(0, (height - labelPlaceable.height) / 2)
+                pillPlaceable.place(labelWidth + gap, (height - pillPlaceable.height) / 2)
+            }
+        }
+        val width = constraints.maxWidth
+        val room = (width - pillPlaceable.width - gap).coerceAtLeast(0)
+        val longestWord = labelMeasurable?.minIntrinsicWidth(Constraints.Infinity) ?: 0
+        if (longestWord <= room) {
+            val labelPlaceable = labelMeasurable?.measure(Constraints(minWidth = room, maxWidth = room))
+            val height = maxOf(labelPlaceable?.height ?: 0, pillPlaceable.height)
+            layout(width, height) {
+                labelPlaceable?.place(0, (height - labelPlaceable.height) / 2)
+                pillPlaceable.place(width - pillPlaceable.width, (height - pillPlaceable.height) / 2)
+            }
+        } else {
+            val labelPlaceable = labelMeasurable!!.measure(Constraints(minWidth = width, maxWidth = width))
+            val pillTop = labelPlaceable.height + gap / 2
+            layout(width, pillTop + pillPlaceable.height) {
+                labelPlaceable.place(0, 0)
+                pillPlaceable.place(width - pillPlaceable.width, pillTop)
             }
         }
     }
 }
 
 /**
- * The value display. When [editable], tapping focuses a numeric [BasicTextField]
- * (selecting the current value) and commits on Done / blur; otherwise it is a
- * static field-styled label.
+ * The value display: bold, centred, on the pill's own fill. When [editable], tapping focuses a
+ * numeric [BasicTextField] (selecting the current value) and commits on Done / blur, with a
+ * primary outline only while it is being typed into; otherwise it is plain text.
  */
 @Composable
 private fun EditableValue(
@@ -290,33 +446,35 @@ private fun EditableValue(
     minValue: Int,
     maxValue: Int,
     minFieldWidth: Dp,
+    maxFieldWidth: Dp,
+    widthSamples: List<String>,
     onCommit: (Int) -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val boldStyle = valueStyle.copy(fontWeight = FontWeight.Bold)
+    // Measured rather than left to intrinsic sizing: a text field's intrinsic width leaves out
+    // its decoration's padding, which clipped "+200" to "+2".
+    val fieldWidth = remember(widthSamples, boldStyle, density) {
+        val widestPx = widthSamples.maxOf { sample ->
+            measurer.measure(text = sample, style = boldStyle, maxLines = 1).size.width
+        }
+        with(density) { widestPx.toDp() } + FieldHorizontalPadding * 2 + 4.dp
+    }.coerceIn(minFieldWidth, maxFieldWidth)
 
     if (!editable) {
-        // Nested inside a settings row / SPREAD card, so: outlined and flat.
-        NimazCard(
-            modifier = Modifier.widthIn(min = minFieldWidth),
-            style = NimazCardStyle.OUTLINED,
-            shape = shape,
-            elevation = 0.dp
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = displayText,
-                    style = valueStyle,
-                    fontWeight = FontWeight.SemiBold,
-                    color = valueColor,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        Text(
+            text = displayText,
+            modifier = Modifier
+                .width(fieldWidth)
+                .padding(horizontal = FieldHorizontalPadding)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = boldStyle,
+            color = valueColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
         return
     }
 
@@ -358,9 +516,8 @@ private fun EditableValue(
             }
         },
         singleLine = true,
-        textStyle = valueStyle.copy(
+        textStyle = boldStyle.copy(
             color = if (focused) primary else valueColor,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         ),
         cursorBrush = SolidColor(primary),
@@ -369,8 +526,11 @@ private fun EditableValue(
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        // A text field takes every pixel it is offered, which in a row meant the value box
+        // swallowed the label's space. A fixed, measured width keeps it to its content.
         modifier = Modifier
-            .widthIn(min = minFieldWidth)
+            .width(fieldWidth)
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .focusRequester(focusRequester)
             .onFocusChanged { state ->
                 if (state.isFocused && !focused) {
@@ -384,111 +544,93 @@ private fun EditableValue(
                 }
             },
         decorationBox = { inner ->
-            // Nested field: flat `surface` in both states, with the border (not a
-            // tonal fill) carrying focus. Click handling stays on the modifier so
-            // the node keeps the text-field's semantics rather than a card's.
-            NimazCard(
+            // The value sits straight on the pill's fill; only typing draws a box round it.
+            // Click handling stays on this inner element so the node keeps the text field's
+            // semantics rather than a button's.
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .clip(shape)
-                    .clickable(onClick = activate),
-                style = NimazCardStyle.OUTLINED,
-                shape = shape,
-                selected = focused,
-                colors = NimazCardDefaults.selectable(
-                    container = MaterialTheme.colorScheme.surface,
-                    content = valueColor,
-                    border = MaterialTheme.colorScheme.outlineVariant,
-                    borderWidth = 1.dp,
-                    activeContainer = MaterialTheme.colorScheme.surface,
-                    activeContent = primary,
-                    activeBorder = primary,
-                    activeBorderWidth = 1.5.dp
-                ),
-                elevation = 0.dp
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) { inner() }
-            }
+                    .then(if (focused) Modifier.border(1.5.dp, primary, shape) else Modifier)
+                    .clickable(onClick = activate)
+                    .padding(horizontal = FieldHorizontalPadding, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) { inner() }
         }
     )
 }
 
+/** Inner side padding of the value field; part of its measured width. */
+private val FieldHorizontalPadding = 6.dp
+
 /**
- * A circular +/- button that fires once on tap and **auto-repeats while held**
- * (accelerating). Reuses [NimazIcon] for the glyph; the press behaviour is custom
- * because it needs press-level control the icon-button atom doesn't expose.
+ * A filled circular +/- button ([NimazIconButton], `primaryContainer`) that fires once on tap
+ * and **auto-repeats while held**, accelerating. The repeat watches the button's own presses
+ * through its interaction source, so the button keeps the design system's ripple, role and
+ * disabled state.
  */
 @Composable
 private fun StepperButton(
     icon: ImageVector,
     contentDescription: String,
-    tonal: Boolean,
     enabled: Boolean,
     size: NimazNumberStepperSize,
     onStep: () -> Unit,
 ) {
-    val container = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        tonal -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.primary
-    }
-    val content = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        tonal -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onPrimary
-    }
-    // The gesture coroutine in repeatingClickable outlives recompositions and is not
-    // re-keyed on `onStep`; read the latest lambda so it never steps from a stale value.
+    // The repeat coroutine outlives recompositions; read the latest lambda and bound so it
+    // never steps from a stale value or past a limit it has just reached.
     val currentStep by rememberUpdatedState(onStep)
-    Box(
-        modifier = Modifier
-            .size(size.buttonSize)
-            .clip(CircleShape)
-            .background(container)
-            .repeatingClickable(enabled = enabled) { currentStep() }
-            .semantics {
-                this.contentDescription = contentDescription
-                this.role = Role.Button
-                if (!enabled) disabled()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        NimazIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            iconSize = size.iconSize
-        )
-    }
-}
+    val currentEnabled by rememberUpdatedState(enabled)
+    val interactions = remember { MutableInteractionSource() }
+    // Set once a hold has fired a repeat, so the click the release delivers is not one more.
+    val heldThisPress = remember { BooleanArray(1) }
 
-/**
- * Fires [onClick] once on press, then repeats it at an accelerating interval while
- * the pointer stays down. A quick tap fires exactly once.
- */
-private fun Modifier.repeatingClickable(
-    enabled: Boolean,
-    initialDelayMillis: Long = 400L,
-    minDelayMillis: Long = 55L,
-    onClick: () -> Unit,
-): Modifier = this.pointerInput(enabled) {
-    if (!enabled) return@pointerInput
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        onClick()
-        var delay = initialDelayMillis
-        while (true) {
-            // Null → timed out (still held) → repeat. Non-null → pointer went up
-            // or the gesture was cancelled → stop.
-            val ended = withTimeoutOrNull(delay) { waitForUpOrCancellation(); true }
-            if (ended != null) break
-            onClick()
-            delay = (delay * 4 / 5).coerceAtLeast(minDelayMillis)
+    LaunchedEffect(interactions) {
+        var repeat: Job? = null
+        interactions.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    repeat?.cancel()
+                    heldThisPress[0] = false
+                    repeat = launch {
+                        var wait = RepeatInitialDelayMillis
+                        delay(wait)
+                        while (isActive && currentEnabled) {
+                            heldThisPress[0] = true
+                            currentStep()
+                            wait = (wait * 4 / 5).coerceAtLeast(RepeatMinDelayMillis)
+                            delay(wait)
+                        }
+                    }
+                }
+                is PressInteraction.Release -> repeat?.cancel()
+                is PressInteraction.Cancel -> {
+                    repeat?.cancel()
+                    heldThisPress[0] = false
+                }
+            }
         }
     }
+
+    NimazIconButton(
+        icon = icon,
+        onClick = {
+            if (heldThisPress[0]) heldThisPress[0] = false else currentStep()
+        },
+        contentDescription = contentDescription,
+        style = NimazIconButtonStyle.FILLED,
+        size = size.button,
+        enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        interactionSource = interactions,
+    )
 }
+
+private const val RepeatInitialDelayMillis = 400L
+private const val RepeatMinDelayMillis = 55L
 
 // ──── Previews ───────────────────────────────────────────────────────────────
 // Note: the tap-to-type keyboard and hold-to-repeat can't be exercised in a static
@@ -533,7 +675,8 @@ private fun NimazNumberStepperSpreadPreview() {
             NimazNumberStepper(
                 value = 33, onValueChange = {},
                 variant = NimazNumberStepperVariant.SPREAD,
-                size = NimazNumberStepperSize.MEDIUM, minValue = 1, maxValue = 9999
+                size = NimazNumberStepperSize.MEDIUM, minValue = 1, maxValue = 9999,
+                presets = listOf(33, 99, 100, 1000)
             )
             NimazNumberStepper(
                 value = 100, onValueChange = {},

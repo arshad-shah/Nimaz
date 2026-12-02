@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.widget.core.WidgetCountdownUnits
 import com.arshadshah.nimaz.widget.nextprayer.NextPrayerWidgetReceiver
 import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidgetReceiver
 import com.google.common.truth.Truth.assertThat
@@ -27,6 +28,8 @@ class WidgetUpdateSchedulerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val alarmManager
         get() = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    private val units = WidgetCountdownUnits(context)
 
     private fun scheduledAlarms() = shadowOf(alarmManager).scheduledAlarms
 
@@ -109,17 +112,30 @@ class WidgetUpdateSchedulerTest {
      */
     @Test
     fun `computeCountdown returns an em dash for an unset target`() {
-        assertThat(WidgetUpdateScheduler.computeCountdown(0L)).isEqualTo("—")
-        assertThat(WidgetUpdateScheduler.computeCountdown(-1L)).isEqualTo("—")
+        assertThat(WidgetUpdateScheduler.computeCountdown(0L, units)).isEqualTo("—")
+        assertThat(WidgetUpdateScheduler.computeCountdown(-1L, units)).isEqualTo("—")
     }
 
     @Test
     fun `computeCountdown formats the gap to a future instant`() {
         val inTwoHours = System.currentTimeMillis() + 2 * 3_600_000 + 30 * 60_000
 
-        val countdown = WidgetUpdateScheduler.computeCountdown(inTwoHours)
+        val countdown = WidgetUpdateScheduler.computeCountdown(inTwoHours, units)
 
         assertThat(countdown).contains("2h")
         assertThat(countdown).doesNotContain("-")
+    }
+
+    /** D8: minute precision, rounded up — including the part of a second the clock is into. */
+    @Test
+    fun `computeCountdown shows whole minutes and never less than is left`() {
+        val now = 1_000_000_000L
+
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 14 * 60_000 + 37_000, units, now))
+            .isEqualTo("15m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 60_500, units, now)).isEqualTo("2m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 60_000, units, now)).isEqualTo("1m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now + 400, units, now)).isEqualTo("<1m")
+        assertThat(WidgetUpdateScheduler.computeCountdown(now - 1, units, now)).isEqualTo("—")
     }
 }

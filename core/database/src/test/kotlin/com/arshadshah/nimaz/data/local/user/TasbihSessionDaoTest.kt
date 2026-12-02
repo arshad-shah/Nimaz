@@ -81,6 +81,17 @@ class TasbihSessionDaoTest {
         assertThat(row?.note).isEqualTo("after fajr")
     }
 
+    @Test
+    fun `changing the target is written with the count, so the total uses the new target`() = runTest {
+        val id = dao.insertSession(session(date = day1, startedAt = 100))
+
+        dao.updateSessionTarget(id, count = 76, laps = 0, target = 100)
+        dao.updateSessionCount(id, count = 76, laps = 1)
+
+        assertThat(dao.getSessionById(id)?.targetCount).isEqualTo(100)
+        assertThat(dao.getTotalCountInRange(day1, day1)).isEqualTo(176)
+    }
+
     // ---- Listing ----
 
     @Test

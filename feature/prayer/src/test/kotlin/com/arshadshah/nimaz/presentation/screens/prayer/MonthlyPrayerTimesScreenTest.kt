@@ -129,6 +129,22 @@ class MonthlyPrayerTimesScreenTest {
     }
 
     @Test
+    fun `the Hijri caption tells Jumada al-Thani from Jumada al-Ula`() {
+        // December 2026 runs from Jumada al-Thani into Rajab 1448. The caption read
+        // "Jum – Rajab 1448", and "Jum" is both Jumada al-Ula and Jumada al-Thani.
+        val december = YearMonth.of(2026, 12)
+        state.value = MonthlyPrayerTimesUiState(
+            currentMonth = december,
+            dayPrayerTimes = listOf(day(december.atDay(1))),
+            locationName = "Dublin, Ireland",
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText("Jumada al-Thani – Rajab 1448").assertIsDisplayed()
+    }
+
+    @Test
     fun `one row per day, and no more`() {
         loaded(days = daysOf(1, 2, 3, 4))
         render()

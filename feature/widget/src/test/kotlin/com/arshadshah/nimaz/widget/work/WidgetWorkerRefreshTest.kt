@@ -148,7 +148,7 @@ class WidgetWorkerRefreshTest {
     @Test
     fun `the next-prayer worker publishes the prayer its data source loaded`() {
         val source = mockk<NextPrayerWidgetDataSource> {
-            coEvery { load() } returns NextPrayerData(prayerName = "Asr")
+            coEvery { load(any()) } returns NextPrayerData(prayerName = "Asr")
         }
         val worker = build { c, p -> NextPrayerWorker(c, p, source) }
 

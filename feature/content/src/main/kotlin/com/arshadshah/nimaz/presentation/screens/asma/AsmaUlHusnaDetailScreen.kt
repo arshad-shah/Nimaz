@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +26,7 @@ import com.arshadshah.nimaz.presentation.screens.catalog.CatalogDetailHeader
 import com.arshadshah.nimaz.presentation.screens.catalog.CatalogDetailScreen
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
 import com.arshadshah.nimaz.presentation.viewmodel.content.AsmaUlHusnaViewModel
+import com.arshadshah.nimaz.presentation.screens.catalog.VerseReferenceChip
 import com.arshadshah.nimaz.presentation.viewmodel.content.CatalogEvent
 
 /**
@@ -42,6 +41,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.content.CatalogEvent
 fun AsmaUlHusnaDetailScreen(
     nameId: Int,
     onNavigateBack: () -> Unit,
+    /** Opens the reader at a cited verse — the reference chips did nothing (U19). */
+    onOpenVerse: (surah: Int, ayah: Int) -> Unit,
     viewModel: AsmaUlHusnaViewModel = hiltViewModel()
 ) {
     LaunchedEffect(nameId) {
@@ -64,6 +65,7 @@ fun AsmaUlHusnaDetailScreen(
             primaryLabel = { it.nameTransliteration },
             secondaryLabel = { it.nameEnglish },
         ),
+        onRetry = { viewModel.onEvent(CatalogEvent.LoadDetail(nameId)) },
     ) { name ->
         item {
             NameDetailSectionCard(
@@ -106,19 +108,7 @@ fun AsmaUlHusnaDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small)
                         ) {
                             name.quranReferences.forEach { reference ->
-                                AssistChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(
-                                            text = reference,
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    },
-                                    colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = accent.chipContainer,
-                                        labelColor = accent.onChipContainer
-                                    )
-                                )
+                                VerseReferenceChip(reference = reference, onOpenVerse = onOpenVerse)
                             }
                         }
                     }

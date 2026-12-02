@@ -80,6 +80,7 @@ update it in its header block.
 | [`retirement.yaml`](retirement.yaml) | the retirement ledger itself — one entry per retirement, with its gate | review |
 | [`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md) | how CI and local builds authenticate to the private content repository | review |
 | [`FONT_LICENSES.md`](FONT_LICENSES.md) | attribution and shipping sign-off for every bundled font | review |
+| [`STORE_LISTING.md`](STORE_LISTING.md) | the Play Store screenshots and the one-command pipeline that regenerates them from the app | review |
 
 ### Not source of truth
 

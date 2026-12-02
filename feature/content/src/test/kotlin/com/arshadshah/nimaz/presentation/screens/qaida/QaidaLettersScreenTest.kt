@@ -195,11 +195,9 @@ class QaidaLettersScreenTest {
     }
 
     @Test
-    fun `the play control is absent while the audio UI is switched off`() {
-        // `QAIDA_AUDIO_UI_ENABLED` is `false` while the recordings are being regenerated, and
-        // the sheet is text-only until it flips. A play button that renders anyway is a
-        // control that does nothing — and the flag flipping back is exactly when this
-        // assertion should be inverted rather than deleted.
+    fun `the play control is absent while no recordings are ready`() {
+        // No recordings exist yet, so the download is never ready and the sheet is text-only.
+        // A play button that renders anyway is a control that does nothing.
         letters.value = listOf(qaidaLetter(1, "ا", "Alif"))
 
         setContent()

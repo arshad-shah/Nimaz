@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +34,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +48,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +62,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -80,6 +85,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
@@ -87,8 +93,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -182,10 +189,10 @@ fun SearchScreen(
                                 expanded = filterMenuExpanded,
                                 onDismissRequest = { filterMenuExpanded = false },
                             ) {
-                                SearchFilter.entries.forEach { filter ->
+                                NimazDropdownChoiceList(items = SearchFilter.entries) { filter ->
                                     val count = state.allResults.count { filter.accepts(it) }
                                     val name = filterLabels.getValue(filter)
-                                    NimazDropdownRow(
+                                    NimazDropdownChoiceRow(
                                         text = if (count > 0) "$name  $count" else name,
                                         selected = state.selectedFilter == filter,
                                         onClick = {
@@ -197,13 +204,11 @@ fun SearchScreen(
                             }
                         }
                     }
-                    IconButton(onClick = onNavigateToSearchSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.search_settings),
-                            size = NimazIconSize.MEDIUM
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Tune,
+                        onClick = onNavigateToSearchSettings,
+                        contentDescription = stringResource(R.string.search_settings),
+                    )
                 }
             )
         }
@@ -283,7 +288,20 @@ fun SearchScreen(
                             AskPhase.Idle -> Unit
                             AskPhase.Loading -> item(key = "ai_card") { AskLoadingCard() }
                             is AskPhase.Answer -> item(key = "ai_card") {
-                                AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
+                                // An edited question leaves this answer about the old one (C9):
+                                // say which question it answers, dim it, and offer to ask again.
+                                val stale = askState.isAnswerStale
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (stale) {
+                                        StaleAnswerNotice(
+                                            answeredQuestion = phase.question,
+                                            onAskAgain = { askViewModel.onEvent(AskEvent.Submit) },
+                                        )
+                                    }
+                                    Box(modifier = Modifier.alpha(if (stale) 0.55f else 1f)) {
+                                        AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
+                                    }
+                                }
                             }
 
                             is AskPhase.Error -> item(key = "ai_card") {
@@ -396,7 +414,12 @@ fun SearchScreen(
                                 SectionHeader(
                                     title = stringResource(R.string.search_recent),
                                     actionLabel = stringResource(R.string.cd_clear),
-                                    onAction = { viewModel.onEvent(SearchEvent.ClearRecentSearches) }
+                                    onAction = {
+                                        viewModel.onEvent(SearchEvent.ClearRecentSearches)
+                                        // The list shows remembered AI questions too, so Clear
+                                        // has to forget those as well (C8).
+                                        if (enableAsk) askViewModel.onEvent(AskEvent.ClearRecentQuestions)
+                                    }
                                 )
                             }
                             items(mergedRecent, key = { it }) { recentSearch ->
@@ -410,6 +433,9 @@ fun SearchScreen(
                                     },
                                     onRemove = {
                                         viewModel.onEvent(SearchEvent.RemoveRecentSearch(recentSearch))
+                                        if (enableAsk) {
+                                            askViewModel.onEvent(AskEvent.RemoveRecentQuestion(recentSearch))
+                                        }
                                     }
                                 )
                             }
@@ -550,7 +576,10 @@ private fun SearchingIndicator(modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The shared [NimazSectionHeader] (U20) — it was a bare `Text` with no heading role — with its
+ * action as a design-system text button rather than a hand-made `Surface`.
+ */
 @Composable
 private fun SectionHeader(
     title: String,
@@ -558,31 +587,47 @@ private fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(
+    NimazSectionHeader(
+        title = title,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        if (actionLabel != null && onAction != null) {
-            Surface(
-                onClick = onAction,
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Transparent
-            ) {
-                Text(
+        trailingContent = if (actionLabel != null && onAction != null) {
+            {
+                NimazButton(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    onClick = onAction,
+                    variant = NimazButtonVariant.TEXT,
+                    size = NimazButtonSize.SMALL,
                 )
             }
-        }
+        } else {
+            null
+        },
+    )
+}
+
+/** "Answer for “…”" over an answer whose question has since been edited, with Ask again (C9). */
+@Composable
+private fun StaleAnswerNotice(answeredQuestion: String, onAskAgain: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.ask_answer_for_format, answeredQuestion),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        NimazButton(
+            text = stringResource(R.string.ask_again),
+            onClick = onAskAgain,
+            variant = NimazButtonVariant.QUIET,
+            size = NimazButtonSize.SMALL,
+            leadingIcon = Icons.Default.Refresh,
+        )
     }
 }
 
@@ -604,7 +649,7 @@ private fun RecentSearchItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NimazIcon(
@@ -619,16 +664,14 @@ private fun RecentSearchItem(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(
+            // A real 48dp button that names what it removes (U16). The 24dp one sat inside a
+            // tappable card, so a slightly-off tap ran the search instead.
+            NimazIconButton(
+                icon = Icons.Default.Close,
                 onClick = onRemove,
-                modifier = Modifier.size(24.dp)
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.remove),
-                    size = NimazIconSize.SMALL
-                )
-            }
+                contentDescription = stringResource(R.string.search_remove_recent_format, query),
+                size = NimazIconButtonSize.SMALL,
+            )
         }
     }
 }

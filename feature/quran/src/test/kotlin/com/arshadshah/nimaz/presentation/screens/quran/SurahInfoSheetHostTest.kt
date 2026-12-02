@@ -193,4 +193,76 @@ class SurahInfoSheetHostTest {
         assertThat(passages).containsExactly(3)
         assertThat(subjects).containsExactly(3)
     }
+
+    // ---- Option B: the surah's whole span, over the real data ----
+
+    private fun loadedFromShippedData() {
+        homeState.value = QuranHomeUiState(
+            surahs = com.arshadshah.nimaz.domain.model.QuranStructureFixture.surahs,
+            pagination = com.arshadshah.nimaz.domain.model.QuranStructureFixture.pagination,
+            rukuCounts = com.arshadshah.nimaz.domain.model.QuranStructureFixture.rukuCounts,
+            sajdahSurahs = com.arshadshah.nimaz.domain.model.QuranStructureFixture.sajdahSurahs,
+            isLoading = false,
+        )
+    }
+
+    @Test
+    fun `al-baqarah shows where it was revealed and its whole span`() {
+        loadedFromShippedData()
+
+        render(surahNumber = 2)
+
+        composeRule.onNodeWithText(str(R.string.surah_info_revealed_in_madinah)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_sajdah)).assertDoesNotExist()
+        composeRule.onNodeWithText("286").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_number_range, 1, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_number_range, 2, 49)).assertIsDisplayed()
+        composeRule.onNodeWithText("40").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_rukus_label)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a surah with a verse of prostration gets the Sajdah chip`() {
+        loadedFromShippedData()
+
+        render(surahNumber = 96)
+
+        composeRule.onNodeWithText(str(R.string.surah_info_revealed_in_makkah)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_sajdah)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a one-juz, one-page surah says Juz 30 and page 604, not ranges`() {
+        loadedFromShippedData()
+
+        render(surahNumber = 114)
+
+        composeRule.onNodeWithText(str(R.string.quran_home_juz_indicator, 30)).assertIsDisplayed()
+        composeRule.onNodeWithText("604").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.surah_info_number_range, 30, 30)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 1.3f)
+    fun `on a small phone at large text no figure wraps or is cut off`() {
+        loadedFromShippedData()
+
+        // An-Naba..An-Nas sits on the longest page range, three digits either side.
+        render(surahNumber = 2)
+
+        listOf(
+            "286",
+            str(R.string.surah_info_number_range, 1, 3),
+            str(R.string.surah_info_number_range, 2, 49),
+            "40",
+        ).forEach { figure ->
+            val node = composeRule.onNodeWithText(figure).fetchSemanticsNode()
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult]
+                .action?.invoke(layouts)
+            val layout = layouts.single()
+            assertThat(layout.lineCount).isEqualTo(1)
+            assertThat(layout.hasVisualOverflow).isFalse()
+        }
+    }
 }

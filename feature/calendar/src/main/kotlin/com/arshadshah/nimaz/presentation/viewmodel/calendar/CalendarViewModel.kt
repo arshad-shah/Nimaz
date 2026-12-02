@@ -12,6 +12,7 @@ import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.CalendarMonth
 import com.arshadshah.nimaz.domain.model.HijriDate
 import com.arshadshah.nimaz.domain.model.IslamicEvent
+import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -37,9 +39,16 @@ class CalendarViewModel @Inject constructor(
     private val todayProvider: TodayProvider,
     private val telemetry: Telemetry,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val hijriSettings: HijriSettings,
 ) : ViewModel() {
 
     private var cachedEvents: List<IslamicEvent> = emptyList()
+
+    /**
+     * The user's Hijri day adjustment (C6). Every Hijri date on this screen goes through it, as
+     * it does on Home and the widgets — the calendar was the one surface that ignored it.
+     */
+    private var offsetDays: Int = 0
 
     /** The date every grid was last built for — the guard that makes rollover detectable. */
     private var renderedFor: LocalDate = todayProvider.today()
@@ -72,6 +81,18 @@ class CalendarViewModel @Inject constructor(
         loadToday()
         observeEvents()
         observeDateRollover()
+        observeHijriOffset()
+    }
+
+    private fun observeHijriOffset() {
+        launchSafely(telemetry, DOMAIN, "observe_hijri_offset") {
+            hijriSettings.hijriDayOffset.distinctUntilChanged().collect { offset ->
+                if (offset == offsetDays) return@collect
+                offsetDays = offset
+                _calendarState.update { it.copy(hijriDayOffset = offset) }
+                redrawForDate(renderedFor)
+            }
+        }
     }
 
     /**
@@ -180,7 +201,7 @@ class CalendarViewModel @Inject constructor(
     }
 
     private fun selectDate(date: LocalDate) {
-        val calculatorHijriDate = HijriDateCalculator.toHijri(date)
+        val calculatorHijriDate = HijriDateCalculator.toHijri(date.plusDays(offsetDays.toLong()))
         val hijriDate = HijriDate(
             day = calculatorHijriDate.day,
             month = calculatorHijriDate.month,
@@ -213,8 +234,8 @@ class CalendarViewModel @Inject constructor(
             // Off the main thread: a month is ~30 Hijri conversions, and the year view below
             // is ~365 of them plus a filter per day.
             val (calendarMonth, eventsThisMonth) = withContext(defaultDispatcher) {
-                calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor) to
-                        calendarUseCases.eventsForMonth(month, year, cachedEvents)
+                calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor, offsetDays) to
+                        calendarUseCases.eventsForMonth(month, year, cachedEvents, offsetDays)
             }
 
             _calendarState.update {
@@ -239,7 +260,9 @@ class CalendarViewModel @Inject constructor(
      * content, and a typo in it must not cost the user the calendar.
      */
     private fun openHijriMonth(month: Int, year: Int) {
-        val first = runCatching { HijriDateCalculator.toGregorian(1, month, year) }.getOrNull() ?: return
+        val first = runCatching {
+            HijriDateCalculator.toGregorian(1, month, year).minusDays(offsetDays.toLong())
+        }.getOrNull() ?: return
         selectDate(first)
         navigateToMonth(first.monthValue, first.year)
     }
@@ -255,7 +278,7 @@ class CalendarViewModel @Inject constructor(
             onFailure = { _hijriState.update { it.copy(isLoading = false) } },
         ) {
             val days = withContext(defaultDispatcher) {
-                calendarUseCases.buildHijriMonth(month, year, cachedEvents, renderedFor)
+                calendarUseCases.buildHijriMonth(month, year, cachedEvents, renderedFor, offsetDays)
             }
 
             _hijriState.update {
@@ -288,7 +311,7 @@ class CalendarViewModel @Inject constructor(
                     generateHijriYearMonths(year)
                 } else {
                     (1..12).map { month ->
-                        calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor)
+                        calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor, offsetDays)
                     }
                 }
             }
@@ -308,7 +331,7 @@ class CalendarViewModel @Inject constructor(
             onFailure = { _eventsState.update { it.copy(isLoading = false) } },
         ) {
             val events = withContext(defaultDispatcher) {
-                calendarUseCases.upcomingEvents(cachedEvents, renderedFor)
+                calendarUseCases.upcomingEvents(cachedEvents, renderedFor, offsetDays = offsetDays)
             }
 
             _eventsState.update {

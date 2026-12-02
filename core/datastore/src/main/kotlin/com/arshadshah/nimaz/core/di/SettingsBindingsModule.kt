@@ -7,6 +7,7 @@ import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
+import com.arshadshah.nimaz.domain.repository.settings.LocationPickerSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.repository.settings.MoreSettings
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
@@ -76,6 +77,10 @@ abstract class SettingsBindingsModule {
     @Binds
     @Singleton
     abstract fun bindLocationSettings(impl: PreferencesDataStore): LocationSettings
+
+    @Binds
+    @Singleton
+    abstract fun bindLocationPickerSettings(impl: PreferencesDataStore): LocationPickerSettings
 
     @Binds
     @Singleton

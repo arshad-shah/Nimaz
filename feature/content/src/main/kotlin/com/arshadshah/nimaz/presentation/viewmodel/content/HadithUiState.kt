@@ -43,6 +43,11 @@ data class HadithChaptersUiState(
 }
 
 data class HadithReaderUiState(
+    /**
+     * The collection the open chapter belongs to — what names the reader. Null while loading and
+     * when browsing a grade, which spans collections.
+     */
+    val book: HadithBook? = null,
     val chapter: HadithChapter? = null,
     val hadiths: List<Hadith> = emptyList(),
     val currentHadithIndex: Int = 0,

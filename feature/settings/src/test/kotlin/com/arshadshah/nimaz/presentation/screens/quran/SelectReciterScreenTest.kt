@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.quran
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The reciter picker: search, a "currently selected" hero, and a card per voice.
+ * The reciter picker: search and a card per voice, the selected one highlighted in place.
  *
  * The preview button is the reason this file exists. It never made a sound before PR 21 of #551 —
  * the screen took a second `hiltViewModel<QuranViewModel>()`, which on this destination is a
@@ -37,9 +38,9 @@ import org.robolectric.annotation.Config
  * dispatches `PreviewReciter` **for the reciter whose row it is in**, and that a second tap on a
  * playing row stops it rather than restarting it.
  *
- * The hero is the other half: it resolves through `QuranReciter.fromId`, which accepts aliases
- * from older builds, so a stored id the enum has since renamed still highlights the right voice
- * instead of silently falling back to the default.
+ * Selection resolves through `QuranReciter.fromId`, which accepts aliases from older builds, so a
+ * stored id the enum has since renamed still highlights the right voice instead of silently
+ * falling back to the default.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h4000dp")
@@ -70,13 +71,13 @@ class SelectReciterScreenTest {
         context.getString(res, *args)
 
     @Test
-    fun `the hero names the selected reciter and marks it active`() {
+    fun `the selected reciter is shown once, in the list, not again in a hero`() {
+        // A "currently selected" hero above the list repeated the highlighted list card, so one
+        // choice was displayed as selected twice. The list card is the only selected state now.
         setContent(QuranSettingsUiState(selectedReciterId = second.id))
 
-        composeRule.onAllNodesWithText(second.displayName).onFirst().assertExists()
-        composeRule.onNodeWithText(string(R.string.active)).assertExists()
-        composeRule.onNodeWithText(string(R.string.select_reciter_currently_selected))
-            .assertIsDisplayed()
+        composeRule.onAllNodesWithText(second.displayName).assertCountEquals(1)
+        composeRule.onNodeWithText(string(R.string.active)).assertDoesNotExist()
     }
 
     @Test
@@ -94,8 +95,9 @@ class SelectReciterScreenTest {
         setContent()
 
         composeRule.onAllNodesWithText(first.displayName).onFirst().assertExists()
-        composeRule.onAllNodesWithText(first.country).onFirst().assertExists()
-        composeRule.onAllNodesWithText(recitationStyleLabelFor(first)).onFirst().assertExists()
+        // Style and country share the card's subtitle: "Murattal · Kuwait".
+        composeRule.onAllNodesWithText(first.country, substring = true).onFirst().assertExists()
+        composeRule.onAllNodesWithText(recitationStyleLabelFor(first), substring = true).onFirst().assertExists()
     }
 
     @Test

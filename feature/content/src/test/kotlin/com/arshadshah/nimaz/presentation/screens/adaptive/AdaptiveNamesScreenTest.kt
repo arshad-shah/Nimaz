@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -218,5 +219,37 @@ class AdaptiveNamesScreenTest {
                 instance as T
         }
         ViewModelProvider.create(store, factory)[type]
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet a name's Quran reference opens the reader (U19)`() {
+        allahDetail.value = CatalogDetailState(
+            isLoading = false,
+            item = divineName(1, nameTransliteration = "Ar-Rahman", quranReferences = listOf("59:22")),
+        )
+        setContent()
+        composeRule.onNodeWithText("Ar-Rahman").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("59:22").performScrollTo().performClick()
+
+        assertThat(navigated).containsExactly(Route.QuranReader(59, 22))
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `on a tablet a prophet's mention opens the reader (U19)`() {
+        prophetDetail.value = CatalogDetailState(
+            isLoading = false,
+            item = prophet(1, nameEnglish = "Abraham", quranMentions = listOf("2:124")),
+        )
+        setContent(initialTab = NamesTab.PROPHETS)
+        composeRule.onNodeWithText("Abraham").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2:124").performScrollTo().performClick()
+
+        assertThat(navigated).containsExactly(Route.QuranReader(2, 124))
     }
 }

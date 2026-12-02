@@ -25,7 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.feature.content.R as FeatureR
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
 import com.arshadshah.nimaz.domain.model.QaidaCell
 import com.arshadshah.nimaz.domain.model.TokenType
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
@@ -41,10 +43,12 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
 /**
- * A single tappable Qaida cell (one sound) in the lesson reader. Shows the
- * Arabic glyph with colour-coded harakat and, optionally, its transliteration.
- * When [isPlaying] the tile fills teal (theme `primary`) and lifts, so the child
- * sees which sound is sounding. Big touch target (≥72dp).
+ * A single tappable Qaida cell (one sound) on a lesson line: the Arabic big, with only the mark
+ * the lesson teaches coloured, and (optionally) its transliteration underneath. A big touch target
+ * (at least 72 × 88dp) for a child's finger.
+ *
+ * [isSelected] (the cell open in the sound sheet) draws the accent outline; [isPlaying] fills it
+ * teal while its sound plays; [isCompleted] (read or heard) shows a small check in the corner.
  */
 @Composable
 fun QaidaCellTile(
@@ -54,52 +58,54 @@ fun QaidaCellTile(
     onTap: (QaidaCell) -> Unit,
     modifier: Modifier = Modifier,
     isCompleted: Boolean = false,
+    isSelected: Boolean = false,
 ) {
     val container by animateColorAsState(
-        if (isPlaying) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceContainer,
+        when {
+            isPlaying -> MaterialTheme.colorScheme.primary
+            isSelected -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surface
+        },
         label = "cellContainer",
     )
-    val elevation by animateDpAsState(if (isPlaying) 6.dp else 1.dp, label = "cellElevation")
-    // A heard-but-not-playing tile carries a teal hairline so a returning
-    // learner can see at a glance which sounds they've already practised.
-    val borderColor =
-        if (isCompleted) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.outline
-    val translitColor =
-        if (isPlaying) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSurfaceVariant
+    val elevation by animateDpAsState(if (isPlaying) 6.dp else 0.dp, label = "cellElevation")
+    val translitColor = when {
+        isPlaying -> MaterialTheme.colorScheme.onPrimary
+        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val name = cell.transliteration.ifBlank { cell.textArabic }
     val cellDescription = if (isCompleted) {
-        stringResource(R.string.qaida_a11y_cell_done_format, cell.transliteration)
+        stringResource(FeatureR.string.qaida_a11y_cell_read, name)
     } else {
-        stringResource(R.string.qaida_a11y_cell_format, cell.transliteration)
+        stringResource(FeatureR.string.qaida_a11y_cell, name)
     }
 
     Box(modifier = modifier) {
         NimazCard(
             onClick = { onTap(cell) },
             modifier = Modifier
-                .defaultMinSize(minWidth = 72.dp, minHeight = 84.dp)
+                .fillMaxWidth()
+                .defaultMinSize(minWidth = 72.dp, minHeight = 88.dp)
                 .semantics {
                     contentDescription = cellDescription
                 },
-            selected = isPlaying,
+            selected = isSelected || isPlaying,
             shape = RoundedCornerShape(NimazCornerRadius.Large),
             colors = NimazCardDefaults.selectable(
                 container = container,
                 content = MaterialTheme.colorScheme.onSurface,
-                border = borderColor,
+                border = MaterialTheme.colorScheme.outlineVariant,
                 activeContainer = container,
-                activeContent = MaterialTheme.colorScheme.onPrimary,
-                activeBorder = null,
+                activeContent = MaterialTheme.colorScheme.onSurface,
+                activeBorder = MaterialTheme.colorScheme.primary,
             ),
             elevation = elevation,
         ) {
             Column(
-                modifier = Modifier.padding(
-                    horizontal = NimazSpacing.Medium,
-                    vertical = NimazSpacing.Small,
-                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NimazSpacing.Small, vertical = NimazSpacing.Small),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -112,14 +118,15 @@ fun QaidaCellTile(
                 if (showTransliteration && cell.transliteration.isNotBlank()) {
                     Text(
                         text = cell.transliteration,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = translitColor,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
         }
 
-        // "Heard" check badge in the top-end corner (hidden while playing).
+        // "Read" check in the top-start corner (hidden while playing).
         if (isCompleted && !isPlaying) {
             NimazIcon(
                 imageVector = Icons.Filled.CheckCircle,
@@ -127,8 +134,8 @@ fun QaidaCellTile(
                 variant = NimazIconVariant.PRIMARY,
                 size = NimazIconSize.SMALL,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp)
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface),
             )

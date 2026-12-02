@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import com.arshadshah.nimaz.core.ui.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
@@ -74,6 +79,12 @@ fun AdaptiveKhatamScreen(
                             onNavigateToEdit = { khatamId ->
                                 onNavigate(Route.KhatamEdit(khatamId))
                             },
+                        )
+                    } else {
+                        // Nothing chosen yet: say what goes here rather than a blank half-screen (U12).
+                        NimazDetailPlaceholder(
+                            title = stringResource(R.string.detail_placeholder_khatam),
+                            icon = Icons.Default.AutoStories,
                         )
                     }
                 }

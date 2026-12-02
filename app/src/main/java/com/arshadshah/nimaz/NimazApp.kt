@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.arshadshah.nimaz.core.init.AppInitializer
+import com.arshadshah.nimaz.core.init.FirstActivityCallbacks
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.data.local.database.NimazDatabase
@@ -29,6 +30,10 @@ class NimazApp : Application(), Configuration.Provider {
         AppAnalytics.init(this)
         CrashReporter.log("NimazApp.onCreate")
         CrashReporter.setCustomKey("db_schema_version", NimazDatabase.SCHEMA_VERSION)
-        appInitializer.initialize()
+        // Every start, with or without a screen: the language and the preference migration a
+        // receiver needs. The rest waits for the first Activity, which an alarm, widget or push
+        // start never creates (D9).
+        appInitializer.initializeProcess()
+        registerActivityLifecycleCallbacks(FirstActivityCallbacks { appInitializer.initialize() })
     }
 }

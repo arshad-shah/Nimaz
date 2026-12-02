@@ -1,48 +1,57 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
+import com.arshadshah.nimaz.domain.model.JuzHeading
+import com.arshadshah.nimaz.domain.model.JuzSection
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranSearchQuery
+import com.arshadshah.nimaz.domain.model.QuranStructure
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.SurahSpan
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 
 /**
- * The merged browse surface: every surah, in order, under juz headers.
+ * Browse, juz first: the 30 juz in order, each holding the part of every surah printed in it.
  *
- * [rows] is deliberately a flat `List<Surah>` rather than a list of groups. The screen prints a
- * juz header whenever the *opening* juz in [juzSpans] changes between adjacent rows, which keeps
- * the state a plain list a test can assert on and avoids inventing a second surah type for the
- * one screen — `Surah` already carries every other field the row shows.
+ * [sections] is what the screen draws, already narrowed by the query. [rows] is the plain list
+ * of surahs the query matches; the screen does not draw it, but it is the one answer to "which
+ * surahs did that find" a test can assert on without walking sections.
  */
 data class QuranBrowseUiState(
     val query: String = "",
     val isLoading: Boolean = true,
+    /** Every surah the query matches, in order. */
     val rows: List<Surah> = emptyList(),
+    /**
+     * The juz sections to show, narrowed by the query. A section with no matching row is left
+     * out, so a search never shows an empty juz heading. Empty until the whole surah list has
+     * loaded, because a segment's verses are counted through every surah before it.
+     */
+    val sections: List<JuzSection> = emptyList(),
+    /** Surah number → surah, for the rows' names; every surah, not only the matching ones. */
+    val surahsByNumber: Map<Int, Surah> = emptyMap(),
     /**
      * What the query resolved to when it named a *place* rather than filtered the list —
      * `juz 15`, `page 299`, a surah number. Drives the jump-to card above the list. Null for a
      * name search, which the list itself answers.
      */
     val jumpTarget: QuranSearchQuery? = null,
-    /**
-     * The page each surah opens on **in the active edition**. `Surah.startPage` is the Madani
-     * column, so under a line-accurate edition it names a page that surah does not start on.
-     */
+    /** The page each surah opens on **in the active edition**. A view of [surahSpans]. */
     val startPages: Map<Int, Int> = emptyMap(),
-    /**
-     * Surah number → **every** juz it occupies, **in the active edition**.
-     *
-     * A span, not a single number, because most of the long surahs cross a juz boundary and a
-     * few cross several: Al-Baqarah runs from juz 1 into juz 3. Filing each surah under the one
-     * juz it *opens* in made the list claim that Al-Baqarah is juz 1 — and made juz 2 vanish
-     * from the index entirely, since no surah begins in it. The row now names its range and a
-     * `juz 2` query finds the surah that is printed there.
-     *
-     * Not `Surah.juzStart`, which no longer exists: the `surahs` table has no juz column, so the
-     * mapper used to fill that field with a literal 1 for all 114 rows. The juz is a property of
-     * the pagination, so it is resolved from the surah's page range here.
-     */
+    /** Surah number → every juz it occupies, in the active edition. A view of [surahSpans]. */
     val juzSpans: Map<Int, IntRange> = emptyMap(),
+    /**
+     * Surah number → its verses, its pages (first to last, the shared last page included) and
+     * its juz, in the active edition — see `QuranStructure`.
+     */
+    val surahSpans: Map<Int, SurahSpan> = emptyMap(),
+    /**
+     * The 30 juz from the content database's `juzs` table, with their opening words. Starts as
+     * the shipped ranges with no words, so the index is whole before the text has been read.
+     */
+    val juzHeadings: List<JuzHeading> = QuranStructure.defaultJuzRanges().map {
+        JuzHeading(it.juz, it.firstAyahId, it.lastAyahId, openingWords = "")
+    },
     val pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT),
     val error: UiError? = null,
 )

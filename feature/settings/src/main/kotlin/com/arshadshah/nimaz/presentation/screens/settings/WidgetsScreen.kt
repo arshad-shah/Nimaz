@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -150,8 +152,8 @@ fun WidgetsScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Intro text
@@ -845,7 +847,7 @@ private fun HijriCalendarWidgetPreview(
                             Text(
                                 text = type,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -984,7 +986,7 @@ private fun buildWidgetPreviewData(
         }
 
         val nextPrayer = prayerTimes.getOrNull(nextPrayerIndex)
-        val nextPrayerName = nextPrayer?.type?.displayName
+        val nextPrayerName = nextPrayer?.type?.displayName?.let { context.prayerShortName(it) }
             ?: context.getString(R.string.prayer_fajr)
         val nextPrayerLocalTime = nextPrayer?.time?.toLocalDateTime(timeZone)
         val nextPrayerTimeStr = nextPrayerLocalTime?.let {
@@ -1012,7 +1014,7 @@ private fun buildWidgetPreviewData(
 
         // Mark next prayer in the list
         val prayersWithNext = prayers.map { prayer ->
-            prayer.copy(isNext = prayer.name == context.prayerShortName(nextPrayerName))
+            prayer.copy(isNext = prayer.name == nextPrayerName)
         }
 
         // Get dates

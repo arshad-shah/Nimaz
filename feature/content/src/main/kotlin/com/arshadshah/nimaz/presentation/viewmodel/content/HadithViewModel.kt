@@ -321,7 +321,9 @@ class HadithViewModel @Inject constructor(
             anchorHadithId = focusHadithId
 
             val chapter = hadithUseCases.getChapterById(chapterId)
-            _readerState.update { it.copy(chapter = chapter) }
+            // The book names the reader; the chapter goes underneath it.
+            val book = chapter?.bookId?.let { hadithUseCases.getBookById(it) }
+            _readerState.update { it.copy(book = book, chapter = chapter) }
 
             hadithUseCases.getHadithsByChapter(chapterId)
                 .traceFirstEmission(telemetry, PerfMonitor.Traces.HADITH_CHAPTER_LOAD)
@@ -372,6 +374,7 @@ class HadithViewModel @Inject constructor(
                 _readerState.update {
                     it.copy(
                         hadiths = hadiths,
+                        book = null,
                         chapter = null,
                         currentHadithIndex = 0,
                         isLoading = false

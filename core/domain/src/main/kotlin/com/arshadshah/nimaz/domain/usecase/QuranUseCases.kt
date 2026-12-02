@@ -1,7 +1,10 @@
 package com.arshadshah.nimaz.domain.usecase
 
 import com.arshadshah.nimaz.domain.model.Ayah
+import com.arshadshah.nimaz.domain.model.JuzHeading
+import com.arshadshah.nimaz.domain.model.Khatam
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
+import com.arshadshah.nimaz.domain.model.QuranStructure
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.PageAyahRange
@@ -336,6 +339,34 @@ class GetPageAyahRangesUseCase @Inject constructor(
 }
 
 /**
+ * The 30 juz as Browse heads them: each juz's verses from the `juzs` table, and the first two
+ * words of the verse it is named by ([QuranStructure.namingAyahId]) from the mushaf text.
+ *
+ * Falls back to [QuranStructure.defaultJuzRanges] when the table is empty or incomplete, so the
+ * index never loses a juz; a verse whose text is missing leaves that juz's words empty.
+ */
+class GetJuzHeadingsUseCase @Inject constructor(
+    private val repository: QuranRepository
+) {
+    suspend operator fun invoke(): List<JuzHeading> {
+        val ranges = repository.getJuzRanges()
+            .takeIf { it.size == Khatam.TOTAL_JUZ }
+            ?: QuranStructure.defaultJuzRanges()
+        val namingIds = ranges.map(QuranStructure::namingAyahId)
+        val texts = repository.getAyahsByIds(namingIds.distinct())
+            .associate { it.id to it.textArabic }
+        return ranges.zip(namingIds) { range, namingId ->
+            JuzHeading(
+                juz = range.juz,
+                firstAyahId = range.firstAyahId,
+                lastAyahId = range.lastAyahId,
+                openingWords = QuranStructure.openingWords(texts[namingId].orEmpty()),
+            )
+        }
+    }
+}
+
+/**
  * The active edition's page↔ayah mapping (#325) — the single source of truth for page
  * counts, juz page spans and page→ayah lookups on the Page tab, the reader and khatam page
  * progress. Falls back to [MushafPagination.fallback] when the edition has no page data yet.
@@ -473,5 +504,6 @@ data class QuranUseCases(
     val getMushafPageLayout: GetMushafPageLayoutUseCase,
     val getVerseOfTheDay: GetVerseOfTheDayUseCase,
     val getAyahTranslation: GetAyahTranslationUseCase,
-    val getSurahRukuCounts: GetSurahRukuCountsUseCase
+    val getSurahRukuCounts: GetSurahRukuCountsUseCase,
+    val getJuzHeadings: GetJuzHeadingsUseCase,
 )

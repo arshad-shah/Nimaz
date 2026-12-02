@@ -190,3 +190,99 @@ class AmountFormattingTest {
         }
     }
 }
+
+/** C5: a comma from a German, French or Turkish decimal key is read as the decimal point. */
+class AmountCommaInputTest {
+
+    private fun typed(next: String, previous: String = "") =
+        parseAmountInput(acceptAmountInput(previous, next))
+
+    @Test
+    fun `12,50 typed or pasted is twelve and a half`() {
+        assertThat(typed("12,50")).isEqualTo(12.5)
+        assertThat(acceptAmountInput("", "12,50")).isEqualTo("12.50")
+    }
+
+    @Test
+    fun `a lone comma keystroke after digits starts the decimals`() {
+        assertThat(acceptAmountInput("1,250", "1,250,")).isEqualTo("1,250.")
+        // The field edits the ungrouped text, so that is what it really sees.
+        assertThat(acceptAmountInput("1250", "1250,")).isEqualTo("1,250.")
+        assertThat(typed("1250.5", previous = "1250.")).isEqualTo(1250.5)
+    }
+
+    @Test
+    fun `the field's own grouping commas are never reread`() {
+        // Backspacing "1,250" to "1,25" deletes a digit; it does not type a decimal comma.
+        assertThat(typed("1,25", previous = "1,250")).isEqualTo(125.0)
+        // A digit typed in front of grouped text keeps the grouping meaning.
+        assertThat(typed("91,250", previous = "1,250")).isEqualTo(91250.0)
+    }
+
+    @Test
+    fun `pasted English grouping stays grouping`() {
+        assertThat(typed("1,250")).isEqualTo(1250.0)
+        assertThat(typed("1,234,567")).isEqualTo(1234567.0)
+        assertThat(typed("1,234.56")).isEqualTo(1234.56)
+    }
+
+    @Test
+    fun `pasted German grouping reads the comma as the decimal`() {
+        assertThat(typed("1.234,56")).isEqualTo(1234.56)
+    }
+
+    @Test
+    fun `a comma never makes a second decimal point`() {
+        assertThat(acceptAmountInput("12.5", "12.5,")).isEqualTo("12.5")
+    }
+
+    @Test
+    fun `text with no comma is formatted exactly as before`() {
+        assertThat(acceptAmountInput("", "42180.5")).isEqualTo(formatAmountInput("42180.5"))
+        assertThat(acceptAmountInput("4", "")).isEqualTo("")
+    }
+
+    @Test
+    fun `a pasted comma with more than three digits after it is a decimal`() {
+        // Capped at two decimals by the formatter, never read as 12,5000.
+        assertThat(typed("12,5000")).isEqualTo(12.5)
+    }
+}
+
+/** The grouping is drawn, not typed, and the caret maps across it (C5). */
+class AmountGroupingTest {
+
+    private fun shown(raw: String) = AmountGrouping.filter(androidx.compose.ui.text.AnnotatedString(raw))
+
+    @Test
+    fun `thousands are drawn grouped, decimals never`() {
+        assertThat(shown("1234567.89").text.text).isEqualTo("1,234,567.89")
+        assertThat(shown("123").text.text).isEqualTo("123")
+        assertThat(shown("").text.text).isEqualTo("")
+        assertThat(shown("1250.").text.text).isEqualTo("1,250.")
+    }
+
+    @Test
+    fun `the caret stays after the digit it followed`() {
+        val mapping = shown("12345").offsetMapping
+        // "12,345": after "12" is 2 both ways; after "123" is after the comma, at 4.
+        assertThat(mapping.originalToTransformed(2)).isEqualTo(2)
+        assertThat(mapping.originalToTransformed(3)).isEqualTo(4)
+        assertThat(mapping.originalToTransformed(5)).isEqualTo(6)
+        assertThat(mapping.transformedToOriginal(6)).isEqualTo(5)
+        assertThat(mapping.transformedToOriginal(3)).isEqualTo(2)
+        assertThat(mapping.transformedToOriginal(0)).isEqualTo(0)
+    }
+
+    @Test
+    fun `the decimals map straight through after the last comma`() {
+        val mapping = shown("1234.5").offsetMapping
+        assertThat(mapping.originalToTransformed(6)).isEqualTo(7)
+        assertThat(mapping.transformedToOriginal(7)).isEqualTo(6)
+    }
+
+    @Test
+    fun `text that is not a plain number is drawn as it is`() {
+        assertThat(shown("12a45").text.text).isEqualTo("12a45")
+    }
+}

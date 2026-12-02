@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ fun QadaPrayerList(
     state: QadaPrayersUiState,
     onMarkCompleted: (PrayerRecord) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
 ) {
     val scrollbarState = rememberLazyListState()
     NimazScrollbarBox(
@@ -111,12 +112,10 @@ fun QadaPrayerList(
 /** How many prayers are outstanding, in one card. */
 @Composable
 private fun QadaSummaryCard(totalMissed: Int) {
-    val warningOrange = NimazColors.PrayerColors.Asr
-    val warningOrangeDark = NimazColors.OrangeDark
-
+    // White text needs the deeper oranges: Orange 500 -> 600 was 2.9-3.6:1 (U2).
     GradientCard(
         modifier = Modifier.fillMaxWidth(),
-        gradientColors = listOf(warningOrange, warningOrangeDark)
+        gradientColors = NimazColors.WarningCardGradient
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -153,7 +152,7 @@ private fun QadaSummaryCard(totalMissed: Int) {
                         )
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.9f)
+                    color = Color.White
                 )
             }
 

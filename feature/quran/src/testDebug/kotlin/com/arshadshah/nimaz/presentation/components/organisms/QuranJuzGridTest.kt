@@ -1,11 +1,15 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.arshadshah.nimaz.domain.model.QuranStructureFixture
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,16 +24,49 @@ class QuranJuzGridTest {
     @Test
     fun `renders juz medallions and names`() {
         composeRule.setThemedContent {
-            JuzGrid(onNavigateToJuz = {})
+            JuzGrid(onNavigateToJuz = {}, juzHeadings = QuranStructureFixture.juzHeadings)
         }
 
         // Medallion numbers (Column is not lazy — all 30 compose).
         composeRule.onNodeWithText("1").assertExists()
         composeRule.onNodeWithText("2").assertExists()
         composeRule.onNodeWithText("5").assertExists()
-        // Juz names — Arabic first-word of each juz.
-        composeRule.onNodeWithText("الم").assertExists()   // juz 1
-        composeRule.onNodeWithText("حم").assertExists()    // juz 26
+        // Juz names — the opening words of each juz's first verse, from the data.
+        composeRule.onNodeWithText("الٓمٓ").assertExists()   // juz 1 (2:1)
+        composeRule.onNodeWithText("حمٓ").assertExists()     // juz 26 (46:1, a verse of its own)
+    }
+
+    /**
+     * Each juz is named by the opening words of its first verse, as the shipped Qur'an text
+     * prints them: the first two words, without the rub marker or pause marks — and juz 1 by
+     * 2:1, الٓمٓ, as printed mushafs name it. Worked out here straight from the fixture's
+     * exported text, not through the app's own helper, so it is a second opinion.
+     */
+    @Test
+    fun `every juz is named by the first two words of its first verse`() {
+        val expected = QuranStructureFixture.juzRows.associate { row ->
+            row.juz to row.namingAyahOpening.split(Regex("\\s+"))
+                .filter { token -> token.any { it.isLetter() } }
+                .take(2)
+                .joinToString(" ")
+        }
+        assertThat(expected).hasSize(30)
+        assertThat(expected[1]).isEqualTo("الٓمٓ")
+
+        composeRule.setThemedContent {
+            JuzGrid(onNavigateToJuz = {}, juzHeadings = QuranStructureFixture.juzHeadings)
+        }
+
+        val shown = (1..30).associateWith { juz ->
+            composeRule.onNodeWithTag(juzGridNameTag(juz), useUnmergedTree = true)
+                .fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("")
+        }
+        val wrong = (1..30).filter { shown[it] != expected[it] }
+            .map { "juz $it: shows '${shown[it]}', verse opens '${expected[it]}'" }
+        assertWithMessage("juz names that disagree with the Qur'an text").that(wrong).isEmpty()
+        // No rub marker, sajdah sign or pause mark (U+06D6–U+06DC) in any name.
+        val marks = setOf('\u06DE', '\u06E9') + ('\u06D6'..'\u06DC')
+        assertThat(shown.values.filter { name -> name.any { it in marks } }).isEmpty()
     }
 
     @Test

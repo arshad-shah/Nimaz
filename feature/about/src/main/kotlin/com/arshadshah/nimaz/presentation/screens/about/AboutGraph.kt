@@ -164,6 +164,7 @@ fun NavGraphBuilder.aboutGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.HelpTopicDetail>()
         com.arshadshah.nimaz.presentation.screens.help.HelpTopicDetailScreen(
             topicId = args.topicId,
+            expandedItemId = args.itemId,
             onNavigateBack = { navController.popBackStack() },
             onOpenGuide = { guideId -> navController.navigate(Route.HelpGuide(guideId)) }
         )

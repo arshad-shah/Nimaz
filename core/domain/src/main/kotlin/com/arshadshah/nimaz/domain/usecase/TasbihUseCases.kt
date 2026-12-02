@@ -21,6 +21,7 @@ data class TasbihUseCases(
     val getSessionById: GetSessionByIdUseCase,
     val insertSession: InsertSessionUseCase,
     val updateSessionCount: UpdateSessionCountUseCase,
+    val updateSessionTarget: UpdateSessionTargetUseCase,
     val completeSession: CompleteSessionUseCase,
     val getTasbihStats: GetTasbihStatsUseCase,
     val getTotalCountInRange: GetTotalCountInRangeUseCase,
@@ -79,6 +80,12 @@ class InsertSessionUseCase @Inject constructor(private val repository: TasbihRep
 class UpdateSessionCountUseCase @Inject constructor(private val repository: TasbihRepository) {
     suspend operator fun invoke(id: Long, count: Int, laps: Int) =
         repository.updateSessionCount(id, count, laps)
+}
+
+/** Write a session's count *and* its target, so later laps are totalled at the new target. */
+class UpdateSessionTargetUseCase @Inject constructor(private val repository: TasbihRepository) {
+    suspend operator fun invoke(id: Long, count: Int, laps: Int, target: Int) =
+        repository.updateSessionTarget(id, count, laps, target)
 }
 
 class CompleteSessionUseCase @Inject constructor(private val repository: TasbihRepository) {

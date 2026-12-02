@@ -78,6 +78,10 @@ class HomeViewModelBehaviourTest {
     private lateinit var hadithRepository: HadithRepository
     private lateinit var duaRepository: DuaRepository
     private lateinit var settingsRepository: SettingsRepository
+    private val hijriOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val hijriSettings = object : com.arshadshah.nimaz.domain.repository.settings.HijriSettings {
+        override val hijriDayOffset: kotlinx.coroutines.flow.Flow<Int> = hijriOffset
+    }
     private lateinit var announcementRepository: AnnouncementRepository
     private lateinit var nextWorshipResolver: NextWorshipResolver
     private lateinit var widgets: RecordingWidgetRefresher
@@ -125,6 +129,7 @@ class HomeViewModelBehaviourTest {
             hadithUseCases = buildHadithUseCases(hadithRepository),
             duaUseCases = buildDuaUseCases(duaRepository),
             locationSettings = settingsRepository,
+            hijriSettings = hijriSettings,
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases),
             nextWorshipResolver = nextWorshipResolver,
@@ -151,6 +156,26 @@ class HomeViewModelBehaviourTest {
     }
 
     // ── The daily hadith card ───────────────────────────────────────────────────
+
+    /**
+     * P7. Home built its Hijri date with offset 0, so with a moon-sighting adjustment of +1 it
+     * disagreed with the widget and the calendar, which both apply it.
+     */
+    @Test
+    fun `the Hijri date applies the moon-sighting adjustment and follows it`() {
+        val today = java.time.LocalDate.now()
+        hijriOffset.value = 1
+        val vm = viewModel()
+
+        assertThat(vm.state.value.hijriDate).isEqualTo(
+            com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.toHijri(today.plusDays(1)).formatted()
+        )
+
+        hijriOffset.value = -1
+        assertThat(vm.state.value.hijriDate).isEqualTo(
+            com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.toHijri(today.minusDays(1)).formatted()
+        )
+    }
 
     @Test
     fun `the daily hadith is trimmed so the card does not become a wall of text`() = withScope {

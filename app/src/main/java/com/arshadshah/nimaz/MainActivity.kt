@@ -24,6 +24,7 @@ import com.arshadshah.nimaz.data.announcement.AnnouncementPayloadMapper
 import com.arshadshah.nimaz.data.audio.AdhanPlaybackService
 import com.arshadshah.nimaz.data.audio.QuranAudioManager
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPatternBackground
 import com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock
@@ -66,6 +67,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var announcementPayloadMapper: AnnouncementPayloadMapper
 
+    @Inject
+    lateinit var todayProvider: TodayProvider
+
     private lateinit var inAppUpdateManager: InAppUpdateManager
 
     // Receives the result of the Play in-app update confirmation dialog so the
@@ -94,6 +98,15 @@ class MainActivity : ComponentActivity() {
     // A destination resolved here from an intent, rather than by NavGraph from a key — today a
     // tapped worship reminder, which opens the screen its Home card opens.
     private var pendingRoute by mutableStateOf<Route?>(null)
+
+    /**
+     * Below API 33 the per-app locale is process-local, and a (re)created Activity would build its
+     * resources from the device configuration — so a language picked on Android 10–12 never
+     * showed until the process restarted (S10). From 33 this is a no-op.
+     */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.arshadshah.nimaz.core.common.LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -187,6 +200,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The midnight timer behind `todayChanges` does not run while the phone sleeps (P2);
+        // coming back to the foreground is when a screen left open overnight must hear the date.
+        todayProvider.recheck()
     }
 
     override fun onResume() {

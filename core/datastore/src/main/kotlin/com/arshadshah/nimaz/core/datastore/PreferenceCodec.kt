@@ -109,6 +109,8 @@ internal object PreferenceCodec {
         "zakat_silver_price_per_gram" to PrefType.DOUBLE,
         "zakat_currency" to PrefType.STRING,
         "zakat_nisab_type" to PrefType.STRING,
+        "zakat_gold_price_currency" to PrefType.STRING,
+        "zakat_silver_price_currency" to PrefType.STRING,
         "continuous_reading" to PrefType.BOOLEAN,
         "keep_screen_on" to PrefType.BOOLEAN,
         "show_tajweed" to PrefType.BOOLEAN,
@@ -147,6 +149,7 @@ internal object PreferenceCodec {
         // A delimited string of PinnedShortcut keys, not a STRING_SET: the row's order is what
         // the user arranged, and a Set discards it.
         "more_pinned_shortcuts" to PrefType.STRING,
+        "location_picker_tab" to PrefType.STRING,
         "notification_prefs_migration_version" to PrefType.INT
     )
 

@@ -161,7 +161,8 @@ class ZakatCalculatorScreenTest {
         composeRule.onNodeWithText(str(R.string.receivables)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.rental_income)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.other_assets)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.hint_weight_in_grams)).assertExists()
+        // Gold and silver both take a weight, and each row carries its own hint.
+        composeRule.onAllNodesWithText(str(R.string.hint_weight_in_grams)).assertCountEquals(2)
     }
 
     @Test
@@ -344,7 +345,8 @@ class ZakatCalculatorScreenTest {
         state.value = ZakatCalculatorUiState(nisabType = NisabType.GOLD)
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
         composeRule.waitForIdle()
 
         assertThat(settingsOpens).isEqualTo(1)
@@ -631,21 +633,65 @@ class ZakatCalculatorScreenTest {
 
     @Test
     fun `the top bar offers reset, history and settings`() {
+        // U22: at most two icons. History stays an icon; settings and reset are in the ⋮ menu.
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(str(R.string.cd_history)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).assertDoesNotExist()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).assertIsDisplayed()
+    }
+
+    private fun openOverflow() {
+        composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
+        composeRule.waitForIdle()
     }
 
     @Test
     fun `reset clears the form through the ViewModel`() {
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_reset)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).performClick()
         composeRule.waitForIdle()
 
         assertThat(events).contains(ZakatEvent.ClearAll)
+    }
+
+    @Test
+    fun `reset offers undo, and undo asks for the figures back (C14)`() {
+        render()
+
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.cd_reset)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(str(R.string.zakat_form_cleared)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).containsExactly(ZakatEvent.ClearAll, ZakatEvent.UndoClear).inOrder()
+    }
+
+    @Test
+    fun `a saved calculation says Saved and cannot be saved again (C14)`() {
+        state.value = ZakatCalculatorUiState(calculation = calculation(), isSaved = true)
+        render()
+
+        composeRule.onNodeWithText(str(R.string.saved)).assertIsDisplayed().assertIsNotEnabled()
+        composeRule.onNodeWithText(str(R.string.zakat_save_this_year)).assertDoesNotExist()
+        // Share still works on a saved calculation.
+        composeRule.onNodeWithContentDescription(str(R.string.zakat_share)).assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1400dp")
+    fun `the tablet action bar says Saved too`() {
+        state.value = ZakatCalculatorUiState(calculation = calculation(), isSaved = true)
+        render()
+
+        composeRule.onNodeWithText(str(R.string.saved)).assertIsNotEnabled()
     }
 
     @Test
@@ -655,12 +701,44 @@ class ZakatCalculatorScreenTest {
         render()
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_history)).performClick()
-        composeRule.onNodeWithContentDescription(str(R.string.zakat_settings)).performClick()
+        openOverflow()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
         composeRule.waitForIdle()
 
         assertThat(historyOpens).isEqualTo(1)
         assertThat(settingsOpens).isEqualTo(1)
         assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun `prices left in another currency are flagged, with a way to settings (C4)`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR", stalePricesCurrency = "USD")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_message, "USD", "PKR")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
+
+        assertThat(settingsOpens).isEqualTo(1)
+    }
+
+    @Test
+    fun `prices in the current currency raise no flag`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1400dp")
+    fun `the tablet layout flags stale prices too`() {
+        state.value = ZakatCalculatorUiState(currency = "PKR", stalePricesCurrency = "USD")
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_prices_stale_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.zakat_settings)).performClick()
+        assertThat(settingsOpens).isEqualTo(1)
     }
 
     @Test

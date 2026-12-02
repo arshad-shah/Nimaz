@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "core/ui/src/main/res"
-LOCALES = ("values", "values-de", "values-fr", "values-id", "values-ms", "values-tr")
+LOCALES = ("values", "values-de", "values-fr", "values-in", "values-ms", "values-tr")
 PREFIXES = ("learn_pray_", "onboarding_")
 
 

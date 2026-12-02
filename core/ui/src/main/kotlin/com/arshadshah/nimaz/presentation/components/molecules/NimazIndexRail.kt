@@ -246,13 +246,13 @@ private fun RailLetter(
         ) {
             Text(
                 text = letter.toString(),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 // Centred on the glyph, not the font's line box, or the letter sits low in its
                 // circle once the circle is filled.
                 style = TextStyle(
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    lineHeight = 10.sp,
+                    lineHeight = 11.sp,
                     lineHeightStyle = LineHeightStyle(
                         alignment = LineHeightStyle.Alignment.Center,
                         trim = LineHeightStyle.Trim.Both,
@@ -297,7 +297,7 @@ private fun ScrubBubble(letter: Char, label: String?) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     maxLines = 1,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                 )

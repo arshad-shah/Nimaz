@@ -1,8 +1,9 @@
 Yang baru:
 
-• Al-Qur'an: 15 terjemahan, pembaca yang disegarkan, pencarian di Qur'an, hadis, dan doa.
-• Markah: cari, urutkan, batalkan. Tafsir: catatan Anda sendiri.
-• “Lainnya” melaporkan fakta — salat hari ini, juz khatam Anda, zakat tahun ini — plus lima pintasan tersemat.
-• Zakat: total tetap terlihat saat mengisi, nilai desimal dalam mata uang Anda.
-• Puasa: angka terkini, puasa qada sebagai lencana.
-• Status memuat, kosong, dan galat lebih jelas.
+• Satu tampilan jelas untuk setiap daftar pilihan.
+• Panduan baru: cara waktu salat dihitung, pengaturan Anda ditandai.
+• Pengaturan salat: pita siang hari dengan waktu hari ini. Pencarian lokasi menemukan kota secara offline.
+• Al-Qur'an: jelajah per juz, pemutar ringkas, sorotan ayat dan progres khatam lebih jelas.
+• Tasbih: untaian 33 butir. Qaida: pelajaran baru dengan bintang.
+• Zakat menyimpan mata uang tiap perhitungan, dengan Urungkan.
+• Banyak perbaikan dan aksesibilitas.

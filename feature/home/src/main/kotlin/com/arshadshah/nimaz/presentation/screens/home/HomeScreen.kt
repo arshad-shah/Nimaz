@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,12 +62,11 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.components.molecules.AnnouncementBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
-import com.arshadshah.nimaz.presentation.components.molecules.PrayerTimeCard
-import com.arshadshah.nimaz.presentation.components.molecules.PrayerTimesSectionHeader
 import com.arshadshah.nimaz.presentation.components.organisms.EventCardUi
 import com.arshadshah.nimaz.presentation.components.organisms.EventsCarousel
 import com.arshadshah.nimaz.presentation.components.organisms.HomeAlsoTodaySection
@@ -177,11 +175,7 @@ fun HomeScreen(
 
     // Date rollover: with the per-second ViewModel loop gone, nothing else notices midnight.
     // The ticker reads the system clock, so this also covers timezone and manual time changes.
-    val nowForDate by rememberNow(TickResolution.MINUTES)
-    val today = remember(nowForDate) {
-        java.time.Instant.ofEpochMilli(nowForDate.toEpochMilliseconds())
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-    }
+    val today by rememberToday()
     var lastSeenDate by remember { mutableStateOf(today) }
     LaunchedEffect(today) {
         if (today != lastSeenDate) {
@@ -302,6 +296,9 @@ fun HomeScreen(
                         onOpenAnnouncementRoute = onOpenAnnouncementRoute,
                         onOpenWorship = onOpenWorship,
                         onTogglePrayer = { viewModel.onEvent(HomeEvent.TogglePrayerStatus(it)) },
+                        onSetPrayerStatus = { type, status -> viewModel.onEvent(HomeEvent.SetPrayerStatus(type, status)) },
+                        onNavigateToAlKahf = onNavigateToAlKahf,
+                        onNavigateToDua = onNavigateToDua,
                         notificationPermissionLauncher = notificationPermissionLauncher,
                         locationPermissionLauncher = locationPermissionLauncher,
                         batteryOptimizationLauncher = batteryOptimizationLauncher,
@@ -340,9 +337,10 @@ private fun HomeCompactContent(
     viewModel: HomeViewModel,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(
@@ -467,15 +465,19 @@ private fun HomeTabletContent(
     onOpenAnnouncementRoute: (String) -> Unit,
     onOpenWorship: (WorshipReminderType) -> Unit,
     onTogglePrayer: (PrayerType) -> Unit,
+    onSetPrayerStatus: (PrayerType, PrayerStatus) -> Unit,
+    onNavigateToAlKahf: () -> Unit,
+    onNavigateToDua: (duaId: String) -> Unit,
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
     viewModel: HomeViewModel,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(
@@ -578,24 +580,17 @@ private fun HomeTabletContent(
                     state = scrollbarState,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    item("prayer_times_header") {
-                        PrayerTimesSectionHeader(
-                            passedCount = homeClock.prayers.count { it.isPassed },
-                            upcomingCount = homeClock.prayers.count { !it.isPassed },
+                    // The phone's prayer card, header and status picker included (U5). The
+                    // tablet had only a tick per prayer — no on time / late / made up — and its
+                    // section header was a tap target with a settings button inside it.
+                    item("prayer_card") {
+                        HomePrayerCard(
+                            prayers = homeClock.prayers,
                             onSettingsClick = onNavigateToPrayerSettings,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp, vertical = 8.dp)
-                                .clickable { onNavigateToPrayerTimes() }
-                        )
-                    }
-
-                    items(homeClock.prayers, key = { it.type }) { prayer ->
-                        PrayerTimeCard(
-                            prayer = prayer,
-                            isActive = prayer.isNext,
-                            onClick = { onNavigateToPrayerTracker() },
-                            onToggle = { onTogglePrayer(prayer.type) },
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                            onTrackerClick = onNavigateToPrayerTracker,
+                            onTogglePrayer = onTogglePrayer,
+                            onSetPrayerStatus = onSetPrayerStatus,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -627,7 +622,22 @@ private fun HomeTabletContent(
                         dailyHadithGrade = state.dailyHadithGrade,
                         dailyDua = state.dailyDua,
                         onHadithClick = state.dailyHadithId?.let { id -> { onOpenHadith(id) } },
+                        onDuaClick = state.dailyDua?.let { dua -> { onNavigateToDua(dua.duaId) } },
                         modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+
+                    // Friday's Al-Kahf row, which only the phone layout had (U5). The hadith,
+                    // dua and worship reminder are already above, so the row stands alone.
+                    HomeAlsoTodaySection(
+                        isFriday = state.isFriday,
+                        dailyHadith = null,
+                        dailyDua = null,
+                        worshipCard = null,
+                        onNavigateToAlKahf = onNavigateToAlKahf,
+                        onOpenHadith = {},
+                        onNavigateToDua = onNavigateToDua,
+                        onOpenWorship = onOpenWorship,
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))

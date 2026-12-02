@@ -26,7 +26,6 @@ data class QiblaUiState(
     val animatedAzimuth: Float = 0f,
     val isLoading: Boolean = true,
     val error: UiError? = null,
-    val showLocationPicker: Boolean = false,
     val showCalibrationDialog: Boolean = false,
     val isArMode: Boolean = false
 )
