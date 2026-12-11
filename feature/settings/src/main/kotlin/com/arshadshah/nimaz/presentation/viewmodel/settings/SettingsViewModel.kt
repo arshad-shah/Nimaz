@@ -517,6 +517,12 @@ class SettingsViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    /** The adhan preview is a singleton player; it must not outlive the screens that started it. */
+    override fun onCleared() {
+        adhanAudioManager.stopPreview()
+        super.onCleared()
+    }
+
     fun onEvent(event: SettingsEvent) {
         // Every settings-shaped event reports itself, from one table rather than a line in
         // each of 78 branches — which is how 56 of them came to report nothing at all. See

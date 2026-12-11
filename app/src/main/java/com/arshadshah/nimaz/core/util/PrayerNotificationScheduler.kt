@@ -324,16 +324,27 @@ class PrayerNotificationScheduler internal constructor(
 
         val perfTrace = PerfMonitor.newTrace(PerfMonitor.Traces.NOTIFICATION_SCHEDULE)
 
-        val prayerTimes = prayerTimeCalculator.getPrayerTimes(
+        val today = LocalDate.now(clock())
+        fun timesFor(date: LocalDate) = prayerTimeCalculator.getPrayerTimes(
             latitude = latitude,
             longitude = longitude,
-            date = LocalDate.now(clock()),
+            date = date,
             calculationMethod = calculationMethod,
             asrCalculation = asrCalculation,
             highLatitudeRule = highLatitudeRule,
             adjustments = adjustments
         )
+        val prayerTimes = timesFor(today)
         val now = LocalDateTime.now(clock())
+        // Yesterday's prayers that are still ahead. Under the middle-of-the-night and
+        // one-seventh rules — the UK and northern Europe in summer — Isha falls after midnight,
+        // so at the 00:01 re-arm *yesterday's* Isha (≈01:00) has not happened yet. The pass
+        // used to cancel it by type and arm only tonight's, so that Isha never sounded. One
+        // request code per prayer is enough: arm the earlier occurrence, and the next 00:01
+        // pass arms the later one.
+        val stillAheadFromYesterday = timesFor(today.minusDays(1))
+            .associate { it.type to it.time.toLocalDateTime() }
+            .filterValues { it.isAfter(now) }
         var scheduledCount = 0
 
         prayerTimes.forEach { prayerTime ->
@@ -344,7 +355,8 @@ class PrayerNotificationScheduler internal constructor(
                 if (prayerTime.type == PrayerType.SUNRISE) return@forEach
             }
 
-            val prayerLocalDateTime = prayerTime.time.toLocalDateTime()
+            val prayerLocalDateTime = stillAheadFromYesterday[prayerTime.type]
+                ?: prayerTime.time.toLocalDateTime()
 
             // Only schedule if prayer time is in the future
             if (prayerLocalDateTime.isAfter(now)) {

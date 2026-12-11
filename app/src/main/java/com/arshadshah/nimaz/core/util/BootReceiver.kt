@@ -708,7 +708,7 @@ class BootReceiver : BroadcastReceiver() {
             // in the system language rather than the user's chosen one.
             val langCode = preferencesDataStore.appLanguage.first()
             if (langCode.isNotEmpty()) {
-                LocaleHelper.setLocale(context, langCode)
+                LocaleHelper.reconcile(context, langCode)
             }
 
             if (!preferencesDataStore.khatamReminderEnabled.first()) return
@@ -798,7 +798,7 @@ class BootReceiver : BroadcastReceiver() {
 
         try {
             val langCode = preferencesDataStore.appLanguage.first()
-            if (langCode.isNotEmpty()) LocaleHelper.setLocale(context, langCode)
+            if (langCode.isNotEmpty()) LocaleHelper.reconcile(context, langCode)
 
             val prefs = preferencesDataStore.userPreferences.first()
             if (!prefs.prayerNotificationsEnabled) return

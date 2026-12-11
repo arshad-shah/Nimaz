@@ -1,5 +1,9 @@
 package com.arshadshah.nimaz.data.audio
 
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.media.MediaPlayer
@@ -36,6 +40,8 @@ class AdhanAudioManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     companion object {
+        /** A temp file untouched this long belongs to a download that died, not one in flight. */
+        private const val STALE_TEMP_MILLIS = 10 * 60 * 1000L
         private const val TAG = "AdhanAudioManager"
 
         /**
@@ -223,8 +229,12 @@ class AdhanAudioManager @Inject constructor(
         isFajr: Boolean = false,
         maxRetries: Int = 3,
         onProgress: ((progress: Int) -> Unit)? = null
-    ): Boolean {
-        return withContext(Dispatchers.IO) {
+    ): Boolean = lockFor(sound.getFileName(isFajr)).withLock {
+        // One download per file at a time. Preview and Select, the service and the worker can
+        // all ask for the same file at once; they used to share one `.tmp` and delete or rename
+        // it out from under each other ("Failed to save file", a half-written adhan, a row stuck
+        // on Downloading). The second caller now waits, then finds the file already there.
+        withContext(Dispatchers.IO) {
             val fileName = sound.getFileName(isFajr)
             val outputFile = File(adhanDir, fileName)
             val tempFile = File(adhanDir, "${fileName}.tmp")
@@ -416,11 +426,22 @@ class AdhanAudioManager @Inject constructor(
      * Cleans up stale temp files from interrupted downloads.
      */
     fun cleanupTempFiles() {
-        adhanDir.listFiles()?.filter { it.name.endsWith(".tmp") }?.forEach { file ->
-            Log.d(TAG, "Cleaning up stale temp file: ${file.name}")
-            file.delete()
-        }
+        val staleBefore = System.currentTimeMillis() - STALE_TEMP_MILLIS
+        adhanDir.listFiles()
+            ?.filter { it.name.endsWith(".tmp") }
+            // Never a temp file a download is still writing: every service start, worker run and
+            // app launch calls this, and it used to delete those mid-download.
+            ?.filterNot { fileLocks[it.name.removeSuffix(".tmp")]?.isLocked == true }
+            ?.filter { it.lastModified() < staleBefore }
+            ?.forEach { file ->
+                Log.d(TAG, "Cleaning up stale temp file: ${file.name}")
+                file.delete()
+            }
     }
+
+    private val fileLocks = ConcurrentHashMap<String, Mutex>()
+
+    private fun lockFor(fileName: String): Mutex = fileLocks.getOrPut(fileName) { Mutex() }
 
     /**
      * Generates a gentle, pleasant chime sound and saves it as a WAV file.
@@ -583,9 +604,9 @@ class AdhanAudioManager @Inject constructor(
     }
 
     private fun updateDownloadState(sound: AdhanSound, state: DownloadState) {
-        _downloadState.value = _downloadState.value.toMutableMap().apply {
-            this[sound] = state
-        }
+        // `update`, not read-modify-write: downloads of two sounds report from two IO threads,
+        // and the plain version let one overwrite the other's entry.
+        _downloadState.update { it + (sound to state) }
     }
 
     /**

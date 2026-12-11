@@ -201,13 +201,28 @@ class AdhanAudioManagerTest {
     @Test
     fun `stale temp files are cleaned up and finished files are not`() {
         adhanDir.mkdirs()
-        val temp = File(adhanDir, "${AdhanSound.MAKKAH.fileName}.tmp").apply { writeBytes(ByteArray(50)) }
+        val temp = File(adhanDir, "${AdhanSound.MAKKAH.fileName}.tmp").apply {
+            writeBytes(ByteArray(50))
+            setLastModified(System.currentTimeMillis() - 60 * 60 * 1000L) // an hour old
+        }
         val done = writeAudio(AdhanSound.MISHARY, isFajr = false)
 
         manager.cleanupTempFiles()
 
         assertThat(temp.exists()).isFalse()
         assertThat(done.exists()).isTrue()
+    }
+
+    @Test
+    fun `a temp file written moments ago is left alone, since a download may still be writing it`() {
+        // Every service start, worker run and app launch cleans up. It used to delete the temp
+        // file of a download that was still in progress.
+        adhanDir.mkdirs()
+        val fresh = File(adhanDir, "${AdhanSound.MAKKAH.fileName}.tmp").apply { writeBytes(ByteArray(50)) }
+
+        manager.cleanupTempFiles()
+
+        assertThat(fresh.exists()).isTrue()
     }
 
     @Test

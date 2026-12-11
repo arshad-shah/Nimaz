@@ -144,11 +144,11 @@ class AdhanDownloadService : Service() {
         }
 
         when (intent?.action) {
-            ACTION_DOWNLOAD_DEFAULT -> downloadDefaultAdhan()
+            ACTION_DOWNLOAD_DEFAULT -> downloadDefaultAdhan(startId)
             ACTION_DOWNLOAD_SELECTED -> {
                 val soundName = intent.getStringExtra(EXTRA_ADHAN_SOUND)
                 if (soundName != null) {
-                    downloadSelectedAdhan(AdhanSound.fromName(soundName))
+                    downloadSelectedAdhan(AdhanSound.fromName(soundName), startId)
                 } else {
                     stopSelf()
                 }
@@ -160,7 +160,11 @@ class AdhanDownloadService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun downloadDefaultAdhan() {
+    /**
+     * `stopSelf(startId)`, not `stopSelf()`, in both: the first download to finish used to stop
+     * the service, and `onDestroy` cancelled whichever download was still running.
+     */
+    private fun downloadDefaultAdhan(startId: Int) {
         serviceScope.launch {
             try {
                 adhanAudioManager.cleanupTempFiles()
@@ -175,12 +179,12 @@ class AdhanDownloadService : Service() {
                 Log.e(TAG, "Download service error", e)
                 showErrorNotification()
             } finally {
-                stopSelf()
+                stopSelf(startId)
             }
         }
     }
 
-    private fun downloadSelectedAdhan(sound: AdhanSound) {
+    private fun downloadSelectedAdhan(sound: AdhanSound, startId: Int) {
         serviceScope.launch {
             try {
                 adhanAudioManager.cleanupTempFiles()
@@ -194,7 +198,7 @@ class AdhanDownloadService : Service() {
                 Log.e(TAG, "Download service error", e)
                 showErrorNotification()
             } finally {
-                stopSelf()
+                stopSelf(startId)
             }
         }
     }
