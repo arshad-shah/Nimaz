@@ -363,6 +363,22 @@ Canonical reference: `presentation/viewmodel/help/HelpViewModel.kt` — a featur
 ViewModel in the sub-package layout, with one exhaustive `onEvent`, `Telemetry` injected, and
 `catchAndReport` applied inside its `flatMapLatest` rather than outside it.
 
+**Every coroutine has a failure path, and none of them swallows cancellation.** Three helpers in
+`:core:common`'s `core/monitoring/`, one per shape:
+
+- **`launchSafely` / `launchBestEffort`** for every launch — never a bare `viewModelScope.launch`.
+- **`catchAndReport` before every `.stateIn(viewModelScope, …)`.** `stateIn` launches a collector
+  in `viewModelScope` too, so an upstream Room or DataStore error kills the app exactly as a bare
+  launch would. It terminates the flow, so on a `flatMapLatest` it goes on the **inner** flow, or
+  one failed lesson stops the selection chain for good (`QaidaReaderViewModelTest` pins this).
+  Where the upstream type is non-null and the fallback is `null`, widen it explicitly:
+  `.catchAndReport<Foo?>(…) { emit(null) }`.
+- **`runCatchingCancellable`** wherever `runCatching { }` or a `catch (e: Exception)` would wrap
+  a suspend call. Both catch `CancellationException`, which turns a normal stop (WorkManager
+  ending a job, the user leaving, a `withTimeout`) into a reported crash and a retry. A catch-all
+  in coroutine code is preceded by `catch (c: CancellationException) { throw c }`; a timeout that
+  is an *expected* outcome is caught by name first, as `BootReceiver.onReceive` does.
+
 **A feature gets its own sub-package, holding three files:**
 
 ```
@@ -2463,7 +2479,8 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:feature:quran`** | `nimaz.android.feature` | The reader, khatam and bookmarks, plus the whole Mushaf rendering stack. (`TajweedParser` came here in PR 19 and went on to `:core:ui` in PR 21, when `QuranSettingsScreen` took `TajweedLegendSheet` to a second feature module.) The largest feature. **`QuranDao` stays in `:core:database`** — four repositories use it. **`QuranAudioManager` stays in `:app`**, behind the `QuranPlayback` port, because `MainActivity` holds one too. |
 | **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` too. |
 | **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
-| **`:app`** | `nimaz.android.application` | **27 files, 5,881 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
+| **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and twelve Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
+| **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
 | **`:baselineprofile`** | `com.android.test` | Generates `app/src/main/baseline-prof.txt`. Nothing depends on it at runtime and no product code lives there. |
 
 Plus one **included build**, `build-logic`, which is not a module of the app — it produces the
@@ -2491,8 +2508,12 @@ definition, so the rule worth enforcing there is the *direction* one from `SPEC.
 **`:core:*` never depends on `:feature:*` or `:app`, and no `:feature:*` depends on another
 `:feature:*`**. Nothing in the compiler objects to a sideways
 `implementation(project(":feature:quran"))`; it just quietly rebuilds the mesh the epic exists to
-remove. The task reads *declared* project dependencies across every configuration and fails on
-one that points the wrong way.
+remove. **A feature also never depends on the data layer** — `:core:data`, `:core:datastore`,
+`:core:database`, or `:core:rail` (reached only through `:core:ui`). That rule is on the
+*target*, so a feature module created tomorrow is covered without anyone editing a list; the one
+real edge, `:feature:settings → :core:data` (§9), is named in `DATA_LAYER_EXCEPTIONS`. Before the
+rule, three such edges sat in build files with no source using them. The task reads *declared*
+project dependencies across every configuration and fails on one that points the wrong way.
 
 **Shared test fakes cross the boundary through `testFixtures`,** not by duplication.
 `:core:domain` publishes `src/testFixtures` — `FakeTodayProvider`, `FakeSearchSettings`,

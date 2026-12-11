@@ -1,10 +1,12 @@
 package com.arshadshah.nimaz.presentation.viewmodel.home
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.core.text.StringProvider
 import com.arshadshah.nimaz.domain.time.TodayProvider
@@ -125,6 +127,10 @@ class HomeViewModel @Inject constructor(
                     lastShownAnnouncementId = active.id
                     telemetry.announcementShown(active.id, active.type.key)
                 }
+            }
+            // A banner is decoration: an announcement-store failure hides it, never the screen.
+            .catchAndReport(telemetry, AppAnalytics.Feature.HOME, "observe_announcement") {
+                emit(AnnouncementUiState())
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnnouncementUiState())
 
@@ -732,7 +738,7 @@ class HomeViewModel @Inject constructor(
         // Guarded end-to-end: this runs from a bare viewModelScope loop, so an
         // escaping exception would reach the uncaught handler and crash the app.
         // The card is optional — on failure we simply show nothing.
-        val card = runCatching {
+        val card = runCatchingCancellable {
             val now = LocalDateTime.now()
             val cached = worshipOccurrence
             // An occurrence stays valid until its window closes (or its event, if it has no

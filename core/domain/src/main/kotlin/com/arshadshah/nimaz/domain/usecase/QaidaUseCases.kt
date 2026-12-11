@@ -41,7 +41,6 @@ data class QaidaUseCases(
     val getCell: GetQaidaCellUseCase,
     // Progress / gamification (sub-issue E, #176)
     val markCellHeard: MarkCellHeardUseCase,
-    val unlockNextLesson: UnlockNextLessonUseCase,
     val getCourseProgress: GetCourseProgressUseCase,
     val resetProgress: ResetQaidaProgressUseCase,
     val observeCompletedCells: ObserveCompletedCellsUseCase,

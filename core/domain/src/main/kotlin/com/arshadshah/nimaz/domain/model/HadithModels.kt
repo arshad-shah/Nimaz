@@ -97,13 +97,3 @@ data class HadithSearchResult(
     val chapterName: String,
     val matchedText: String
 )
-
-data class HadithBookWithChapters(
-    val book: HadithBook,
-    val chapters: List<HadithChapter>
-)
-
-data class HadithChapterWithHadiths(
-    val chapter: HadithChapter,
-    val hadiths: List<Hadith>
-)

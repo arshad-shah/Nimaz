@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.ai
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.google.android.play.core.integrity.IntegrityManagerFactory
@@ -69,12 +70,16 @@ class IntegrityTokenProvider(
         return try {
             try {
                 requestToken(obtainProvider(projectNumber))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 // The warmed-up provider can go stale (Play services updated or
                 // evicted its state) — re-prepare once and retry before giving up.
                 invalidateProvider()
                 requestToken(obtainProvider(projectNumber))
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             debugFallback()

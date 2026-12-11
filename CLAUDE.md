@@ -5,7 +5,7 @@ Nimaz is an offline-first Android Islamic companion app: **Kotlin + Jetpack Comp
 DataStore, type-safe Navigation Compose.
 
 **The Gradle module split (#551) is complete.** Twenty modules plus `:baselineprofile` —
-seven `:core:*`, twelve `:feature:*`, and `:app` reduced to **27 files / 5,881 lines**, 4% of the
+seven `:core:*`, twelve `:feature:*`, and `:app` reduced to **31 files / 6,237 lines**, 4% of the
 codebase. What is left in `:app` is `MainActivity`, `NimazApp`, `AppInitializer`, `NavGraph.kt`,
 the adhan players and prayer-notification machinery, `QuranAudioManager`, AboutLibraries, and the
 seven Hilt bindings pinned to one of those.
@@ -104,8 +104,9 @@ The eighteen modules that came out of it, and what each one owns:
   the other three are `:feature:prayer`, and `PrayerGraph.kt` split along the same line.
 - **`:feature:prayer`** (`feature/prayer/`) — prayer times, the monthly table, qibla and the
   night-worship window: when each prayer *is*, to `:feature:tracker`'s what the user *did* about
-  it. The two share `PrayerRepository` through `:core:domain`. **The adhan players and the prayer
-  notification machinery stayed in `:app`** — nothing in this module names them, and their real
+  it. The two share `PrayerRepository` through `:core:domain`. **The adhan players (`AdhanPlaybackService`, `AdhanDownloadService`) and the prayer
+  notification machinery stayed in `:app`** — `AdhanAudioManager`, which downloads and previews
+  the sounds, is in `:core:data` — nothing in this module names them, and their real
   consumers are the settings surface (`SettingsViewModel`, the three notification screens) plus
   `AppInitializer`, so moving them here would have created a `:feature:settings` →
   `:feature:prayer` edge in the very next PR. **"Where a file sounds like it belongs" is not
@@ -265,6 +266,9 @@ The obligations, in short:
 2. ViewModels inject **`XxxUseCases`**, not repositories or DAOs.
 3. ViewModels expose `StateFlow<XxxUiState>` (immutable `data class`) + a single
    `onEvent(event: XxxEvent)` (sealed interface). No exposed `MutableStateFlow`/`LiveData`.
+   Every coroutine has a failure path that lets cancellation through: `launchSafely` for a
+   launch, `catchAndReport` before every `.stateIn(…)`, and `runCatchingCancellable` (never
+   `runCatching`) around a suspend call — `docs/ARCHITECTURE.md` §4.1.
 4. Repositories return **domain models**; map at the data layer (`Entity.toDomain()` /
    `Model.toEntity()`).
 5. **A binding lives in the module that owns the implementation.** `@Binds` for interface→impl,

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.location
 
+import kotlinx.coroutines.CancellationException
 import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
@@ -172,6 +173,8 @@ class LocationViewModel @Inject constructor(
                         .take(5)
                     _state.update { it.copy(recentLocations = recentLocations) }
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 telemetry.failure(DOMAIN, "load_recent", e)
                 // Silently fail
@@ -213,6 +216,8 @@ class LocationViewModel @Inject constructor(
                 _state.update {
                     it.copy(searchResults = results, searchedQuery = query, isSearching = false)
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 telemetry.failure(DOMAIN, "search", e)
                 _state.update {
@@ -241,6 +246,8 @@ class LocationViewModel @Inject constructor(
     private suspend fun searchWithGeocoder(query: String): List<SearchLocation> =
         try {
             deviceLocation.search(query).distinctBy { "${it.name}, ${it.country}" }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             telemetry.failure(DOMAIN, "geocode_search", e)
             emptyList()
@@ -313,6 +320,8 @@ class LocationViewModel @Inject constructor(
         if (!isLocationSet(prefs.latitude, prefs.longitude)) return null
         val row = try {
             prayerUseCases.getCurrentLocation().firstOrNull()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             telemetry.failure(DOMAIN, "snapshot_location_row", e)
             null
@@ -431,6 +440,8 @@ class LocationViewModel @Inject constructor(
     private suspend fun reverseGeocode(latitude: Double, longitude: Double): String =
         try {
             deviceLocation.reverseGeocode(latitude, longitude) ?: UNKNOWN_LOCATION
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             telemetry.failure(DOMAIN, "reverse_geocode", e)
             UNKNOWN_LOCATION

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
@@ -245,7 +246,7 @@ class KhatamViewModel @Inject constructor(
     /** A single resolver keeps list/detail ranges, counts and fallback labels identical. */
     private suspend fun resolveReading(snapshot: KhatamDetailSnapshot): Reading {
         val next = khatamUseCases.getNextUnreadPosition(snapshot.khatam.id)
-        val surahs = runCatching { quranUseCases.getSurahList().first() }.getOrDefault(emptyList())
+        val surahs = runCatchingCancellable { quranUseCases.getSurahList().first() }.getOrDefault(emptyList())
         val startId = next?.let { globalAyahId(surahs, it.first, it.second) }
         val portion = snapshot.readAtByAyah?.let { getTodaysPortion.forDay(snapshot.khatam, it) }
             ?: if (snapshot.readAtByAyah == null) getTodaysPortion(snapshot.khatam, startId) else null
@@ -259,7 +260,7 @@ class KhatamViewModel @Inject constructor(
     }
 
     private suspend fun surahName(surahNumber: Int): String? =
-        runCatching { quranUseCases.getSurahByNumber(surahNumber)?.nameEnglish }.getOrNull()
+        runCatchingCancellable { quranUseCases.getSurahByNumber(surahNumber)?.nameEnglish }.getOrNull()
 
     /**
      * The global id of a verse, from the cumulative verse counts.
@@ -441,7 +442,7 @@ class KhatamViewModel @Inject constructor(
             telemetry,
             AppAnalytics.Feature.KHATAM,
             "launch_action"
-        ) { runCatching { block() } }
+        ) { runCatchingCancellable { block() } }
     }
 
     private companion object {

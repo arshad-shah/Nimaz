@@ -56,7 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -64,7 +63,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,28 +74,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazChipVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
-
-/**
- * Search result data.
- */
-data class SearchResult(
-    val id: String,
-    val title: String,
-    val subtitle: String?,
-    val type: SearchResultType,
-    val highlightedText: String? = null
-)
-
-enum class SearchResultType {
-    QURAN,
-    HADITH,
-    DUA,
-    SURAH,
-    CHAPTER,
-    CATEGORY
-}
 
 /**
  * Pinned height for the search bar. Matches Material 3's standard
@@ -610,95 +587,6 @@ fun ExpandableSearchBar(
         if (isExpanded) {
             focusRequester.requestFocus()
         }
-    }
-}
-
-@Composable
-private fun SearchResultCard(
-    result: SearchResult,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        style = NimazCardStyle.FILLED,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Type indicator
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(getSearchResultTypeColor(result.type).copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = getSearchResultTypeLabel(result.type),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = getSearchResultTypeColor(result.type)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = result.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (result.subtitle != null) {
-                    Text(
-                        text = result.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (result.highlightedText != null) {
-                    Text(
-                        text = result.highlightedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun getSearchResultTypeColor(type: SearchResultType): Color {
-    return when (type) {
-        SearchResultType.QURAN -> NimazColors.QuranColors.Meccan
-        SearchResultType.HADITH -> NimazColors.QuranColors.Medinan
-        SearchResultType.DUA -> NimazColors.Tertiary
-        SearchResultType.SURAH -> NimazColors.QuranColors.Meccan
-        SearchResultType.CHAPTER -> NimazColors.QuranColors.Medinan
-        SearchResultType.CATEGORY -> NimazColors.Tertiary
-    }
-}
-
-private fun getSearchResultTypeLabel(type: SearchResultType): String {
-    return when (type) {
-        SearchResultType.QURAN -> "Q"
-        SearchResultType.HADITH -> "H"
-        SearchResultType.DUA -> "D"
-        SearchResultType.SURAH -> "S"
-        SearchResultType.CHAPTER -> "C"
-        SearchResultType.CATEGORY -> "C"
     }
 }
 

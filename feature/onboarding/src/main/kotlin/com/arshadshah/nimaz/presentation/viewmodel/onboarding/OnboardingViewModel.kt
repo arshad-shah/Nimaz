@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.onboarding
 
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter

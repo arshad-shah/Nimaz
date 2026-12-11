@@ -46,7 +46,7 @@ class ServiceAdhanDownloaderTest {
         every { WorkManager.getInstance(any<Context>()) } returns workManager
         every {
             workManager.enqueueUniqueWork(
-                AdhanDownloadWorker.WORK_NAME,
+                match { it.startsWith(AdhanDownloadWorker.WORK_NAME) },
                 ExistingWorkPolicy.KEEP,
                 capture(request),
             )
@@ -124,7 +124,7 @@ class ServiceAdhanDownloaderTest {
     private fun assertQueuedSound(sound: String?) {
         verify(exactly = 1) {
             workManager.enqueueUniqueWork(
-                AdhanDownloadWorker.WORK_NAME,
+                match { it.startsWith(AdhanDownloadWorker.WORK_NAME) },
                 ExistingWorkPolicy.KEEP,
                 any<OneTimeWorkRequest>(),
             )

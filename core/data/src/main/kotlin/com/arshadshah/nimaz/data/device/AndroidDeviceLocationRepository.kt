@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.device
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -113,7 +114,7 @@ class AndroidDeviceLocationRepository @Inject constructor(
         blocking: (Geocoder) -> List<Address>?,
     ): List<Address> {
         val geocoder = Geocoder(context, Locale.getDefault())
-        return runCatching {
+        return runCatchingCancellable {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { continuation ->
                     listener(geocoder) { addresses -> continuation.resume(addresses) }

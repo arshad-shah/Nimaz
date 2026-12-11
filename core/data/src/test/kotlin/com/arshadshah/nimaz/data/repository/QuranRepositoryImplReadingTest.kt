@@ -15,6 +15,7 @@ import com.arshadshah.nimaz.data.local.user.BookmarkEntity
 import com.arshadshah.nimaz.data.local.user.BookmarkKind
 import com.arshadshah.nimaz.data.local.user.ReadingProgressDao
 import com.arshadshah.nimaz.domain.model.MushafScript
+import com.arshadshah.nimaz.domain.model.QuranBookmark
 import com.arshadshah.nimaz.domain.model.QuranTranslation
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.SajdaType
@@ -461,33 +462,6 @@ class QuranRepositoryImplReadingTest {
     }
 
     @Test
-    fun `a verse that is only favourited is not reported as bookmarked`() = runTest {
-        coEvery { bookmarkDao.find(BookmarkKind.AYAH, 262) } returns
-            mark(targetId = 262, bookmarked = false, favourite = true)
-
-        // One row, two flags: asking for the bookmark must not answer with the favourite.
-        assertThat(repository.getBookmarkByAyahId(262)).isNull()
-    }
-
-    @Test
-    fun `a bookmarked verse reports its note and colour`() = runTest {
-        coEvery { bookmarkDao.find(BookmarkKind.AYAH, 262) } returns
-            mark(targetId = 262, bookmarked = true, note = "memorise", colour = "#FF0000")
-
-        val bookmark = repository.getBookmarkByAyahId(262)!!
-
-        assertThat(bookmark.note).isEqualTo("memorise")
-        assertThat(bookmark.color).isEqualTo("#FF0000")
-    }
-
-    @Test
-    fun `a verse with no row at all reports no bookmark`() = runTest {
-        coEvery { bookmarkDao.find(BookmarkKind.AYAH, 262) } returns null
-
-        assertThat(repository.getBookmarkByAyahId(262)).isNull()
-    }
-
-    @Test
     fun `the bookmarked flag is observed rather than polled`() = runTest {
         every { bookmarkDao.observeIsBookmarked(BookmarkKind.AYAH, 262) } returns flowOf(true)
 
@@ -511,7 +485,10 @@ class QuranRepositoryImplReadingTest {
         coEvery { bookmarkDao.upsert(capture(saved)) } returns Unit
 
         repository.updateBookmark(
-            repository.getBookmarkByAyahId(262)!!.copy(note = "edited", color = "#00FF00")
+            QuranBookmark(
+                id = 0, ayahId = 262, surahNumber = 2, ayahNumber = 255,
+                note = "edited", color = "#00FF00", createdAt = 1L, updatedAt = 1L,
+            )
         )
 
         assertThat(saved.single().favourite).isTrue()
@@ -606,22 +583,6 @@ class QuranRepositoryImplReadingTest {
         )
 
         assertThat(repository.getSurahRukuCounts().first()).containsExactly(1, 1, 2, 40)
-    }
-
-    // ── initialisation ────────────────────────────────────────────────────────
-
-    @Test
-    fun `an artifact with surahs in it counts as initialised`() = runTest {
-        repository.initializeQuranData()
-
-        assertThat(repository.isDataInitialized()).isTrue()
-    }
-
-    @Test
-    fun `an artifact with no surahs counts as uninitialised`() = runTest {
-        every { quranDao.getAllSurahs() } returns flowOf(emptyList())
-
-        assertThat(repository.isDataInitialized()).isFalse()
     }
 
     // ── fixtures ──────────────────────────────────────────────────────────────

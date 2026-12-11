@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget.core
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
@@ -72,6 +73,8 @@ suspend fun <S> CoroutineWorker.refreshWidget(
     // next chance.
     val glanceIds = try {
         GlanceAppWidgetManager(context).getGlanceIds(widgetClass)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
     } catch (e: Exception) {
         CrashReporter.log("$workerName could not list its widgets")
         CrashReporter.recordException(e)
@@ -82,6 +85,8 @@ suspend fun <S> CoroutineWorker.refreshWidget(
     return try {
         updateWidgetState(context, widget, definition, glanceIds, success())
         ListenableWorker.Result.success()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
     } catch (e: Exception) {
         CrashReporter.log("$workerName failed")
         CrashReporter.recordException(e)
@@ -127,6 +132,8 @@ private suspend fun <S> publishErrorIfNothingToKeep(
             return
         }
         updateWidgetState(context, widget, definition, glanceIds, error())
+    } catch (cancellation: CancellationException) {
+        throw cancellation
     } catch (e: Exception) {
         // The failure handler failing is not worth failing the worker over — the retry above
         // still stands.

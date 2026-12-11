@@ -41,8 +41,9 @@ import java.io.File
  *
  * 1. The artifact carries no user tables. `artifact.content-only` fails the data build if one
  *    reappears, and `DeviceStateCorpusTest` asserts each is absent.
- * 2. Nothing writes to this database at runtime. The `@Insert`/`DELETE FROM` methods still on
- *    its DAOs are leftovers of the six seeders retired at versionCode 385.
+ * 2. Nothing the user makes is written to this database at runtime. The `@Insert`/`DELETE FROM`
+ *    methods still on its DAOs are leftovers of the six seeders retired at versionCode 385.
+ *    (Custom tasbih presets *were*, until the Dec 2026 audit; see [customPresetsBlocking].)
  * 3. **A device that upgraded from schemaVersion ≤22 still physically holds the old user tables
  *    in this file**, kept deliberately so `LegacyUserDataImport` can copy them out and so a bug
  *    in that copy stays survivable. Deleting the file before that copy has run would destroy the
@@ -130,6 +131,14 @@ class ContentArtifactInstaller(
             }
         }
 
+        // Presets a person made, written here by builds before the Dec 2026 audit. Same shape as
+        // the legacy gate: hold the replace one launch while `UserDataMigrator` copies them out.
+        if (!store.customPresetsRescued() && customPresetsBlocking(database)) {
+            Log.i(TAG, "holding off the content replace: custom tasbih presets not yet copied")
+            noteDeferral(CUSTOM_PRESETS)
+            return Outcome.DeferredForLegacyData(CUSTOM_PRESETS)
+        }
+
         // Traced from here, not from the top of the method. The three early returns above are a
         // flag read apiece and would land in the same histogram as a real replace, dragging the
         // reported median of "how long does a content release cost a user" to nearly zero — the
@@ -212,6 +221,28 @@ class ContentArtifactInstaller(
         "unreadable"
     }
 
+    /**
+     * Whether the content database holds presets a person made (`is_custom = 1`).
+     *
+     * Read-only and outside Room, like [legacyDataBlocking], and for the same reason a failed
+     * read answers "yes": refusing to replace is always the recoverable answer.
+     */
+    private fun customPresetsBlocking(database: File): Boolean = try {
+        SQLiteDatabase.openDatabase(database.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            val hasTable = db.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                arrayOf(CUSTOM_PRESETS),
+            ).use { it.moveToFirst() }
+            hasTable && db.rawQuery(
+                "SELECT EXISTS(SELECT 1 FROM `$CUSTOM_PRESETS` WHERE is_custom = 1)",
+                null,
+            ).use { it.moveToFirst() && it.getInt(0) == 1 }
+        }
+    } catch (e: SQLiteException) {
+        Log.w(TAG, "could not inspect the content database for custom presets", e)
+        true
+    }
+
     sealed interface Outcome {
         /** No database yet — `createFromAsset` will copy this artifact. */
         data object FreshInstall : Outcome
@@ -240,6 +271,9 @@ class ContentArtifactInstaller(
         const val STUCK_AFTER_DEFERRALS = 3
 
         private const val TAG = "ContentArtifactInstaller"
+
+        /** The content table that also held user-made presets. */
+        private const val CUSTOM_PRESETS = "tasbih_presets"
 
         /**
          * Tables the app writes to at runtime. Mirrors `user_tables` in the data console's

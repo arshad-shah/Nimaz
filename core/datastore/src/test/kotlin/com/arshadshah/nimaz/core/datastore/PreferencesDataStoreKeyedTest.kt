@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
  * The preferences that take a prayer as an argument, and the one migration that rewrites them.
  *
  * `PreferencesDataStoreTest` covers the plain pairs. These are different in shape and in risk: a
- * `when (prayer.lowercase())` over six arms, written three times over, each arm one line long and
+ * `when (prayer.lowercase())` over six arms, written twice over, each arm one line long and
  * each line differing from its neighbour by one word. A crossed arm — Asr's toggle writing
  * Maghrib's key — is not visible in the settings screen (both switches move independently, one of
  * them just moves the wrong prayer) and it is not visible in the key golden, because both keys
@@ -37,7 +37,6 @@ class PreferencesDataStoreKeyedTest {
 
     /** Sunrise has an adjustment and a notification, but never an adhan. */
     private val allPrayers = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
-    private val adhanPrayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     @Before
     fun setUp() {
@@ -60,14 +59,6 @@ class PreferencesDataStoreKeyedTest {
         "asr" -> store.asrNotificationEnabled
         "maghrib" -> store.maghribNotificationEnabled
         else -> store.ishaNotificationEnabled
-    }
-
-    private fun adhan(prayer: String): Flow<Boolean> = when (prayer) {
-        "fajr" -> store.fajrAdhanEnabled
-        "dhuhr" -> store.dhuhrAdhanEnabled
-        "asr" -> store.asrAdhanEnabled
-        "maghrib" -> store.maghribAdhanEnabled
-        else -> store.ishaAdhanEnabled
     }
 
     // ---- Time adjustments ----
@@ -164,54 +155,6 @@ class PreferencesDataStoreKeyedTest {
         assertThat(store.ishaNotificationEnabled.first()).isTrue()
     }
 
-    // ---- Per-prayer adhan toggles ----
-
-    @Test
-    fun `each prayer's adhan toggle reaches that prayer and no other`() = runTest {
-        store.clearAllData()
-
-        adhanPrayers.forEach { prayer ->
-            store.setPrayerAdhanEnabled(prayer, false)
-
-            adhanPrayers.forEach { other ->
-                assertWithMessage("$other after toggling $prayer")
-                    .that(adhan(other).first())
-                    .isEqualTo(other != prayer)
-            }
-            store.clearAllData()
-        }
-    }
-
-    @Test
-    fun `sunrise never gets an adhan, whatever is written`() = runTest {
-        // There is no sunrise adhan key; the setter has no arm for it and the reader answers
-        // false outright, so a sync payload naming it cannot turn one on.
-        store.clearAllData()
-
-        store.setPrayerAdhanEnabled("sunrise", true)
-
-        assertThat(store.isAdhanEnabledForPrayer("sunrise").first()).isFalse()
-    }
-
-    @Test
-    fun `the adhan lookup answers per prayer`() = runTest {
-        store.clearAllData()
-        store.setPrayerAdhanEnabled("asr", false)
-
-        adhanPrayers.forEach { prayer ->
-            assertWithMessage(prayer)
-                .that(store.isAdhanEnabledForPrayer(prayer).first())
-                .isEqualTo(prayer != "asr")
-        }
-    }
-
-    @Test
-    fun `the adhan lookup answers no for a prayer it has never heard of`() = runTest {
-        store.clearAllData()
-
-        assertThat(store.isAdhanEnabledForPrayer("tahajjud").first()).isFalse()
-    }
-
     // ---- Alert style and pre-reminder ----
 
     @Test
@@ -303,7 +246,6 @@ class PreferencesDataStoreKeyedTest {
         store.clearAllData()
         store.setThemeMode("dark")
         store.setQuranArabicFontSize(34f)
-        store.setTasbihSelectedPresetId(9L)
         store.setZakatGoldPricePerGram(72.5)
         store.setPrayerAdjustment("fajr", -3)
         val exported = store.exportAllPreferences()
@@ -311,12 +253,51 @@ class PreferencesDataStoreKeyedTest {
         store.clearAllData()
         store.importPreferences(exported)
 
-        // Every type family: string, float, long, double, int.
+        // Every type family the wire carries: string, float, double, int. (Every Long key is
+        // device-local — a row id or a consent timestamp — so none travels.)
         assertThat(store.themeMode.first()).isEqualTo("dark")
         assertThat(store.quranArabicFontSize.first()).isEqualTo(34f)
-        assertThat(store.tasbihSelectedPresetId.first()).isEqualTo(9L)
         assertThat(store.zakatGoldPricePerGram.first()).isEqualTo(72.5)
         assertThat(store.fajrAdjustment.first()).isEqualTo(-3)
+    }
+
+    @Test
+    fun `this device's location and local ids never leave it`() = runTest {
+        store.clearAllData()
+        store.updateLocation(53.349805, -6.26031, "Dublin")
+        // current_location_id has no setter any more (#678); updateLocation's three keys and the
+        // preset ids below still prove device-local keys stay out of the export.
+        store.setTasbihSelectedPresetId(100_004L)
+        store.setTasbihPresetSeedVersion(3)
+        store.setThemeMode("dark")
+
+        val exported = store.exportAllPreferences()
+
+        assertThat(exported.keys).containsNoneOf(
+            "latitude", "longitude", "location_name", "current_location_id",
+            "tasbih_selected_preset", "tasbih_preset_seed_version",
+        )
+        assertThat(exported).containsKey("theme_mode")
+    }
+
+    @Test
+    fun `an import from a peer leaves this device's prayer location where it was`() = runTest {
+        store.clearAllData()
+        store.updateLocation(21.4225, 39.8262, "Makkah")
+
+        // What an older build, which exported everything, would send.
+        store.importPreferences(
+            mapOf(
+                "latitude" to "53.349805",
+                "longitude" to "-6.26031",
+                "location_name" to "Dublin",
+                "current_location_id" to "7",
+            )
+        )
+
+        assertThat(store.latitude.first()).isEqualTo(21.4225)
+        // Unset before, unset after: the peer's "7" was refused rather than written.
+        assertThat(store.currentLocationId.first()).isNull()
     }
 
     @Test
@@ -328,6 +309,9 @@ class PreferencesDataStoreKeyedTest {
         store.importPreferences(mapOf("a_key_from_the_future" to "whatever", "theme_mode" to "dark"))
 
         assertThat(store.themeMode.first()).isEqualTo("dark")
+        // Not stored at all: a String parked under it would throw once an upgrade declares the
+        // key with its real type.
+        assertThat(store.exportAllPreferences()).doesNotContainKey("a_key_from_the_future")
     }
 
     @Test

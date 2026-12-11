@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
@@ -313,6 +314,8 @@ class AdhanAudioManager @Inject constructor(
                             )
                             updateDownloadState(sound, DownloadState.Completed)
                             return@withContext true
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
                         } catch (e: Exception) {
                             CrashReporter.recordException(e)
                             lastError = "Failed to save file: ${e.message}"
@@ -320,6 +323,8 @@ class AdhanAudioManager @Inject constructor(
                             outputFile.delete()
                         }
                     }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
                 } catch (e: Exception) {
                     CrashReporter.recordException(e)
                     lastError = e.message ?: "Download failed"

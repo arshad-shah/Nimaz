@@ -75,10 +75,6 @@ interface HadithDao {
     @Query("SELECT chapter_id AS chapterId, COUNT(*) AS hadithCount FROM hadiths WHERE book_id = :bookId GROUP BY chapter_id ORDER BY chapter_id ASC")
     fun getChapterCountsForBook(bookId: Int): Flow<List<HadithChapterCount>>
 
-    // Get all hadiths (for hadith of the day)
-    @Query("SELECT * FROM hadiths")
-    fun getAllHadiths(): Flow<List<HadithEntity>>
-
     // Get total hadith count (more efficient for hadith of the day calculation)
     @Query("SELECT COUNT(*) FROM hadiths")
     suspend fun getHadithCount(): Int

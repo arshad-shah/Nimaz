@@ -25,7 +25,6 @@ import com.arshadshah.nimaz.domain.usecase.MarkCellHeardUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedCellsUseCase
 import com.arshadshah.nimaz.domain.usecase.QaidaUseCases
 import com.arshadshah.nimaz.domain.usecase.ResetQaidaProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.UnlockNextLessonUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coVerify
 import io.mockk.every
@@ -35,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -74,7 +74,6 @@ class QaidaReaderViewModelTest {
             getLetters = getLetters,
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = markCellHeard,
-            unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
             getCourseProgress = getCourseProgress,
             resetProgress = mockk<ResetQaidaProgressUseCase>(relaxed = true),
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),
@@ -264,4 +263,34 @@ class QaidaReaderViewModelTest {
         overallFraction = 0f,
         nextLessonId = nextLessonId
     )
+
+    @Test
+    fun `a lesson whose content fails to load is reported and the next lesson still opens`() = runTest {
+        every { getLessonContent.invoke(1) } returns flow { throw IllegalStateException("room gone") }
+        val telemetry = RecordingTelemetry()
+        val vm = QaidaReaderViewModel(useCases, audioManager, telemetry)
+
+        vm.lessonContent.test {
+            assertThat(awaitItem()).isNull()
+            vm.onEvent(QaidaReaderEvent.SelectLesson(1))
+            advanceUntilIdle()
+            vm.onEvent(QaidaReaderEvent.SelectLesson(2))
+            // The catch sits on the inner flow, so the selection chain survives lesson 1.
+            assertThat(awaitItem()?.lesson?.id).isEqualTo(2)
+        }
+        assertThat(telemetry.exceptions.map { it.message }).contains("room gone")
+    }
+
+    @Test
+    fun `a failing course-progress flow is reported instead of crashing`() = runTest {
+        every { getCourseProgress.invoke() } returns flow { throw IllegalStateException("progress gone") }
+        val telemetry = RecordingTelemetry()
+        val vm = QaidaReaderViewModel(useCases, audioManager, telemetry)
+
+        vm.courseProgress.test {
+            assertThat(expectMostRecentItem()).isNull()
+            advanceUntilIdle()
+        }
+        assertThat(telemetry.exceptions.map { it.message }).contains("progress gone")
+    }
 }

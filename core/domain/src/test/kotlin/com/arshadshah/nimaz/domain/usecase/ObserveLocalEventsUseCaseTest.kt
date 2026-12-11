@@ -96,7 +96,6 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override suspend fun setThemeMode(mode: String) {}
     override val dynamicColor: Flow<Boolean> = flowOf(false)
-    override suspend fun setDynamicColor(enabled: Boolean) {}
     override val showIslamicPatterns: Flow<Boolean> = flowOf(true)
     override suspend fun setShowIslamicPatterns(enabled: Boolean) {}
     override val patternStyle: Flow<String> = flowOf("NONE")
@@ -138,7 +137,6 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override val tasbihLeftHanded: Flow<Boolean> = flowOf(false)
     override suspend fun setTasbihLeftHanded(enabled: Boolean) {}
     override val arabicFontSize: Flow<String> = flowOf("MEDIUM")
-    override suspend fun setArabicFontSize(size: String) {}
     override val calculationMethod: Flow<String> = flowOf("MWL")
     override suspend fun setCalculationMethod(method: String) {}
     override val asrCalculation: Flow<String> = flowOf("STANDARD")
@@ -146,7 +144,6 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override val highLatitudeRule: Flow<String> = flowOf("MIDDLE_OF_THE_NIGHT")
     override suspend fun setHighLatitudeRule(rule: String) {}
     override val currentLocationId: Flow<Long?> = flowOf(null)
-    override suspend fun setCurrentLocationId(id: Long) {}
     override val fajrAdjustment: Flow<Int> = flowOf(0)
     override val sunriseAdjustment: Flow<Int> = flowOf(0)
     override val dhuhrAdjustment: Flow<Int> = flowOf(0)
@@ -172,8 +169,6 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override val asrAdhanEnabled: Flow<Boolean> = flowOf(true)
     override val maghribAdhanEnabled: Flow<Boolean> = flowOf(true)
     override val ishaAdhanEnabled: Flow<Boolean> = flowOf(true)
-    override suspend fun setPrayerAdhanEnabled(prayer: String, enabled: Boolean) {}
-    override fun isAdhanEnabledForPrayer(prayer: String): Flow<Boolean> = flowOf(true)
     override val adhanRespectDnd: Flow<Boolean> = flowOf(true)
     override suspend fun setAdhanRespectDnd(enabled: Boolean) {}
     override val notificationVibration: Flow<Boolean> = flowOf(true)

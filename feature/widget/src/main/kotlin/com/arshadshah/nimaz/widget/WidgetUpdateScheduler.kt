@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget
 
+import kotlinx.coroutines.CancellationException
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

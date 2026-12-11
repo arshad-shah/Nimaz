@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -63,8 +64,8 @@ fun TafseerNotesEditor(viewModel: TafseerChaptersViewModel) {
             NoteEditorSheet(
                 subject = stringResource(R.string.tafseer_note_location, surah, note.ayahNumber) + " · " + note.sourceLabel,
                 initialNote = note.note,
-                onDismiss = { viewModel.edit(null) },
-                onSave = { it?.let(viewModel::save) },
+                onDismiss = { viewModel.onEvent(TafseerChaptersEvent.Edit(null)) },
+                onSave = { it?.let { text -> viewModel.onEvent(TafseerChaptersEvent.Save(text)) } },
                 fullScreen = true,
                 saving = state.writing,
                 error = state.writeError?.let { stringResource(it.message) },
@@ -81,8 +82,8 @@ fun TafseerNotesFeedback(viewModel: TafseerChaptersViewModel, snackbar: Snackbar
     val undo = stringResource(R.string.undo)
     LaunchedEffect(state.deleted) {
         if (state.deleted != null) {
-            if (snackbar.showSnackbar(removed, undo) == SnackbarResult.ActionPerformed) viewModel.undo()
-            else viewModel.dismissUndo()
+            if (snackbar.showSnackbar(removed, undo) == SnackbarResult.ActionPerformed) viewModel.onEvent(TafseerChaptersEvent.Undo)
+            else viewModel.onEvent(TafseerChaptersEvent.DismissUndo)
         }
     }
     val error = state.writeError
@@ -90,7 +91,7 @@ fun TafseerNotesFeedback(viewModel: TafseerChaptersViewModel, snackbar: Snackbar
     LaunchedEffect(error, state.editing) {
         if (errorText != null && state.editing == null) {
             snackbar.showSnackbar(errorText)
-            viewModel.dismissWriteError()
+            viewModel.onEvent(TafseerChaptersEvent.DismissWriteError)
         }
     }
 }
@@ -127,7 +128,7 @@ fun TafseerNotesSheet(
                 NimazSheetFooterButtons(
                     primaryText = stringResource(R.string.tafseer_note_add),
                     onPrimary = {
-                        viewModel.edit(TafseerNote(0, ayahId, source.id, "", 0, 0).toNoteItem(surahNumber, ayahNumber))
+                        viewModel.onEvent(TafseerChaptersEvent.Edit(TafseerNote(0, ayahId, source.id, "", 0, 0).toNoteItem(surahNumber, ayahNumber)))
                     },
                     primaryEnabled = !state.isLoading && state.error == null,
                     secondaryText = stringResource(R.string.close),
@@ -146,8 +147,8 @@ fun TafseerNotesSheet(
                 TafseerSavedNoteCard(
                     note, state.surahs.firstOrNull { it.number == note.surahNumber }?.nameEnglish ?: note.surahNumber.toString(),
                     onOpen = { onOpen(note); onDismiss() },
-                    onEdit = { viewModel.edit(note) },
-                    onDelete = { viewModel.delete(note) },
+                    onEdit = { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) },
+                    onDelete = { viewModel.onEvent(TafseerChaptersEvent.Delete(note)) },
                 )
                 Spacer(Modifier.height(12.dp))
             }

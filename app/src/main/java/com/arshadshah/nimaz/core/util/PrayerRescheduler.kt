@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.util
 
+import kotlinx.coroutines.CancellationException
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import javax.inject.Inject
@@ -47,6 +48,8 @@ class PrayerRescheduler @Inject constructor(
     suspend fun rescheduleToday(): Boolean = try {
         rescheduleNotifications()
         true
+    } catch (cancellation: CancellationException) {
+        throw cancellation
     } catch (e: Exception) {
         CrashReporter.log("prayer reschedule failed")
         CrashReporter.recordException(e)

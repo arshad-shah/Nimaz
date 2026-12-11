@@ -228,13 +228,6 @@ class QuranUseCasesTest {
         coVerify { repository.updateReadingPosition(18, 10, 294, 15) }
     }
 
-    @Test
-    fun `the verses-read counter increments by what it was given`() = runTest {
-        IncrementAyahsReadUseCase(repository)(7)
-
-        coVerify { repository.incrementAyahsRead(7) }
-    }
-
     // ---- The verse of the day ----
 
     // ── GetJuzHeadingsUseCase ──────────────────────────────────────────────

@@ -108,15 +108,3 @@ data class DuaSearchResult(
     val categoryName: String,
     val matchedText: String
 )
-
-data class DuaCategoryWithDuas(
-    val category: DuaCategory,
-    val duas: List<Dua>
-)
-
-data class DailyDuaProgress(
-    val date: Long,
-    val duasCompleted: Int,
-    val totalDuas: Int,
-    val progressItems: List<DuaProgress>
-)

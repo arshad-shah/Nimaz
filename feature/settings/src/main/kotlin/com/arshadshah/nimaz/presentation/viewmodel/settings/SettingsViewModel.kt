@@ -202,6 +202,7 @@ class SettingsViewModel @Inject constructor(
                     next.copy(changed = moves.keys, moves = moves)
                 }
             }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "prayer_preview") { emit(PrayerPreviewUiState()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerPreviewUiState())
 
     private val _notificationState = MutableStateFlow(NotificationSettingsUiState())
@@ -236,7 +237,8 @@ class SettingsViewModel @Inject constructor(
                 isPlaying = id != null && audio.isPlaying,
                 isDownloading = id != null && audio.isDownloading,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReciterPreviewUiState())
+        }.catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "reciter_preview") { emit(ReciterPreviewUiState()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReciterPreviewUiState())
 
     private val _duaState = MutableStateFlow(DuaSettingsUiState())
     val duaState: StateFlow<DuaSettingsUiState> = _duaState.asStateFlow()
@@ -265,7 +267,9 @@ class SettingsViewModel @Inject constructor(
      * `WhileSubscribed` rather than `Eagerly`: the previews are one screen, and this reads a file.
      */
     val widgetPreviewPreferences: StateFlow<UserPreferences?> =
-        settingsRepository.userPreferences.stateIn(
+        settingsRepository.userPreferences
+            .catchAndReport<UserPreferences?>(telemetry, AppAnalytics.Feature.SETTINGS, "widget_preview_preferences") { emit(null) }
+            .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
@@ -349,7 +353,8 @@ class SettingsViewModel @Inject constructor(
             vibrationEnabled = others.vibrationEnabled,
             selectedAdhanSound = others.selectedAdhanSound,
         )
-    }.stateIn(
+    }.catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "notification_summary") { emit(NotificationSummary()) }
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = NotificationSummary()
@@ -382,6 +387,7 @@ class SettingsViewModel @Inject constructor(
             prayerUseCases.getPrayerTimesForDate(today, settings)
         }.getOrNull()
     }
+        .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "today_prayer_times") { emit(null) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
