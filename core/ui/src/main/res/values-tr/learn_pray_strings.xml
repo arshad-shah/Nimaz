@@ -22,7 +22,6 @@
     <string name="learn_pray_recite">Ne okunur</string>
     <string name="learn_pray_transliteration">Telaffuz rehberi</string>
     <string name="learn_pray_meaning">Anlamı</string>
-    <string name="learn_pray_transition">Hareket ederken</string>
     <string name="learn_pray_guide_language">Arapça metni okuyun. Latin harfli okunuşlar ve anlam çevirileri öğrenmeye yardımcıdır.</string>
     <string name="learn_pray_source_unavailable">Bu kaynak açılamadı. Bir tarayıcı yükleyip yeniden deneyin.</string>
     <string name="learn_pray_takbir_title">Tekbirle başla</string>
@@ -99,7 +98,6 @@
     <string name="learn_pray_dua_ar">اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ جَهَنَّمَ وَمِنْ عَذَابِ الْقَبْرِ وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ</string>
     <string name="learn_pray_dua_tr">Allahumma inni a‘udhu bika min ‘adhabi jahannam, wa min ‘adhabi al-qabr, wa min fitnati al-mahya wa al-mamat, wa min sharri fitnati al-masihi ad-dajjal.</string>
     <string name="learn_pray_dua_en">Allah’ım, cehennem azabından, kabir azabından, hayatın ve ölümün sınamalarından ve Mesih Deccal’in kötü fitnesinden beni koru.</string>
-    <string name="learn_pray_illustrations">Görseller</string>
     <string name="learn_pray_man">Erkek</string>
     <string name="learn_pray_woman">Kadın</string>
     <string name="learn_pray_clothing">Kıyafet ve farklılıklar</string>

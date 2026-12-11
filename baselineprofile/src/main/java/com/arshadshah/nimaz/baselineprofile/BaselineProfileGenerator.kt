@@ -90,7 +90,7 @@ class BaselineProfileGenerator {
                 return@repeat
             }
 
-            // No Skip on this step — advance instead. Get Started is the last one, so
+            // No Skip on this step — advance instead. "Let’s begin" is the last one, so
             // once it is clicked onboarding is done.
             val advance = device.findObject(By.text(GET_STARTED))
                 ?: device.findObject(By.text(NEXT))
@@ -165,11 +165,12 @@ class BaselineProfileGenerator {
         const val MARGIN_DIVISOR = 5
         const val MAX_ONBOARDING_STEPS = 12
 
-        // Must match res/values/strings.xml: onboarding_skip, onboarding_next,
-        // onboarding_get_started. The generator runs against the default locale.
+        // Must match :core:ui res/values: onboarding_skip (strings.xml), onboarding_continue
+        // and onboarding_intro_begin (onboarding_intro_strings.xml; note the curly
+        // apostrophe). The generator runs against the default locale.
         const val SKIP = "Skip"
-        const val NEXT = "Next"
-        const val GET_STARTED = "Get Started"
+        const val NEXT = "Continue"
+        const val GET_STARTED = "Let’s begin"
         const val QURAN = "Quran"
 
         val SCROLLABLE: BySelector = By.scrollable(true)
