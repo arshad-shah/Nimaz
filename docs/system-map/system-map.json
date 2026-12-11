@@ -10335,8 +10335,8 @@
    },
    "dir": "feature/content",
    "kind": "feature",
-   "ktFiles": 73,
-   "lines": 11160,
+   "ktFiles": 74,
+   "lines": 10981,
    "manifest": {
     "components": 0,
     "present": false
