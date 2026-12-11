@@ -1,23 +1,23 @@
 [versions]
 agp = "9.2.1"
 kotlin = "2.3.21"
-ksp = "2.3.9"
-coreKtx = "1.19.0"
+ksp = "2.3.15"
+coreKtx = "1.19.1"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
-uiautomator = "2.4.0"
+uiautomator = "2.4.1"
 # Macrobenchmark + the baseline profile plugin ship as one train — keep them equal.
-benchmark = "1.5.0-beta01"
-mockk = "1.14.11"
+benchmark = "1.5.0"
+mockk = "1.14.13"
 turbine = "1.2.1"
 truth = "1.4.5"
 robolectric = "4.16.1"
 # A real org.json on the unit-test classpath. The stubbed android.jar ships one whose every
 # method returns a default, so a test that parses JSON silently sees empty results instead of
 # failing — see the comment at its use site in core/data/build.gradle.kts.
-json = "20231013"
-lifecycleRuntimeKtx = "2.11.0"
+json = "20260814"
+lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
 composeBom = "2026.06.01"
 hilt = "2.60.1"
@@ -28,31 +28,30 @@ hilt = "2.60.1"
 # bisecting the two showed the navigation artifact is the one that breaks. Raise it again with a
 # test-harness change, not on its own.
 hiltNavigationCompose = "1.3.0"
-room = "2.8.4"
+room = "2.8.5"
 navigationCompose = "2.9.8"
-datastore = "1.2.1"
+datastore = "1.3.0"
 adhan = "0.0.7"
 javaxInject = "1"
-glance = "1.2.0-rc01"
-workManager = "2.11.2"
+glance = "1.2.0"
+workManager = "2.12.0"
 media3 = "1.10.1"
 coroutines = "1.11.0"
 serialization = "1.11.0"
 datetime = "0.8.0"
 playServicesLocation = "21.4.0"
-playServicesNearby = "19.3.0"
+playServicesNearby = "19.5.1"
 playAppUpdate = "2.1.0"
-camerax = "1.6.1"
-aboutLibs = "15.0.4"
+camerax = "1.6.2"
+aboutLibs = "15.3.0"
 review = "2.0.2"
 coreSplashscreen = "1.2.0"
-uiTestJunit4 = "1.11.2"
-googleServices = "4.5.0"
-firebaseCrashlyticsPlugin = "3.0.7"
+googleServices = "4.6.0"
+firebaseCrashlyticsPlugin = "3.0.8"
 firebaseBom = "34.17.0"
 firebasePerfPlugin = "2.0.2"
 zxingCore = "3.5.4"
-ktor = "3.5.2"
+ktor = "3.5.3"
 playIntegrity = "1.6.0"
 
 [libraries]
@@ -187,7 +186,7 @@ google-truth = { group = "com.google.truth", name = "truth", version.ref = "trut
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 hilt-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
-androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "uiTestJunit4" }
+androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "workManager" }
 
 # ── Gradle plugin artifacts, for the `build-logic` convention plugins ────────
