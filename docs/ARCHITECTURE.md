@@ -1616,6 +1616,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       not an icon (a language code) goes in `leadingContent`, in the same 40dp column. A long
       subtitle is capped with **`subtitleMaxLines`** and ends in "…" at the row's real width —
       never `text.take(80) + "…"`, which cut mid-word on a phone and early on a tablet (U25).
+    - **a jump into system settings goes through `SystemSettingsIntents` +
+      `launchFirstAvailable`** (`presentation/foundation/`) — battery optimisation, the app's
+      notification settings — each with fallbacks ending at the app-details page, because not
+      every device has every settings screen and an unhandled intent is
+      `ActivityNotFoundException`, a crash on the onboarding permission page.
     - **every directional glyph comes from `NimazIcons`** (`components/atoms/NimazIcons.kt`) —
       `Forward` (row disclosure, and the rotated expander chevron), `Back`, `Previous`/`Next`
       (stepping a sequence), `Expand`/`Collapse` — **never** a `Icons.*.ArrowForward` /

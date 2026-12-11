@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.onboarding
 
+import com.arshadshah.nimaz.presentation.foundation.launchFirstAvailable
+import com.arshadshah.nimaz.presentation.foundation.SystemSettingsIntents
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -196,8 +198,10 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
         PermissionRow(Icons.Default.BatteryChargingFull, stringResource(R.string.onboarding_battery_title),
             stringResource(R.string.onboarding_battery_reason), state.batteryOptimizationDisabled,
             stringResource(R.string.onboarding_battery_granted)) {
-            batteryLauncher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                .apply { data = "package:${context.packageName}".toUri() })
+            // Not every device has this screen; fall back rather than crash the permission page.
+            launchFirstAvailable(SystemSettingsIntents.batteryOptimization(context.packageName)) {
+                batteryLauncher.launch(it)
+            }
         }
     }
     val lastPage = ONBOARDING_PAGE_COUNT - 1
