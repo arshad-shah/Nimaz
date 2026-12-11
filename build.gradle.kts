@@ -9,7 +9,7 @@ buildscript {
         // `kotlin` and `ksp` entries in gradle/libs.versions.toml.
         // See https://developer.android.com/build/migrate-to-built-in-kotlin
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
-        classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.9")
+        classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.15")
     }
 }
 
