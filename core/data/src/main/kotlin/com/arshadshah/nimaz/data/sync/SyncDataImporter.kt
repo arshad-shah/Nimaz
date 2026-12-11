@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.data.sync
 
 import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
-import com.arshadshah.nimaz.data.local.database.NimazDatabase
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
 import com.arshadshah.nimaz.data.local.database.dao.DuaDao
@@ -40,6 +39,8 @@ import com.arshadshah.nimaz.data.local.database.entity.TasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.entity.TasbihSessionEntity
 import com.arshadshah.nimaz.data.local.database.entity.ZakatHistoryEntity
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
+import com.arshadshah.nimaz.domain.model.PrayerName
+import com.arshadshah.nimaz.domain.model.PrayerStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -54,9 +55,18 @@ private data class HighlightKey(
     val endOffset: Int
 )
 
+/**
+ * `SyncPayload` → the user database and DataStore, merged last-write-wins (see
+ * `docs/SUBSYSTEMS.md` §10).
+ *
+ * **Each `importXxxData` step is one transaction on the user database** ([UserDatabaseTransaction]),
+ * so a failure inside a step leaves none of that step's rows written. Steps commit separately —
+ * that is what lets `SyncViewModel` report progress between them — and preferences are a
+ * different store entirely, so [importPreferencesData] is outside any transaction.
+ */
 @Singleton
 class SyncDataImporter @Inject constructor(
-    private val database: NimazDatabase,
+    private val transaction: UserDatabaseTransaction,
     private val quranDao: QuranDao,
     private val prayerDao: PrayerDao,
     private val fastingDao: FastingDao,
@@ -80,7 +90,8 @@ class SyncDataImporter @Inject constructor(
     private val customPresetDao: CustomPresetDao,
 ) {
     /**
-     * Full import in one transaction (kept for backwards compatibility).
+     * Every step in order. Not one transaction: each step is its own (see the class KDoc), and
+     * the preferences are not in the database at all.
      */
     suspend fun import(payload: SyncPayload) {
         importQuranData(payload)
@@ -99,27 +110,27 @@ class SyncDataImporter @Inject constructor(
 
     // --- Granular import methods for step-by-step progress ---
 
-    suspend fun importQuranData(payload: SyncPayload) {
+    suspend fun importQuranData(payload: SyncPayload) = transaction.run {
         importBookmarks(payload.bookmarks)
         importFavorites(payload.favorites)
         importReadingProgress(payload.readingProgress)
     }
 
-    suspend fun importPrayerData(payload: SyncPayload) {
+    suspend fun importPrayerData(payload: SyncPayload) = transaction.run {
         importPrayerRecords(payload.prayerRecords)
     }
 
-    suspend fun importFastingData(payload: SyncPayload) {
+    suspend fun importFastingData(payload: SyncPayload) = transaction.run {
         importFastRecords(payload.fastRecords)
         importMakeupFasts(payload.makeupFasts)
     }
 
-    suspend fun importTasbihData(payload: SyncPayload) {
+    suspend fun importTasbihData(payload: SyncPayload) = transaction.run {
         importTasbihPresets(payload.tasbihPresets)
         importTasbihSessions(payload.tasbihSessions, payload.tasbihPresets)
     }
 
-    suspend fun importKhatamData(payload: SyncPayload) {
+    suspend fun importKhatamData(payload: SyncPayload) = transaction.run {
         // The parents first: they hand back sender-id → local-id so the children attach to
         // the right khatam rather than to whatever locally holds the sender's id.
         val khatamIds = importKhatams(payload.khatams)
@@ -127,36 +138,37 @@ class SyncDataImporter @Inject constructor(
         importKhatamDailyLogs(payload.khatamDailyLogs, khatamIds)
     }
 
-    suspend fun importTafseerData(payload: SyncPayload) {
+    suspend fun importTafseerData(payload: SyncPayload) = transaction.run {
         importTafseerHighlights(payload.tafseerHighlights)
         importTafseerNotes(payload.tafseerNotes)
     }
 
-    suspend fun importZakatData(payload: SyncPayload) {
+    suspend fun importZakatData(payload: SyncPayload) = transaction.run {
         importZakatHistory(payload.zakatHistory)
     }
 
-    suspend fun importNamesData(payload: SyncPayload) {
+    suspend fun importNamesData(payload: SyncPayload) = transaction.run {
         importAsmaUlHusnaBookmarks(payload.asmaUlHusnaBookmarks)
         importAsmaUnNabiBookmarks(payload.asmaUnNabiBookmarks)
         importProphetBookmarks(payload.prophetBookmarks)
     }
 
-    suspend fun importHadithDuaData(payload: SyncPayload) {
+    suspend fun importHadithDuaData(payload: SyncPayload) = transaction.run {
         importHadithBookmarks(payload.hadithBookmarks)
         importDuaBookmarks(payload.duaBookmarks)
         importDuaProgress(payload.duaProgress)
     }
 
-    suspend fun importQaidaData(payload: SyncPayload) {
+    suspend fun importQaidaData(payload: SyncPayload) = transaction.run {
         importQaidaLessonProgress(payload.qaidaLessonProgress)
         importQaidaCellProgress(payload.qaidaCellProgress)
     }
 
-    suspend fun importLocationsData(payload: SyncPayload) {
+    suspend fun importLocationsData(payload: SyncPayload) = transaction.run {
         importFavoriteLocations(payload.favoriteLocations)
     }
 
+    /** DataStore, not Room: outside any database transaction. */
     suspend fun importPreferencesData(payload: SyncPayload) {
         if (payload.preferences.isNotEmpty()) {
             preferencesDataStore.importPreferences(payload.preferences)
@@ -256,19 +268,30 @@ class SyncDataImporter @Inject constructor(
 
     // --- Prayer & Fasting ---
 
+    /**
+     * Rows whose prayer or status this build cannot read are **skipped**, not written verbatim.
+     *
+     * Every reader parses them with the lenient `PrayerName.fromString`, which maps anything
+     * unknown to FAJR (and `PrayerStatus.fromString` to PENDING) — so a prayer a newer peer's
+     * build added would be read here as a second Fajr for that day, shadowing the real one.
+     * Known values are written in the canonical lowercase form this device's own rows use, so
+     * the `(date, prayerName)` merge key matches them.
+     */
     private suspend fun importPrayerRecords(incoming: List<SyncPrayerRecord>) {
         val existing = prayerDao.getAllPrayerRecords().associateBy { "${it.date}_${it.prayerName}" }
         val toInsert = mutableListOf<PrayerRecordEntity>()
         for (item in incoming) {
-            val key = "${item.date}_${item.prayerName}"
+            val prayerName = PrayerName.fromStringOrNull(item.prayerName)?.name?.lowercase() ?: continue
+            val status = PrayerStatus.fromStringOrNull(item.status)?.name?.lowercase() ?: continue
+            val key = "${item.date}_$prayerName"
             val local = existing[key]
             if (local == null || item.updatedAt > local.updatedAt) {
                 toInsert.add(
                     PrayerRecordEntity(
                         id = local?.id ?: 0,
                         date = item.date,
-                        prayerName = item.prayerName,
-                        status = item.status,
+                        prayerName = prayerName,
+                        status = status,
                         prayedAt = item.prayedAt,
                         scheduledTime = item.scheduledTime,
                         isJamaah = item.isJamaah,
