@@ -32,11 +32,6 @@ object NamesArtColors {
     val MedallionGradientStart = Color(0xFF9575FF)
 }
 
-/** Tafseer word-highlight fallback tint when no rule colour is supplied. */
-object HighlightArtColors {
-    val FallbackYellow = Color(0xFFFDE68A)
-}
-
 /** Illuminated onboarding artwork (mihrab niche, emblems, calligraphic tints). */
 object OnboardingArtColors {
     val GoldDeep = Color(0xFFB8860B)

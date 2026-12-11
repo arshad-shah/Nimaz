@@ -236,14 +236,6 @@ enum class SearchType {
     TRANSLATION
 }
 
-data class JuzInfo(
-    val number: Int,
-    val startSurah: Int,
-    val startAyah: Int,
-    val endSurah: Int,
-    val endAyah: Int
-)
-
 data class SurahInfo(
     val description: String,
     val themes: List<String>

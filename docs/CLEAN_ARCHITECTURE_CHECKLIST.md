@@ -1044,6 +1044,17 @@ module (`ObserveLocalEventsUseCase`) is a false positive. Read the hit before ac
 - [x] `QuranReaderUiState.mushafPageLayout` — **Removed**, superseded by
   `mushafPageLayoutCache`, which is what the reader actually reads.
 - [x] `QiblaCalculator.calculateQiblaAngle` — **Removed**, unused.
+- [x] Dead-code sweep (`chore/remove-dead-code`) — **Removed**: eight Room entities no
+  `@Database` declared (the legacy per-feature bookmark/progress tables, now in
+  `NimazUserDatabase`'s consolidated `bookmarks`/`progress`), `JuzProgressRow`, eight unused
+  domain models, the never-invoked `LogDailyProgressUseCase` and six `QuranUseCases` members
+  (`getAvailableTranslators`, `isAyahBookmarked`, `incrementAyahsRead`, `getTopicTreeRoots`,
+  `getTopicChildren`, `searchTopics`) plus `QaidaUseCases.unlockNextLesson` (the class stays —
+  `MarkCellHeardUseCase` uses it), twenty-one repository methods and thirty DAO queries with no
+  caller, 171 unused string keys, and three never-imported Gradle artifacts (`media3-ui`,
+  `app-update-ktx`, `review-ktx`). Settings setters went but their preference keys did not —
+  `preference-keys.golden` is unchanged. A repository method kept because sync or a test reads
+  it is not dead; check the whole repo, `androidTest` included, before the next sweep.
 - [x] `ZakatCalculatorUiState.showBreakdown` — **Resolved**, now read. It was settable (by an
   event with no producer) and read by nothing, so the breakdown was permanently expanded and
   the flag was decoration. The calculator's breakdown is now a disclosure driven by it, and it

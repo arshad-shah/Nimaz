@@ -35,7 +35,6 @@ data class KhatamUseCases(
     val observeCompletedKhatams: ObserveCompletedKhatamsUseCase,
     val observeAbandonedKhatams: ObserveAbandonedKhatamsUseCase,
     val observeKhatamById: ObserveKhatamByIdUseCase,
-    val logDailyProgress: LogDailyProgressUseCase,
     val observeKhatamStats: ObserveKhatamStatsUseCase,
     val getNextUnreadPosition: GetNextUnreadPositionUseCase,
     val unmarkAyahRead: UnmarkAyahReadUseCase,
@@ -116,11 +115,6 @@ class ObserveAbandonedKhatamsUseCase @Inject constructor(private val repository:
 
 class ObserveKhatamByIdUseCase @Inject constructor(private val repository: KhatamRepository) {
     operator fun invoke(khatamId: Long): Flow<Khatam?> = repository.observeKhatamById(khatamId)
-}
-
-class LogDailyProgressUseCase @Inject constructor(private val repository: KhatamRepository) {
-    suspend operator fun invoke(khatamId: Long, date: Long, ayahsRead: Int) =
-        repository.logDailyProgress(khatamId, date, ayahsRead)
 }
 
 class ObserveKhatamStatsUseCase @Inject constructor(private val repository: KhatamRepository) {

@@ -447,7 +447,6 @@ dependencies {
 
     // Media3 ExoPlayer
     implementation(libs.media3.exoplayer)
-    implementation(libs.media3.ui)
     implementation(libs.media3.session)
 
     // Coroutines
@@ -484,7 +483,6 @@ dependencies {
 
     // In-App Updates
     implementation(libs.play.app.update)
-    implementation(libs.play.app.update.ktx)
 
     // AboutLibraries
     implementation(libs.aboutlibraries.core)
@@ -492,7 +490,6 @@ dependencies {
 
     // In-App Review
     implementation(libs.app.review)
-    implementation(libs.app.review.ktx)
 
     // Firebase (Crashlytics + Analytics + Performance + Messaging) — versions pinned by the BoM
     implementation(platform(libs.firebase.bom))

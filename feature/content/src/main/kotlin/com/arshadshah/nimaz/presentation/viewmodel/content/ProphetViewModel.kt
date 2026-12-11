@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /** The prophets, as a catalogue. Its search also covers the title and the era. */
-typealias ProphetListState = CatalogListState<Prophet>
-typealias ProphetDetailState = CatalogDetailState<Prophet>
-
 @HiltViewModel
 class ProphetViewModel @Inject constructor(
     useCases: ProphetUseCases,

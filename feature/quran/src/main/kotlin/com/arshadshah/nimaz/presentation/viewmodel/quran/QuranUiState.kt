@@ -9,7 +9,6 @@ import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranBookmark
-import com.arshadshah.nimaz.domain.model.QuranSearchResult
 import com.arshadshah.nimaz.domain.model.QuranTranslation
 import com.arshadshah.nimaz.domain.model.ReadingProgress
 import com.arshadshah.nimaz.domain.model.Surah
@@ -127,12 +126,6 @@ data class QuranReaderUiState(
     /** Number of pages in the active edition — the pager/nav bounds source of truth. */
     val totalPages: Int get() = pagination.totalPages
 }
-
-data class QuranSearchUiState(
-    val query: String = "",
-    val results: List<QuranSearchResult> = emptyList(),
-    val isSearching: Boolean = false
-)
 
 data class QuranBookmarksUiState(
     val bookmarks: List<QuranBookmark> = emptyList(),

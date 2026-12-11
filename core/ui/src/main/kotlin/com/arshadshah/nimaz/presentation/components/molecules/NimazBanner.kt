@@ -161,9 +161,6 @@ private fun defaultIcon(variant: NimazBannerVariant): ImageVector = when (varian
     NimazBannerVariant.EVENT -> Icons.Default.Star
 }
 
-/** Maps a banner variant to the nearest [NimazButtonVariant] for its action CTA. */
-private fun NimazBannerVariant.actionButtonVariant(): NimazButtonVariant = NimazButtonVariant.PRIMARY
-
 /**
  * Unified banner component. A single [BannerPalette] drives all five variants —
  * INFO, WARNING, ERROR, UPDATE and EVENT — through the same layout.

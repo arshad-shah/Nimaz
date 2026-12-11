@@ -49,7 +49,6 @@ import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import com.arshadshah.nimaz.presentation.theme.LocalUseHijriPrimary
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Clock
@@ -226,11 +225,6 @@ fun HomeHero(
             }
         }
     }
-}
-
-private fun minuteFractionNow(): Float {
-    val now = LocalTime.now()
-    return (now.hour * 60 + now.minute) / 1440f
 }
 
 /** Sky-banner height — matches the original hero's height. */

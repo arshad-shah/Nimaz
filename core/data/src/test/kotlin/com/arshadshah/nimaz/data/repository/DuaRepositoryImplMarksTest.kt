@@ -140,34 +140,16 @@ class DuaRepositoryImplMarksTest {
     }
 
     @Test
-    fun `looking up a bookmark by an unparseable id finds none`() = runTest {
-        assertThat(repository.getBookmarkByDuaId("morning")).isNull()
-
-        coVerify(exactly = 0) { bookmarkDao.find(any(), any()) }
-    }
-
-    @Test
-    fun `looking up a bookmark by a numeric id reads the consolidated row`() = runTest {
-        coEvery { bookmarkDao.find(BookmarkKind.DUA, 5) } returns mark(5)
-
-        assertThat(repository.getBookmarkByDuaId("5")!!.duaId).isEqualTo("5")
-    }
-
-    @Test
-    fun `the bookmarked and favourite flags are observed independently`() = runTest {
-        every { bookmarkDao.observeIsBookmarked(BookmarkKind.DUA, 5) } returns flowOf(true)
+    fun `the favourite flag is observed from the consolidated row`() = runTest {
         every { bookmarkDao.observeIsFavourite(BookmarkKind.DUA, 5) } returns flowOf(false)
 
-        assertThat(repository.isDuaBookmarked("5").first()).isTrue()
         assertThat(repository.isDuaFavorite("5").first()).isFalse()
     }
 
     @Test
     fun `an unparseable id observes dua zero rather than crashing`() = runTest {
-        every { bookmarkDao.observeIsBookmarked(BookmarkKind.DUA, 0) } returns flowOf(false)
         every { bookmarkDao.observeIsFavourite(BookmarkKind.DUA, 0) } returns flowOf(false)
 
-        assertThat(repository.isDuaBookmarked("morning").first()).isFalse()
         assertThat(repository.isDuaFavorite("morning").first()).isFalse()
     }
 
@@ -217,31 +199,11 @@ class DuaRepositoryImplMarksTest {
     // ── daily counts ──────────────────────────────────────────────────────────
 
     @Test
-    fun `a count for a day reads back with its target`() = runTest {
-        coEvery { progressDao.find(ProgressKind.DUA, 5, 900L) } returns
-            progress(targetId = 5, date = 900L, completed = 3, total = 7)
-
-        val recorded = repository.getProgressForDuaOnDate("5", 900L)!!
-
-        assertThat(recorded.duaId).isEqualTo("5")
-        assertThat(recorded.completedCount).isEqualTo(3)
-        assertThat(recorded.targetCount).isEqualTo(7)
-        assertThat(recorded.isCompleted).isFalse()
-    }
-
-    @Test
     fun `a count with no recorded target reports zero rather than dropping the row`() = runTest {
-        coEvery { progressDao.find(ProgressKind.DUA, 5, 900L) } returns
-            progress(targetId = 5, date = 900L, completed = 1, total = null)
+        every { progressDao.onDate(ProgressKind.DUA, 900L) } returns
+            flowOf(listOf(progress(targetId = 5, date = 900L, completed = 1, total = null)))
 
-        assertThat(repository.getProgressForDuaOnDate("5", 900L)!!.targetCount).isEqualTo(0)
-    }
-
-    @Test
-    fun `a count for an unparseable dua is not looked up`() = runTest {
-        assertThat(repository.getProgressForDuaOnDate("morning", 900L)).isNull()
-
-        coVerify(exactly = 0) { progressDao.find(any(), any(), any()) }
+        assertThat(repository.getProgressForDate(900L).first().single().targetCount).isEqualTo(0)
     }
 
     @Test
@@ -251,45 +213,6 @@ class DuaRepositoryImplMarksTest {
 
         assertThat(repository.getProgressForDate(900L).first().map { it.duaId })
             .containsExactly("5")
-    }
-
-    @Test
-    fun `a dua's history is filtered to that dua`() = runTest {
-        every { progressDao.ofKind(ProgressKind.DUA) } returns flowOf(
-            listOf(
-                progress(targetId = 5, date = 900L),
-                progress(targetId = 6, date = 900L),
-            )
-        )
-
-        assertThat(repository.getProgressHistoryForDua("5").first().map { it.duaId })
-            .containsExactly("5")
-    }
-
-    @Test
-    fun `an unparseable id's history is dua zero's, which is empty`() = runTest {
-        every { progressDao.ofKind(ProgressKind.DUA) } returns
-            flowOf(listOf(progress(targetId = 5, date = 900L)))
-
-        assertThat(repository.getProgressHistoryForDua("morning").first()).isEmpty()
-    }
-
-    @Test
-    fun `counting up and down goes through the shared progress table`() = runTest {
-        repository.incrementDuaProgress("5", 900L, targetCount = 7)
-        repository.decrementDuaProgress("5", 900L)
-
-        coVerify { progressDao.increment(ProgressKind.DUA, 5, 900L, 7) }
-        coVerify { progressDao.decrement(ProgressKind.DUA, 5, 900L) }
-    }
-
-    @Test
-    fun `counting against an unparseable dua does nothing`() = runTest {
-        repository.incrementDuaProgress("morning", 900L, 7)
-        repository.decrementDuaProgress("morning", 900L)
-
-        coVerify(exactly = 0) { progressDao.increment(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { progressDao.decrement(any(), any(), any()) }
     }
 
     // ── reads ─────────────────────────────────────────────────────────────────
@@ -388,14 +311,6 @@ class DuaRepositoryImplMarksTest {
         every { duaDao.searchDuas(any()) } returns flowOf(listOf(dua(5, categoryId = 42)))
 
         assertThat(repository.searchDuas("x").first().single().categoryName).isEmpty()
-    }
-
-    @Test
-    fun `an artifact with no categories counts as uninitialised`() = runTest {
-        assertThat(repository.isDataInitialized()).isTrue()
-
-        every { duaDao.getAllCategories() } returns flowOf(emptyList())
-        assertThat(repository.isDataInitialized()).isFalse()
     }
 
     @Test

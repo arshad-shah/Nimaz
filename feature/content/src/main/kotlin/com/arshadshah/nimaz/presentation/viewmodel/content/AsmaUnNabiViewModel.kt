@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /** The names of the Prophet ﷺ, as a catalogue. */
-typealias AsmaUnNabiListState = CatalogListState<AsmaUnNabi>
-typealias AsmaUnNabiDetailState = CatalogDetailState<AsmaUnNabi>
-
 @HiltViewModel
 class AsmaUnNabiViewModel @Inject constructor(
     useCases: AsmaUnNabiUseCases,

@@ -9,12 +9,9 @@ import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.GetSurahListUseCase
-import com.arshadshah.nimaz.domain.usecase.GetTopicChildrenUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTopicDetailUseCase
-import com.arshadshah.nimaz.domain.usecase.GetTopicTreeRootsUseCase
 import com.arshadshah.nimaz.domain.usecase.HasThematicContentUseCase
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
-import com.arshadshah.nimaz.domain.usecase.SearchTopicsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.every
@@ -63,23 +60,12 @@ class QuranTopicsRaceTest {
         111 to listOf(topic(id = 1111, name = "The Merciful", parent = 111)),
     )
 
-    /** Held open so a test decides when a given topic's children resolve. */
-    private val childGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
-
     /** Held open so a test decides when a given topic's detail resolves. */
     private val detailGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-
-        val getChildren = mockk<GetTopicChildrenUseCase>()
-        coEvery { getChildren.invoke(any(), any()) } coAnswers {
-            val id = firstArg<Int>()
-            childGates[id]?.await()
-            children[id].orEmpty()
-        }
-        coEvery { getChildren.branchesIn(any()) } returns children.keys
 
         val getDetail = mockk<GetTopicDetailUseCase>()
         coEvery { getDetail.invoke(any(), any()) } coAnswers {
@@ -95,15 +81,8 @@ class QuranTopicsRaceTest {
             )
         }
 
-        val getRoots = mockk<GetTopicTreeRootsUseCase>()
-        coEvery { getRoots.invoke(any()) } returns listOf(doctrine)
-
         val hasContent = mockk<HasThematicContentUseCase>()
         coEvery { hasContent.invoke() } returns true
-
-        val search = mockk<SearchTopicsUseCase>()
-        coEvery { search.invoke(any(), any()) } returns emptyList()
-        coEvery { search.pathsFor(any(), any()) } returns emptyMap()
 
         settings = mockk(relaxed = true)
         every { settings.quranTranslatorId } returns MutableStateFlow("sahih_international")
@@ -129,11 +108,8 @@ class QuranTopicsRaceTest {
 
         useCases = mockk(relaxed = true)
         every { useCases.getSurahList } returns getSurahList
-        every { useCases.getTopicChildren } returns getChildren
         every { useCases.getTopicDetail } returns getDetail
-        every { useCases.getTopicTreeRoots } returns getRoots
         every { useCases.hasThematicContent } returns hasContent
-        every { useCases.searchTopics } returns search
     }
 
     @After

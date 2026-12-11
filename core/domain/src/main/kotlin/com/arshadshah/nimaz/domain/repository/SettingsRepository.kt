@@ -40,7 +40,6 @@ interface SettingsRepository :
     val themeMode: Flow<String>
     suspend fun setThemeMode(mode: String)
     val dynamicColor: Flow<Boolean>
-    suspend fun setDynamicColor(enabled: Boolean)
     val showIslamicPatterns: Flow<Boolean>
     suspend fun setShowIslamicPatterns(enabled: Boolean)
 
@@ -65,7 +64,6 @@ interface SettingsRepository :
     // because only the settings screen writes it.
     suspend fun setHijriDayOffset(days: Int)
     val arabicFontSize: Flow<String>
-    suspend fun setArabicFontSize(size: String)
     val calculationMethod: Flow<String>
     suspend fun setCalculationMethod(method: String)
     val asrCalculation: Flow<String>
@@ -73,7 +71,6 @@ interface SettingsRepository :
     val highLatitudeRule: Flow<String>
     suspend fun setHighLatitudeRule(rule: String)
     val currentLocationId: Flow<Long?>
-    suspend fun setCurrentLocationId(id: Long)
     val fajrAdjustment: Flow<Int>
     val sunriseAdjustment: Flow<Int>
     val dhuhrAdjustment: Flow<Int>
@@ -99,8 +96,6 @@ interface SettingsRepository :
     val asrAdhanEnabled: Flow<Boolean>
     val maghribAdhanEnabled: Flow<Boolean>
     val ishaAdhanEnabled: Flow<Boolean>
-    suspend fun setPrayerAdhanEnabled(prayer: String, enabled: Boolean)
-    fun isAdhanEnabledForPrayer(prayer: String): Flow<Boolean>
     val adhanRespectDnd: Flow<Boolean>
     suspend fun setAdhanRespectDnd(enabled: Boolean)
     val notificationVibration: Flow<Boolean>

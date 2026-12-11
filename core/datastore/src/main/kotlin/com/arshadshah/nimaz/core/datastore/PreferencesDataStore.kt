@@ -22,7 +22,6 @@ import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -249,9 +248,6 @@ class PreferencesDataStore @Inject constructor(
 
     override val dynamicColor: Flow<Boolean> = preference(PreferencesKeys.DYNAMIC_COLOR, false)
 
-    override suspend fun setDynamicColor(enabled: Boolean) =
-        put(PreferencesKeys.DYNAMIC_COLOR, enabled)
-
     // Appearance
     override val showIslamicPatterns: Flow<Boolean> =
         preference(PreferencesKeys.SHOW_ISLAMIC_PATTERNS, true)
@@ -363,9 +359,6 @@ class PreferencesDataStore @Inject constructor(
     override val arabicFontSize: Flow<String> =
         preference(PreferencesKeys.ARABIC_FONT_SIZE, "medium")
 
-    override suspend fun setArabicFontSize(size: String) =
-        put(PreferencesKeys.ARABIC_FONT_SIZE, size)
-
     // Prayer Settings
     override val calculationMethod: Flow<String> =
         preference(PreferencesKeys.CALCULATION_METHOD, "MUSLIM_WORLD_LEAGUE")
@@ -386,9 +379,6 @@ class PreferencesDataStore @Inject constructor(
         put(PreferencesKeys.HIGH_LATITUDE_RULE, rule)
 
     override val currentLocationId: Flow<Long?> = preference(PreferencesKeys.CURRENT_LOCATION_ID)
-
-    override suspend fun setCurrentLocationId(id: Long) =
-        put(PreferencesKeys.CURRENT_LOCATION_ID, id)
 
     // Prayer Adjustments
     override val fajrAdjustment: Flow<Int> = preference(PreferencesKeys.FAJR_ADJUSTMENT, 0)
@@ -470,36 +460,6 @@ class PreferencesDataStore @Inject constructor(
         preference(PreferencesKeys.MAGHRIB_ADHAN_ENABLED, true)
     override val ishaAdhanEnabled: Flow<Boolean> =
         preference(PreferencesKeys.ISHA_ADHAN_ENABLED, true)
-
-    override suspend fun setPrayerAdhanEnabled(prayer: String, enabled: Boolean) {
-        dataStore.edit { prefs ->
-            val key = when (prayer.lowercase()) {
-                "fajr" -> PreferencesKeys.FAJR_ADHAN_ENABLED
-                "dhuhr" -> PreferencesKeys.DHUHR_ADHAN_ENABLED
-                "asr" -> PreferencesKeys.ASR_ADHAN_ENABLED
-                "maghrib" -> PreferencesKeys.MAGHRIB_ADHAN_ENABLED
-                "isha" -> PreferencesKeys.ISHA_ADHAN_ENABLED
-                else -> return@edit
-            }
-            prefs[key] = enabled
-        }
-    }
-
-    /**
-     * Check if adhan is enabled for a specific prayer.
-     * Sunrise always returns false (uses beep only).
-     */
-    override fun isAdhanEnabledForPrayer(prayer: String): Flow<Boolean> {
-        return when (prayer.lowercase()) {
-            "fajr" -> fajrAdhanEnabled
-            "dhuhr" -> dhuhrAdhanEnabled
-            "asr" -> asrAdhanEnabled
-            "maghrib" -> maghribAdhanEnabled
-            "isha" -> ishaAdhanEnabled
-            "sunrise" -> flowOf(false) // Sunrise never gets adhan
-            else -> flowOf(false)
-        }
-    }
 
     override val adhanRespectDnd: Flow<Boolean> =
         preference(PreferencesKeys.ADHAN_RESPECT_DND, true)
