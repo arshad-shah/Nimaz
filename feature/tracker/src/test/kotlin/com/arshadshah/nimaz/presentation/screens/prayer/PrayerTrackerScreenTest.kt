@@ -257,10 +257,11 @@ class PrayerTrackerScreenTest {
         // LATE counts as done — it is still an assertion that the prayer was performed.
         composeRule.onNodeWithText(string(R.string.prayer_recorded_count_format, 2, 5))
             .assertExists()
-        // The timeline carries the same sentence as its screen-reader description, so TalkBack
-        // gets the count rather than five bare prayer names with no status.
+        // The day strip's screen-reader description leads with the same sentence (then each
+        // prayer's time and status), so TalkBack gets the count rather than bare prayer names.
         composeRule.onNodeWithContentDescription(
-            string(R.string.prayer_recorded_count_format, 2, 5)
+            string(R.string.prayer_recorded_count_format, 2, 5),
+            substring = true,
         ).assertExists()
     }
 

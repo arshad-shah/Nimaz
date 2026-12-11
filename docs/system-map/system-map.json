@@ -10284,7 +10284,7 @@
    "dir": "core/common",
    "kind": "core",
    "ktFiles": 18,
-   "lines": 2111,
+   "lines": 2120,
    "manifest": {
     "components": 0,
     "present": true
@@ -10439,8 +10439,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 164,
-   "lines": 33522,
+   "ktFiles": 163,
+   "lines": 33360,
    "manifest": {
     "components": 0,
     "present": false
@@ -10569,7 +10569,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 30,
-   "lines": 5847,
+   "lines": 5832,
    "manifest": {
     "components": 0,
     "present": false
@@ -10634,7 +10634,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13255,
+   "lines": 13239,
    "manifest": {
     "components": 0,
     "present": false
@@ -10677,7 +10677,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 34,
-   "lines": 10142,
+   "lines": 10160,
    "manifest": {
     "components": 0,
     "present": false

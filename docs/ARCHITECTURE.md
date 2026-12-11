@@ -1427,8 +1427,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       **`changed`** — the latest settings change moved it — is drawn in the accent gold, tick and
       text (`NimazPrayerDayStripDefaults.changedTextColor()` is the legible gold for text on
       either theme). The whole thing is **one spoken sentence** (`clearAndSetSemantics`): the
-      caller passes the times and the window as its `contentDescription`. The Prayer Settings
-      preview and the Prayer Times window card are this one component. It replaced
+      caller passes the times and the window as its `contentDescription`. A point may carry a
+      **`status`** (`NimazStatusDotSpec`) — the tracker's on time / late / not recorded / upcoming
+      — drawn as a `NimazStatusDot` under its time; when no point has one the dot row is not laid
+      out, so the strip is unchanged. Build points with **`prayerDayPoint(type, at, changed,
+      status)`**, which owns the translated full/short names, both clock formats and the day
+      fraction (`LocalTime.dayFraction()` in `:core:common`), rather than assembling a
+      `NimazPrayerDayPoint` by hand. The Prayer Settings preview, the Prayer Times window card and
+      the **Prayer Tracker's day card** are this one component — the tracker's
+      `NimazTimelineTrack`/`NimazTimelineNode` (a Fajr-to-Isha hairline with status nodes, a
+      second drawing of the same day) was deleted in favour of it. It replaced
       `NimazPrayerDayArc`/`NimazSolarArc`, which carried the same day fractions at 160dp and pushed
       every setting below the fold. The altitude is still `foundation/geometry/SolarArcGeometry.kt`,
       a **pure function** plain JVM tests pin exactly; the strip reads it for colour. Where a tick

@@ -37,6 +37,15 @@ fun LocalDateTime.formatClock(use24Hour: Boolean): String = format(clockFormatte
 fun LocalTime.formatClockCompact(use24Hour: Boolean): String =
     format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
 
+/**
+ * This wall-clock time as a fraction of its day: 0f at 00:00, 1f at 24:00, to the minute.
+ *
+ * The x-axis of `NimazPrayerDayStrip`, and the sky's time of day. Prayer Times, Prayer Settings
+ * and the Prayer Tracker each kept a private copy of this one line; it lives here so the three
+ * strips cannot place the same prayer in three different places.
+ */
+fun LocalTime.dayFraction(): Float = (hour * 60 + minute) / 1440f
+
 private fun clockFormatter(use24Hour: Boolean): DateTimeFormatter =
     DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm a")
 

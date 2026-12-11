@@ -92,6 +92,14 @@ class TimeAndDateFormattingTest {
     }
 
     @Test
+    fun `a time's day fraction is its minute of the day over 1440`() {
+        assertThat(java.time.LocalTime.MIDNIGHT.dayFraction()).isEqualTo(0f)
+        assertThat(java.time.LocalTime.NOON.dayFraction()).isEqualTo(0.5f)
+        assertThat(java.time.LocalTime.of(6, 0, 59).dayFraction()).isEqualTo(0.25f)
+        assertThat(java.time.LocalTime.of(23, 59).dayFraction()).isLessThan(1f)
+    }
+
+    @Test
     fun `both clocks agree on the minute they render`() {
         (0..23).forEach { hour ->
             val twelve = formatClockTime(hour, minute = 42, use24Hour = false)

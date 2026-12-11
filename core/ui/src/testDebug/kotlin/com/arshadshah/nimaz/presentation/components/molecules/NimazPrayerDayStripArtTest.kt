@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
+import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.SkyColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
@@ -166,5 +169,34 @@ class NimazPrayerDayStripArtTest {
         )
 
         assertThat(bitmap.inkedColumns(overhangRow)).contains(width / 2)
+    }
+
+    /** Rows below the strip and its labels in the middle column carrying the success green. */
+    private fun Bitmap.greenRowsAt(x: Int): List<Int> {
+        val green = NimazColors.Success.toArgb()
+        val below = NimazPrayerDayStripDefaults.StripHeight.value.toInt()
+        return (below until height).filter { getPixel(x, it) == green }
+    }
+
+    @Test
+    fun `a point with a status has its dot drawn under its time`() {
+        // One point fills the row, so its column -- and its dot -- is centred on the strip.
+        val bitmap = draw(
+            points = listOf(
+                NimazPrayerDayPoint(0.25f, "Fajr", "6:00 AM", status = NimazStatusDotSpec(NimazTone.SUCCESS)),
+            ),
+        )
+
+        val rows = bitmap.greenRowsAt(width / 2)
+        assertThat(rows).isNotEmpty()
+        // The dot is the size its rung says, not a stray pixel of some other green.
+        assertThat(rows.size).isAtLeast(NimazPrayerDayStripDefaults.StatusDotSize.diameter.value.toInt() - 2)
+    }
+
+    @Test
+    fun `a strip without statuses draws no dot`() {
+        val bitmap = draw(points = listOf(NimazPrayerDayPoint(0.25f, "Fajr", "6:00 AM")))
+
+        assertThat(bitmap.greenRowsAt(width / 2)).isEmpty()
     }
 }
