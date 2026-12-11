@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlaybackException
