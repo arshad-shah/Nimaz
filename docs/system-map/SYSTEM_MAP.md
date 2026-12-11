@@ -21,7 +21,7 @@
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 164 | 33511 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 24 | 4572 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 1158 | 0.80 | 0.80 | — |
-| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11370 | 0.80 | 0.79 | — |
+| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 70 | 11247 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4787 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5838 | 0.80 | 0.60 | — |
@@ -310,7 +310,27 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
       - `AsmaUnNabiRepositoryImpl` [impl · :core:data]
         - `AsmaUnNabiDao` [room · :core:database]
         - `BookmarkDao` [room · :core:database]
-- **`DuaViewModel`** — screens: `DuaCategoryScreen`, `DuaOccasionScreen`, `DuaReaderScreen`, `DuasCollectionScreen`
+- **`DuaCollectionViewModel`** — screens: `DuasCollectionScreen`
+  - `DuaDisplaySettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `DuaUseCases` [usecase · :core:domain]
+    - `DuaRepository` [port · :core:domain]
+      - `DuaRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `DuaDao` [room · :core:database]
+        - `ProgressDao` [room · :core:database]
+- **`DuaListViewModel`** — screens: `DuaCategoryScreen`, `DuaOccasionScreen`
+  - `DuaUseCases` [usecase · :core:domain]
+    - `DuaRepository` [port · :core:domain]
+      - `DuaRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `DuaDao` [room · :core:database]
+        - `ProgressDao` [room · :core:database]
+- **`DuaReaderViewModel`** — screens: `DuaReaderScreen`
   - `DuaDisplaySettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `DuaUseCases` [usecase · :core:domain]
@@ -327,8 +347,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `CustomPresetDao` [room · :core:database]
         - `TasbihDao` [room · :core:database]
         - `TasbihSessionDao` [room · :core:database]
-  - `TodayProvider` [port · :core:domain]
-    - `SystemTodayProvider` [impl · :core:domain]
 - **`HadithViewModel`** — screens: `HadithChaptersScreen`, `HadithCollectionScreen`, `HadithReaderScreen`
   - `HadithDisplaySettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]

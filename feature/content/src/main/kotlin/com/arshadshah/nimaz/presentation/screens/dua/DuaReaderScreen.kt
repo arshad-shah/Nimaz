@@ -71,9 +71,9 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
@@ -86,10 +86,10 @@ fun DuaReaderScreen(
     onNavigateToSettings: () -> Unit = {},
     /** The "Open" on the added-to-Tasbih snackbar: switch to the Tasbih tab. */
     onOpenTasbih: () -> Unit = {},
-    viewModel: DuaViewModel = hiltViewModel(),
+    viewModel: DuaReaderViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val state by viewModel.readerState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val duas = state.duas
     val scope = rememberCoroutineScope()
 
@@ -99,7 +99,7 @@ fun DuaReaderScreen(
     )
 
     LaunchedEffect(duaId) {
-        viewModel.onEvent(DuaEvent.LoadDua(duaId))
+        viewModel.onEvent(DuaReaderEvent.LoadDua(duaId))
     }
 
     // Jump to the requested dua once the collection has loaded.
@@ -168,7 +168,8 @@ fun DuaReaderScreen(
                         currentDua?.let { dua ->
                             DuaReaderBottomBar(
                                 dua = dua,
-                                viewModel = viewModel,
+                                isFavorite = state.isFavourite(dua),
+                                onEvent = viewModel::onEvent,
                                 snackbarHostState = snackbarHostState,
                                 onOpenTasbih = onOpenTasbih,
                                 currentPage = pagerState.currentPage,
@@ -358,7 +359,8 @@ private fun VirtueCard(
 @Composable
 private fun DuaReaderBottomBar(
     dua: Dua,
-    viewModel: DuaViewModel,
+    isFavorite: Boolean,
+    onEvent: (DuaReaderEvent) -> Unit,
     snackbarHostState: SnackbarHostState,
     onOpenTasbih: () -> Unit,
     currentPage: Int,
@@ -368,8 +370,6 @@ private fun DuaReaderBottomBar(
 ) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
-    val favoriteFlow = remember(dua.id) { viewModel.isDuaFavorite(dua.id) }
-    val isFavorite by favoriteFlow.collectAsStateWithLifecycle(initialValue = false)
 
     val addedToTasbihMsg = stringResource(R.string.dua_reader_added_tasbih)
     val openTasbihLabel = stringResource(R.string.dua_reader_open_tasbih)
@@ -385,7 +385,7 @@ private fun DuaReaderBottomBar(
         NimazPillActionButton(
             icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
             contentDescription = stringResource(R.string.dua_reader_favorite),
-            onClick = { viewModel.onEvent(DuaEvent.ToggleFavorite(dua.id, dua.categoryId)) },
+            onClick = { onEvent(DuaReaderEvent.ToggleFavorite(dua)) },
             active = isFavorite,
             toggle = true,
         )
@@ -393,7 +393,7 @@ private fun DuaReaderBottomBar(
             icon = Icons.Default.Add,
             contentDescription = stringResource(R.string.dua_reader_add_tasbih),
             onClick = {
-                viewModel.onEvent(DuaEvent.AddToTasbih(dua))
+                onEvent(DuaReaderEvent.AddToTasbih(dua))
                 // The app's snackbar rather than a toast, because it carries the way there: the
                 // dhikr was just added to a screen the reader cannot see from here.
                 shareScope.launch {

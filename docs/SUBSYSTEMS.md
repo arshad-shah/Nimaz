@@ -1615,7 +1615,7 @@ records it. Monitoring stays out of the composable either way.
 | `mushaf_layout_build` | `QuranViewModel` | block |
 | `tafseer_load` | `TafseerViewModel` | block |
 | `hadith_chapter_load` | `HadithViewModel` | first emission |
-| `dua_chapter_load` | `DuaViewModel` | first emission |
+| `dua_chapter_load` | `DuaListViewModel` | first emission |
 | `prayer_times_calculate` | `PrayerTimesViewModel` | block |
 | `prayer_month_calculate` | `MonthlyPrayerTimesViewModel` | block |
 | `qibla_resolve` | `QiblaViewModel` | block |

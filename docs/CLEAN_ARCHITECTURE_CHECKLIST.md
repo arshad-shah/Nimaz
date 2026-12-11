@@ -525,9 +525,10 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
     reader showed another ayah's highlights over the one being read. One `ayahAnnotationsJob`.
     (`TafseerViewModelAnnotationScopeTest`)
   - `DuaViewModel` — five: `loadCategory`, `loadDua`, `loadDuasByOccasion`, `search`,
-    `loadProgressForDate`. Handles are keyed by **surface**, not function: `loadCategory` and
-    `loadDuasByOccasion` both fill `_categoryState`, so they share one.
-    (`DuaViewModelLoadScopeTest`)
+    `loadProgressForDate`. Since split per destination: `search` and `loadProgressForDate` fed
+    states no screen read and are gone; `DuaListViewModel` (category *and* occasion — one
+    surface, one handle) and `DuaReaderViewModel` keep one handle each.
+    (`DuaListViewModelTest`, `DuaReaderViewModelTest`)
   - `HelpViewModel.loadTopic` / `loadGuide` — these collect `language.flatMapLatest { … }`, and
     `language` is a `StateFlow`, so the collector never completes however the inner repository
     flow behaves. (`HelpViewModelLoadScopeTest`)
@@ -999,7 +1000,7 @@ rg -n 'val filtered[A-Za-z]*:' app/src/main/java --glob '*ViewModel.kt'
   any write to the chapters table wiped the user's search while the field kept their text.
   (`HadithViewModelChapterFilterTest`)
 - [ ] **Audited and correct — leave alone:** `SearchUiState.filteredResults`,
-  `BookmarksUiState.filteredBookmarks`, `DuaCollectionUiState.filteredCategories`,
+  `BookmarksUiState.filteredBookmarks`,
   `QuranHomeUiState.filteredSurahs`, and the `filteredNames`/`filteredProphets` trio all pass
   the current filter inputs at every write site. They are still *stored*, so they carry the same
   latent risk; convert opportunistically when one is next touched.

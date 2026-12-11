@@ -32,8 +32,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -42,14 +42,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
  *
  * The categories answer "where in the collection is this"; an occasion answers "what do I say
  * *now*" — and the same supplication is filed under a category whose name a reader looking for
- * it at that moment would not think of. `DuaEvent.LoadDuasByOccasion`, its repository method
- * and its query all shipped for this; nothing dispatched the event, so the cross-cut existed in
- * the database and nowhere a reader could reach.
+ * it at that moment would not think of.
  *
- * It renders from `categoryState`, the same surface `LoadCategory` fills — the ViewModel shares
- * one job between them precisely so an occasion list and a category list can never be live at
- * once. `state.category` is null here, so the header card the category screen shows is absent
- * and the occasion's own name carries the title.
+ * It shares [DuaListViewModel] with the category screen; `state.category` is null here, so the
+ * header card the category screen shows is absent and the occasion's own name is the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,13 +53,13 @@ fun DuaOccasionScreen(
     occasion: DuaOccasion,
     onNavigateBack: () -> Unit,
     onNavigateToDua: (String) -> Unit,
-    viewModel: DuaViewModel = hiltViewModel()
+    viewModel: DuaListViewModel = hiltViewModel()
 ) {
-    val state by viewModel.categoryState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     LaunchedEffect(occasion) {
-        viewModel.onEvent(DuaEvent.LoadDuasByOccasion(occasion))
+        viewModel.onEvent(DuaListEvent.LoadOccasion(occasion))
     }
 
     NimazScreenScaffold(
@@ -91,7 +87,7 @@ fun DuaOccasionScreen(
                 kind = errorRes.kind,
                 details = errorRes.details,
                 primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(DuaEvent.LoadDuasByOccasion(occasion)) },
+                    onRetry = { viewModel.onEvent(DuaListEvent.LoadOccasion(occasion)) },
                     label = stringResource(R.string.try_again),
                 ),
                 modifier = Modifier.padding(paddingValues),

@@ -474,6 +474,12 @@ Rules:
 - Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
   screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
   ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).
+  **The one exception is a destination that is also a tablet detail pane** — `DuaListViewModel`,
+  `DuaReaderViewModel`, the hadith chapters and reader. In the pane it runs inside the *list's*
+  back-stack entry, whose `SavedStateHandle` has no id, so the screen sends a load event from
+  `LaunchedEffect(id)` instead. That event is **idempotent** — asking for what is already on
+  screen (the screen re-entering composition) returns at once, and only a failed load is
+  re-issued — so it does not re-fetch the way `LaunchedEffect(Unit)` did.
 - Mutate with `_state.update { it.copy(...) }`.
 - All UI intents flow through a single `fun onEvent(event: XxxEvent)` that `when`-dispatches
   to private functions. `XxxEvent` is a `sealed interface`.

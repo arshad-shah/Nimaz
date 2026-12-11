@@ -1211,12 +1211,10 @@ nothing".
 `$dirty` bitmask — one per parameter of every restartable composable, on the signature line and
 its closing paren, neither side reachable because which one runs depends on what the *caller*
 changed between recompositions. Discount those and the module stands at **89.4% branches**. Of the
-rest, three pockets account for half: `QaidaAudioManager`'s `Player.Listener` (12 branches —
+rest, two pockets stand out: `QaidaAudioManager`'s `Player.Listener` (12 branches —
 Robolectric has no media pipeline, so the player never leaves `STATE_IDLE` and no callback fires;
 reaching them would mean reflecting into ExoPlayer's private listener set, and its *consumer* is
-covered instead); `DuaViewModel.filterAndSortCategories`'s search arms (10 — **genuinely dead**,
-because `searchQuery` is only ever written as `""` and the collection's search action navigates to
-`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — it was behind
+covered instead); and `QaidaPlayLineButton` (4 — it was behind
 `QAIDA_AUDIO_UI_ENABLED`; the flag is gone, and the button now appears whenever a lesson's
 recordings are ready, which `QaidaLessonLinesTest` drives). Sharing the
 hadith of the day is also uncovered: `shareBranded` hops to `Dispatchers.Default` to render a card

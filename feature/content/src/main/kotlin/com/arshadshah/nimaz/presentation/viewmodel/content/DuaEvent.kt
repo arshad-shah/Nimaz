@@ -3,34 +3,26 @@ package com.arshadshah.nimaz.presentation.viewmodel.content
 import com.arshadshah.nimaz.domain.model.Dua
 import com.arshadshah.nimaz.domain.model.DuaOccasion
 
-sealed interface DuaEvent {
-    data class LoadCategory(val categoryId: String) : DuaEvent
-    data class LoadDua(val duaId: String) : DuaEvent
-    data class LoadDuasByOccasion(val occasion: DuaOccasion) : DuaEvent
-    data class ToggleFavorite(val duaId: String, val categoryId: String) : DuaEvent
-    data class SetFontSize(val size: Float) : DuaEvent
-    data class SetArabicFontSize(val size: Float) : DuaEvent
-    data class LoadProgressForDate(val date: Long) : DuaEvent
+/** The dua collection — `Route.DuaHome`. */
+sealed interface DuaCollectionEvent {
+    data object ToggleCategoriesSort : DuaCollectionEvent
+    data object Retry : DuaCollectionEvent
+}
+
+/** One list of duas: a category (`Route.DuaCategory`) or an occasion (`Route.DuaOccasion`). */
+sealed interface DuaListEvent {
+    data class LoadCategory(val categoryId: String) : DuaListEvent
+    data class LoadOccasion(val occasion: DuaOccasion) : DuaListEvent
+}
+
+/** The dua reader — `Route.DuaReader`. */
+sealed interface DuaReaderEvent {
+    data class LoadDua(val duaId: String) : DuaReaderEvent
+    data class ToggleFavorite(val dua: Dua) : DuaReaderEvent
 
     /**
-     * "Add to tasbih" from the dua reader — saves the dua as a custom tasbih preset.
-     *
-     * The screen used to do this by calling `TasbihViewModel.onEvent(CreateCustomPreset(...))`
-     * through a `hiltViewModel()` of its own, which is a cross-feature reach: `viewmodel/tracker`
-     * becomes `:feature:tracker` in PR 18 of #551, and `moduleBoundary` forbids the edge. It also
-     * never held the tasbih screen's instance — `hiltViewModel()` scopes to the destination's
-     * `NavBackStackEntry` — and only worked because the operation is a fire-and-forget write.
-     *
-     * Writing goes through this feature's own ViewModel and `TasbihUseCases` instead, which is
-     * what rule 2 asks for anyway.
+     * "Add to tasbih" — saves the dua as a custom tasbih preset through this feature's own
+     * `TasbihUseCases`, not `TasbihViewModel`, which is `:feature:tracker`'s.
      */
-    data class AddToTasbih(val dua: Dua) : DuaEvent
-    data object ToggleArabic : DuaEvent
-    data object ToggleTransliteration : DuaEvent
-    data object ToggleTranslation : DuaEvent
-    data object ToggleCategoriesSort : DuaEvent
-    data object ClearSearch : DuaEvent
-    data object LoadAllCategories : DuaEvent
-    data object LoadFavorites : DuaEvent
-    data object LoadTodayProgress : DuaEvent
+    data class AddToTasbih(val dua: Dua) : DuaReaderEvent
 }

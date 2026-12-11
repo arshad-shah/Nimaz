@@ -319,7 +319,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `DuaHome` | — | DuasCollectionScreen |
 | `DuaCategory` | `categoryId: String` | DuaCategoryScreen |
-| `DuaOccasion` | `occasion: String` (a `DuaOccasion` name; an unknown value falls back to `GENERAL`) | DuaOccasionScreen — every dua filed under one occasion, across the curated categories. Reached by tapping the occasion under a dua's title in a category list; the only producer of `DuaEvent.LoadDuasByOccasion` |
+| `DuaOccasion` | `occasion: String` (a `DuaOccasion` name; an unknown value falls back to `GENERAL`) | DuaOccasionScreen — every dua filed under one occasion, across the curated categories. Reached by tapping the occasion under a dua's title in a category list; the only producer of `DuaListEvent.LoadOccasion` |
 | `DuaReader` | `duaId: String` | DuaReaderScreen |
 | `DuaFavorites` | — | DuaFavoritesScreen |
 | `DuaSearch` | — | DuaSearchScreen |

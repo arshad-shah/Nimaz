@@ -59,8 +59,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -72,13 +72,13 @@ fun DuaCategoryScreen(
     onNavigateToDua: (String) -> Unit,
     /** Required: a default of `{}` is how the tablet pane came to drop it (U4). */
     onNavigateToOccasion: (DuaOccasion) -> Unit,
-    viewModel: DuaViewModel = hiltViewModel()
+    viewModel: DuaListViewModel = hiltViewModel()
 ) {
-    val state by viewModel.categoryState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     LaunchedEffect(categoryId) {
-        viewModel.onEvent(DuaEvent.LoadCategory(categoryId))
+        viewModel.onEvent(DuaListEvent.LoadCategory(categoryId))
     }
 
     NimazScreenScaffold(
@@ -104,7 +104,7 @@ fun DuaCategoryScreen(
                 kind = error.kind,
                 details = error.details,
                 primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(DuaEvent.LoadCategory(categoryId)) },
+                    onRetry = { viewModel.onEvent(DuaListEvent.LoadCategory(categoryId)) },
                     label = stringResource(R.string.try_again),
                 ),
                 modifier = Modifier.padding(paddingValues),
