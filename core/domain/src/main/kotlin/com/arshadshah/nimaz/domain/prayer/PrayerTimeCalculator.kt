@@ -203,19 +203,26 @@ class PrayerTimeCalculator @Inject constructor() {
     private fun Instant.toJavaLocalDateTime(timeZone: TimeZone): LocalDateTime {
         return this.toKotlinLocalDateTime(timeZone).toJavaLocalDateTime()
     }
+}
 
-    /** Single mapping from our [CalculationMethod] to the adhan2 library method. */
-    private fun adhanMethodFor(method: CalculationMethod): AdhanMethod = when (method) {
-        CalculationMethod.MUSLIM_WORLD_LEAGUE -> AdhanMethod.MUSLIM_WORLD_LEAGUE
-        CalculationMethod.EGYPTIAN -> AdhanMethod.EGYPTIAN
-        CalculationMethod.KARACHI -> AdhanMethod.KARACHI
-        CalculationMethod.UMM_AL_QURA -> AdhanMethod.UMM_AL_QURA
-        CalculationMethod.DUBAI -> AdhanMethod.DUBAI
-        CalculationMethod.MOON_SIGHTING_COMMITTEE -> AdhanMethod.MOON_SIGHTING_COMMITTEE
-        CalculationMethod.NORTH_AMERICA -> AdhanMethod.NORTH_AMERICA
-        CalculationMethod.KUWAIT -> AdhanMethod.KUWAIT
-        CalculationMethod.QATAR -> AdhanMethod.QATAR
-        CalculationMethod.SINGAPORE -> AdhanMethod.SINGAPORE
-        CalculationMethod.TURKEY -> AdhanMethod.TURKEY
-    }
+/** Single mapping from our [CalculationMethod] to the adhan2 library method. */
+internal fun adhanMethodFor(method: CalculationMethod): AdhanMethod = when (method) {
+    CalculationMethod.MUSLIM_WORLD_LEAGUE -> AdhanMethod.MUSLIM_WORLD_LEAGUE
+    CalculationMethod.EGYPTIAN -> AdhanMethod.EGYPTIAN
+    CalculationMethod.KARACHI -> AdhanMethod.KARACHI
+    CalculationMethod.UMM_AL_QURA -> AdhanMethod.UMM_AL_QURA
+    CalculationMethod.DUBAI -> AdhanMethod.DUBAI
+    CalculationMethod.MOON_SIGHTING_COMMITTEE -> AdhanMethod.MOON_SIGHTING_COMMITTEE
+    CalculationMethod.NORTH_AMERICA -> AdhanMethod.NORTH_AMERICA
+    CalculationMethod.KUWAIT -> AdhanMethod.KUWAIT
+    CalculationMethod.QATAR -> AdhanMethod.QATAR
+    CalculationMethod.SINGAPORE -> AdhanMethod.SINGAPORE
+    CalculationMethod.TURKEY -> AdhanMethod.TURKEY
+}
+
+/** Our [HighLatitudeRule] as adhan2's. */
+internal fun HighLatitudeRule.toAdhan(): AdhanHighLatitudeRule = when (this) {
+    HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> AdhanHighLatitudeRule.MIDDLE_OF_THE_NIGHT
+    HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> AdhanHighLatitudeRule.SEVENTH_OF_THE_NIGHT
+    HighLatitudeRule.TWILIGHT_ANGLE -> AdhanHighLatitudeRule.TWILIGHT_ANGLE
 }

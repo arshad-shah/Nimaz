@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import android.content.res.Configuration
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -70,7 +74,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 // Colour constants shared with MakeupFastsScreen.kt, which was cut out of this file — hence
 // `internal` rather than `private`. They are aliases onto the palette, not literals (rule 7).
 internal val OrangeAccent = NimazColors.PrayerColors.Asr
-internal val OrangeDark = NimazColors.OrangeDark
 internal val GreenAccent = NimazColors.Success
 
 /**
@@ -113,9 +116,8 @@ fun FastTrackerScreen(
 
     // "Today" is whatever the ViewModel is anchored to. Reading the clock here would let the rail
     // and the ViewModel disagree about the date across midnight.
-    val today = remember(state.selectedDate, state.isSelectedToday) {
-        if (state.isSelectedToday) state.selectedDate else LocalDate.now()
-    }
+    val clockToday by rememberToday()
+    val today = if (state.isSelectedToday) state.selectedDate else clockToday
 
     FastExemptionSheet(
         isVisible = exemptionSheetOpen,
@@ -156,7 +158,8 @@ fun FastTrackerScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize(),
+                // Capped and centred on a tablet (U9).
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
                 contentPadding = PaddingValues(vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -169,7 +172,7 @@ fun FastTrackerScreen(
                             currentDay = ramadanState.currentDay,
                             missedDays = ramadanState.missedDays,
                             remainingDays = ramadanState.remainingDays,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                         )
                     }
                 } else if (ramadanState.daysUntilRamadan <= RamadanCardWindowDays) {
@@ -178,7 +181,7 @@ fun FastTrackerScreen(
                             RamadanCountdownCard(
                                 daysAway = ramadanState.daysUntilRamadan,
                                 startsOn = startsOn,
-                                modifier = Modifier.padding(horizontal = 20.dp),
+                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                             )
                         }
                     }
@@ -189,7 +192,7 @@ fun FastTrackerScreen(
                         state = state,
                         today = today,
                         onSelectDate = { viewModel.onEvent(FastingEvent.SelectDate(it)) },
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
 
@@ -203,12 +206,12 @@ fun FastTrackerScreen(
                         onOpenExemption = { exemptionSheetOpen = true },
                         onOpenNote = { noteSheetOpen = true },
                         onBackToToday = { viewModel.onEvent(FastingEvent.SelectDate(today)) },
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
 
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter)) {
                         NimazSectionHeader(
                             title = stringResource(R.string.fasting_your_month),
                             trailingText = stringResource(
@@ -278,7 +281,7 @@ fun FastTrackerScreen(
                         fidyaPaid = makeupState.totalFidyaPaid,
                         currency = makeupState.currency,
                         onClick = onNavigateToMakeup,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
             }
@@ -382,7 +385,8 @@ private fun FastingCalendarSection(
     showRamadanIndicators: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val today = remember { LocalDate.now() }
+    // Follows midnight rather than staying on the day the screen opened (P9).
+    val today by rememberToday()
     val displayedMonth = remember(selectedMonth, selectedYear) {
         YearMonth.of(selectedYear, selectedMonth)
     }

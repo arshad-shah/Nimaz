@@ -467,8 +467,10 @@ class PrayerTrackerScreenTest {
 
         composeRule.onNodeWithText(string(R.string.prayer_month_section)).assertExists()
         // The seven review-window days plus the eighth; the ninth has one prayer and does not
-        // count. Days after today are excluded whatever the records say.
-        val complete = (1..8L).count { !today.minusDays(it).isAfter(today) }
+        // count. The header counts only the displayed (current) month, so early in a month
+        // some of those days fall in the previous one and are not counted.
+        val complete = (1..8L).map { today.minusDays(it) }
+            .count { java.time.YearMonth.from(it) == java.time.YearMonth.from(today) }
         composeRule.onNodeWithText(
             context.resources.getQuantityString(R.plurals.prayer_complete_days, complete, complete)
         ).assertExists()

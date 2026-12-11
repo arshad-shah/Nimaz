@@ -547,7 +547,8 @@ class SyncDataImporter @Inject constructor(
                         isPaid = item.isPaid,
                         paidAt = item.paidAt,
                         notes = item.notes,
-                        updatedAt = item.updatedAt
+                        updatedAt = item.updatedAt,
+                        currency = item.currency,
                     )
                 )
             }

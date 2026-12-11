@@ -14,6 +14,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorKind
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.time.Clock
+import java.time.Clock
 import kotlin.time.Instant
 
 @HiltViewModel
@@ -33,7 +34,10 @@ class NightWorshipViewModel @Inject constructor(
     private val todayProvider: TodayProvider,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val telemetry: Telemetry,
+    private val clock: Clock,
 ) : ViewModel() {
+
+    private fun now(): Instant = Instant.fromEpochMilliseconds(clock.millis())
 
     private fun refresh() {
         launchSafely(
@@ -148,7 +152,16 @@ class NightWorshipViewModel @Inject constructor(
                 prayerUseCases.observeCalculationSettings(),
                 todayProvider.todayChanges,
             ) { settings, today -> settings to today }
-                .collectLatest { (settings, today) -> computeNightTimes(settings, today) }
+                .collectLatest { (settings, today) ->
+                    // Before Fajr the live night is yesterday's, and the switch to tonight's
+                    // happens at Fajr — not at midnight, and not on a settings change, which were
+                    // the only things that recomputed (P6). So sleep to that Fajr and go again.
+                    // `collectLatest` cancels the sleep when the settings or the day move first.
+                    while (true) {
+                        val switchAt = computeNightTimes(settings, today) ?: break
+                        delay((switchAt - now()).inWholeMilliseconds.coerceAtLeast(MIN_WAIT_MS))
+                    }
+                }
         }
     }
 
@@ -173,10 +186,11 @@ class NightWorshipViewModel @Inject constructor(
     private suspend fun computeNightTimes(
         settings: PrayerCalculationSettings,
         today: LocalDate,
-    ) {
+    ): Instant? {
+        var switchAt: Instant? = null
         runCatching {
             withContext(defaultDispatcher) {
-                val now = Clock.System.now()
+                val now = now()
 
                 fun prayerOn(date: LocalDate, type: PrayerType): Instant? =
                     prayerUseCases.getDaySchedule(date, settings).find { it.type == type }?.time
@@ -187,6 +201,8 @@ class NightWorshipViewModel @Inject constructor(
                 // "opens in 23h" bug.
                 val nightStart =
                     if (fajrToday != null && now < fajrToday) today.minusDays(1) else today
+                // Pre-dawn, today's Fajr is when the live night changes hands.
+                if (nightStart != today) switchAt = fajrToday
 
                 val sunnah = prayerUseCases.getSunnahNightTimes(nightStart, settings)
                 // Close the window at the Fajr that *ends* this night — the morning after it starts.
@@ -219,6 +235,13 @@ class NightWorshipViewModel @Inject constructor(
                     ),
                 )
             }
+            switchAt = null
         }
+        return switchAt
+    }
+
+    private companion object {
+        /** Floor on the sleep to Fajr, so a clock already at Fajr cannot spin the loop. */
+        const val MIN_WAIT_MS = 1_000L
     }
 }

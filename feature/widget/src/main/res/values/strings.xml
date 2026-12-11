@@ -25,4 +25,9 @@
     <string name="widget_today">TODAY</string>
     <string name="widget_location">Location</string>
     <string name="widget_tomorrow">Tomorrow</string>
+    <!-- The countdown beside the next prayer: "2h 5m", "14m", "<1m". Keep them short — the
+         widget is a home-screen tile. %1$d is hours, %2$d minutes. -->
+    <string name="widget_countdown_hours_minutes">%1$dh %2$dm</string>
+    <string name="widget_countdown_minutes">%1$dm</string>
+    <string name="widget_countdown_under_a_minute">&lt;1m</string>
 </resources>

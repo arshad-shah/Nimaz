@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The Settings feature's slice of the route graph — twenty destinations, the largest of the ten.
+ * The Settings feature's slice of the route graph — twenty-one destinations, the largest of the ten.
  *
  * A destination that fails to register throws `IllegalArgumentException: navigation destination …
  * is not a direct child of this NavGraph` at the moment a **user taps the row that opens it**, not
@@ -47,13 +47,14 @@ class SettingsGraphTest {
         }.toList()
 
     @Test
-    fun `all twenty settings destinations are registered`() {
+    fun `all twenty-one settings destinations are registered`() {
         val routes = destinations().mapNotNull { it.route }
 
-        assertThat(routes).hasSize(20)
+        assertThat(routes).hasSize(21)
         listOf(
             Route.Settings::class,
             Route.SettingsPrayerCalculation::class,
+            Route.PrayerTimesHelp::class,
             Route.SettingsNotifications::class,
             Route.SettingsWorshipReminders::class,
             Route.SettingsNotificationsPrayers::class,
@@ -112,6 +113,7 @@ class SettingsGraphTest {
     fun `the remaining settings destinations resolve in their own right`() {
         assertStartDestination(Route.Settings)
         assertStartDestination(Route.SettingsPrayerCalculation)
+        assertStartDestination(Route.PrayerTimesHelp(section = "asr"))
         assertStartDestination(Route.SettingsWorshipReminders)
         assertStartDestination(Route.SettingsAppearance)
         assertStartDestination(Route.SettingsLanguage)

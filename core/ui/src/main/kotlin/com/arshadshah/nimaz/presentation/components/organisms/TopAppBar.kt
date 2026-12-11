@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.text.TextStyle
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 /**
@@ -56,6 +57,9 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  * @param scrollBehavior accepted for source compatibility with the callers that pass
  *   a `pinnedScrollBehavior()`. The pill bar does not collapse or recolour on scroll
  *   (the pills carry their own surface), so it is intentionally not consumed here.
+ * @param subtitleStyle overrides the subtitle's style. Needed where the subtitle is not Latin
+ *   text: an Arabic name set in the body font falls back to a system Naskh face (see
+ *   [com.arshadshah.nimaz.presentation.theme.asArabicLabel]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +71,7 @@ fun NimazTopAppBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleLoading: Boolean = false,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
 ) {
     Row(
         modifier = modifier
@@ -113,7 +118,7 @@ fun NimazTopAppBar(
                     if (subtitle != null) {
                         Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = subtitleStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -124,7 +129,10 @@ fun NimazTopAppBar(
         }
 
         actions?.let { acts ->
-            FrostedPill(modifier = Modifier.heightIn(min = PillHeight), shape = PillShape) {
+            FrostedPill(
+                modifier = Modifier.heightIn(min = PillHeight).testTag(NimazTopAppBarActionsTag),
+                shape = PillShape,
+            ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -148,24 +156,28 @@ fun NimazBackTopAppBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleLoading: Boolean = false,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
 ) {
     NimazTopAppBar(
         title = title,
         subtitle = subtitle,
+        subtitleStyle = subtitleStyle,
         modifier = modifier,
         navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                NimazIcon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.cd_back),
-                )
-            }
+            NimazIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                onClick = onBackClick,
+                contentDescription = stringResource(R.string.cd_back),
+            )
         },
         actions = actions,
         scrollBehavior = scrollBehavior,
         titleLoading = titleLoading,
     )
 }
+
+/** The glass group that holds a top bar's actions — tests measure spacing inside it. */
+const val NimazTopAppBarActionsTag = "nimaz_top_app_bar_actions"
 
 /** Height of the circular/rounded pills, and the shared pill radius. */
 private val PillHeight = 48.dp
@@ -225,12 +237,11 @@ private fun NimazBackTopAppBarPreview() {
             onBackClick = {},
             subtitle = "Customize your experience",
             actions = {
-                IconButton(onClick = {}) {
-                    NimazIcon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    onClick = {},
+                    contentDescription = stringResource(R.string.cd_back),
+                )
             }
         )
     }

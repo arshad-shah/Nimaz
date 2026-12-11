@@ -1,8 +1,11 @@
 package com.arshadshah.nimaz.domain.time
 
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -40,6 +43,15 @@ interface TodayProvider {
      * Emits immediately on collection, so a collector never has to seed itself separately.
      */
     val todayChanges: Flow<LocalDate>
+
+    /**
+     * Re-read the date now, and tell [todayChanges] collectors if it moved.
+     *
+     * The midnight wait is a coroutine `delay`, which on Android runs on uptime and stops while
+     * the phone sleeps (P2): opened at 22:00 and woken at 07:00, it still has two hours to run.
+     * `MainActivity` calls this whenever the app comes to the foreground.
+     */
+    fun recheck() {}
 }
 
 @Singleton
@@ -49,17 +61,30 @@ class SystemTodayProvider @Inject constructor(
 
     override fun today(): LocalDate = LocalDate.now(clock)
 
+    /**
+     * Bumped by [recheck]. A counter rather than an event: a collector snapshots it before it
+     * waits, so a recheck that lands between its emit and its wait is still seen.
+     */
+    private val rechecks = MutableStateFlow(0L)
+
+    override fun recheck() {
+        rechecks.value += 1
+    }
+
     override val todayChanges: Flow<LocalDate> = flow {
         while (true) {
-            val date = today()
-            emit(date)
-            // Sleep to the next local midnight rather than polling. Re-read the date after
-            // waking instead of assuming `date + 1`: a long doze, a timezone change or a
-            // clock correction can land the wake-up on a different day than arithmetic
-            // would predict, and the loop re-emits whatever is actually true.
-            delay(millisUntilNextMidnight().milliseconds)
+            val seen = rechecks.value
+            emit(today())
+            // Sleep to the next local midnight rather than polling — or until [recheck] says the
+            // app is back in front, since that sleep does not run while the phone does. Re-read
+            // the date after waking instead of assuming `date + 1`: a long doze, a timezone
+            // change or a clock correction can land the wake-up on a different day than
+            // arithmetic would predict, and the loop re-emits whatever is actually true.
+            withTimeoutOrNull(millisUntilNextMidnight().milliseconds) {
+                rechecks.first { it != seen }
+            }
         }
-    }
+    }.distinctUntilChanged()
 
     private fun millisUntilNextMidnight(): Long {
         val now = LocalDate.now(clock).atTime(LocalTime.now(clock))

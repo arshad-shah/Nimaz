@@ -1,16 +1,18 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,32 +21,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NightlightRound
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,12 +45,14 @@ import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPatternBackground
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceTile
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import com.arshadshah.nimaz.presentation.viewmodel.settings.AppTheme
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
@@ -88,13 +82,17 @@ fun AppearanceSettingsScreen(
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
+            // The number fields open a keyboard and the window does not pan for it
+            // (MainActivity is adjustResize), so the list makes room itself.
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize().testTag(ScreenTags.AppearanceList).padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).testTag(ScreenTags.AppearanceList).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }
@@ -170,214 +168,42 @@ fun AppearanceSettingsScreen(
 // --- Theme Selection ---
 
 /**
- * Bespoke theme picker: two real "sky" preview cards — **Day** (light) and
- * **Night** (dark) — with a **Follow device** switch below.
+ * The theme picker: three stacked choice cards, one per stored [AppTheme] — **Follow device**,
+ * **Light** and **Dark**. One card per value keeps the control and the setting one-to-one, so
+ * following the device chooses that card and neither theme card.
  *
- * "System" is deliberately *not* a third card: it is a rule, not a colour, so it
- * reads as a switch that sits above the two concrete looks (the pattern iOS uses).
- * When following the device, both cards dim and the one the device currently
- * resolves to is not shown as an explicit pick. Choosing a card turns following
- * off; the switch turns it back on.
+ * It used to be two sky previews with a "Follow device" switch under them, which expressed three
+ * states through two controls and marked the chosen sky in gold — a seventh way of showing a
+ * choice. The app's own background is the live preview.
  */
 @Composable
 private fun ThemeSelectionCard(
     selectedTheme: AppTheme,
     onThemeSelected: (AppTheme) -> Unit,
 ) {
-    val resolvedDark = LocalIsDarkTheme.current
-    val followSystem = selectedTheme == AppTheme.SYSTEM
-    val chosenDark = when (selectedTheme) {
-        AppTheme.DARK -> true
-        AppTheme.LIGHT -> false
-        AppTheme.SYSTEM -> resolvedDark
-    }
-
-    NimazMenuGroup {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ThemePreviewCard(
-                    modifier = Modifier.weight(1f),
-                    dark = false,
-                    label = stringResource(R.string.theme_light),
-                    icon = Icons.Filled.WbSunny,
-                    selected = !followSystem && !chosenDark,
-                    dimmed = followSystem,
-                    onClick = { onThemeSelected(AppTheme.LIGHT) },
-                )
-                ThemePreviewCard(
-                    modifier = Modifier.weight(1f),
-                    dark = true,
-                    label = stringResource(R.string.theme_dark),
-                    icon = Icons.Filled.NightlightRound,
-                    selected = !followSystem && chosenDark,
-                    dimmed = followSystem,
-                    onClick = { onThemeSelected(AppTheme.DARK) },
-                )
-            }
-            NimazMenuDivider(inset = false)
-            NimazSettingsItem(
-                title = stringResource(R.string.theme_follow_device),
-                subtitle = stringResource(R.string.theme_follow_device_subtitle),
-                checked = followSystem,
-                onCheckedChange = { on ->
-                    onThemeSelected(
-                        if (on) AppTheme.SYSTEM
-                        else if (resolvedDark) AppTheme.DARK else AppTheme.LIGHT
-                    )
-                },
-            )
-        }
-    }
-}
-
-/** One theme preview: a mini sky over mock content, labelled, gold-ringed when picked. */
-@Composable
-private fun ThemePreviewCard(
-    dark: Boolean,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    dimmed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val bg = if (dark) ThemePreviewColors.DarkBg else ThemePreviewColors.LightBg
-    val skyTop = if (dark) ThemePreviewColors.NightSky else ThemePreviewColors.DaySky
-    val celestial = if (dark) ThemePreviewColors.Moon else ThemePreviewColors.Sun
-    val line = if (dark) ThemePreviewColors.DarkLine else ThemePreviewColors.LightLine
-    val cardShape = RoundedCornerShape(16.dp)
-    val border = when {
-        selected -> ThemePreviewColors.Gold
-        dark -> ThemePreviewColors.DarkBorder
-        else -> ThemePreviewColors.LightBorder
-    }
-
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .semantics { role = Role.RadioButton },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.15f)
-                .clip(cardShape)
-                .border(if (selected) 2.dp else 1.dp, border, cardShape)
-                .background(bg)
-                .alpha(if (dimmed) 0.55f else 1f),
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.52f)
-                        .background(Brush.verticalGradient(listOf(skyTop, bg))),
-                    contentAlignment = Alignment.TopEnd,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = celestial,
-                        modifier = Modifier
-                            .padding(10.dp)
-                            .size(22.dp),
-                    )
+    NimazChoiceList(items = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)) { theme ->
+        NimazChoiceCard(
+            title = stringResource(
+                when (theme) {
+                    AppTheme.SYSTEM -> R.string.theme_follow_device
+                    AppTheme.LIGHT -> R.string.theme_light
+                    AppTheme.DARK -> R.string.theme_dark
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(0.48f)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ThemePreviewBar(fraction = 0.5f, color = ThemePreviewColors.Teal, height = 7.dp)
-                    ThemePreviewBar(fraction = 0.85f, color = line, height = 6.dp)
-                    ThemePreviewBar(fraction = 0.65f, color = line, height = 6.dp)
-                }
-            }
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(ThemePreviewColors.Gold),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = ThemePreviewColors.OnGold,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val labelColor = if (selected) {
-                MaterialTheme.colorScheme.primary
+            ),
+            subtitle = if (theme == AppTheme.SYSTEM) {
+                stringResource(R.string.theme_follow_device_subtitle)
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = labelColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = labelColor,
-            )
-        }
+                null
+            },
+            icon = when (theme) {
+                AppTheme.SYSTEM -> Icons.Filled.PhoneAndroid
+                AppTheme.LIGHT -> Icons.Filled.WbSunny
+                AppTheme.DARK -> Icons.Filled.NightlightRound
+            },
+            selected = selectedTheme == theme,
+            onClick = { onThemeSelected(theme) },
+        )
     }
-}
-
-@Composable
-private fun ThemePreviewBar(fraction: Float, color: Color, height: androidx.compose.ui.unit.Dp) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth(fraction)
-            .height(height)
-            .clip(RoundedCornerShape(3.dp))
-            .background(color),
-    )
-}
-
-/**
- * Literal colours for the theme preview cards. Both the light and dark card are
- * shown at once, so MaterialTheme (a single active scheme) cannot supply them —
- * these mirror the real light/dark palette, the same way the onboarding art holds
- * its own tokens.
- */
-private object ThemePreviewColors {
-    val LightBg = Color(0xFFFAF7F2)
-    val DarkBg = Color(0xFF1C1917)
-    val DaySky = Color(0xFFFDE8C4)
-    val NightSky = Color(0xFF0B1220)
-    val Sun = Color(0xFFE8A317)
-    val Moon = Color(0xFFF5C84B)
-    val Teal = Color(0xFF14B8A6)
-    val LightLine = Color(0xFFE2DBCF)
-    val DarkLine = Color(0xFF3A3430)
-    val LightBorder = Color(0xFFDDD8CF)
-    val DarkBorder = Color(0xFF3A3430)
-    val Gold = Color(0xFFEAB308)
-    val OnGold = Color(0xFF3A2C00)
 }
 
 // --- Display Settings ---
@@ -452,8 +278,9 @@ private fun PatternStyleCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.selectableGroup(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(NimazPatternStyle.entries, key = { it.name }) { style ->
                     PatternSwatch(
@@ -475,61 +302,33 @@ private fun PatternSwatch(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val swatchShape = RoundedCornerShape(12.dp)
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
-    Column(
-        modifier = Modifier
-            .width(96.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .semantics { role = Role.RadioButton },
-        horizontalAlignment = Alignment.CenterHorizontally,
+    NimazChoiceTile(
+        label = label,
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.width(96.dp),
+        pictureModifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f),
+        pictureShape = RoundedCornerShape(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(swatchShape)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = borderColor,
-                    shape = swatchShape,
-                ),
-            contentAlignment = Alignment.Center,
+        NimazPatternBackground(
+            modifier = Modifier.fillMaxSize(),
+            style = style,
+            enabled = style != NimazPatternStyle.NONE,
+            surface = MaterialTheme.colorScheme.surface,
+            alphaScale = 6f,
         ) {
-            NimazPatternBackground(
-                modifier = Modifier.fillMaxSize(),
-                style = style,
-                enabled = style != NimazPatternStyle.NONE,
-                surface = MaterialTheme.colorScheme.surface,
-                alphaScale = 6f,
-            ) {
-                if (style == NimazPatternStyle.NONE) {
-                    // An empty swatch reads as broken; a soft dash says "no ornament".
-                    Text(
-                        text = "—",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            if (style == NimazPatternStyle.NONE) {
+                // An empty swatch reads as broken; a "none" icon says "no ornament" — a Material
+                // icon rather than a dash glyph (U13). The label under the swatch names it.
+                NimazIcon(
+                    imageVector = Icons.Default.Block,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-        )
     }
 }
 

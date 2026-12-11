@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.arshadshah.nimaz.widget.core.WidgetCountdownUnits
 import com.arshadshah.nimaz.widget.core.WidgetWork
 import com.arshadshah.nimaz.widget.core.refreshWidget
 import dagger.assisted.Assisted
@@ -42,7 +43,7 @@ class NextPrayerWorker @AssistedInject constructor(
         definition = NextPrayerStateDefinition,
         widgetClass = NextPrayerWidget::class.java,
         workerName = "NextPrayerWorker",
-        success = { NextPrayerWidgetState.Success(dataSource.load()) },
+        success = { NextPrayerWidgetState.Success(dataSource.load(WidgetCountdownUnits(context))) },
         error = { message -> NextPrayerWidgetState.Error(message) },
         hasData = { it.hasData },
     )

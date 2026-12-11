@@ -142,7 +142,12 @@ fun NimazBottomSheet(
             .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(contentPadding)
 
-        Column(modifier = bodyModifier, content = content)
+        Column(modifier = bodyModifier) {
+            content()
+            // Breathing room between the last control and the footer's hairline. Without it
+            // the final row sat flush against the divider.
+            if (footer != null) Spacer(Modifier.height(16.dp))
+        }
 
         if (footer != null) {
             NimazSheetFooterContainer(content = footer)

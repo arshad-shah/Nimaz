@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The action on the "Added to Tasbih" snackbar: it opens the Tasbih tab. -->
+    <string name="dua_reader_open_tasbih">Open</string>
+</resources>

@@ -85,6 +85,13 @@ class TimeAndDateFormattingTest {
     }
 
     @Test
+    fun `the compact clock drops only the am-pm marker`() {
+        assertThat(java.time.LocalTime.of(18, 16).formatClockCompact(use24Hour = false)).isEqualTo("6:16")
+        assertThat(java.time.LocalTime.of(0, 5).formatClockCompact(use24Hour = false)).isEqualTo("12:05")
+        assertThat(java.time.LocalTime.of(6, 13).formatClockCompact(use24Hour = true)).isEqualTo("06:13")
+    }
+
+    @Test
     fun `both clocks agree on the minute they render`() {
         (0..23).forEach { hour ->
             val twelve = formatClockTime(hour, minute = 42, use24Hour = false)

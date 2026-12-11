@@ -24,11 +24,10 @@ import org.robolectric.annotation.GraphicsMode
  * letter it sits on.
  *
  * That is the entire teaching device of the Qaida: a learner is shown the *same* letter with a
- * fatha, a kasra and a damma, and the mark is what changes. The colour is chosen by a four-arm
- * `when` over a free-text group name, matched by substring and case-insensitively because the
- * group names arrive from the shipped content rather than from an enum. An arm that stopped
- * matching leaves the mark drawn in the letter's own colour — the lesson still renders, and the
- * thing it is teaching becomes invisible.
+ * fatha, a kasra and a damma, and the mark is what changes. The group name arrives as free text
+ * from the shipped content; `QaidaMarks` maps it to the mark taught and only that mark is
+ * coloured. A group that stopped matching leaves the mark drawn in the letter's own colour — the
+ * lesson still renders, and the thing it is teaching becomes invisible.
  *
  * `playing` outranks all of it, because a cell being recited is inverted onto the accent and the
  * mark has to stay legible against it.
@@ -56,7 +55,7 @@ class HarakatColouringTest {
             Row {
                 Box(Modifier.size(120.dp)) {
                     HarakatArabicText(
-                        text = syllable,
+                        text = "بِ",
                         highlightGroup = "Kasra",
                         baseColor = Color.White,
                     )
@@ -78,59 +77,89 @@ class HarakatColouringTest {
     }
 
     @Test
-    fun `damma shares the fatha colour and an unknown group falls back to the base`() {
-        // `damma` is deliberately grouped with `fatha`; anything the content ships that matches
-        // neither falls to the base colour rather than to an arbitrary one.
+    fun `fatha is red, kasra is blue and damma is green - three marks, three colours`() {
+        // The owner's rule for children: one colour, one meaning. Fatha (a) red, kasra (i) blue,
+        // damma (u) green. Damma used to share fatha's colour, so the two vowels a lesson exists
+        // to tell apart looked the same.
         val bitmap = composeRule.drawToBitmap {
             Row {
-                Box(Modifier.size(120.dp)) {
-                    HarakatArabicText(
-                        text = syllable,
-                        highlightGroup = "damma",
-                        baseColor = Color.White,
-                    )
-                }
-                Box(Modifier.size(120.dp)) {
-                    HarakatArabicText(
-                        text = syllable,
-                        highlightGroup = "sukun",
-                        baseColor = Color.White,
-                    )
-                }
-                Box(Modifier.size(120.dp)) {
-                    HarakatArabicText(
-                        text = syllable,
-                        highlightGroup = null,
-                        baseColor = Color.White,
-                    )
+                listOf("بَ" to "fatha", "بِ" to "kasra", "بُ" to "damma").forEach { (text, group) ->
+                    Box(Modifier.size(120.dp)) {
+                        HarakatArabicText(text = text, highlightGroup = group, baseColor = Color.White)
+                    }
                 }
             }
         }
 
-        val damma = bitmap.region(0, 0, 120, 120).brightness()
-        val unknown = bitmap.region(120, 0, 120, 120).brightness()
-        val none = bitmap.region(240, 0, 120, 120).brightness()
+        val fatha = bitmap.region(0, 0, 120, 120)
+        val kasra = bitmap.region(120, 0, 120, 120)
+        val damma = bitmap.region(240, 0, 120, 120)
 
-        assertThat(damma).isNotEqualTo(unknown)
-        assertThat(unknown).isWithin(0.5).of(none)
+        assertThat(fatha.tinted(Channel.RED)).isGreaterThan(0)
+        assertThat(kasra.tinted(Channel.BLUE)).isGreaterThan(0)
+        assertThat(damma.tinted(Channel.GREEN)).isGreaterThan(0)
+        // ...and none of them borrows another's colour.
+        assertThat(fatha.tinted(Channel.GREEN) + fatha.tinted(Channel.BLUE)).isEqualTo(0)
+        assertThat(damma.tinted(Channel.RED) + damma.tinted(Channel.BLUE)).isEqualTo(0)
+    }
+
+    @Test
+    fun `lesson 5 tanween groups colour their marks in the vowel's colour`() {
+        // Lesson 5 ships `tanween_fath`, `tanween_kasr` and `tanween_damm`. None of them contains
+        // "fatha", "kasra" or "damma", so every tanween in the lesson used to draw uncoloured.
+        val bitmap = composeRule.drawToBitmap {
+            Row {
+                listOf("بً" to "tanween_fath", "بٍ" to "tanween_kasr", "بٌ" to "tanween_damm").forEach { (text, group) ->
+                    Box(Modifier.size(120.dp)) {
+                        HarakatArabicText(text = text, highlightGroup = group, baseColor = Color.White)
+                    }
+                }
+            }
+        }
+
+        assertThat(bitmap.region(0, 0, 120, 120).tinted(Channel.RED)).isGreaterThan(0)
+        assertThat(bitmap.region(120, 0, 120, 120).tinted(Channel.BLUE)).isGreaterThan(0)
+        assertThat(bitmap.region(240, 0, 120, 120).tinted(Channel.GREEN)).isGreaterThan(0)
+    }
+
+    @Test
+    fun `a group the lessons do not teach leaves every mark in the letter's colour`() {
+        // Lesson 17 ships `word`; lessons 1, 2, 6 and 9 ship no group. Nothing is being taught
+        // there, so nothing is coloured.
+        val bitmap = composeRule.drawToBitmap {
+            Row {
+                Box(Modifier.size(120.dp)) {
+                    HarakatArabicText(text = syllable, highlightGroup = "word", baseColor = Color.White)
+                }
+                Box(Modifier.size(120.dp)) {
+                    HarakatArabicText(text = syllable, highlightGroup = null, baseColor = Color.White)
+                }
+            }
+        }
+
+        Channel.entries.forEach { channel ->
+            assertThat(bitmap.region(0, 0, 120, 120).tinted(channel)).isEqualTo(0)
+            assertThat(bitmap.region(120, 0, 120, 120).tinted(channel)).isEqualTo(0)
+        }
     }
 
     @Test
     fun `matching a group ignores case and matches inside a longer name`() {
         // `contains(..., ignoreCase = true)` — the group names come from the shipped content, not
-        // from an enum, so "Lesson 4 — Kasrah" has to match as readily as "kasra".
+        // from an enum, so "Lesson 4 — Kasrah" has to match as readily as "kasra". The cell is a kasra, because
+        // only the mark the group names is coloured.
         val bitmap = composeRule.drawToBitmap {
             Row {
                 Box(Modifier.size(120.dp)) {
                     HarakatArabicText(
-                        text = syllable,
+                        text = "بِ",
                         highlightGroup = "Lesson 4 - KASRA marks",
                         baseColor = Color.White,
                     )
                 }
                 Box(Modifier.size(120.dp)) {
                     HarakatArabicText(
-                        text = syllable,
+                        text = "بِ",
                         highlightGroup = null,
                         baseColor = Color.White,
                     )
@@ -177,5 +206,19 @@ class HarakatColouringTest {
         val idle = bitmap.region(120, 0, 120, 120).brightness()
 
         assertThat(playing).isNotEqualTo(idle)
+    }
+
+    private enum class Channel { RED, GREEN, BLUE }
+
+    /** Pixels where [channel] clearly outweighs the other two: ink of that colour, not grey. */
+    private fun IntArray.tinted(channel: Channel): Int = count { pixel ->
+        val r = android.graphics.Color.red(pixel)
+        val g = android.graphics.Color.green(pixel)
+        val b = android.graphics.Color.blue(pixel)
+        when (channel) {
+            Channel.RED -> r > 90 && r > g + 50 && r > b + 50
+            Channel.GREEN -> g > 90 && g > r + 50 && g > b + 30
+            Channel.BLUE -> b > 90 && b > r + 50 && b > g + 30
+        }
     }
 }

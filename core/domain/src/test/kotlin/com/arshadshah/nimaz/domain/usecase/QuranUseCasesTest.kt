@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.domain.usecase
 
 import com.arshadshah.nimaz.domain.model.Ayah
+import com.arshadshah.nimaz.domain.model.JuzRange
+import com.arshadshah.nimaz.domain.model.QuranStructureFixture
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranBookmark
 import com.arshadshah.nimaz.domain.model.RevelationType
@@ -234,6 +236,38 @@ class QuranUseCasesTest {
     }
 
     // ---- The verse of the day ----
+
+    // ── GetJuzHeadingsUseCase ──────────────────────────────────────────────
+
+    @Test
+    fun `juz headings come from the juzs table and each juz's naming verse`() = runTest {
+        coEvery { repository.getJuzRanges() } returns QuranStructureFixture.juzRanges
+        coEvery { repository.getAyahsByIds(any()) } answers {
+            val ids = firstArg<List<Int>>()
+            QuranStructureFixture.juzRows.filter { it.namingAyahId in ids }
+                .map { ayah(it.namingAyahId).copy(textArabic = it.namingAyahOpening) }
+        }
+
+        val headings = GetJuzHeadingsUseCase(repository)()
+
+        assertThat(headings).isEqualTo(QuranStructureFixture.juzHeadings)
+        // Juz 1 is named by Al-Baqara 2:1 (id 8), every other juz by its own first verse.
+        coVerify {
+            repository.getAyahsByIds(listOf(8) + QuranStructureFixture.juzRows.drop(1).map { it.startAyahId })
+        }
+    }
+
+    @Test
+    fun `an empty juzs table falls back to the shipped ranges, with no words`() = runTest {
+        coEvery { repository.getJuzRanges() } returns emptyList()
+        coEvery { repository.getAyahsByIds(any()) } returns emptyList()
+
+        val headings = GetJuzHeadingsUseCase(repository)()
+
+        assertThat(headings.map { JuzRange(it.juz, it.firstAyahId, it.lastAyahId) })
+            .isEqualTo(QuranStructureFixture.juzRanges)
+        assertThat(headings.map { it.openingWords }.toSet()).containsExactly("")
+    }
 
     private fun verseOfTheDay() =
         GetVerseOfTheDayUseCase(repository, GetAyahTranslationUseCase(repository))

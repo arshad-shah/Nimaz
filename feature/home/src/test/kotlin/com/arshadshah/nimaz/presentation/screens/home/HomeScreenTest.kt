@@ -5,11 +5,15 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import android.app.Application
+import com.arshadshah.nimaz.core.common.formatFullDate
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Announcement
@@ -130,6 +134,66 @@ class HomeScreenTest {
         setContent()
 
         composeRule.onNodeWithTag(ScreenTags.HomeList).assertExists()
+    }
+
+    /**
+     * P9. The header's date was `remember { LocalDate.now() }`: left open overnight, Home kept
+     * naming the day it was opened.
+     */
+    @Test
+    fun `the header date follows midnight`() {
+        composeRule.mainClock.autoAdvance = false
+        state.value = loadedState()
+        val zone = java.time.ZoneId.systemDefault()
+        val day = java.time.LocalDate.of(2026, 3, 14)
+        var fakeNow = Instant.fromEpochMilliseconds(
+            day.atTime(23, 59).atZone(zone).toInstant().toEpochMilli()
+        )
+        composeRule.setThemedContent {
+            com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock(
+                timeSource = { fakeNow },
+            ) {
+                HomeScreen(
+                    onNavigateToAlKahf = {}, onNavigateToHadith = {}, onNavigateToDua = {},
+                    onNavigateToTasbih = {}, onNavigateToCalendar = {}, onNavigateToFasting = {},
+                    onNavigateToZakat = {}, onNavigateToPrayerTracker = {},
+                    onNavigateToSettings = {}, onNavigateToPrayerSettings = {},
+                    onNavigateToPrayerTimes = {}, onOpenHadith = {},
+                    onOpenAnnouncementRoute = {}, onOpenWorship = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText(day.formatFullDate()).assertExists()
+
+        fakeNow = Instant.fromEpochMilliseconds(
+            day.plusDays(1).atTime(0, 1).atZone(zone).toInstant().toEpochMilli()
+        )
+        composeRule.mainClock.advanceTimeBy(2 * 60_000L)
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithText(day.plusDays(1).formatFullDate()).assertExists()
+    }
+
+    /**
+     * The prayer card and the hero name prayers from the string resources. They printed
+     * `PrayerTimeDisplay.name` — `PrayerType.displayName`, English — so Turkish Home said "Fajr"
+     * and "Sunrise" where Turkish says "Sabah" and "Güneş Doğuşu". Found by the store
+     * screenshots.
+     */
+    @Test
+    @Config(qualifiers = "tr-w411dp-h2200dp")
+    fun `prayer names are in the app language, not English`() {
+        state.value = loadedState()
+
+        setContent()
+
+        composeRule.onAllNodesWithText("Sabah").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Güneş Doğuşu").onFirst().assertExists()
+        listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { english ->
+            composeRule.onAllNodesWithText(english).assertCountEquals(0)
+        }
     }
 
     // ── Banners ─────────────────────────────────────────────────────────────────
@@ -369,17 +433,61 @@ class HomeScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h1200dp")
-    fun `the tablet prayer column opens the tracker when a prayer is tapped`() {
+    fun `the tablet prayer column opens the tracker`() {
         state.value = loadedState()
 
         setContent()
-        // The prayer name also appears in the header summary, which is not a target — address
-        // the row that actually carries a click action.
-        composeRule.onNode(
-            hasText(PrayerType.DHUHR.displayName) and androidx.compose.ui.test.hasClickAction()
-        ).performClick()
+        // A tap on a passed prayer now opens its status picker (U5), as on the phone; the
+        // tracker is the card's own "Open the tracker" button.
+        composeRule.onNodeWithText(string(R.string.home_open_tracker)).performClick()
 
         assertThat(navigated).contains("tracker")
+    }
+
+    /**
+     * U5. On a tablet a prayer could only be ticked: the status picker — on time, late, missed,
+     * made up — existed on the phone layout alone.
+     */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `at 840dp a passed prayer opens the status picker`() {
+        state.value = loadedState()
+
+        setContent()
+        composeRule.onNode(
+            hasText(PrayerType.FAJR.displayName) and androidx.compose.ui.test.hasClickAction()
+        ).performClick()
+        composeRule.onNode(
+            hasText(string(R.string.late)) and
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.Role,
+                    androidx.compose.ui.semantics.Role.RadioButton,
+                )
+        ).performClick()
+
+        assertThat(events).contains(
+            HomeEvent.SetPrayerStatus(PrayerType.FAJR, com.arshadshah.nimaz.domain.model.PrayerStatus.LATE)
+        )
+    }
+
+    /** U5: the Friday Al-Kahf row and the dua tap were phone-only too. */
+    @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun `at 840dp friday offers Al-Kahf and the dua of the moment opens`() {
+        state.value = loadedState(
+            isFriday = true,
+            dailyDua = DailyDua(
+                duaId = "42", title = "Morning", arabic = "اللهم", translation = "O Allah",
+                source = "", categoryLabel = "Morning", categoryIcon = "",
+            ),
+        )
+
+        setContent()
+        composeRule.onNodeWithText(string(R.string.home_read_al_kahf)).performScrollTo().performClick()
+        composeRule.onNode(hasText("O Allah") and androidx.compose.ui.test.hasClickAction())
+            .performScrollTo().performClick()
+
+        assertThat(navigated).containsAtLeast("alkahf", "dua:42")
     }
 
     @Test
@@ -403,6 +511,23 @@ class HomeScreenTest {
         setContent()
 
         composeRule.onAllNodesWithText(string(R.string.jumuah_mubarak)).fetchSemanticsNodes()
+            .let { assertThat(it).isNotEmpty() }
+    }
+
+    /**
+     * The state's default location name was the English literal "Location not set", shown as is
+     * in every language until the first location arrived. Blank now, so the header's own
+     * localised label is what shows.
+     */
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `before a location arrives the header names it in the app's language`() {
+        state.value = loadedState().copy(locationName = HomeUiState().locationName)
+
+        setContent()
+
+        composeRule.onNodeWithText("Location not set").assertDoesNotExist()
+        composeRule.onAllNodesWithText(string(R.string.location)).fetchSemanticsNodes()
             .let { assertThat(it).isNotEmpty() }
     }
 

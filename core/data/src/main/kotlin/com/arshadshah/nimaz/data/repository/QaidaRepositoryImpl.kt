@@ -216,8 +216,9 @@ class QaidaRepositoryImpl @Inject constructor(
     }
 
     // A lesson's progress and a cell's are two kinds of row in one table now. `state` carries
-    // the lesson's status, `score` its stars, `resume_id` its last cell; a cell's `context_id`
-    // is the lesson it belongs to. The domain types are unchanged.
+    // the lesson's status, `score` its stars, `resume_id` its last cell, and — once the lesson is
+    // complete — `created_at` the moment it was first completed; a cell's `context_id` is the
+    // lesson it belongs to.
 
     private fun ProgressEntity.toLessonProgress(): QaidaLessonProgress {
         return QaidaLessonProgress(
@@ -227,7 +228,8 @@ class QaidaRepositoryImpl @Inject constructor(
             lastCellId = resumeId,
             completedCells = completed,
             totalCells = total ?: 0,
-            updatedAt = updatedAt
+            updatedAt = updatedAt,
+            completedAt = if (isCompleted) createdAt else null,
         )
     }
 
@@ -241,7 +243,10 @@ class QaidaRepositoryImpl @Inject constructor(
             state = status.name,
             score = stars,
             resumeId = lastCellId,
-            createdAt = updatedAt,
+            // A lesson row's created_at holds when the lesson was first completed (the third
+            // star is for reviewing it on a later day). Rows that are not complete keep the old
+            // created_at = updated_at.
+            createdAt = completedAt ?: updatedAt,
             updatedAt = updatedAt
         )
     }

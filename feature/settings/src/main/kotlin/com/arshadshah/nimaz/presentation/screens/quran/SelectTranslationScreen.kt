@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,12 +30,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.QuranTranslation
+import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
@@ -43,12 +47,12 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
+import com.arshadshah.nimaz.presentation.theme.ArabicTextStyles
 import com.arshadshah.nimaz.presentation.theme.QuranArabicFont
 import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
 import com.arshadshah.nimaz.presentation.theme.asTranslationText
@@ -59,7 +63,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Picks the Quran translation, as a dedicated screen in the shape of [SelectReciterScreen]:
- * search, a "currently selected" hero card, then the full list.
+ * search, a "currently selected" hero card, then the full list as stacked choice cards under
+ * language headers (two to a row on a tablet).
+ *
+ * The hero stays even though the chosen card now says which one is active: it is the only place
+ * the translation can be *read*, which is how a reader actually chooses one.
  *
  * It gets its own screen rather than living in Quran settings because the catalogue is 15
  * translations across 11 languages — inlined, that dominated a screen that already carries
@@ -116,7 +124,7 @@ fun SelectTranslationScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -198,27 +206,16 @@ fun SelectTranslationScreen(
                         }
                     }
                     item(key = "group-${language.code}") {
-                        NimazMenuGroup {
-                            translations.forEachIndexed { index, translation ->
-                                NimazMenuItem(
-                                    title = translation.translator,
-                                    subtitle = language.nativeName,
-                                    // The endonym again — Urdu needs Nastaliq and the extra
-                                    // leading that comes with it, even at subtitle size.
-                                    subtitleStyle = MaterialTheme.typography.bodySmall
-                                        .asLanguageLabel(language),
-                                    trailingIcon = null,
-                                    selected = translation == selected,
-                                    onClick = {
-                                        viewModel.onEvent(
-                                            SettingsEvent.SetTranslator(translation.id)
-                                        )
-                                    }
-                                )
-                                if (index < translations.lastIndex) {
-                                    NimazMenuDivider(inset = false)
-                                }
-                            }
+                        // The language header above already names the language in both
+                        // scripts, so a card carries the translator alone.
+                        NimazChoiceList(items = translations, adaptiveColumns = true) { translation ->
+                            NimazChoiceCard(
+                                title = translation.translator,
+                                selected = translation == selected,
+                                onClick = {
+                                    viewModel.onEvent(SettingsEvent.SetTranslator(translation.id))
+                                },
+                            )
                         }
                     }
                 }
@@ -284,14 +281,18 @@ private fun SelectedTranslationCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Text(
+            // The selected face rides in on the style; ArabicText supplies the RTL layout, so
+            // Start is the right-hand edge.
+            ArabicText(
                 text = BISMILLAH_TEXT,
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = arabicFontFamily,
-                lineHeight = 52.sp,
-                textAlign = TextAlign.End,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                style = ArabicTextStyles.quranMedium.copy(
+                    fontFamily = arabicFontFamily,
+                    lineHeight = 52.sp,
+                    textAlign = TextAlign.Start,
+                    textDirection = TextDirection.Rtl
+                )
             )
 
             Spacer(modifier = Modifier.height(10.dp))

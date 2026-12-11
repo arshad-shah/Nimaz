@@ -50,7 +50,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = ayahs,
-                    onAyahClick = { _: Ayah, _: Float -> }
+                    onAyahClick = { _: Ayah, _: AyahTap -> }
                 )
             }
         }
@@ -66,9 +66,9 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = ayahs,
-                    onAyahClick = { a, y ->
+                    onAyahClick = { a, tap ->
                         clickedAyah = a
-                        clickedY = y
+                        clickedY = tap.y
                     }
                 )
             }
@@ -108,7 +108,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = ayahs,
-                    onAyahClick = { _: Ayah, _: Float -> },
+                    onAyahClick = { _: Ayah, _: AyahTap -> },
                     highlightedAyahId = 2
                 )
             }
@@ -123,7 +123,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = ayahs,
-                    onAyahClick = { _: Ayah, _: Float -> },
+                    onAyahClick = { _: Ayah, _: AyahTap -> },
                     selectedAyahId = 3
                 )
             }
@@ -138,7 +138,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = ayahs,
-                    onAyahClick = { _: Ayah, _: Float -> },
+                    onAyahClick = { _: Ayah, _: AyahTap -> },
                     showRuledLines = false
                 )
             }
@@ -159,7 +159,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = tajweedAyahs,
-                    onAyahClick = { _: Ayah, _: Float -> },
+                    onAyahClick = { _: Ayah, _: AyahTap -> },
                     showTajweed = true,
                     arabicFontSize = 24f
                 )
@@ -184,7 +184,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = surah2,
-                    onAyahClick = { _: Ayah, _: Float -> }
+                    onAyahClick = { _: Ayah, _: AyahTap -> }
                 )
             }
         }
@@ -207,7 +207,7 @@ class MushafContinuousTextTest {
             Box(modifier = Modifier.fillMaxWidth()) {
                 MushafContinuousText(
                     ayahs = surah2,
-                    onAyahClick = { _: Ayah, _: Float -> },
+                    onAyahClick = { _: Ayah, _: AyahTap -> },
                     showTajweed = true
                 )
             }

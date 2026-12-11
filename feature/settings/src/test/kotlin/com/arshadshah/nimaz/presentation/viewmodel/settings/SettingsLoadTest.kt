@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
 import com.arshadshah.nimaz.domain.model.AsrCalculation
+import io.mockk.every
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.arshadshah.nimaz.domain.model.ResolvedLocation
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
+import io.mockk.verify
+import io.mockk.coEvery
+import io.mockk.coVerify
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.MushafScript
@@ -14,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -362,6 +370,8 @@ class SettingsLoadTest {
         // The bug this exists for: a picker screen runs its own `SettingsViewModel`, writes the
         // new reciter, and the settings screen behind it kept the value it read at construction.
         val viewModel = buildViewModel()
+        // The observers start with the first collector (S12): the Quran settings screen.
+        backgroundScope.launch { viewModel.quranState.collect {} }
         advanceUntilIdle()
         assertThat(viewModel.quranState.value.selectedReciterId).isNull()
 
@@ -379,10 +389,62 @@ class SettingsLoadTest {
     }
 
     @Test
+    fun `a page that shows no Quran or location state runs none of their queries`() = runTest {
+        // S12: opening Language (or any one-switch page) built a SettingsViewModel that ran the
+        // Quran preview's translation query and three location queries it never shows.
+        var translationQueries = 0
+        coEvery { harness.quranUseCases.getAyahTranslation.invoke(any(), any()) } answers {
+            translationQueries++
+            "In the name of Allah"
+        }
+        val viewModel = buildViewModel()
+        backgroundScope.launch { viewModel.generalState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(translationQueries).isEqualTo(0)
+        verify(exactly = 0) { harness.prayerUseCases.getAllLocations() }
+        verify(exactly = 0) { harness.prayerUseCases.getFavoriteLocations() }
+
+        // The Quran settings screen collects it, and then the query runs — once, however many
+        // collectors there are. (Unconfined so the collectors subscribe straight away.)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.quranState.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.quranState.collect {} }
+        advanceUntilIdle()
+        assertThat(translationQueries).isEqualTo(1)
+        assertThat(viewModel.quranState.value.previewTranslation).isEqualTo("In the name of Allah")
+    }
+
+    @Test
+    fun `the Settings list's location is the calculation location, unless it is the fallback`() = runTest {
+        // S18: the row shows the city prayer times are worked out for.
+        fun settings(name: String, fallback: Boolean) = PrayerCalculationSettings(
+            location = ResolvedLocation(53.35, -6.26, name, isFallback = fallback),
+            calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = null,
+            adjustments = emptyMap(),
+        )
+        val source = MutableStateFlow(settings("Dublin, IE", fallback = false))
+        every { harness.prayerUseCases.observeCalculationSettings() } returns source
+        val viewModel = buildViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.calculationLocationName.collect {}
+        }
+        advanceUntilIdle()
+        assertThat(viewModel.calculationLocationName.value).isEqualTo("Dublin, IE")
+
+        source.value = settings("Mecca", fallback = true)
+        advanceUntilIdle()
+        assertThat(viewModel.calculationLocationName.value).isNull()
+    }
+
+    @Test
     fun `the preview card shows the text of the translation that is selected`() = runTest {
         harness.previewTranslationIs("In the name of Allah")
 
         val viewModel = buildViewModel()
+        // The observers start with the first collector (S12): the Quran settings screen.
+        backgroundScope.launch { viewModel.quranState.collect {} }
         advanceUntilIdle()
 
         assertThat(viewModel.quranState.value.previewTranslation).isEqualTo("In the name of Allah")
@@ -395,6 +457,8 @@ class SettingsLoadTest {
         // ViewModel's whole life, with every later change silently doing nothing.
         harness.previewTranslationIs("first translation")
         val viewModel = buildViewModel()
+        // The observers start with the first collector (S12): the Quran settings screen.
+        backgroundScope.launch { viewModel.quranState.collect {} }
         advanceUntilIdle()
 
         harness.previewTranslationThrows()
@@ -412,6 +476,8 @@ class SettingsLoadTest {
     fun `a null preview read leaves the card showing the previous text`() = runTest {
         harness.previewTranslationIs("kept")
         val viewModel = buildViewModel()
+        // The observers start with the first collector (S12): the Quran settings screen.
+        backgroundScope.launch { viewModel.quranState.collect {} }
         advanceUntilIdle()
 
         harness.previewTranslationIs(null)
@@ -427,6 +493,7 @@ class SettingsLoadTest {
         val cairo = testLocation(id = 2L, name = "Cairo", latitude = 30.0, longitude = 31.2)
 
         val viewModel = buildViewModel()
+        backgroundScope.launch { viewModel.locationState.collect {} }
         advanceUntilIdle()
         // `isLoading` starts true and is cleared only by the saved-locations collector — a screen
         // that never sees it cleared shows a spinner forever.

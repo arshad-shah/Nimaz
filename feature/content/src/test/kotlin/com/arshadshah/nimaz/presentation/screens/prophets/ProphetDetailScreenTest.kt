@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.screens.prophets
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -61,12 +63,14 @@ class ProphetDetailScreenTest {
     }
 
     private var backs = 0
+    private val versesOpened = mutableListOf<Pair<Int, Int>>()
 
     private fun setContent(prophetId: Int = 1) {
         composeRule.setThemedContent {
             ProphetDetailScreen(
                 prophetId = prophetId,
                 onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
                 viewModel = viewModel,
             )
         }
@@ -139,6 +143,38 @@ class ProphetDetailScreenTest {
         composeRule.onNodeWithText(string(R.string.prophets_quran_mentions)).assertExists()
         composeRule.onNodeWithText("2:124").assertExists()
         composeRule.onNodeWithText("6:74").assertExists()
+    }
+
+    @Test
+    fun `tapping a mention opens the reader where the passage starts (U19)`() {
+        loaded(prophet(quranMentions = listOf("2:30-39", "6:74")))
+        setContent()
+
+        composeRule.onNodeWithText("2:30-39").performClick()
+        composeRule.onNodeWithText("6:74").performClick()
+
+        assertThat(versesOpened).containsExactly(2 to 30, 6 to 74).inOrder()
+    }
+
+    @Test
+    fun `a prophet that is not there says so instead of spinning (C12)`() {
+        detailState.value = CatalogDetailState(isLoading = false, notFound = true)
+        setContent(prophetId = 999)
+
+        composeRule.onNodeWithText(string(R.string.catalog_entry_not_found_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.catalog_back_to_list)).performClick()
+        assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun `a prophet that failed to load offers to try again`() {
+        detailState.value = CatalogDetailState(isLoading = false, failed = true)
+        setContent(prophetId = 5)
+        events.clear()
+
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(events).containsExactly(CatalogEvent.LoadDetail(5))
     }
 
     @Test
@@ -242,5 +278,40 @@ class ProphetDetailScreenTest {
         composeRule.onNodeWithText(string(R.string.prophets_story)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.prophets_timeline)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.prophet_detail)).assertExists()
+    }
+    @Test
+    fun `a prophet page given another id loads that one, and its actions follow`() {
+        var id by androidx.compose.runtime.mutableStateOf(1)
+        detailState.value = CatalogDetailState(isLoading = false, failed = true)
+        composeRule.setThemedContent {
+            ProphetDetailScreen(
+                prophetId = id,
+                onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
+                viewModel = viewModel,
+            )
+        }
+        composeRule.waitForIdle()
+
+        id = 3
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+        assertThat(events).containsExactly(
+            CatalogEvent.LoadDetail(1), CatalogEvent.LoadDetail(3), CatalogEvent.LoadDetail(3),
+        ).inOrder()
+
+        loaded(prophet(id = 3, quranMentions = listOf("6:74")))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("6:74").performClick()
+        assertThat(versesOpened).containsExactly(6 to 74)
+    }
+    @Test
+    fun `an empty answer with no flag set keeps the loading shell, not the not-found page`() {
+        composeRule.mainClock.autoAdvance = false
+        detailState.value = CatalogDetailState(isLoading = false, item = null)
+        setContent(prophetId = 1)
+
+        composeRule.onNodeWithText(string(R.string.catalog_entry_not_found_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.prophets_story)).assertDoesNotExist()
     }
 }

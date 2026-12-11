@@ -1,5 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
+import com.arshadshah.nimaz.presentation.screens.settings.showAppliedLanguage
+import com.arshadshah.nimaz.core.ui.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -49,6 +55,7 @@ fun AdaptiveSettingsScreen(
     } else {
         val navigator = rememberListDetailPaneScaffoldNavigator<SettingsDetailArgs>()
         val scope = rememberCoroutineScope()
+        val context = androidx.compose.ui.platform.LocalContext.current
 
         NavigableListDetailPaneScaffold(
             navigator = navigator,
@@ -149,11 +156,25 @@ fun AdaptiveSettingsScreen(
                                             SettingsDetailArgs(SettingsDetailPane.NOTIFICATIONS)
                                         )
                                     }
-                                }
+                                },
+                                // Help is its own destination, not a settings pane.
+                                onOpenHelp = onNavigate,
                             )
 
+                            // The hub's rows open their own destinations, as on a phone. Passing only
+                            // the back button left Prayers, Sound, Worship, Weekly and Diagnostics
+                            // doing nothing on a tablet (S3).
                             SettingsDetailPane.NOTIFICATIONS -> NotificationSettingsScreen(
-                                onNavigateBack = { scope.launch { navigator.navigateBack() } }
+                                onNavigateBack = { scope.launch { navigator.navigateBack() } },
+                                onNavigateToPrayers = { onNavigate(Route.SettingsNotificationsPrayers) },
+                                onNavigateToWorshipReminders = {
+                                    onNavigate(Route.SettingsWorshipReminders)
+                                },
+                                onNavigateToWeekly = { onNavigate(Route.SettingsNotificationsWeekly) },
+                                onNavigateToSound = { onNavigate(Route.SettingsNotificationsSound) },
+                                onNavigateToDiagnostics = {
+                                    onNavigate(Route.SettingsNotificationsDiagnostics)
+                                },
                             )
 
                             SettingsDetailPane.QURAN -> QuranSettingsScreen(
@@ -175,7 +196,8 @@ fun AdaptiveSettingsScreen(
                             )
 
                             SettingsDetailPane.LANGUAGE -> LanguageScreen(
-                                onNavigateBack = { scope.launch { navigator.navigateBack() } }
+                                onNavigateBack = { scope.launch { navigator.navigateBack() } },
+                                onLanguageApplied = { showAppliedLanguage(context) },
                             )
 
                             SettingsDetailPane.WIDGETS -> WidgetsScreen(
@@ -190,6 +212,12 @@ fun AdaptiveSettingsScreen(
                                 onNavigateBack = { scope.launch { navigator.navigateBack() } }
                             )
                         }
+                    } else {
+                        // Nothing chosen yet: say what goes here rather than a blank half-screen (U12).
+                        NimazDetailPlaceholder(
+                            title = stringResource(R.string.detail_placeholder_setting),
+                            icon = Icons.Default.Settings,
+                        )
                     }
                 }
             }

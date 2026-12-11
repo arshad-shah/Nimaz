@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class PrayerVisualsTest {
@@ -25,6 +26,34 @@ class PrayerVisualsTest {
         assertThat(getArabicPrayerName(PrayerType.MAGHRIB)).isEqualTo("المغرب")
         assertThat(getArabicPrayerName(PrayerType.ISHA)).isEqualTo("العشاء")
         assertThat(getArabicPrayerName(null)).isEmpty()
+    }
+
+    /**
+     * A prayer's on-screen name comes from the string resources, never [PrayerType.displayName].
+     * Home and Prayer Times printed `displayName` — English — so a German reader saw "Sunrise"
+     * under a day strip that already said "Aufg.", and a Turkish one "Fajr" where Turkish says
+     * "Sabah". Found by the store-screenshot renders.
+     */
+    @Test
+    @Config(qualifiers = "tr")
+    fun `localizedPrayerName follows the app language, not displayName`() {
+        val names = mutableMapOf<PrayerType, String>()
+        composeRule.setThemedContent {
+            PrayerType.entries.forEach { names[it] = localizedPrayerName(it) }
+        }
+        composeRule.waitForIdle()
+
+        assertThat(names[PrayerType.FAJR]).isEqualTo("Sabah")
+        assertThat(names[PrayerType.DHUHR]).isEqualTo("Öğle")
+        PrayerType.entries.forEach { type ->
+            assertThat(names[type]).isNotEqualTo(type.displayName)
+        }
+    }
+
+    @Test
+    fun `every prayer type has its own name resource`() {
+        val ids = PrayerType.entries.map { prayerNameRes(it) }
+        assertThat(ids).containsNoDuplicates()
     }
 
     @Test

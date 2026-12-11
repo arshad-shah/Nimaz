@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,10 +38,17 @@ data class AyahSheetActions(
     val onCopy: () -> Unit,
     val onShare: () -> Unit,
     val onMarkReadForKhatam: () -> Unit,
+    /**
+     * Opens the verse's translation. Null hides the action: the verse list prints the
+     * translation under every verse, so only Mushaf view — where it is not on the page — passes
+     * one, and only when the verse has a translation or transliteration to show.
+     */
+    val onTranslation: (() -> Unit)? = null,
 )
 
 /**
- * Everything you can do to one verse, on request.
+ * Everything you can do to one verse, on request — opened by the verse popup's **More**, in both
+ * Mushaf view and the verse list, or by a long press on a verse in the list.
  *
  * Every ayah used to carry a permanent five-icon pill, so a screenful of six verses drew thirty
  * icons and the reader read around them. The sheet holds **ten** actions — more than the pill
@@ -149,6 +157,13 @@ fun AyahActionSheet(
                     label = stringResource(R.string.ayah_action_share),
                     onClick = actions.onShare,
                 ),
+                actions.onTranslation?.let { openTranslation ->
+                    NimazSheetAction(
+                        icon = Icons.Default.Translate,
+                        label = stringResource(R.string.cd_translation),
+                        onClick = openTranslation,
+                    )
+                },
                 // Only with a plan to mark it against, and across the full width: it is the one
                 // action here that changes a record rather than the view.
                 NimazSheetAction(

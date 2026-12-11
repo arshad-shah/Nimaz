@@ -80,6 +80,7 @@ object ScreenTags {
     const val IslamicMonth = "screen_islamic_month"
     const val Settings = "screen_settings"
     const val SettingsPrayerCalculation = "screen_settings_prayer_calculation"
+    const val PrayerTimesHelp = "screen_prayer_times_help"
     const val SettingsNotifications = "screen_settings_notifications"
     const val SettingsAppearance = "screen_settings_appearance"
     const val SettingsLanguage = "screen_settings_language"

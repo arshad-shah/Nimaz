@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The five tick-boxes and the counter above them.
@@ -39,6 +40,31 @@ class PrayerTrackerWidgetRenderTest {
         assertThat(rendered.hasText("2 / 5")).isTrue()
         listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach {
             assertThat(rendered.hasText(it)).isTrue()
+        }
+    }
+
+    /**
+     * The tiles are named in the reader's language. They printed `PrayerType.displayName`, so a
+     * Turkish home screen read "Fajr … Isha" under a widget whose siblings already said "Sabah".
+     */
+    @Test
+    @Config(qualifiers = "tr")
+    fun `the tiles are named in the app language`() = runTest {
+        val rendered = WidgetRenderer.render(
+            widget,
+            PrayerTrackerWidgetState.Success(
+                PrayerTrackerData(
+                    dateLabel = "Pzt 24 Ağu",
+                    fajr = true, dhuhr = false, asr = false, maghrib = false, isha = false,
+                    prayedCount = 1,
+                ),
+            ),
+        )
+
+        assertThat(rendered.hasText("Sabah")).isTrue()
+        assertThat(rendered.hasText("Yatsı")).isTrue()
+        listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach {
+            assertThat(rendered.hasText(it)).isFalse()
         }
     }
 

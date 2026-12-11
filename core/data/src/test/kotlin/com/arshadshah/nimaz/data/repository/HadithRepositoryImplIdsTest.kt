@@ -11,6 +11,7 @@ import com.arshadshah.nimaz.data.local.user.BookmarkEntity
 import com.arshadshah.nimaz.data.local.user.BookmarkKind
 import com.arshadshah.nimaz.domain.model.HadithBookmark
 import com.arshadshah.nimaz.domain.model.HadithGrade
+import com.arshadshah.nimaz.domain.search.SearchMatch
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -197,24 +198,27 @@ class HadithRepositoryImplIdsTest {
     }
 
     @Test
-    fun `a chapter's hadiths are read by the raw chapter id, not the displayed number`() =
+    fun `a chapter's hadiths are read by its book and the raw chapter id, not the displayed number`() =
         runTest {
-            every { hadithDao.getHadithsByChapter(11) } returns flowOf(listOf(hadith(1)))
+            every { hadithDao.getHadithsByChapter(3, 11) } returns flowOf(listOf(hadith(1)))
 
             assertThat(repository.getHadithsByChapter("3_11").first()).hasSize(1)
         }
 
     @Test
-    fun `a bare chapter id still resolves, for a caller that has only the number`() = runTest {
-        every { hadithDao.getHadithsByChapter(11) } returns flowOf(listOf(hadith(1)))
+    fun `a bare chapter id names a chapter in every book, so it opens none`() = runTest {
+        // chapter_id repeats across books: reading "11" alone is what opened Sahih Muslim's
+        // first chapter at Bukhari 299. Book 0 does not exist, so the list is empty.
+        every { hadithDao.getHadithsByChapter(any(), any()) } returns flowOf(emptyList())
 
-        assertThat(repository.getHadithsByChapter("11").first()).hasSize(1)
+        assertThat(repository.getHadithsByChapter("11").first()).isEmpty()
+        verify { hadithDao.getHadithsByChapter(0, any()) }
     }
 
     @Test
     fun `a chapter id that resolves to nothing reads chapter zero rather than crashing`() =
         runTest {
-            every { hadithDao.getHadithsByChapter(0) } returns flowOf(emptyList())
+            every { hadithDao.getHadithsByChapter(any(), 0) } returns flowOf(emptyList())
 
             assertThat(repository.getHadithsByChapter("intro").first()).isEmpty()
             assertThat(repository.getHadithsByChapter("1_intro").first()).isEmpty()
@@ -291,7 +295,9 @@ class HadithRepositoryImplIdsTest {
         val result = repository.searchHadiths("intention").first().single()
 
         assertThat(result.bookName).isEqualTo("Sahih al-Bukhari")
-        assertThat(result.chapterName).isEqualTo("Chapter 1")
+        // chapter_id 1 is the list's "Chapter 2" (stored 0-based, shown 1-based). This used to
+        // assert "Chapter 1", pinning a search result one chapter behind the chapter list.
+        assertThat(result.chapterName).isEqualTo("Chapter 2")
         assertThat(result.matchedText).isEqualTo("Actions are by intentions")
     }
 
@@ -306,6 +312,46 @@ class HadithRepositoryImplIdsTest {
         // `text_arabic LIKE '%…%'` scans 36 MB and matches nothing for a vocalised matn.
         verifyNoScan()
     }
+
+    @Test
+    fun `results keep the order the index ranked them in, not book order`() = runTest {
+        // The DAO sorts by book. Before, that threw the ranking away and every common-word
+        // search read Bukhari first, whatever matched best.
+        coEvery { searchIndex.isAvailable() } returns true
+        coEvery { searchIndex.refs("patience", SearchKind.HADITH, null, any()) } returns
+            listOf("30", "2", "17")
+        coEvery { hadithDao.getHadithsByIds(listOf(30, 2, 17)) } returns
+            listOf(hadith(2, bookId = 1), hadith(17, bookId = 3), hadith(30, bookId = 6))
+
+        val ids = repository.searchHadiths("patience").first().map { it.hadith.id }
+
+        assertThat(ids).containsExactly("30", "2", "17").inOrder()
+    }
+
+    @Test
+    fun `an Arabic query is shown against the Arabic matn`() = runTest {
+        // It matched the Arabic; highlighting it in the English translation would show a
+        // result with nothing highlighted, which reads as a wrong result.
+        coEvery { searchIndex.isAvailable() } returns true
+        coEvery { searchIndex.refs("النية", SearchKind.HADITH, null, any()) } returns listOf("1")
+        coEvery { hadithDao.getHadithsByIds(listOf(1)) } returns listOf(hadith(1))
+
+        assertThat(repository.searchHadiths("النية").first().single().matchedText)
+            .isEqualTo("إنما الأعمال بالنيات")
+    }
+
+    @Test
+    fun `without an index the every-word pass answers nothing rather than scanning again`() =
+        runTest {
+            // A substring scan can only ask for the phrase, which the phrase pass already did;
+            // answering it twice would hand every phrase hit a second score.
+            coEvery { searchIndex.isAvailable() } returns false
+
+            assertThat(
+                repository.searchHadiths("patience hardship", SearchMatch.ALL_WORDS).first()
+            ).isEmpty()
+            verifyNoScan()
+        }
 
     @Test
     fun `a hadith whose book is not in the catalogue is labelled by its id`() = runTest {

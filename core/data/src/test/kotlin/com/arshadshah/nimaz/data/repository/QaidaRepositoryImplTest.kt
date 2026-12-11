@@ -394,4 +394,35 @@ class QaidaRepositoryImplTest {
             })
         }
     }
+
+    @Test
+    fun `a completed lesson keeps the moment it was completed in created_at, and reads it back`() = runTest {
+        val completedAt = now - 86_400_000L
+        repository.upsertLessonProgress(
+            QaidaLessonProgress(
+                lessonId = 4, status = LessonStatus.COMPLETED, stars = 2, lastCellId = 9,
+                completedCells = 12, totalCells = 12, updatedAt = now, completedAt = completedAt,
+            )
+        )
+        coVerify {
+            progressDao.upsert(match<ProgressEntity> { row ->
+                row.targetId == 4 && row.createdAt == completedAt && row.updatedAt == now && row.isCompleted
+            })
+        }
+
+        coEvery { progressDao.find(ProgressKind.QAIDA_LESSON, 4) } returns
+            progressRow(lessonId = 4, status = "COMPLETED").copy(createdAt = completedAt)
+        assertThat(repository.getLessonProgress(4)!!.completedAt).isEqualTo(completedAt)
+    }
+
+    @Test
+    fun `a lesson that is not complete has no completion moment, and keeps created_at = updated_at`() = runTest {
+        coEvery { progressDao.find(ProgressKind.QAIDA_LESSON, 5) } returns progressRow(lessonId = 5)
+        assertThat(repository.getLessonProgress(5)!!.completedAt).isNull()
+
+        repository.upsertLessonProgress(
+            QaidaLessonProgress(5, LessonStatus.IN_PROGRESS, 1, 2, 3, 6, updatedAt = now)
+        )
+        coVerify { progressDao.upsert(match<ProgressEntity> { it.targetId == 5 && it.createdAt == now }) }
+    }
 }

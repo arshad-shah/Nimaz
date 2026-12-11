@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -23,7 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -43,6 +49,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
@@ -75,6 +82,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  *   [NimazDialogDestructiveButton]) to keep button hierarchy consistent
  *   across the app.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NimazDialog(
     title: String,
@@ -100,6 +108,9 @@ fun NimazDialog(
     Dialog(onDismissRequest = onDismiss, properties = properties) {
         Surface(
             modifier = modifier
+                // At most 560dp (Material's dialog maximum), so a tablet dialog does not stretch
+                // edge to edge; 92% of a phone's width below that (U7).
+                .widthIn(max = NimazDialogDefaults.MaxWidth)
                 .fillMaxWidth(0.92f)
                 .padding(vertical = 24.dp),
             shape = RoundedCornerShape(28.dp),
@@ -152,13 +163,14 @@ fun NimazDialog(
                     }
 
                     if (showCloseButton) {
-                        IconButton(onClick = onDismiss) {
-                            NimazIcon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.cd_close),
-                                variant = NimazIconVariant.MUTED
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.Default.Close,
+                            onClick = onDismiss,
+                            contentDescription = stringResource(R.string.cd_close),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
                     }
                 }
 
@@ -166,15 +178,19 @@ fun NimazDialog(
                 // surfaceVariant card so text reads against a tinted surface;
                 // callers can opt out via wrapContent=false for custom layouts
                 // (forms, list pickers) that do their own card structuring.
+                // The body takes what height is left and scrolls inside it, so a long list or a
+                // large font never pushes the header or the actions off the screen (U7).
                 if (content != null) {
                     if (wrapContent) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Column(
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 18.dp, vertical = 16.dp)
                         ) {
                             content()
@@ -182,7 +198,9 @@ fun NimazDialog(
                     } else {
                         Column(
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
                                 .padding(contentPadding)
                         ) {
                             content()
@@ -197,12 +215,15 @@ fun NimazDialog(
                         Spacer(modifier = Modifier.height(12.dp))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    Row(
+                    // A FlowRow, so two long labels (German, large font) wrap onto a second line
+                    // instead of squeezing each other.
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         actions()
                     }
@@ -214,6 +235,12 @@ fun NimazDialog(
     }
 }
 
+/** Measurements shared by every [NimazDialog]. */
+object NimazDialogDefaults {
+    /** Material 3's maximum dialog width. */
+    val MaxWidth: Dp = 560.dp
+}
+
 // ──── Action-button helpers ──────────────────────────────────────────────────
 // Use these in the [NimazDialog.actions] slot to keep button hierarchy
 // consistent across every dialog in the app.
@@ -221,7 +248,7 @@ fun NimazDialog(
 /** Neutral dismiss / cancel button. Always rendered as a text-variant button. */
 @Composable
 fun NimazDialogCancelButton(
-    text: String = "Cancel",
+    text: String = stringResource(R.string.cancel),
     onClick: () -> Unit,
 ) {
     NimazButton(
@@ -279,8 +306,8 @@ fun NimazConfirmDialog(
     message: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    confirmText: String = "Confirm",
-    cancelText: String = "Cancel",
+    confirmText: String = stringResource(R.string.dialog_confirm),
+    cancelText: String = stringResource(R.string.cancel),
     titleIcon: ImageVector? = null,
     isDestructive: Boolean = false,
 ) {

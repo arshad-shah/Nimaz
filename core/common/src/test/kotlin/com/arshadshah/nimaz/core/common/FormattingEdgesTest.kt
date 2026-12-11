@@ -67,34 +67,75 @@ class FormattingEdgesTest {
     }
 
     // ---- Widget countdown ----
+    //
+    // D8: the widgets redraw about once a minute, so a seconds figure ("14m 37s") sat still and
+    // was wrong by up to a minute. The countdown is whole minutes, rounded **up**, so it never
+    // claims less time than is left: it cannot say "0m" while a prayer is still ahead.
+    //
+    // The words are the caller's (the widgets read them from their strings in each language);
+    // these use the English set so the arithmetic reads plainly.
 
-    @Test
-    fun `a countdown over an hour shows hours and minutes, and drops the seconds`() {
-        assertThat(formatWidgetCountdown(2 * 3600 + 30 * 60 + 15)).isEqualTo("2h 30m")
+    private object English : CountdownUnits {
+        override fun hoursAndMinutes(hours: Long, minutes: Long) = "${hours}h ${minutes}m"
+        override fun minutes(minutes: Long) = "${minutes}m"
+        override val underAMinute = "<1m"
+    }
+
+    private object German : CountdownUnits {
+        override fun hoursAndMinutes(hours: Long, minutes: Long) = "$hours Std. $minutes Min."
+        override fun minutes(minutes: Long) = "$minutes Min."
+        override val underAMinute = "<1 Min."
     }
 
     @Test
-    fun `a countdown under an hour shows minutes and seconds`() {
-        assertThat(formatWidgetCountdown(15 * 60 + 42)).isEqualTo("15m 42s")
+    fun `a countdown is written in the units it is given`() {
+        assertThat(formatWidgetCountdown(2 * 3600 + 5 * 60, German)).isEqualTo("2 Std. 5 Min.")
+        assertThat(formatWidgetCountdown(14 * 60, German)).isEqualTo("14 Min.")
+        assertThat(formatWidgetCountdown(30, German)).isEqualTo("<1 Min.")
+        // The dash is not a word, so it does not change with the language.
+        assertThat(formatWidgetCountdown(0, German)).isEqualTo("—")
     }
 
     @Test
-    fun `a countdown under a minute shows seconds alone`() {
-        assertThat(formatWidgetCountdown(30)).isEqualTo("30s")
+    fun `a countdown over an hour shows hours and minutes, rounded up`() {
+        assertThat(formatWidgetCountdown(2 * 3600 + 30 * 60 + 15, English)).isEqualTo("2h 31m")
+        assertThat(formatWidgetCountdown(2 * 3600 + 5 * 60, English)).isEqualTo("2h 5m")
+    }
+
+    @Test
+    fun `a countdown under an hour shows minutes alone, rounded up`() {
+        assertThat(formatWidgetCountdown(15 * 60 + 42, English)).isEqualTo("16m")
+        assertThat(formatWidgetCountdown(14 * 60, English)).isEqualTo("14m")
+    }
+
+    @Test
+    fun `a countdown never shows seconds`() {
+        listOf(1L, 30L, 59L, 61L, 15L * 60 + 42, 3599L, 2L * 3600 + 15).forEach {
+            assertThat(formatWidgetCountdown(it, English)).doesNotContain("s")
+        }
+    }
+
+    @Test
+    fun `a countdown under a minute reads less than a minute, never zero`() {
+        assertThat(formatWidgetCountdown(30, English)).isEqualTo("<1m")
+        assertThat(formatWidgetCountdown(1, English)).isEqualTo("<1m")
+        assertThat(formatWidgetCountdown(59, English)).isEqualTo("<1m")
     }
 
     @Test
     fun `a countdown that has run out shows a dash, not a zero or a negative`() {
-        assertThat(formatWidgetCountdown(0)).isEqualTo("—")
-        assertThat(formatWidgetCountdown(-90)).isEqualTo("—")
+        assertThat(formatWidgetCountdown(0, English)).isEqualTo("—")
+        assertThat(formatWidgetCountdown(-90, English)).isEqualTo("—")
     }
 
     @Test
-    fun `the boundaries between the three shapes fall the right way`() {
-        assertThat(formatWidgetCountdown(3600)).isEqualTo("1h 0m")
-        assertThat(formatWidgetCountdown(3599)).isEqualTo("59m 59s")
-        assertThat(formatWidgetCountdown(60)).isEqualTo("1m 0s")
-        assertThat(formatWidgetCountdown(59)).isEqualTo("59s")
+    fun `the boundaries between the shapes fall the right way`() {
+        assertThat(formatWidgetCountdown(3600, English)).isEqualTo("1h 0m")
+        assertThat(formatWidgetCountdown(3599, English)).isEqualTo("1h 0m")
+        assertThat(formatWidgetCountdown(3540, English)).isEqualTo("59m")
+        assertThat(formatWidgetCountdown(61, English)).isEqualTo("2m")
+        assertThat(formatWidgetCountdown(60, English)).isEqualTo("1m")
+        assertThat(formatWidgetCountdown(59, English)).isEqualTo("<1m")
     }
 
     // ---- Countdown decomposition ----

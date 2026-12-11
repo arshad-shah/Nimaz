@@ -25,4 +25,7 @@
     <string name="widget_today">HARI INI</string>
     <string name="widget_location">Lokasi</string>
     <string name="widget_tomorrow">Esok</string>
+    <string name="widget_countdown_hours_minutes">%1$d j %2$d min</string>
+    <string name="widget_countdown_minutes">%1$d min</string>
+    <string name="widget_countdown_under_a_minute">&lt;1 min</string>
 </resources>

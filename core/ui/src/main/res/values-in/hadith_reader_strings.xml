@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hadith_chapter_titled_format">Bab %1$d · %2$s</string>
+    <string name="hadith_reference_bukhari">Bukhari %1$s</string>
+    <string name="hadith_reference_muslim">Muslim %1$s</string>
+    <string name="hadith_reference_abudawud">Abu Dawud %1$s</string>
+    <string name="hadith_reference_tirmidhi">Tirmidzi %1$s</string>
+    <string name="hadith_reference_nasai">Nasa\'i %1$s</string>
+    <string name="hadith_reference_ibnmajah">Ibnu Majah %1$s</string>
+</resources>

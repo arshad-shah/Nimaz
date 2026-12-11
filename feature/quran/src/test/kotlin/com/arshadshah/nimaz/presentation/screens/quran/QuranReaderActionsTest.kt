@@ -6,7 +6,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AudioState
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -119,15 +121,35 @@ class QuranReaderActionsTest {
         }
     }
 
-    /** Open the per-verse sheet on the first verse. */
+    /** Open the per-verse sheet on the first verse: tap it, then the popup's More. */
     private fun openSheetOnFirstVerse() {
         composeRule.onNodeWithText("verse 1 translated").performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.more)).performClick()
     }
 
-    // ---- The per-verse sheet ----
+    // ---- The verse popup ----
 
     @Test
-    fun `tapping a verse opens its actions`() {
+    fun `tapping a verse opens the quick popup, not the sheet`() {
+        // The same five actions the Mushaf page offers, anchored at the verse — the sheet's ten
+        // are one tap further, behind More.
+        readerState.value = surahReader()
+        render()
+
+        composeRule.onNodeWithText("verse 1 translated").performClick()
+
+        listOf(
+            R.string.ayah_action_play_from_here,
+            R.string.cd_tafseer,
+            R.string.cd_bookmark,
+            R.string.cd_share,
+            R.string.more,
+        ).forEach { composeRule.onNodeWithContentDescription(str(it)).assertIsDisplayed() }
+        composeRule.onNodeWithText(str(R.string.ayah_action_repeat)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `More opens the verse sheet`() {
         readerState.value = surahReader()
         render()
 
@@ -135,7 +157,42 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithText(str(R.string.ayah_action_play_from_here)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.ayah_action_tafseer)).assertIsDisplayed()
+        // The popup closed behind it.
+        composeRule.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()
     }
+
+    @Test
+    fun `a long press still opens the sheet directly`() {
+        readerState.value = surahReader()
+        render()
+
+        composeRule.onNodeWithText("verse 1 translated").performTouchInput { longClick() }
+
+        composeRule.onNodeWithText(str(R.string.ayah_action_repeat)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the popup plays the verse it was opened on`() {
+        readerState.value = surahReader()
+        render()
+
+        composeRule.onNodeWithText("verse 2 translated").performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.ayah_action_play_from_here)).performClick()
+
+        assertThat(events.filterIsInstance<QuranEvent.PlayAyahAudio>().single().ayahNumber).isEqualTo(2)
+    }
+
+    @Test
+    fun `in the verse list the sheet offers no Translation - it is already on the page`() {
+        readerState.value = surahReader()
+        render()
+
+        openSheetOnFirstVerse()
+
+        composeRule.onNodeWithText(str(R.string.cd_translation)).assertDoesNotExist()
+    }
+
+    // ---- The per-verse sheet ----
 
     @Test
     fun `the sheet plays from the verse it was opened on`() {

@@ -1,9 +1,14 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -74,13 +79,17 @@ fun WorshipRemindersScreen(
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
+            // The number fields open a keyboard and the window does not pan for it
+            // (MainActivity is adjustResize), so the list makes room itself.
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding(),
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { Spacer(Modifier.height(4.dp)) }
@@ -234,7 +243,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.worshipSection(
                             maxValue = 60,
                             step = 5,
                             editable = enabled,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            // The accordion body is already inset 16dp; the stepper's own row inset
+                            // on top put the label 16dp in from the title above and, at 360dp and
+                            // font scale 1.3, left it too little room for one word.
+                            rowPadding = PaddingValues(vertical = 14.dp),
                         )
                     }
                 }

@@ -73,6 +73,32 @@ object HijriDateCalculator {
     }
 
     /**
+     * The Hijri month or months a span of days covers, by full name: "Jumada al-Thani – Rajab
+     * 1448", or "Dhu al-Hijjah 1447 – Muharram 1448" when it crosses 1 Muharram, or one name
+     * when it sits inside one month. Full names, never a three-letter cut: "Jum" is both
+     * Jumada al-Ula and Jumada al-Thani, and "Rab" both Rabi' months.
+     *
+     * Shared by the calendar's header (C15) and the monthly prayer-times header.
+     */
+    fun spanLabel(
+        firstMonth: Int,
+        firstYear: Int,
+        lastMonth: Int,
+        lastYear: Int,
+        name: (Int) -> String = ::getHijriMonthName,
+        withYear: Boolean = true,
+    ): String {
+        fun one(m: Int, y: Int) = if (withYear) "${name(m)} $y" else name(m)
+        return when {
+            firstMonth == lastMonth && firstYear == lastYear -> one(firstMonth, firstYear)
+            firstYear == lastYear ->
+                if (withYear) "${name(firstMonth)} – ${name(lastMonth)} $lastYear"
+                else "${name(firstMonth)} – ${name(lastMonth)}"
+            else -> "${one(firstMonth, firstYear)} – ${one(lastMonth, lastYear)}"
+        }
+    }
+
+    /**
      * Calculate the number of days in a Hijri year.
      */
     fun getDaysInHijriYear(hijriYear: Int): Int {

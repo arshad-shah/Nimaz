@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "How prayer times work" (PrayerTimesHelpScreen, :feature:settings). -->
+<resources>
+    <string name="prayer_help_title">Comment les horaires sont calculés</string>
+    <string name="prayer_help_intro">Vos horaires viennent de la position du soleil là où vous êtes. Dhuhr commence quand le soleil passe son point le plus haut ; Maghrib est le coucher du soleil. Trois réglages décident du reste.</string>
+    <string name="prayer_help_section_twilight">Fajr et Isha</string>
+    <string name="prayer_help_section_high_lat">Loin au nord et au sud</string>
+    <string name="prayer_help_twilight_body">Fajr commence quand le soleil est à un angle donné sous l\'horizon avant le lever, et Isha quand il atteint un angle donné après le coucher. Un angle plus grand donne un Fajr plus tôt et un Isha plus tard.</string>
+    <string name="prayer_help_twilight_table_lead">Chaque méthode de calcul est un choix de ces deux angles :</string>
+    <string name="prayer_help_col_method">Méthode</string>
+    <string name="prayer_help_degrees">%1$s°</string>
+    <string name="prayer_help_minutes_after_maghrib">%1$d min</string>
+    <string name="prayer_help_interval_note">%1$s : Isha a lieu %2$d minutes après Maghrib toute l\'année, pas selon un angle.</string>
+    <string name="prayer_help_seasonal_note">%1$s garde aussi Fajr et Isha dans ses propres limites saisonnières, donc la règle de haute latitude ne la change pas.</string>
+    <string name="prayer_help_yours">Votre choix</string>
+    <string name="prayer_help_asr_standard_name">Standard</string>
+    <string name="prayer_help_asr_standard_caption">L\'ombre est aussi longue que l\'objet, plus son ombre de midi. Chafi\'i, Maliki, Hanbali.</string>
+    <string name="prayer_help_asr_hanafi_caption">L\'ombre est deux fois plus longue que l\'objet, plus son ombre de midi.</string>
+    <string name="prayer_help_asr_body">Asr commence quand une ombre a atteint cette longueur. Il faut plus de temps pour atteindre le double, donc Asr hanafite est plus tard.</string>
+    <string name="prayer_help_asr_today_in">Aujourd\'hui à %1$s : Standard %2$s, Hanafi %3$s.</string>
+    <string name="prayer_help_asr_today">Aujourd\'hui : Standard %1$s, Hanafi %2$s.</string>
+    <string name="prayer_help_high_lat_body">Loin de l\'équateur, en été, le soleil peut ne jamais descendre assez bas pour l\'angle de Fajr ou d\'Isha. Une règle limite alors l\'heure la plus tôt de Fajr et la plus tard d\'Isha. Ici, la nuit va du coucher au lever du soleil.</string>
+    <string name="prayer_help_rule_middle">Fajr pas plus tôt, et Isha pas plus tard, que le milieu de la nuit.</string>
+    <string name="prayer_help_rule_seventh">Isha pas plus tard que la fin du premier septième de la nuit ; Fajr pas plus tôt que le début de son dernier septième.</string>
+    <string name="prayer_help_rule_angle">La part de la nuit est l\'angle divisé par 60. Avec l\'angle de Fajr de votre méthode, %1$s, cela fait %2$s de la nuit.</string>
+    <string name="prayer_help_rule_note">Une règle ne déplace Fajr ou Isha que si l\'angle les placerait au-delà de cette limite.</string>
+    <string name="prayer_help_back">Retour aux réglages de prière</string>
+    <string name="prayer_help_jump_cd">Aller à %1$s</string>
+</resources>

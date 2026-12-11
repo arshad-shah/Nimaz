@@ -7,10 +7,13 @@ import com.arshadshah.nimaz.domain.model.AyahReference
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import com.arshadshah.nimaz.presentation.screens.str
+import com.arshadshah.nimaz.core.ui.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class AyahActionSheetTest {
@@ -110,5 +113,23 @@ class AyahActionSheetTest {
         // A reader can undo from where they did it, so the label has to say which way it goes.
         composeRule.onNodeWithText("Unbookmark").assertExists()
         composeRule.onNodeWithText("Bookmark").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2200dp")
+    fun `Translation is offered only when the host passes it - Mushaf view`() {
+        var opened = 0
+        show(actions = actions().copy(onTranslation = { opened++ }))
+
+        composeRule.onNodeWithText(str(R.string.cd_translation)).performClick()
+
+        assertThat(opened).isEqualTo(1)
+    }
+
+    @Test
+    fun `without a translation action the sheet keeps its ten`() {
+        show()
+
+        composeRule.onNodeWithText(str(R.string.cd_translation)).assertDoesNotExist()
     }
 }

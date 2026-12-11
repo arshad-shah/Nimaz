@@ -30,6 +30,7 @@ interface TasbihRepository {
     suspend fun updateSession(session: TasbihSession)
     suspend fun deleteSession(session: TasbihSession)
     suspend fun updateSessionCount(id: Long, count: Int, laps: Int)
+    suspend fun updateSessionTarget(id: Long, count: Int, laps: Int, target: Int)
     suspend fun completeSession(id: Long, completedAt: Long, duration: Long)
 
     // Statistics

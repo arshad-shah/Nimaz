@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.hadith
 
+import androidx.compose.runtime.remember
 import com.arshadshah.nimaz.presentation.components.molecules.hadithGradeDisplay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.molecules.HadithGradeChip
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -41,16 +46,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -90,7 +91,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
@@ -152,24 +152,28 @@ fun HadithReaderScreen(
 
     NimazScreenScaffold(
         topBar = {
+            // The book names the reader and the chapter goes underneath it. The chapter's own
+            // name used to be the title, and some collections ship it as just "Chapter 1" — so
+            // the bar read "Chapter 1" twice.
+            val chapterLabel = state.chapter?.let { hadithChapterLabel(it) }
+            val bookName = state.book?.nameEnglish
             NimazBackTopAppBar(
-                title = state.chapter?.nameEnglish
+                title = bookName
+                    ?: chapterLabel
                     ?: gradeTitle(grade)
                     ?: stringResource(R.string.loading),
-                subtitle = state.chapter?.let {
-                    stringResource(R.string.hadith_chapter_format, it.chapterNumber)
-                } ?: grade?.let {
-                    stringResource(R.string.hadith_count_format, hadiths.size.toString())
-                },
+                subtitle = chapterLabel?.takeIf { bookName != null }
+                    ?: grade?.let {
+                        stringResource(R.string.hadith_count_format, hadiths.size.toString())
+                    },
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.hadith_settings),
-                            variant = NimazIconVariant.MUTED
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Settings,
+                        onClick = onNavigateToSettings,
+                        contentDescription = stringResource(R.string.hadith_settings),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
                 }
             )
         },
@@ -336,7 +340,7 @@ private fun HadithPage(
                 if (!reference.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.height(20.dp))
                     NimazBadge(
-                        text = reference,
+                        text = hadithReferenceLabel(reference),
                         icon = Icons.Default.Book,
                         size = NimazBadgeSize.MEDIUM
                     )
@@ -440,9 +444,12 @@ private fun ChainOfNarrationSection(
                                 )
                                 Text(
                                     text = narrator,
+                                    // Same leading as the single-line chain below: bodySmall's
+                                    // 16sp line box clips Arabic harakat at this size.
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = arabicFontFamily,
-                                        textDirection = TextDirection.Rtl
+                                        textDirection = TextDirection.Rtl,
+                                        lineHeight = 26.sp
                                     ),
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -492,6 +499,8 @@ private fun HadithReaderBottomBar(
     // non-composable text builder below), then format it per narrator name.
     val narratedByTemplate = stringResource(R.string.hadith_narrated_by_format)
     val narratedByFmt = { name: String -> String.format(narratedByTemplate, name) }
+    // Cited the way the page shows it ("Bukhari 299"), not as the data's "bukhari:299".
+    val referenceLabel = hadith.reference?.takeIf { it.isNotBlank() }?.let { hadithReferenceLabel(it) }
 
     fun buildHadithText(): String = buildString {
         appendLine(hadith.textArabic)
@@ -501,7 +510,7 @@ private fun HadithReaderBottomBar(
             appendLine()
             appendLine(narratedByFmt(it))
         }
-        hadith.reference?.takeIf { it.isNotBlank() }?.let {
+        referenceLabel?.let {
             appendLine()
             appendLine(it)
         }
@@ -528,7 +537,7 @@ private fun HadithReaderBottomBar(
                 )
             },
             active = isBookmarked,
-            activeColor = NimazColors.Gold500
+            toggle = true,
         )
         NimazPillActionButton(
             icon = Icons.Default.Share,

@@ -178,6 +178,15 @@ class AdaptiveMoreScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h2400dp")
+    fun `on a tablet the empty detail pane says what goes there`() {
+        // U12: the right half used to open blank.
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.detail_placeholder_more)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h2400dp")
     fun `on a tablet About opens beside the menu rather than over it`() {
         setContent()
 

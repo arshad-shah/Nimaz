@@ -15,7 +15,6 @@ import com.arshadshah.nimaz.core.util.WorshipReminderContent
 import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
 import com.arshadshah.nimaz.domain.model.AnnouncementAction
 import com.arshadshah.nimaz.domain.model.AnnouncementType
-import com.arshadshah.nimaz.domain.model.FallbackLocation
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -27,6 +26,7 @@ import com.arshadshah.nimaz.domain.model.WorshipReminderOccurrence
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.WidgetRefresher
+import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.DuaUseCases
@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -73,6 +74,7 @@ class HomeViewModel @Inject constructor(
     private val hadithUseCases: HadithUseCases,
     private val duaUseCases: DuaUseCases,
     private val locationSettings: LocationSettings,
+    private val hijriSettings: HijriSettings,
     private val announcementUseCases: AnnouncementUseCases,
     private val observeEventCards: ObserveEventCardsUseCase,
     private val nextWorshipResolver: NextWorshipResolver,
@@ -140,6 +142,20 @@ class HomeViewModel @Inject constructor(
     private var dailyDuaJob: Job? = null
     private var celebrationCardsJob: Job? = null
 
+    /**
+     * The day the day-scoped collectors were last armed for.
+     *
+     * Not `dayTimesDate` (P1): that one is stamped by `calculatePrayerTimes()`, which
+     * HomeScreen's own minute ticker also reaches through `RefreshPrayerTimes`. When the
+     * screen's check won the midnight race, the recompute stamped the new day first, this
+     * guard then read "already today" and returned — and Home kept yesterday's prayer
+     * ticks, fast and hadith all day.
+     *
+     * Declared above `init{}` (see the note on `dayTimes`): the rollover collector runs
+     * synchronously during construction and reads it.
+     */
+    private var armedForDate: LocalDate = todayProvider.today()
+
     // ── Cached heavy results ────────────────────────────────────────────────
     // Today's prayer instants and tomorrow's Fajr, plus the date they were
     // computed for. Recomputed only when their inputs change (location,
@@ -171,6 +187,23 @@ class HomeViewModel @Inject constructor(
         observeCelebrationCards()
         scheduleWorshipRefresh()
         observeDateRollover()
+        observeHijriDate()
+    }
+
+    /**
+     * Today's Hijri date with the user's moon-sighting adjustment (P7).
+     *
+     * It used to be built inside `publishPrayerDisplays()` with offset 0, so with +1 set Home
+     * named a different day from the widget and the calendar, which both apply it. It depends on
+     * the day and the offset only, so it is its own collector rather than riding the prayer-time
+     * recompute.
+     */
+    private fun observeHijriDate() {
+        launchSafely(telemetry, AppAnalytics.Feature.HOME, "observe_hijri_date") {
+            combine(hijriSettings.hijriDayOffset, todayProvider.todayChanges) { offset, today ->
+                HijriDateCalculator.toHijri(today.plusDays(offset.toLong())).formatted()
+            }.collect { hijri -> _state.update { it.copy(hijriDate = hijri) } }
+        }
     }
 
     /**
@@ -188,20 +221,20 @@ class HomeViewModel @Inject constructor(
      */
     private fun observeDateRollover() {
         launchSafely(telemetry, AppAnalytics.Feature.HOME, "observe_date_rollover") {
-            todayProvider.todayChanges.collect { today ->
-                // `dayTimesDate` is the record of which day the cached prayer instants were
-                // computed for. It was assigned and read nowhere, while the comment beside it
-                // claimed it guarded the rollover recompute. It does now.
-                if (dayTimesDate == today) return@collect
-
-                observeFastingStatus()
-                loadPrayerRecords()
-                loadDailyHadith()
-                loadDailyDua()
-                observeCelebrationCards()
-                calculatePrayerTimes()
-            }
+            todayProvider.todayChanges.collect { today -> rollOverTo(today) }
         }
+    }
+
+    /** Re-arm everything scoped to a day, once per day, whichever midnight check gets here first. */
+    private fun rollOverTo(today: LocalDate) {
+        if (armedForDate == today) return
+        armedForDate = today
+        observeFastingStatus()
+        loadPrayerRecords()
+        loadDailyHadith()
+        loadDailyDua()
+        observeCelebrationCards()
+        calculatePrayerTimes()
     }
 
     /**
@@ -342,7 +375,11 @@ class HomeViewModel @Inject constructor(
 
     fun onEvent(event: HomeEvent) {
         when (event) {
-            HomeEvent.RefreshPrayerTimes -> calculatePrayerTimes()
+            // A refresh that lands on a new day is a rollover, not just a recompute (P1).
+            HomeEvent.RefreshPrayerTimes -> {
+                val today = todayProvider.today()
+                if (today != armedForDate) rollOverTo(today) else calculatePrayerTimes()
+            }
             HomeEvent.RefreshPermissions -> checkPermissions()
             // The log moved inside togglePrayerStatus, past its Sunrise guard. Logged here
             // it counted taps that toggled nothing: Sunrise is not a prayer and returns early,
@@ -461,7 +498,10 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         latitude = resolved.location.latitude,
                         longitude = resolved.location.longitude,
-                        locationName = resolved.location.name.ifBlank { FallbackLocation.NAME },
+                        // The fallback already carries its own name. A real position the
+                        // geocoder could not name stays blank, and the header shows its own
+                        // localized label — not "Dublin, Ireland" for someone in Oslo (S16).
+                        locationName = resolved.location.name,
                     )
                 }
                 calculatePrayerTimes()
@@ -615,7 +655,6 @@ class HomeViewModel @Inject constructor(
                 tomorrowFajrAt = tomorrowFajr,
                 sunriseFraction = sunriseFraction,
                 sunsetFraction = sunsetFraction,
-                hijriDate = calculateHijriDate(),
                 isFriday = isFriday,
                 jumuahAt = if (isFriday) dhuhrInstant else null,
             )
@@ -695,11 +734,6 @@ class HomeViewModel @Inject constructor(
     // No `use24HourFormat` mirror here on purpose. The theme already publishes
     // `LocalUse24HourFormat`, and prayer/worship times are formatted at the leaf from it, so
     // toggling the preference is a pure recomposition instead of a full astronomical recompute.
-
-    private fun calculateHijriDate(): String {
-        val hijriDate = HijriDateCalculator.today()
-        return hijriDate.formatted()
-    }
 
     /**
      * Map an already-resolved worship occurrence into card data. The card carries **instants**

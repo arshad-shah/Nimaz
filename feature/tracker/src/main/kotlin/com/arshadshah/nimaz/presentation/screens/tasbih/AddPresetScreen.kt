@@ -1,8 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,15 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
@@ -49,7 +49,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -146,7 +145,13 @@ fun AddPresetScreen(
         val scrollbarScrollState = rememberScrollState()
         NimazScrollbarBox(
             state = scrollbarScrollState,
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            // Room for the keyboard is made here: the window does not pan for it (MainActivity is
+            // adjustResize), so without imePadding the target count's number pad covered the
+            // stepper being typed into (3.0.160's khatam bug, on this form).
+            modifier = Modifier.fillMaxSize()
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)
@@ -204,6 +209,9 @@ fun AddPresetScreen(
                     variant = NimazNumberStepperVariant.SPREAD,
                     size = NimazNumberStepperSize.LARGE,
                     type = NimazNumberStepperType.ACCENT,
+                    // Not drawn in SPREAD (the section label above says it); it names the
+                    // buttons, so TalkBack reads "Increase Target Count".
+                    label = stringResource(R.string.target_count),
                     minValue = 1
                 )
 
@@ -247,6 +255,8 @@ fun AddPresetScreen(
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
+        // A heading, so TalkBack can jump between sections (U20).
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 1.sp,
@@ -263,28 +273,16 @@ private fun categoryLabel(category: TasbihCategory): String = when (category) {
     TasbihCategory.CUSTOM -> stringResource(R.string.tasbih_category_custom)
 }
 
+/** A selectable category chip with a 48dp target that says when it is selected (U14). */
 @Composable
 private fun CategoryPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    NimazBadge(
-        text = label,
-        size = NimazBadgeSize.LARGE,
+    NimazFilterChip(
+        selected = selected,
         onClick = onClick,
-        // Milestone gold is Islamic feature art, so the selected state uses the
-        // feature escape hatch; unselected falls back to the neutral tone.
-        colors = if (selected) {
-            NimazBadgeDefaults.feature(
-                color = NimazColors.TasbihColors.Milestone,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        } else {
-            NimazBadgeDefaults.colors(
-                tone = NimazTone.NEUTRAL,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        }
+        label = label,
     )
 }

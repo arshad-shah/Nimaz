@@ -11,14 +11,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,16 +28,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
@@ -120,6 +125,10 @@ fun SkyBackground(
     cloudsEnabled: Boolean = true,
     sunriseFraction: Float = SUNRISE_T,
     sunsetFraction: Float = SUNSET_T,
+    /** An area the sun keeps clear of — the scene's own pills — in this box's pixels. */
+    keepClear: Rect? = null,
+    /** A line the sun stays below — the bottom of the scene's top bar — in this box's pixels. */
+    keepBelow: Float? = null,
 ) {
     // Cloud drift, advanced on the frame clock.
     //
@@ -174,8 +183,14 @@ fun SkyBackground(
                 val warped = remapDayFraction(timeOfDay, sunriseFraction, sunsetFraction)
 
                 // Baked once per (warped, moonFraction, size) change — not per frame.
-                val scene =
-                    bakeLayer(sw, sh, this, layoutDirection) { drawScene(warped, moonFraction) }
+                // The scene is baked smaller than it is shown, so the area moves with it.
+                val bakedKeepClear = keepClear?.let {
+                    Rect(it.left * sw / w, it.top * sh / h, it.right * sw / w, it.bottom * sh / h)
+                }
+                val bakedKeepBelow = keepBelow?.let { it * sh / h }
+                val scene = bakeLayer(sw, sh, this, layoutDirection) {
+                    drawScene(warped, moonFraction, bakedKeepClear, bakedKeepBelow)
+                }
                 val clouds = bakeLayer(sw, sh, this, layoutDirection) { drawCloudLayer() }
                 val cloudTint = ColorFilter.tint(sampleCloud(warped), BlendMode.Modulate)
                 val full = IntSize(w, h)
@@ -214,15 +229,17 @@ fun SkyBackground(
  * the dedicated Prayer Times screen.
  *
  * When [locationName], [onBack] and [onSettings] are all supplied, the scene also
- * renders a pill-based glass topbar (back + settings + location) above the labels,
- * sharing this scene's single glass backdrop so every pill frosts the same sky.
+ * renders a pill-based glass topbar — `[back] [location] [settings]` on one row — above the
+ * labels, sharing this scene's single glass backdrop so every pill frosts the same sky.
  * In that mode the overlay is padded below the status bar, so callers should grow
  * the scene's height by the status-bar inset to let the sky reach the very top
- * (edge-to-edge). See [PrayerSkyTopBar].
+ * (edge-to-edge), and the time and status pills are centred in the sky *below* the bar, so
+ * nothing in the bar can reach them. See [PrayerSkyTopBar].
  *
  * @param locationName when non-null (with [onBack]/[onSettings]), shown in the topbar's location pill.
  * @param onBack invoked by the topbar's back pill; enables the topbar when set.
  * @param onSettings invoked by the topbar's settings pill; enables the topbar when set.
+ * @param onLocationClick makes the location pill a button (Prayer Times opens location settings).
  */
 @Composable
 fun PrayerSkyScene(
@@ -238,6 +255,7 @@ fun PrayerSkyScene(
     locationName: String? = null,
     onBack: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    onLocationClick: (() -> Unit)? = null,
     /**
      * An optional third pill in the glass bar, drawn just before the settings action.
      *
@@ -259,7 +277,14 @@ fun PrayerSkyScene(
     } else {
         0.dp
     }
-    Box(modifier = modifier) {
+    // Where the pills are, so the sun's arc can go over them rather than through the clock.
+    var sceneOrigin by remember { mutableStateOf<Offset?>(null) }
+    var labelsInRoot by remember { mutableStateOf<Rect?>(null) }
+    var barBottomInRoot by remember { mutableStateOf<Float?>(null) }
+    val keepClear = sceneOrigin?.let { origin -> labelsInRoot?.translate(-origin) }
+    val keepBelow = sceneOrigin?.let { origin -> barBottomInRoot?.minus(origin.y) }
+    val trackLabels = Modifier.onGloballyPositioned { labelsInRoot = it.boundsInRoot() }
+    Box(modifier = modifier.onGloballyPositioned { sceneOrigin = it.positionInRoot() }) {
         SkyBackground(
             timeOfDay = timeOfDay,
             moonFraction = moonFraction,
@@ -270,15 +295,17 @@ fun PrayerSkyScene(
             cloudsEnabled = cloudsEnabled,
             sunriseFraction = sunriseFraction,
             sunsetFraction = sunsetFraction,
+            keepClear = keepClear,
+            keepBelow = if (showTopBar) keepBelow else null,
         )
         // The navigation chrome sits at the top, under the status-bar band; the labels are
-        // centred in the *visible* sky beneath it. Everything used to be one top-packed Column,
-        // which filled the top band with chrome — so the scene never showed the clean strip of
-        // sky behind the status bar that `HomeHero` gets, and read as a header rather than a sky.
+        // centred in the sky *beneath* it. Everything used to be one top-packed Column, which
+        // filled the top band with chrome — so the scene never showed the clean strip of sky
+        // behind the status bar that `HomeHero` gets, and read as a header rather than a sky.
         if (showTopBar) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(top = statusBarTop)
                     .padding(16.dp),
             ) {
@@ -286,107 +313,156 @@ fun PrayerSkyScene(
                     locationName = locationName!!,
                     onBackClick = onBack!!,
                     onSettingsClick = onSettings!!,
+                    onLocationClick = onLocationClick,
                     backdrop = backdrop,
                     trailingAction = trailingAction,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { barBottomInRoot = it.boundsInRoot().bottom },
                 )
+                // Centred in what is left of the sky under the bar rather than in the whole
+                // box: the location pill used to sit on a line of its own below the bar, and on
+                // a phone "Dublin, Ireland" ran straight into the centred clock.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SkyLabels(
+                        timeLabel = timeLabel,
+                        statusLabel = statusLabel,
+                        backdrop = backdrop,
+                        modifier = trackLabels,
+                    )
+                }
             }
-        }
-
-        Column(
-            // Centred within the visible sky rather than the full box, so the status-bar band
-            // stays empty — the same correction `HomeHero` makes for the same reason.
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(top = statusBarTop)
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GlassPill(
-                text = timeLabel,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    shadow = GlassTextShadow,
-                    fontWeight = FontWeight.Bold,
-                ),
-                tone = GlassPillTone.Solid,
+        } else {
+            SkyLabels(
+                timeLabel = timeLabel,
+                statusLabel = statusLabel,
                 backdrop = backdrop,
-            )
-            GlassPill(
-                text = statusLabel,
-                style = MaterialTheme.typography.labelMedium.copy(shadow = GlassTextShadow),
-                backdrop = backdrop,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 16.dp)
+                    .then(trackLabels),
             )
         }
     }
 }
 
+/** The clock and the "Maghrib in 1 h 50 m" pill, stacked and centred. */
+@Composable
+private fun SkyLabels(
+    timeLabel: String,
+    statusLabel: String,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.testTag(PrayerSkySceneTags.Labels),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassPill(
+            text = timeLabel,
+            style = MaterialTheme.typography.titleLarge.copy(
+                shadow = GlassTextShadow,
+                fontWeight = FontWeight.Bold,
+            ),
+            tone = GlassPillTone.Solid,
+            backdrop = backdrop,
+            modifier = Modifier.testTag(PrayerSkySceneTags.Time),
+        )
+        GlassPill(
+            text = statusLabel,
+            style = MaterialTheme.typography.labelMedium.copy(shadow = GlassTextShadow),
+            backdrop = backdrop,
+        )
+    }
+}
+
 /**
- * The pill-based glass topbar overlaid on [PrayerSkyScene]: back + settings
- * circles on one row, then the location pill on its own line. It draws **no**
- * background of its own — it sits on the scene's sky and shares the scene's
- * [backdrop] so all three pills frost the same continuous sky.
+ * The pill-based glass topbar overlaid on [PrayerSkyScene]: `[back] [location] [settings]` on
+ * one row. It draws **no** background of its own — it sits on the scene's sky and shares the
+ * scene's [backdrop] so every pill frosts the same continuous sky.
+ *
+ * The location takes whatever width the two ends leave and ellipsizes inside it, so a long city
+ * name at 360dp and 1.3× text gives way rather than pushing settings off the edge.
  */
 @Composable
 private fun PrayerSkyTopBar(
     locationName: String,
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLocationClick: (() -> Unit)?,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = modifier) {
-        // Navigation actions at the two edges.
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassIconButton(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.cd_back),
+            onClick = onBackClick,
+            backdrop = backdrop,
+        )
+        // A weighted Box, not `weight(fill = false)` on the pill: the pill stays the width of
+        // its text, centred between the two ends, and only ellipsizes when the Box runs out.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = NimazSpacing.Small),
+            contentAlignment = Alignment.Center,
+        ) {
+            GlassPill(
+                text = locationName,
+                leadingIcon = Icons.Filled.Place,
+                tone = GlassPillTone.Solid,
+                tint = Color.White,
+                backdrop = backdrop,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    shadow = GlassTextShadow,
+                ),
+                onClick = onLocationClick,
+                // The height of the round buttons either side, so the row reads as one bar.
+                modifier = Modifier
+                    .heightIn(min = TopBarPillHeight)
+                    .testTag(PrayerSkySceneTags.Location),
+            )
+        }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            trailingAction?.invoke()
             GlassIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.cd_back),
-                onClick = onBackClick,
+                icon = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings),
+                onClick = onSettingsClick,
                 backdrop = backdrop,
             )
-            // The optional action shares the trailing edge with settings rather than taking the
-            // centre, which the location pill occupies on the row below.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                trailingAction?.invoke()
-                GlassIconButton(
-                    icon = Icons.Default.Settings,
-                    contentDescription = stringResource(R.string.settings),
-                    onClick = onSettingsClick,
-                    backdrop = backdrop,
-                )
-            }
         }
-
-        Spacer(modifier = Modifier.height(NimazSpacing.Medium))
-
-        // The location, on its own line so long names have room.
-        GlassPill(
-            text = locationName,
-            leadingIcon = Icons.Filled.Place,
-            tone = GlassPillTone.Solid,
-            tint = Color.White,
-            backdrop = backdrop,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                shadow = GlassTextShadow,
-            ),
-            modifier = Modifier.widthIn(max = LocationPillMaxWidth),
-        )
     }
 }
 
-/** Keeps a long city name on one line and lets it ellipsise past this width. */
-private val LocationPillMaxWidth = 260.dp
+/** Test tags for the scene's pills. */
+object PrayerSkySceneTags {
+    const val Location = "prayer_sky_location"
+    const val Time = "prayer_sky_time"
+
+    /** The clock and countdown pills together: the area the sun keeps clear of. */
+    const val Labels = "prayer_sky_labels"
+}
+
+/** A medium [GlassIconButton]'s diameter; the location pill matches it. */
+private val TopBarPillHeight = 44.dp
 
 /** A soft drop shadow so overlaid glass text stays crisp over bright sky. */
 private val GlassTextShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 1f), 4f)
@@ -445,7 +521,12 @@ object MoonPhase {
 // Scene composition (baked)
 // ─────────────────────────────────────────────────────────────────────────
 
-private fun DrawScope.drawScene(t: Float, moonFraction: Float) {
+private fun DrawScope.drawScene(
+    t: Float,
+    moonFraction: Float,
+    keepClear: Rect? = null,
+    keepBelow: Float? = null,
+) {
     drawRect(Brush.verticalGradient(*skyStops(t), startY = 0f, endY = size.height))
 
     val night = nightFactor(t)
@@ -462,13 +543,67 @@ private fun DrawScope.drawScene(t: Float, moonFraction: Float) {
     // Continuous sun: altitude is sin() of the day-fraction, so it rises from
     // and sinks below the horizon smoothly. Drawn (fading) whenever it's at or
     // just under the horizon — so Maghrib (sunset) shows it sitting on it.
+    val disk = sunDisk(t, size, keepClear, keepBelow) ?: return
     val td = (t - SUNRISE_T) / (SUNSET_T - SUNRISE_T)
     val alt = sin(PI * td).toFloat()
-    if (alt > -0.18f) {
-        val sunAlpha = if (alt >= 0f) 1f else ((alt + 0.18f) / 0.18f).coerceIn(0f, 1f)
-        drawSunAt(td, alt, sunAlpha)
-    }
+    val sunAlpha = if (alt >= 0f) 1f else ((alt + 0.18f) / 0.18f).coerceIn(0f, 1f)
+    drawSunAt(disk, alt, sunAlpha)
 }
+
+/** Where the sun's disk is drawn: its centre and radius, in the scene's own pixels. */
+internal data class SunDisk(val center: Offset, val radius: Float) {
+    val bounds: Rect get() = Rect(center, radius)
+}
+
+/**
+ * The sun's disk at day-fraction [t] (already warped to the canonical timeline) in a scene of
+ * [size], or null when it is far enough under the horizon not to be drawn.
+ *
+ * Its x is the time of day — east at sunrise, west at sunset — and its y the altitude.
+ * [below] is the bottom of the glass top bar, which the disk stays under.
+ * [keepClear] is the area of the clock and countdown pills, in the same pixels: the arc is
+ * lifted over it, so in the early afternoon the sun no longer sits against "2:20 PM". The x is
+ * never moved, so the sun still says what time it is, and the lift is a smooth hump rather than
+ * a step, so the sun glides over the pills minute by minute instead of jumping.
+ */
+internal fun sunDisk(t: Float, size: Size, keepClear: Rect? = null, below: Float? = null): SunDisk? {
+    val td = (t - SUNRISE_T) / (SUNSET_T - SUNRISE_T)
+    val alt = sin(PI * td).toFloat()
+    if (alt <= -0.18f) return null
+    val x = lerpF(0.16f, 0.84f, td.coerceIn(0f, 1f)) * size.width
+    val horizonY = size.height * 0.86f
+    val apexY = size.height * 0.30f
+    val y = horizonY - alt * (horizonY - apexY) // alt<0 sinks it below the frame
+    val radius = size.minDimension * 0.085f
+    // Under the glass top bar first (the arc's noon apex used to graze the location pill), then
+    // over the pills — which win, if a short scene leaves no room for both.
+    val underBar = if (below == null) y else maxOf(y, below + radius * SUN_CLEARANCE)
+    val lifted = if (keepClear == null) underBar else minOf(underBar, ceilingOver(keepClear, x, radius * SUN_CLEARANCE))
+    return SunDisk(Offset(x, lifted), radius)
+}
+
+/**
+ * The lowest the sun's centre may sit at [x] and still keep [reach] (its radius plus a margin)
+ * away from [area]: `reach` above its top edge across its width, rising as a parabola either
+ * side. Over `dx < reach` the parabola (`reach / 2 · u²`, `u = dx / reach`) is never above the
+ * circle `reach · (1 - √(1 - u²))` the disk actually needs, so the disk always clears the corners;
+ * beyond that the disk is beside the area, and the ceiling has already risen out of its way.
+ */
+private fun ceilingOver(area: Rect, x: Float, reach: Float): Float {
+    val dx = when {
+        x < area.left -> area.left - x
+        x > area.right -> x - area.right
+        else -> 0f
+    }
+    return area.top - reach + 0.5f * dx * dx / reach
+}
+
+/**
+ * The sun's clearance from the pills: its radius and 15% more. Lifted over the clock at noon,
+ * the disk then still fits under the glass top bar on a phone (the clock sits about 53dp below
+ * the bar; the disk and its margin need about 50).
+ */
+private const val SUN_CLEARANCE = 1.15f
 
 /** How "night" it is: 1f deep night, 0f full day, ramped through dawn/dusk. */
 private fun nightFactor(t: Float): Float = when {
@@ -479,14 +614,7 @@ private fun nightFactor(t: Float): Float = when {
     else -> 1f
 }.coerceIn(0f, 1f)
 
-private fun DrawScope.drawSunAt(td: Float, alt: Float, sunAlpha: Float) {
-    val w = size.width
-    val h = size.height
-    val sunX = lerpF(0.16f, 0.84f, td.coerceIn(0f, 1f)) * w
-    val horizonY = h * 0.86f
-    val apexY = h * 0.30f
-    val sunY = horizonY - alt * (horizonY - apexY) // alt<0 sinks it below the frame
-    val radius = size.minDimension * 0.085f
+private fun DrawScope.drawSunAt(disk: SunDisk, alt: Float, sunAlpha: Float) {
     val warm = (1f - alt).coerceIn(0f, 1f) // warmer near the horizon
 
     val diskMid = lerp(SkyColors.SunDiskCoreDay, SkyColors.SunDiskCoreWarm, warm)
@@ -494,8 +622,8 @@ private fun DrawScope.drawSunAt(td: Float, alt: Float, sunAlpha: Float) {
     val coronaIn = lerp(SkyColors.SunCoronaDay, SkyColors.SunCoronaWarm, warm)
 
     drawSun(
-        center = Offset(sunX, sunY),
-        radius = radius,
+        center = disk.center,
+        radius = disk.radius,
         disk = listOf(
             0f to Color.White,
             0.7f to diskMid,

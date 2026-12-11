@@ -275,15 +275,10 @@ class QiblaViewModelLocationTest {
     }
 
     @Test
-    fun `the location picker and the calibration sheet are opened and closed through state`() =
+    fun `the calibration sheet is opened and closed through state`() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
-
-            vm.onEvent(QiblaEvent.ShowLocationPicker)
-            assertThat(vm.qiblaState.value.showLocationPicker).isTrue()
-            vm.onEvent(QiblaEvent.HideLocationPicker)
-            assertThat(vm.qiblaState.value.showLocationPicker).isFalse()
 
             vm.onEvent(QiblaEvent.ShowCalibrationDialog)
             assertThat(vm.qiblaState.value.showCalibrationDialog).isTrue()
@@ -292,7 +287,7 @@ class QiblaViewModelLocationTest {
         }
 
     @Test
-    fun `AR mode is a state change, and refreshing is a no-op because location is observed`() =
+    fun `AR mode is a state change, and refreshing re-resolves without losing the bearing`() =
         runTest(dispatcher) {
             val vm = viewModel()
             advanceUntilIdle()
@@ -302,14 +297,32 @@ class QiblaViewModelLocationTest {
             vm.onEvent(QiblaEvent.SetArMode(false))
             assertThat(vm.qiblaState.value.isArMode).isFalse()
 
-            // `RefreshLocation` exists for the error surface's retry button. The location flow is
-            // already collected, so the retry must not tear anything down — the assertion is
-            // that the bearing survives it.
+            // `RefreshLocation` is the error surface's retry: it re-collects the stored location
+            // and resolves again. It must not tear anything down — the bearing survives it.
             val before = vm.qiblaState.value.qiblaInfo
             vm.onEvent(QiblaEvent.RefreshLocation)
             advanceUntilIdle()
             assertThat(vm.qiblaState.value.qiblaInfo).isEqualTo(before)
         }
+
+    /** P4: the retry used to be an empty branch. It now reads the stored location again. */
+    @Test
+    fun `refreshing reads the stored location again`() = runTest(dispatcher) {
+        var reads = 0
+        val counting = object : LocationSettings by FakeLocationSettings() {
+            override val latitude: Flow<Double> =
+                kotlinx.coroutines.flow.flow { reads++; emit(53.3498) }
+        }
+        val vm = viewModel(settings = counting)
+        advanceUntilIdle()
+        assertThat(reads).isEqualTo(1)
+
+        vm.onEvent(QiblaEvent.RefreshLocation)
+        advanceUntilIdle()
+
+        assertThat(reads).isEqualTo(2)
+        assertThat(vm.qiblaState.value.qiblaInfo).isNotNull()
+    }
 
     @Test
     fun `an accuracy reported directly is folded into the compass reading`() =

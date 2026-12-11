@@ -76,7 +76,13 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Nimaz">
+            android:theme="@style/Theme.Nimaz"
+            android:windowSoftInputMode="adjustResize">
+            <!-- adjustResize, not the unspecified default: a Compose window is not a "scroll
+                 container", so unspecified resolves to PAN — the whole edge-to-edge window
+                 slid up under the status bar while each screen's ime padding moved its content
+                 a second time (3.0.160, the khatam form). With resize the system does not move
+                 the window and the keyboard reaches the screens only as WindowInsets.ime. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -90,6 +96,17 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- HTC and "quickboot" OEMs send these instead of BOOT_COMPLETED. -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+            <!-- Armed alarms are wall-clock instants: a new zone or clock leaves them wrong, and
+                 a fresh exact-alarm grant lets the inexact fallback be replaced. All three are
+                 exempt from the implicit-broadcast limits. -->
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.arshadshah.nimaz.PRAYER_NOTIFICATION" />

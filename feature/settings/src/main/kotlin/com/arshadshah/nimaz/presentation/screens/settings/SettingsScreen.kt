@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.viewmodel.settings.AppTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,6 +77,12 @@ fun SettingsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     val shouldRestart by viewModel.shouldRestart.collectAsStateWithLifecycle()
+    // What each row is set to now, so "which method and city am I on?" is answered without
+    // tapping in (S18).
+    val generalState by viewModel.generalState.collectAsStateWithLifecycle()
+    val prayerState by viewModel.prayerState.collectAsStateWithLifecycle()
+    val notificationSummary by viewModel.notificationSummary.collectAsStateWithLifecycle()
+    val locationName by viewModel.calculationLocationName.collectAsStateWithLifecycle()
 
     LaunchedEffect(shouldRestart) {
         if (shouldRestart) onRestartApp()
@@ -99,7 +108,7 @@ fun SettingsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth())
                     .testTag(ScreenTags.SettingsList)
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -112,21 +121,22 @@ fun SettingsScreen(
                     NimazMenuGroup {
                         NimazMenuItem(
                             title = stringResource(R.string.prayer_settings_row_title),
-                            subtitle = stringResource(R.string.calculation_method_subtitle),
+                            subtitle = "${prayerState.calculationMethod.displayName()} · " +
+                                asrLabel(prayerState.asrMethod),
                             icon = Icons.Default.Calculate,
                             onClick = onNavigateToPrayerSettings
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.location),
-                            subtitle = stringResource(R.string.location_subtitle),
+                            subtitle = locationName ?: stringResource(R.string.location_subtitle),
                             icon = Icons.Default.LocationOn,
                             onClick = onNavigateToLocation
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.notifications),
-                            subtitle = stringResource(R.string.notifications_subtitle),
+                            subtitle = notificationsCountSummary(notificationSummary),
                             icon = Icons.Default.Notifications,
                             onClick = onNavigateToNotifications
                         )
@@ -180,14 +190,14 @@ fun SettingsScreen(
                     NimazMenuGroup {
                         NimazMenuItem(
                             title = stringResource(R.string.appearance),
-                            subtitle = stringResource(R.string.appearance_subtitle),
+                            subtitle = themeLabel(generalState.theme),
                             icon = Icons.Default.DarkMode,
                             onClick = onNavigateToAppearance
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.language),
-                            subtitle = stringResource(R.string.language_subtitle),
+                            subtitle = generalState.language.nativeName,
                             icon = Icons.Default.Language,
                             onClick = onNavigateToLanguage
                         )
@@ -285,3 +295,13 @@ private fun AppVersionInfo() {
             .padding(vertical = 8.dp)
     )
 }
+
+/** The theme the Settings list shows beside Appearance (S18). */
+@Composable
+private fun themeLabel(theme: AppTheme): String = stringResource(
+    when (theme) {
+        AppTheme.SYSTEM -> R.string.theme_follow_device
+        AppTheme.LIGHT -> R.string.theme_light
+        AppTheme.DARK -> R.string.theme_dark
+    },
+)

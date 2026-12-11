@@ -87,4 +87,35 @@ class QaidaLessonAudioStoreTest {
         assertThat(QaidaLessonAudioStore.fingerprint(values.reversed())).isEqualTo(fingerprint)
         assertThat(QaidaLessonAudioStore.fingerprint(values.map { Triple(it.first, it.second, it.third + "َ") })).isNotEqualTo(fingerprint)
     }
+
+    @Test fun `a manifest from another format version or another lesson is refused`() = runTest {
+        cached { it.put("version", 2) }
+        assertThat(store.prepare(content)).isFalse()
+        cached { it.put("lesson_id", 2) }
+        assertThat(store.prepare(content)).isFalse()
+        cells.forEach { assertThat(store.resolve(it.audioKey)).isNull() }
+    }
+    @Test fun `a malformed hash or an empty clip is refused`() = runTest {
+        cached { it.getJSONArray("clips").getJSONObject(0).put("sha256", "XYZ") }
+        assertThat(store.prepare(content)).isFalse()
+        cached { it.getJSONArray("clips").getJSONObject(0).put("bytes", 0) }
+        assertThat(store.prepare(content)).isFalse()
+    }
+    @Test fun `a refresh with no endpoint configured keeps the verified cache playable`() = runTest {
+        cached()
+        assertThat(store.prepare(content, refresh = true)).isTrue()
+        assertThat(store.resolve(cells.first().audioKey)?.isFile).isTrue()
+    }
+    @Test fun `a resolved clip deleted from disk is no longer offered for playback`() = runTest {
+        cached(); assertThat(store.prepare(content)).isTrue()
+        store.resolve(cells.first().audioKey)!!.delete()
+        assertThat(store.resolve(cells.first().audioKey)).isNull()
+        assertThat(store.resolve("never_prepared")).isNull()
+    }
+    @Test fun `a lesson with no cells is an error, not a silently empty lesson`() = runTest {
+        val empty = qaidaLessonContent(cells = emptyList())
+        val thrown = runCatching { store.prepare(empty) }.exceptionOrNull()
+        assertThat(thrown).isInstanceOf(java.io.IOException::class.java)
+        assertThat(thrown).hasMessageThat().isEqualTo("empty_content")
+    }
 }

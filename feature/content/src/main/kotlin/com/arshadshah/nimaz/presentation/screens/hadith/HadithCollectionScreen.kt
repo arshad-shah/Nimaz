@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.hadith
 
 import com.arshadshah.nimaz.presentation.components.molecules.hadithGradeDisplay
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.molecules.HadithGradeChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +26,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +65,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
@@ -110,18 +111,16 @@ fun HadithCollectionScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = onNavigateToSearch) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.search)
-                        )
-                    }
-                    IconButton(onClick = onNavigateToBookmarks) {
-                        NimazIcon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = stringResource(R.string.bookmarks)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Search,
+                        onClick = onNavigateToSearch,
+                        contentDescription = stringResource(R.string.search),
+                    )
+                    NimazIconButton(
+                        icon = Icons.Default.BookmarkBorder,
+                        onClick = onNavigateToBookmarks,
+                        contentDescription = stringResource(R.string.bookmarks),
+                    )
                 }
             )
         }
@@ -317,13 +316,14 @@ private fun HadithOfTheDayCard(
                     fontWeight = FontWeight.Medium
                 )
 
-                NimazActionPill {
+                // Compact at the foot of a card: a 60dp pill would outweigh the reference beside it.
+                NimazActionPill(size = NimazPillSize.COMPACT) {
                     NimazPillActionButton(
                         icon = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = stringResource(R.string.bookmark),
                         onClick = onBookmarkClick,
                         active = isBookmarked,
-                        activeColor = NimazColors.Gold500
+                        toggle = true,
                     )
                     NimazPillActionButton(
                         icon = Icons.Default.Share,

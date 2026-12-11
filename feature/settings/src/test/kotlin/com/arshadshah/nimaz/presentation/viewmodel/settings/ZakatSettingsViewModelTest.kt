@@ -49,6 +49,69 @@ class ZakatSettingsViewModelTest {
     }
 
     @Test
+    fun `changing currency flags the metal prices as still in the old one (C4)`() = runTest(dispatcher) {
+        val settings = FakeZakatSettings(code = "USD", gold = 65.0)
+        val viewModel = ZakatSettingsViewModel(settings, telemetry)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isNull()
+
+        viewModel.onEvent(ZakatSettingsEvent.SetCurrency("PKR"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.currency).isEqualTo("PKR")
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isEqualTo("USD")
+        // ...and the flag is persisted, so a fresh screen still shows it.
+        assertThat(ZakatSettingsViewModel(settings, telemetry).let {
+            advanceUntilIdle()
+            it.uiState.value.stalePricesCurrency
+        }).isEqualTo("USD")
+    }
+
+    @Test
+    fun `entering both prices in the new currency clears the flag`() = runTest(dispatcher) {
+        val settings = FakeZakatSettings(code = "USD")
+        val viewModel = ZakatSettingsViewModel(settings, telemetry)
+        advanceUntilIdle()
+        viewModel.onEvent(ZakatSettingsEvent.SetCurrency("PKR"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ZakatSettingsEvent.SetGoldPrice(18_000.0))
+        advanceUntilIdle()
+        // One price updated is not enough: silver is still a dollar figure.
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isEqualTo("USD")
+
+        viewModel.onEvent(ZakatSettingsEvent.SetSilverPrice(220.0))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isNull()
+    }
+
+    @Test
+    fun `switching back to the prices' own currency clears the flag`() = runTest(dispatcher) {
+        val settings = FakeZakatSettings(code = "USD")
+        val viewModel = ZakatSettingsViewModel(settings, telemetry)
+        advanceUntilIdle()
+
+        viewModel.onEvent(ZakatSettingsEvent.SetCurrency("PKR"))
+        advanceUntilIdle()
+        viewModel.onEvent(ZakatSettingsEvent.SetCurrency("USD"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isNull()
+    }
+
+    @Test
+    fun `choosing the currency already set flags nothing`() = runTest(dispatcher) {
+        val settings = FakeZakatSettings(code = "USD")
+        val viewModel = ZakatSettingsViewModel(settings, telemetry)
+        advanceUntilIdle()
+
+        viewModel.onEvent(ZakatSettingsEvent.SetCurrency("USD"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.stalePricesCurrency).isNull()
+    }
+
+    @Test
     fun `choosing a basis persists it`() = runTest(dispatcher) {
         val settings = FakeZakatSettings(nisabType = NisabType.GOLD.name)
         val viewModel = ZakatSettingsViewModel(settings, telemetry)

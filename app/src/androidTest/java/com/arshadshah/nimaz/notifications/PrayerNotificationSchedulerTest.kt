@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
+import com.arshadshah.nimaz.domain.model.AsrCalculation
+import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -49,7 +51,7 @@ class PrayerNotificationSchedulerTest {
         val channelIds = notificationManager.notificationChannels.map { it.id }
         assertThat(channelIds).containsAtLeast(
             PrayerNotificationScheduler.CHANNEL_ID_PRAYER,
-            PrayerNotificationScheduler.CHANNEL_ID_ADHAN,
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING,
             PrayerNotificationScheduler.CHANNEL_ID_DAILY_SUMMARY,
             // The silent alert style needs a channel of its own — the *_SILENT channels are
             // no-vibration siblings that still carry a sound.
@@ -65,6 +67,12 @@ class PrayerNotificationSchedulerTest {
             notificationsEnabled = true,
             enabledPrayers = PrayerType.entries.toSet(),
             preReminders = PrayerType.entries.associateWith { 15 },
+            calculationMethod = CalculationMethod.UMM_AL_QURA,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = null,
+            adjustments = emptyMap(),
+            fridayReminderEnabled = false,
+            fridayReminderMinutes = 60,
         )
     }
 
@@ -74,6 +82,14 @@ class PrayerNotificationSchedulerTest {
             latitude = 21.4225,
             longitude = 39.8262,
             notificationsEnabled = true,
+            enabledPrayers = null,
+            preReminders = emptyMap(),
+            calculationMethod = CalculationMethod.UMM_AL_QURA,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = null,
+            adjustments = emptyMap(),
+            fridayReminderEnabled = false,
+            fridayReminderMinutes = 60,
         )
 
         // Cancelling individual + all prayers, and the daily summary, must be no-throw

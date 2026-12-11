@@ -77,6 +77,69 @@ class AskHistoryTest {
     // ── what is written down ─────────────────────────────────────────────────
 
     @Test
+    fun `clear forgets every remembered question, on disk too (C8)`() = runTest {
+        questionHistory.value = "[\"what is sabr\",\"duas for travel\"]"
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.recentQuestions).hasSize(2)
+
+        vm.onEvent(AskEvent.ClearRecentQuestions)
+        advanceUntilIdle()
+
+        coVerify { settings.setAiQuestionHistory("[]") }
+        assertThat(vm.uiState.value.recentQuestions).isEmpty()
+    }
+
+    @Test
+    fun `removing one question forgets only that one (C8)`() = runTest {
+        questionHistory.value = "[\"what is sabr\",\"duas for travel\"]"
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(AskEvent.RemoveRecentQuestion("what is sabr"))
+        advanceUntilIdle()
+
+        coVerify { settings.setAiQuestionHistory("[\"duas for travel\"]") }
+        assertThat(vm.uiState.value.recentQuestions).containsExactly("duas for travel")
+    }
+
+    @Test
+    fun `an edited question marks the answer on screen as out of date (C9)`() = runTest {
+        coEvery { askWithProof.invoke(any()) } returns answered()
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(AskEvent.UpdateQuestion("what is sabr"))
+        vm.onEvent(AskEvent.Submit)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.isAnswerStale).isFalse()
+
+        vm.onEvent(AskEvent.UpdateQuestion("what is tawakkul"))
+
+        assertThat(vm.uiState.value.isAnswerStale).isTrue()
+        assertThat((vm.uiState.value.phase as AskPhase.Answer).question).isEqualTo("what is sabr")
+        // Typing back to the question it answers makes it current again; spacing aside.
+        vm.onEvent(AskEvent.UpdateQuestion("what is sabr "))
+        assertThat(vm.uiState.value.isAnswerStale).isFalse()
+    }
+
+    @Test
+    fun `asking again while out of date submits the edited question`() = runTest {
+        coEvery { askWithProof.invoke(any()) } returns answered()
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(AskEvent.UpdateQuestion("what is sabr"))
+        vm.onEvent(AskEvent.Submit)
+        advanceUntilIdle()
+
+        vm.onEvent(AskEvent.UpdateQuestion("what is tawakkul"))
+        vm.onEvent(AskEvent.Submit)
+        advanceUntilIdle()
+
+        coVerify { askWithProof.invoke("what is tawakkul") }
+        assertThat(vm.uiState.value.isAnswerStale).isFalse()
+    }
+
+    @Test
     fun `an answered question is persisted when remembering is on`() = runTest {
         coEvery { askWithProof.invoke(any()) } returns answered()
         val vm = viewModel()

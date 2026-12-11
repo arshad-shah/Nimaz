@@ -4,8 +4,14 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -78,8 +84,10 @@ class QaidaCoursePathTest {
     private fun currentLabel(number: Int, title: String) =
         context.getString(R.string.qaida_a11y_lesson_current_format, number, title)
 
+    /** A locked lesson also says what unlocks it: finishing the one before. */
     private fun lockedLabel(number: Int, title: String) =
-        context.getString(R.string.qaida_a11y_lesson_locked_format, number, title)
+        context.getString(R.string.qaida_a11y_lesson_locked_format, number, title) +
+            (if (number > 1) ". " + context.getString(R.string.qaida_path_unlock_hint, number - 1) else "")
 
     private fun completeLabel(number: Int, title: String, stars: Int) =
         context.resources.getQuantityString(
@@ -90,6 +98,9 @@ class QaidaCoursePathTest {
         lessons: List<QaidaLessonState> = course,
         currentLessonId: Int? = 3,
         onLessonClick: (Int) -> Unit = {},
+        title: @Composable (QaidaLessonState) -> String = { it.lesson.titleEnglish },
+        reviewOpen: (QaidaLessonState) -> Boolean = { false },
+        reviewHint: String? = null,
     ) {
         composeRule.setThemedContent {
             Box(Modifier.fillMaxWidth().height(700.dp)) {
@@ -97,6 +108,9 @@ class QaidaCoursePathTest {
                     lessons = lessons,
                     currentLessonId = currentLessonId,
                     onLessonClick = onLessonClick,
+                    title = title,
+                    reviewOpen = reviewOpen,
+                    reviewHint = reviewHint,
                 )
             }
         }
@@ -211,5 +225,62 @@ class QaidaCoursePathTest {
 
         composeRule.onNodeWithContentDescription(completeLabel(1, "Lesson 1", 3)).assertExists()
         composeRule.onNodeWithContentDescription(completeLabel(2, "Lesson 2", 3)).assertExists()
+    }
+
+    @Test
+    fun `every lesson shows its title, and every open lesson its stars`() {
+        showCourse()
+
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_lesson_title, 1, "Lesson 1"), useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_lesson_title, 5, "Lesson 5"), useUnmergedTree = true).assertExists()
+        // Lessons 1, 2 (done) and 3 (current, no stars yet) show a star row; 4 and 5 are locked.
+        composeRule.onAllNodesWithTag("qaida_star", useUnmergedTree = true).assertCountEquals(9)
+    }
+
+    @Test
+    fun `the current lesson says you are here and a locked one says what unlocks it`() {
+        showCourse()
+
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_you_are_here), useUnmergedTree = true)
+            .assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_unlock_hint, 3), useUnmergedTree = true)
+            .assertExists()
+    }
+
+    @Test
+    fun `a titled lesson is announced by the title the screen passes`() {
+        showCourse(lessons = listOf(lesson(1, LessonStatus.IN_PROGRESS)), currentLessonId = 1, title = { "Die Buchstaben" })
+
+        composeRule.onNodeWithContentDescription(currentLabel(1, "Die Buchstaben")).assertExists()
+    }
+
+    @Test
+    fun `a finished lesson whose review is open today shows the review hint`() {
+        showCourse(reviewOpen = { it.lesson.id == 2 }, reviewHint = "Read it again for a star")
+
+        composeRule.onNodeWithText("Read it again for a star", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `tapping a lesson's title opens it too, a locked title does nothing`() {
+        var opened: Int? = null
+        showCourse(onLessonClick = { opened = it })
+
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_lesson_title, 2, "Lesson 2"), useUnmergedTree = true)
+            .performClick()
+        assertThat(opened).isEqualTo(2)
+
+        opened = null
+        composeRule.onNodeWithText(context.getString(R.string.qaida_path_lesson_title, 4, "Lesson 4"), useUnmergedTree = true)
+            .performClick()
+        assertThat(opened).isNull()
+    }
+
+    @Test
+    fun `the medallions are big enough for a child's finger`() {
+        showCourse()
+
+        composeRule.onNodeWithContentDescription(currentLabel(3, "Lesson 3"))
+            .assertWidthIsAtLeast(72.dp).assertHeightIsAtLeast(72.dp)
     }
 }

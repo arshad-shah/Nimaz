@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import com.arshadshah.nimaz.domain.search.matchesFolded
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.domain.model.AsmaUnNabi
 import com.arshadshah.nimaz.domain.usecase.AsmaUnNabiUseCases
@@ -33,9 +34,7 @@ private class AsmaUnNabiSource(private val useCases: AsmaUnNabiUseCases) :
 
     override fun idOf(item: AsmaUnNabi): Int = item.id
 
+    // Folded (C7), the same way the Ninety-Nine Names and global search match.
     override fun matches(item: AsmaUnNabi, query: String): Boolean =
-        item.nameArabic.contains(query, ignoreCase = true) ||
-                item.nameTransliteration.contains(query, ignoreCase = true) ||
-                item.nameEnglish.contains(query, ignoreCase = true) ||
-                item.meaning.contains(query, ignoreCase = true)
+        matchesFolded(query, item.nameArabic, item.nameTransliteration, item.nameEnglish, item.meaning)
 }

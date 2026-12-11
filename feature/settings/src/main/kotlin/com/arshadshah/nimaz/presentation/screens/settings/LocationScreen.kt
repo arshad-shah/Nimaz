@@ -13,67 +13,94 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.CityRegion
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.SearchLocation
 import com.arshadshah.nimaz.domain.model.citiesForRegion
 import com.arshadshah.nimaz.domain.model.groupCitiesByRegion
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazChip
-import com.arshadshah.nimaz.presentation.components.atoms.NimazChipVariant
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionTitle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
+import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceMark
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import com.arshadshah.nimaz.presentation.viewmodel.location.CurrentLocationState
 import com.arshadshah.nimaz.presentation.viewmodel.location.LocationEvent
+import com.arshadshah.nimaz.presentation.viewmodel.location.LocationUiState
 import com.arshadshah.nimaz.presentation.viewmodel.location.LocationViewModel
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
-import androidx.compose.foundation.lazy.rememberLazyListState
 
+/**
+ * Where prayer times are calculated for.
+ *
+ * Search sits on top. Under it, two tabs: **Your places** — where you are now, "Use current
+ * location" and recent places, so it stays short — and **Browse**, the curated catalogue grouped
+ * by region. The picker reopens on the tab last used. A query replaces both tabs with its results.
+ *
+ * The chosen city is marked the same way in every list it can appear in (Recent, Browse, search
+ * results): every list is a stack of choice cards, and the city you are set to is the chosen
+ * card, reported selected to accessibility services. Choosing a city confirms with "Location set to …" and an
+ * Undo that puts the previous place back.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationScreen(
@@ -109,12 +136,47 @@ fun LocationScreen(
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
-    LaunchedEffect(state.error) {
-        state.error?.let {
+    val errorText = state.error?.let { stringResource(it) }
+    LaunchedEffect(errorText) {
+        errorText?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.onEvent(LocationEvent.DismissError)
         }
     }
+
+    // "Location set to Dublin", with Undo when there was a place to go back to. Keyed on the
+    // confirmation itself, so a second choice replaces the first snackbar rather than queueing.
+    val confirmation = state.confirmation
+    val confirmationText = confirmation?.let { stringResource(R.string.location_set_to, it.placeName) }
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(confirmation) {
+        if (confirmation == null || confirmationText == null) return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        val result = snackbarHostState.showSnackbar(
+            message = confirmationText,
+            actionLabel = if (confirmation.canUndo) undoLabel else null,
+            duration = SnackbarDuration.Short,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.onEvent(LocationEvent.UndoLocationChange)
+        }
+        viewModel.onEvent(LocationEvent.ConfirmationShown)
+    }
+
+    val onUseCurrentLocation: () -> Unit = {
+        if (hasLocationPermission()) {
+            viewModel.onEvent(LocationEvent.UseCurrentGpsLocation)
+        } else {
+            pendingLocationDetection = true
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+    val onSelect: (SearchLocation) -> Unit = { viewModel.onEvent(LocationEvent.SelectLocation(it)) }
 
     NimazScreenScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -125,298 +187,284 @@ fun LocationScreen(
             )
         }
     ) { paddingValues ->
-        val scrollbarState = rememberLazyListState()
-        NimazScrollbarBox(
-            state = scrollbarState,
+        // Only the list scrolls. The search field, the tabs and — on Browse — the region chips
+        // stay pinned above it (the chips scroll sideways on their own): the owner on 3.0.160,
+        // "in browse tab the whole page scrolls; it should just be the horizontal list and
+        // vertical list that scrolls."
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            LazyColumn(
-                state = scrollbarState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier
+                    .nimazContentWidth(AdaptiveSpacing.maxContentWidth())
+                    .padding(horizontal = NimazLayout.ScreenGutter)
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
-                    NimazSearchBar(
-                        query = state.searchQuery,
-                        onQueryChange = { viewModel.onEvent(LocationEvent.UpdateSearchQuery(it)) },
-                        onSearch = {
-                            focusManager.clearFocus()
-                            viewModel.onEvent(LocationEvent.Search)
-                        },
-                        onClear = { viewModel.onEvent(LocationEvent.ClearSearch) },
-                        isLoading = state.isSearching,
-                        placeholder = stringResource(R.string.location_search_hint)
+                NimazSearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onEvent(LocationEvent.UpdateSearchQuery(it)) },
+                    onSearch = {
+                        focusManager.clearFocus()
+                        viewModel.onEvent(LocationEvent.Search)
+                    },
+                    onClear = { viewModel.onEvent(LocationEvent.ClearSearch) },
+                    isLoading = state.isSearching,
+                    placeholder = stringResource(R.string.location_search_hint)
+                )
+                if (!state.isSearchActive) {
+                    LocationTabs(
+                        selected = state.tab,
+                        onSelect = { viewModel.onEvent(LocationEvent.SelectTab(it)) },
                     )
-                }
-
-                // Search Results
-                if (state.searchResults.isNotEmpty()) {
-                    item {
-                        NimazSectionTitle(text = stringResource(R.string.location_search_results))
-                    }
-                    items(state.searchResults, key = { it.key }) { location ->
-                        LocationListItem(
-                            location = location,
-                            isSelected = isLocationSelected(state.currentLocation, location),
-                            onClick = { viewModel.onEvent(LocationEvent.SelectLocation(location)) }
-                        )
-                    }
-                    item { Spacer(modifier = Modifier.height(4.dp)) }
-                }
-
-                // Current Location Card
-                item {
-                    CurrentLocationCard(currentLocation = state.currentLocation)
-                }
-
-                // Use Current Location Button
-                item {
-                    UseCurrentLocationButton(
-                        isLoading = state.isLoadingGps,
-                        onClick = {
-                            if (hasLocationPermission()) {
-                                viewModel.onEvent(LocationEvent.UseCurrentGpsLocation)
-                            } else {
-                                pendingLocationDetection = true
-                                locationPermissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            }
-                        }
-                    )
-                }
-
-                // Recent Locations
-                if (state.recentLocations.isNotEmpty()) {
-                    item {
-                        NimazSectionTitle(text = stringResource(R.string.location_recent))
-                    }
-                    items(state.recentLocations, key = { it.key }) { location ->
-                        LocationListItem(
-                            location = location,
-                            isSelected = isLocationSelected(state.currentLocation, location),
-                            onClick = { viewModel.onEvent(LocationEvent.SelectLocation(location)) },
-                            showGlobeIcon = true
-                        )
-                    }
-                }
-
-                // Browse by region (hidden while showing live search results)
-                if (state.searchResults.isEmpty()) {
-                    item {
-                        NimazSectionTitle(text = stringResource(R.string.location_browse_by_region))
-                    }
-                    item {
+                    if (state.tab == LocationPickerTab.BROWSE) {
+                        NimazSectionHeader(title = stringResource(R.string.location_browse_by_region))
                         RegionFilterRow(
                             selectedRegion = state.selectedRegion,
-                            onSelect = { viewModel.onEvent(LocationEvent.SelectRegion(it)) }
+                            onSelect = { viewModel.onEvent(LocationEvent.SelectRegion(it)) },
                         )
                     }
+                }
+            }
 
-                    if (state.selectedRegion == null) {
-                        // "All" → grouped, with a region sub-header before each group
-                        groupCitiesByRegion(state.popularCities).forEach { (region, cities) ->
-                            item(key = "region-${region.name}") {
-                                Text(
-                                    text = region.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp)
-                                )
-                            }
-                            items(cities, key = { "${it.name}-${it.country}" }) { location ->
-                                LocationListItem(
-                                    location = location,
-                                    isSelected = isLocationSelected(state.currentLocation, location),
-                                    onClick = { viewModel.onEvent(LocationEvent.SelectLocation(location)) }
-                                )
-                            }
-                        }
+            // One list state per list, so switching tabs or searching starts each at its top.
+            val listKey = when {
+                state.isSearchActive -> "search"
+                else -> state.tab.name
+            }
+            val scrollbarState = key(listKey) { rememberLazyListState() }
+            NimazScrollbarBox(
+                state = scrollbarState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                    contentPadding = PaddingValues(
+                        start = NimazLayout.ScreenGutter,
+                        end = NimazLayout.ScreenGutter,
+                        top = 12.dp,
+                        bottom = 24.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.isSearchActive) {
+                        searchResults(state, onSelect)
                     } else {
-                        // Single region → flat list
-                        items(
-                            citiesForRegion(state.popularCities, state.selectedRegion),
-                            key = { "${it.name}-${it.country}" }
-                        ) { location ->
-                            LocationListItem(
-                                location = location,
-                                isSelected = isLocationSelected(state.currentLocation, location),
-                                onClick = { viewModel.onEvent(LocationEvent.SelectLocation(location)) }
-                            )
+                        when (state.tab) {
+                            LocationPickerTab.PLACES -> yourPlaces(state, onUseCurrentLocation, onSelect)
+                            LocationPickerTab.BROWSE -> browse(state = state, onSelect = onSelect)
                         }
                     }
                 }
-
-                item { Spacer(modifier = Modifier.height(16.dp)) }
             }
         }
     }
 }
 
-private fun isLocationSelected(
-    currentLocation: CurrentLocationState,
-    location: SearchLocation
-): Boolean {
-    return when (currentLocation) {
-        is CurrentLocationState.Set -> {
-            kotlin.math.abs(currentLocation.latitude - location.latitude) < 0.001 &&
-                    kotlin.math.abs(currentLocation.longitude - location.longitude) < 0.001
-        }
-
-        else -> false
-    }
-}
-
+/**
+ * A query replaces the tabs with its results. Results with no query count too: a search that
+ * has answered is still on screen until it is cleared or a place is chosen.
+ */
+private val LocationUiState.isSearchActive: Boolean
+    get() = searchQuery.isNotBlank() || searchResults.isNotEmpty()
 
 @Composable
-private fun CurrentLocationCard(
-    currentLocation: CurrentLocationState,
-    modifier: Modifier = Modifier
+private fun LocationTabs(
+    selected: LocationPickerTab,
+    onSelect: (LocationPickerTab) -> Unit,
 ) {
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.GRADIENT,
-        shape = RoundedCornerShape(16.dp),
-        gradient = listOf(
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Location icon
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(14.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    size = NimazIconSize.LARGE
-                )
-            }
-
-            Spacer(modifier = Modifier.width(15.dp))
-
-            // Location info
-            Column(modifier = Modifier.weight(1f)) {
-                when (currentLocation) {
-                    is CurrentLocationState.Set -> {
-                        Text(
-                            text = currentLocation.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = formatCoordinates(
-                                currentLocation.latitude,
-                                currentLocation.longitude
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        )
-                    }
-
-                    CurrentLocationState.Loading -> {
-                        Text(
-                            text = stringResource(R.string.location_detecting),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-
-                    CurrentLocationState.NotSet -> {
-                        Text(
-                            text = stringResource(R.string.location_not_set),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        )
-                    }
+    val tabs = LocationPickerTab.entries
+    NimazSegmentedControl(
+        options = tabs.map {
+            stringResource(
+                when (it) {
+                    LocationPickerTab.PLACES -> R.string.location_tab_places
+                    LocationPickerTab.BROWSE -> R.string.location_tab_browse
                 }
-            }
+            )
+        }.asSegments(),
+        selectedIndex = tabs.indexOf(selected),
+        onSelect = { onSelect(tabs[it]) },
+        purpose = NimazSegmentedPurpose.VIEW,
+    )
+}
 
-            // Current badge
-            if (currentLocation is CurrentLocationState.Set) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
+// ── Search ──────────────────────────────────────────────────────────────────────────────────
+
+private fun LazyListScope.searchResults(
+    state: LocationUiState,
+    onSelect: (SearchLocation) -> Unit,
+) {
+    if (state.searchResults.isNotEmpty()) {
+        item(key = "results-header") {
+            NimazSectionHeader(title = stringResource(R.string.location_search_results))
+        }
+        item(key = "results") {
+            CityGroup(
+                cities = state.searchResults,
+                current = state.currentLocation,
+                query = state.searchQuery,
+                onSelect = onSelect,
+            )
+        }
+    } else if (!state.isSearching && state.searchedQuery != null &&
+        state.searchedQuery == state.searchQuery
+    ) {
+        item(key = "no-results") {
+            NimazEmptyState(
+                title = stringResource(R.string.no_results_format, state.searchQuery),
+                message = stringResource(R.string.no_results_hint),
+                icon = Icons.Default.SearchOff,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+// ── Your places ─────────────────────────────────────────────────────────────────────────────
+
+private fun LazyListScope.yourPlaces(
+    state: LocationUiState,
+    onUseCurrentLocation: () -> Unit,
+    onSelect: (SearchLocation) -> Unit,
+) {
+    item(key = "yours-header") {
+        NimazSectionHeader(title = stringResource(R.string.location_section_yours))
+    }
+    item(key = "yours") {
+        NimazMenuGroup {
+            CurrentPlaceRow(state.currentLocation)
+            NimazMenuDivider()
+            UseCurrentLocationRow(isLoading = state.isLoadingGps, onClick = onUseCurrentLocation)
+        }
+    }
+    if (state.recentLocations.isNotEmpty()) {
+        item(key = "recent-header") {
+            NimazSectionHeader(title = stringResource(R.string.location_recent))
+        }
+        item(key = "recent") {
+            CityGroup(
+                cities = state.recentLocations,
+                current = state.currentLocation,
+                onSelect = onSelect,
+                fallbackIcon = Icons.Default.Public,
+            )
+        }
+    }
+}
+
+/**
+ * Where prayer times are calculated for now. Not a button — there is nothing to do by tapping
+ * the place you are already set to — so it is a plain row in the group's geometry, marked
+ * selected for accessibility services the way the chosen city is in the lists.
+ */
+@Composable
+private fun CurrentPlaceRow(current: CurrentLocationState) {
+    val isSet = current is CurrentLocationState.Set
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = NimazMenuDefaults.RowMinHeight)
+            .semantics(mergeDescendants = true) { if (isSet) selected = true }
+            .padding(
+                horizontal = NimazMenuDefaults.RowHorizontalPadding,
+                vertical = NimazMenuDefaults.RowVerticalPadding,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NimazIconWell(icon = Icons.Default.LocationOn, color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
+        Column(modifier = Modifier.weight(1f)) {
+            when (current) {
+                is CurrentLocationState.Set -> {
+                    val name = splitPlaceName(current.name)
+                    val coordinates = formatCoordinates(current.latitude, current.longitude, decimals = 2)
                     Text(
-                        text = stringResource(R.string.location_current),
-                        style = MaterialTheme.typography.labelSmall,
+                        text = name.place.ifEmpty { stringResource(R.string.location_unnamed) },
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.tertiary
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = name.country?.let { "$it · $coordinates" } ?: coordinates,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
+                CurrentLocationState.Loading -> Text(
+                    text = stringResource(R.string.location_detecting),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                CurrentLocationState.NotSet -> Text(
+                    text = stringResource(R.string.location_not_set),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
+        if (isSet) {
+            Spacer(modifier = Modifier.width(8.dp))
+            // The same filled mark a chosen card carries: this is the place that is chosen.
+            NimazChoiceMark(selected = true)
         }
     }
 }
 
 @Composable
-private fun UseCurrentLocationButton(
-    isLoading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        tone = NimazTone.NEUTRAL,
-        elevation = 0.dp,
+private fun UseCurrentLocationRow(isLoading: Boolean, onClick: () -> Unit) {
+    NimazMenuItem(
+        title = stringResource(
+            if (isLoading) R.string.location_detecting_location
+            else R.string.location_use_current_location
+        ),
+        subtitle = stringResource(R.string.location_use_gps_subtitle),
+        icon = Icons.Default.MyLocation,
+        iconTint = MaterialTheme.colorScheme.primary,
+        // Two detections at once is two Geocoder round-trips racing to write the location.
         enabled = !isLoading,
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isLoading) {
-                NimazLoadingState(variant = NimazLoadingVariant.INLINE)
-            } else {
-                NimazIcon(
-                    imageVector = Icons.Default.MyLocation,
-                    contentDescription = null,
-                    variant = NimazIconVariant.PRIMARY,
-                    size = NimazIconSize.MEDIUM
-                )
+        trailing = if (isLoading) {
+            { NimazLoadingState(variant = NimazLoadingVariant.INLINE) }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
+}
+
+// ── Browse ──────────────────────────────────────────────────────────────────────────────────
+
+private fun LazyListScope.browse(
+    state: LocationUiState,
+    onSelect: (SearchLocation) -> Unit,
+) {
+    // The "Browse by region" header and the chips are pinned above the list, not items in it.
+    if (state.selectedRegion == null) {
+        // "All" → one group per region, each under its own heading.
+        groupCitiesByRegion(state.popularCities).forEach { (region, cities) ->
+            item(key = "region-header-${region.name}") {
+                NimazSectionHeader(title = region.label)
             }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = stringResource(
-                    if (isLoading) R.string.location_detecting_location
-                    else R.string.location_use_current_location
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            item(key = "region-${region.name}") {
+                CityGroup(cities = cities, current = state.currentLocation, onSelect = onSelect)
+            }
+        }
+    } else {
+        // One region → its cities alone; the selected chip already names it.
+        item(key = "region-${state.selectedRegion.name}") {
+            CityGroup(
+                cities = citiesForRegion(state.popularCities, state.selectedRegion),
+                current = state.currentLocation,
+                onSelect = onSelect,
             )
         }
     }
@@ -434,110 +482,90 @@ private fun RegionFilterRow(
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        NimazChip(
-            text = stringResource(R.string.location_region_all),
+        NimazFilterChip(
+            selected = selectedRegion == null,
             onClick = { onSelect(null) },
-            variant = NimazChipVariant.FILTER,
-            selected = selectedRegion == null
+            label = stringResource(R.string.location_region_all),
         )
         CityRegion.entries.sortedBy { it.order }.forEach { region ->
-            NimazChip(
-                text = region.label,
+            NimazFilterChip(
+                selected = selectedRegion == region,
                 onClick = { onSelect(region) },
-                variant = NimazChipVariant.FILTER,
-                selected = selectedRegion == region
+                label = region.label,
             )
         }
     }
 }
 
+// ── City rows, shared by Recent, Browse and the search results ──────────────────────────────
+
 @Composable
-private fun LocationListItem(
-    location: SearchLocation,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    showGlobeIcon: Boolean = false,
-    modifier: Modifier = Modifier
+private fun CityGroup(
+    cities: List<SearchLocation>,
+    current: CurrentLocationState,
+    onSelect: (SearchLocation) -> Unit,
+    query: String = "",
+    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.LocationOn,
 ) {
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+    NimazChoiceList(items = cities) { city ->
+        CityRow(
+            city = city,
+            isSelected = isLocationSelected(current, city),
+            query = query,
+            fallbackIcon = fallbackIcon,
+            onClick = { onSelect(city) },
+        )
+    }
+}
+
+@Composable
+private fun CityRow(
+    city: SearchLocation,
+    isSelected: Boolean,
+    query: String,
+    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    // A choice card: the place you are set to is the chosen one, in every list it appears in.
+    NimazChoiceCard(
+        title = highlightMatches(
+            text = city.name,
+            query = query,
+            highlight = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold),
+        ),
+        subtitle = city.country.ifEmpty { null },
         selected = isSelected,
-        colors = NimazCardDefaults.selectable(),
-        elevation = 0.dp,
-        onClick = onClick
+        // A place without a flag leads with a pin, which turns primary when it is the chosen one.
+        icon = if (city.flag == null) fallbackIcon else null,
+        leading = city.flag?.let { flag -> { CityFlag(flag) } },
+        onClick = onClick,
+    )
+}
+
+/** A curated city's flag, in the card's 40dp leading square. */
+@Composable
+private fun CityFlag(flag: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(NimazChoiceDefaults.LeadingCorner))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Icon (country flag for curated cities, glyph otherwise)
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                        else MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(10.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val flag = location.flag
-                if (flag != null) {
-                    Text(text = flag, style = MaterialTheme.typography.titleMedium)
-                } else {
-                    NimazIcon(
-                        imageVector = if (showGlobeIcon) Icons.Default.Public else Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        iconSize = 18.dp
-                    )
-                }
-            }
+        Text(text = flag, style = MaterialTheme.typography.titleMedium)
+    }
+}
 
-            Spacer(modifier = Modifier.width(15.dp))
-
-            // Location info
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = location.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = location.country,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Selection check
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    NimazIcon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        variant = NimazIconVariant.ON_ACCENT,
-                        iconSize = 14.dp
-                    )
-                }
-            }
+private fun isLocationSelected(
+    currentLocation: CurrentLocationState,
+    location: SearchLocation
+): Boolean {
+    return when (currentLocation) {
+        is CurrentLocationState.Set -> {
+            kotlin.math.abs(currentLocation.latitude - location.latitude) < 0.001 &&
+                    kotlin.math.abs(currentLocation.longitude - location.longitude) < 0.001
         }
+
+        else -> false
     }
 }

@@ -20,6 +20,7 @@ import com.arshadshah.nimaz.domain.model.KhatamStatus
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranBookmark
+import com.arshadshah.nimaz.domain.model.QuranTranslation
 import com.arshadshah.nimaz.domain.model.SurahInfo
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
@@ -36,7 +37,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -229,7 +232,8 @@ class QuranViewModel @Inject constructor(
                 event.surah,
                 event.ayah,
                 event.page,
-                event.juz
+                event.juz,
+                event.saveNow,
             )
 
             QuranEvent.ToggleTranslation -> {
@@ -523,6 +527,29 @@ class QuranViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surah_info") {
             _surahInfo.value = quranUseCases.getSurahInfo(surahNumber)
         }
+        loadSurahStructure()
+    }
+
+    private var surahStructureJob: Job? = null
+
+    /**
+     * The rukūʿ counts and the surahs with a verse of prostration — surah info's tiles and
+     * Sajdah chip. Once per ViewModel, on the first surah info opened: two small queries that
+     * nothing else on the Quran tab needs.
+     */
+    private fun loadSurahStructure() {
+        if (surahStructureJob != null) return
+        surahStructureJob = launchSafely(
+            telemetry,
+            AppAnalytics.Feature.QURAN,
+            "load_surah_structure"
+        ) {
+            val rukus = quranUseCases.getSurahRukuCounts().firstOrNull().orEmpty()
+            val sajdahs = quranUseCases.getSajdaAyahs().firstOrNull().orEmpty()
+                .map { it.surahNumber }
+                .toSet()
+            _homeState.update { it.copy(rukuCounts = rukus, sajdahSurahs = sajdahs) }
+        }
     }
 
     private fun playSurahFromInfo(surahNumber: Int) {
@@ -565,9 +592,34 @@ class QuranViewModel @Inject constructor(
     }
 
     private fun playAyahAudio(ayahGlobalId: Int, surahNumber: Int, ayahNumber: Int) {
+        if (_readerState.value.readingMode == ReadingMode.PAGE) {
+            // A page is where the reader is looking, not what they asked to hear. Queueing only
+            // its verses read page 2 of Al-Baqarah and then rolled into Al-Imran, skipping the
+            // rest of the surah; follow-along turns the pages as the surah goes on.
+            launchSafely(telemetry, AppAnalytics.Feature.QURAN, "play_ayah_from_page") {
+                val surah = runCatching {
+                    quranUseCases.getSurahWithAyahs(surahNumber, translatorId()).firstOrNull()
+                }.getOrNull()
+                if (surah == null || surah.ayahs.none { it.id == ayahGlobalId }) {
+                    playAyahAudioFrom(_readerState.value.ayahs, ayahGlobalId, surahNumber)
+                } else {
+                    playAyahAudioFrom(surah.ayahs, ayahGlobalId, surahNumber, surah.surah.nameEnglish)
+                }
+            }
+            return
+        }
         val ayahs = _readerState.value.ayahs.ifEmpty {
             _readerState.value.surahWithAyahs?.ayahs ?: emptyList()
         }
+        playAyahAudioFrom(ayahs, ayahGlobalId, surahNumber)
+    }
+
+    private fun playAyahAudioFrom(
+        ayahs: List<com.arshadshah.nimaz.domain.model.Ayah>,
+        ayahGlobalId: Int,
+        surahNumber: Int,
+        surahTitle: String? = null,
+    ) {
         val audioItems = ayahs.map { ayah ->
             AyahAudioItem(
                 ayahGlobalId = ayah.id,
@@ -575,7 +627,7 @@ class QuranViewModel @Inject constructor(
                 ayahNumber = ayah.ayahNumber
             )
         }
-        val title = _readerState.value.title.ifEmpty {
+        val title = surahTitle ?: _readerState.value.title.ifEmpty {
             strings.get(
                 R.string.quran_home_surah_fallback,
                 surahNumber
@@ -656,7 +708,12 @@ class QuranViewModel @Inject constructor(
             val translatorId = translatorId()
             val epochDay = todayProvider.today().toEpochDay()
             val verse = quranUseCases.getVerseOfTheDay(epochDay, translatorId)
-            _homeState.update { it.copy(verseOfTheDay = verse) }
+            _homeState.update {
+                it.copy(
+                    verseOfTheDay = verse,
+                    verseOfTheDayLanguage = QuranTranslation.fromId(translatorId).language,
+                )
+            }
         }
     }
 
@@ -957,11 +1014,29 @@ class QuranViewModel @Inject constructor(
         }
     }
 
-    private fun updateReadingPosition(surah: Int, ayah: Int, page: Int, juz: Int) {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "update_reading_position") {
+    /**
+     * Saves where the reader is, once they stop moving.
+     *
+     * The reader reports its position on every verse that scrolls past — about 286 for a fling
+     * through Al-Baqarah — and each used to be a database write and a redraw of everything
+     * watching the reading position. Only the place the reader settles on matters, so each
+     * report replaces the last and the write waits for [POSITION_SAVE_QUIET_MS] of quiet.
+     * [saveNow] skips the wait for the report made on leaving the reader, which the screen sends
+     * as it closes and which would otherwise be cancelled with it.
+     */
+    private fun updateReadingPosition(surah: Int, ayah: Int, page: Int, juz: Int, saveNow: Boolean) {
+        positionSaveJob?.cancel()
+        positionSaveJob = launchSafely(
+            telemetry,
+            AppAnalytics.Feature.QURAN,
+            "update_reading_position"
+        ) {
+            if (!saveNow) delay(POSITION_SAVE_QUIET_MS)
             quranUseCases.updateReadingPosition(surah, ayah, page, juz)
         }
     }
+
+    private var positionSaveJob: Job? = null
 
     /**
      * Active khatam plus its read-ayah set, as one stream shared by the reader and home.
@@ -1039,13 +1114,24 @@ class QuranViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Marks a page read — or, when every verse on it is read already, unread again.
+     *
+     * The tick used to disable itself once the page was read, so a page ticked by mistake
+     * could never be taken back. The reader offers Undo for the unmark, which is this same
+     * event again: with the page now unread, it marks every verse read.
+     */
     private fun togglePageKhatam(ayahIds: List<Int>) {
         val khatamId = _readerState.value.activeKhatamId ?: return
+        if (ayahIds.isEmpty()) return
         val readIds = _readerState.value.khatamReadAyahIds
         val unreadIds = ayahIds.filter { it !in readIds }
-        if (unreadIds.isEmpty()) return
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "toggle_page_khatam") {
-            khatamUseCases.markAyahsRead(khatamId, unreadIds)
+            if (unreadIds.isEmpty()) {
+                ayahIds.forEach { khatamUseCases.unmarkAyahRead(khatamId, it) }
+            } else {
+                khatamUseCases.markAyahsRead(khatamId, unreadIds)
+            }
         }
     }
 
@@ -1065,5 +1151,8 @@ class QuranViewModel @Inject constructor(
          * long reading session would leave one live subscription per page visited.
          */
         const val PAGE_JOB_WINDOW = 4
+
+        /** How long the reader must stay on a verse before its position is saved. */
+        const val POSITION_SAVE_QUIET_MS = 1_000L
     }
 }

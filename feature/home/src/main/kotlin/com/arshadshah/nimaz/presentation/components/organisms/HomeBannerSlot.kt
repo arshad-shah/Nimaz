@@ -155,7 +155,7 @@ private fun BannerSlotCard(
                     Text(
                         text = rank.toString(),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

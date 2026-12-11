@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import android.text.format.DateUtils
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -28,16 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,11 +44,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 
 /**
  * The saved-item card family — one place for optional swipe-to-delete plumbing, the overflow
@@ -64,61 +55,10 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
  * - [SwipeToDeleteBox] — the end→start swipe-to-delete gesture and its error-tinted backdrop
  *   (used only when swipe deletion is enabled by the caller).
  * - [NimazOverflowMenu] — the `⋮` overflow button + anchored action menu, driven by a list
- *   of [NimazMenuAction]s.
+ *   of [NimazMenuAction]s (both in `:core:ui`, shared with the top bar's overflow).
  * - [SwipeableSavedCard] — the full card (swipe wrapper + header with a leading badge,
  *   relative timestamp and overflow menu + title/subtitle/Arabic/note body).
  */
-
-/**
- * A single command in a [NimazOverflowMenu]. [destructive] tints irreversible actions
- * (delete, remove) with the error colour.
- */
-data class NimazMenuAction(
-    val text: String,
-    val icon: ImageVector,
-    val onClick: () -> Unit,
-    val destructive: Boolean = false,
-)
-
-/**
- * The app's `⋮` overflow control: a muted [Icons.Default.MoreVert] button that pops a
- * [NimazDropdownMenu] of [actions]. The menu closes itself before each action fires, so
- * callers only supply the work to do.
- */
-@Composable
-fun NimazOverflowMenu(
-    actions: List<NimazMenuAction>,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = stringResource(R.string.cd_more_options),
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.size(36.dp)) {
-            NimazIcon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = contentDescription,
-                variant = NimazIconVariant.MUTED,
-                size = NimazIconSize.MEDIUM
-            )
-        }
-        NimazDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            actions.forEach { action ->
-                NimazDropdownRow(
-                    text = action.text,
-                    leadingIcon = action.icon,
-                    destructive = action.destructive,
-                    onClick = {
-                        expanded = false
-                        action.onClick()
-                    },
-                )
-            }
-        }
-    }
-}
 
 /**
  * Wraps [content] in an end→start swipe-to-delete gesture. The swipe fires [onDelete]

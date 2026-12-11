@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +42,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NamesAccents
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
+import com.arshadshah.nimaz.presentation.screens.catalog.CatalogDetailUnavailable
+import com.arshadshah.nimaz.presentation.screens.catalog.VerseReferenceChip
 import com.arshadshah.nimaz.presentation.viewmodel.content.CatalogEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.ProphetViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -54,6 +54,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 fun ProphetDetailScreen(
     prophetId: Int,
     onNavigateBack: () -> Unit,
+    /** Opens the reader at a mentioned verse — the chips did nothing (U19). */
+    onOpenVerse: (surah: Int, ayah: Int) -> Unit,
     viewModel: ProphetViewModel = hiltViewModel()
 ) {
     LaunchedEffect(prophetId) {
@@ -80,7 +82,14 @@ fun ProphetDetailScreen(
             }
         }
     ) { paddingValues ->
-        if (state.isLoading || state.item == null) {
+        if (!state.isLoading && state.item == null && (state.notFound || state.failed)) {
+            CatalogDetailUnavailable(
+                failed = state.failed,
+                onBack = onNavigateBack,
+                onRetry = { viewModel.onEvent(CatalogEvent.LoadDetail(prophetId)) },
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else if (state.isLoading || state.item == null) {
             NimazLoadingState(modifier = Modifier.padding(paddingValues))
         } else {
             val prophet = state.item!!
@@ -154,19 +163,7 @@ fun ProphetDetailScreen(
                                         verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small)
                                     ) {
                                         prophet.quranMentions.forEach { verse ->
-                                            AssistChip(
-                                                onClick = {},
-                                                label = {
-                                                    Text(
-                                                        text = verse,
-                                                        style = MaterialTheme.typography.bodySmall
-                                                    )
-                                                },
-                                                colors = AssistChipDefaults.assistChipColors(
-                                                    containerColor = accent.chipContainer,
-                                                    labelColor = accent.onChipContainer
-                                                )
-                                            )
+                                            VerseReferenceChip(reference = verse, onOpenVerse = onOpenVerse)
                                         }
                                     }
                                 }

@@ -56,6 +56,8 @@ class NotificationSettingsScreenTest {
     private var weekly = 0
     private var sound = 0
     private var diagnostics = 0
+    private var permissionRequests = 0
+    private var notificationSettingsOpened = 0
 
     private fun setContent(
         state: NotificationSettingsUiState = NotificationSettingsUiState(),
@@ -71,6 +73,8 @@ class NotificationSettingsScreenTest {
                 onNavigateToWeekly = { weekly++ },
                 onNavigateToSound = { sound++ },
                 onNavigateToDiagnostics = { diagnostics++ },
+                onRequestNotificationPermission = { permissionRequests++ },
+                onOpenNotificationSettings = { notificationSettingsOpened++ },
                 viewModel = viewModel.mock,
             )
         }
@@ -167,7 +171,7 @@ class NotificationSettingsScreenTest {
         // Do Not Disturb outranks vibration in the subtitle because it is the one that stops a
         // sound the user is expecting.
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 respectDnd = true,
                 vibrationEnabled = true,
                 selectedAdhanSound = "MISHARY",
@@ -185,32 +189,23 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the sound row falls through to vibration when DnD is not respected`() {
         setContent(
-            NotificationSettingsUiState(respectDnd = false, vibrationEnabled = true)
+            summary = NotificationSummary(respectDnd = false, vibrationEnabled = true)
         )
 
         composeRule.onNodeWithText(
             string(
                 R.string.notif_hub_sound_vibration,
                 com.arshadshah.nimaz.data.audio.AdhanSound
-                    .fromName(NotificationSettingsUiState().selectedAdhanSound).displayName,
+                    .fromName(NotificationSummary().selectedAdhanSound).displayName,
             )
         ).assertExists()
     }
 
     @Test
     fun `the worship row counts the reminders that are on, not the ones that exist`() {
-        // `count { it.value }` against `size`. Eleven reminders exist and default to off, so the
-        // wrong one reads "11 on" for a user who has enabled none.
-        setContent(
-            NotificationSettingsUiState(
-                worshipReminders = mapOf(
-                    "tahajjud" to true,
-                    "witr" to false,
-                    "suhoor" to true,
-                    "iftar" to false,
-                )
-            )
-        )
+        // The count of reminders that are on (the ViewModel counts them from DataStore), not the
+        // eleven that exist — the wrong one reads "11 on" for a user who has enabled none.
+        setContent(summary = NotificationSummary(worshipRemindersOn = 2))
 
         composeRule.onNodeWithText(string(R.string.notif_hub_count_on, 2)).assertExists()
     }
@@ -218,7 +213,7 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the weekly row names which of the two weekly reminders are on`() {
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 fridayReminderEnabled = true,
                 khatamReminderEnabled = false,
             )
@@ -230,7 +225,7 @@ class NotificationSettingsScreenTest {
     @Test
     fun `the weekly row says neither when neither is on`() {
         setContent(
-            NotificationSettingsUiState(
+            summary = NotificationSummary(
                 fridayReminderEnabled = false,
                 khatamReminderEnabled = false,
             )
@@ -298,6 +293,56 @@ class NotificationSettingsScreenTest {
         setContent(NotificationSettingsUiState(notificationsEnabled = false))
 
         composeRule.onNodeWithText(string(R.string.notif_hub_delivery_warning))
+            .assertDoesNotExist()
+    }
+
+    // ── The notification permission (S17) ───────────────────────────────────────
+
+    private fun notificationsBlocked(blocked: Boolean) {
+        shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+            .setNotificationsEnabled(!blocked)
+    }
+
+    @Test
+    fun `turning alerts on while notifications are blocked asks for the permission`() {
+        // Someone who skipped the permission in onboarding could switch alerts on here and
+        // never be asked — and nothing would arrive.
+        notificationsBlocked(true)
+        setContent(NotificationSettingsUiState(notificationsEnabled = false))
+
+        composeRule.settingsRow(string(R.string.notification_settings_enable)).performClick()
+
+        assertThat(viewModel.only<SettingsEvent.SetNotificationsEnabled>().enabled).isTrue()
+        assertThat(permissionRequests).isEqualTo(1)
+    }
+
+    @Test
+    fun `turning alerts on when notifications are allowed asks for nothing`() {
+        notificationsBlocked(false)
+        setContent(NotificationSettingsUiState(notificationsEnabled = false))
+
+        composeRule.settingsRow(string(R.string.notification_settings_enable)).performClick()
+
+        assertThat(permissionRequests).isEqualTo(0)
+    }
+
+    @Test
+    fun `while alerts are on but notifications are blocked, a banner offers Allow`() {
+        notificationsBlocked(true)
+        setContent(NotificationSettingsUiState(notificationsEnabled = true))
+
+        composeRule.onNodeWithText(string(R.string.notif_permission_blocked_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.notif_permission_allow)).performClick()
+
+        assertThat(notificationSettingsOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun `no permission banner when notifications are allowed`() {
+        notificationsBlocked(false)
+        setContent(NotificationSettingsUiState(notificationsEnabled = true))
+
+        composeRule.onNodeWithText(string(R.string.notif_permission_blocked_title))
             .assertDoesNotExist()
     }
 

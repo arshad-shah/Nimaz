@@ -144,6 +144,12 @@ class TasbihRepositoryImplTest {
     }
 
     @Test
+    fun `updateSessionTarget delegates to session dao`() = runTest {
+        repository.updateSessionTarget(1L, 76, 0, 100)
+        coVerify { sessionDao.updateSessionTarget(1L, 76, 0, 100) }
+    }
+
+    @Test
     fun `updateSessionCount delegates to session dao`() = runTest {
         repository.updateSessionCount(1L, 25, 0)
         coVerify { sessionDao.updateSessionCount(1L, 25, 0) }

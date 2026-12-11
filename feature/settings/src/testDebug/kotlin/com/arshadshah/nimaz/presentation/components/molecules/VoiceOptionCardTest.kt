@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -64,20 +69,30 @@ class VoiceOptionCardTest {
     }
 
     @Test
-    fun `the card shows the name and both chips`() {
+    fun `the card shows the name and both tags on one line`() {
         setContent()
 
         composeRule.onNodeWithText("Mishary Rashid Alafasy").assertIsDisplayed()
-        composeRule.onNodeWithText("Murattal").assertExists()
-        composeRule.onNodeWithText("Kuwait").assertExists()
+        composeRule.onNodeWithText("Murattal · Kuwait").assertExists()
     }
 
     @Test
-    fun `a voice with one chip renders without an empty second one`() {
+    fun `a voice with one tag renders without a dangling separator`() {
         setContent(secondaryTag = null)
 
         composeRule.onNodeWithText("Murattal").assertExists()
-        composeRule.onNodeWithText("Kuwait").assertDoesNotExist()
+        composeRule.onNodeWithText("Kuwait", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the card is a choice card - a radio that says whether it is chosen`() {
+        // It sits in the reciter list's stack of choice cards, so it must sound like one too.
+        setContent(isSelected = true)
+
+        composeRule.onNode(
+            hasText("Mishary Rashid Alafasy") and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        ).assertIsSelected()
     }
 
     @Test

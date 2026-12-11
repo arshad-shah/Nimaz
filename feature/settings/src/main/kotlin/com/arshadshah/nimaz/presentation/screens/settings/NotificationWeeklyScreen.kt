@@ -1,8 +1,15 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import com.arshadshah.nimaz.core.common.formatClock
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,13 +64,17 @@ fun NotificationWeeklyScreen(
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
+            // The number fields open a keyboard and the window does not pan for it
+            // (MainActivity is adjustResize), so the list makes room itself.
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding(),
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { Spacer(Modifier.height(4.dp)) }
@@ -102,7 +113,10 @@ fun NotificationWeeklyScreen(
                             formatValue = { min -> minutesValueFormat.format(min) },
                             minValue = 15, maxValue = 120, step = 15,
                             editable = notificationState.fridayReminderEnabled,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            // The accordion body is already inset 16dp; the stepper's own row inset
+                            // on top put the label 16dp in from the title above and, at 360dp and
+                            // font scale 1.3, left it too little room for one word.
+                            rowPadding = PaddingValues(vertical = 14.dp),
                         )
                     }
                 }
@@ -111,7 +125,11 @@ fun NotificationWeeklyScreen(
                     NimazAccordion(
                         title = stringResource(R.string.notification_settings_khatam_reminder),
                         subtitle = if (notificationState.khatamReminderEnabled) {
-                            notificationState.khatamReminderTime
+                            // Stored as "HH:mm"; shown on the user's clock (S13). A malformed
+                            // value is shown as stored rather than dropped.
+                            runCatching { java.time.LocalTime.parse(notificationState.khatamReminderTime) }
+                                .map { it.formatClock(LocalUse24HourFormat.current) }
+                                .getOrDefault(notificationState.khatamReminderTime)
                         } else {
                             stringResource(R.string.notification_settings_khatam_subtitle)
                         },

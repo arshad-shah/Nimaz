@@ -39,13 +39,25 @@ data class CalendarUseCases(
  */
 internal object IslamicEventProjection {
 
-    /** The event's date in [hijriYear], or null if the event is malformed. */
-    fun inYear(event: IslamicEvent, hijriYear: Int): LocalDate? {
+    /**
+     * The event's date in [hijriYear], or null if the event is malformed.
+     *
+     * [offsetDays] is the user's Hijri day adjustment (C6): the Hijri date of Gregorian day
+     * `g` is the tabular date of `g + offsetDays`, so the event lands on `tabular − offset`.
+     */
+    fun inYear(event: IslamicEvent, hijriYear: Int, offsetDays: Int = 0): LocalDate? {
         if (event.hijriMonth !in 1..12 || event.hijriDay < 1) return null
         return runCatching {
             HijriDateCalculator.toGregorian(event.hijriDay, event.hijriMonth, hijriYear)
+                .minusDays(offsetDays.toLong())
         }.getOrNull()
     }
+
+    /** The adjusted Hijri date of [date] — see [inYear]. */
+    fun hijriOf(date: LocalDate, offsetDays: Int): HijriDate =
+        HijriDateCalculator.toHijri(date.plusDays(offsetDays.toLong())).let {
+            HijriDate(day = it.day, month = it.month, year = it.year)
+        }
 
     /**
      * The event's next occurrence on or after [onOrAfter].
@@ -54,10 +66,10 @@ internal object IslamicEventProjection {
      * first projection that has not already passed. Without the second attempt, an event in
      * Muharram looks ~355 days *behind* a today in Dhul-Hijjah and is filtered out as past.
      */
-    fun nextOccurrence(event: IslamicEvent, onOrAfter: LocalDate): LocalDate? {
-        val hijriYear = HijriDateCalculator.toHijri(onOrAfter).year
+    fun nextOccurrence(event: IslamicEvent, onOrAfter: LocalDate, offsetDays: Int = 0): LocalDate? {
+        val hijriYear = hijriOf(onOrAfter, offsetDays).year
         return (hijriYear..hijriYear + 1)
-            .mapNotNull { year -> inYear(event, year) }
+            .mapNotNull { year -> inYear(event, year, offsetDays) }
             .firstOrNull { !it.isBefore(onOrAfter) }
     }
 
@@ -68,11 +80,11 @@ internal object IslamicEventProjection {
      * the first day alone is what dropped every Muharram event from the month that contains
      * 1 Muharram.
      */
-    fun within(event: IslamicEvent, from: LocalDate, to: LocalDate): LocalDate? {
-        val firstHijriYear = HijriDateCalculator.toHijri(from).year
-        val lastHijriYear = HijriDateCalculator.toHijri(to).year
+    fun within(event: IslamicEvent, from: LocalDate, to: LocalDate, offsetDays: Int = 0): LocalDate? {
+        val firstHijriYear = hijriOf(from, offsetDays).year
+        val lastHijriYear = hijriOf(to, offsetDays).year
         return (firstHijriYear..lastHijriYear)
-            .mapNotNull { year -> inYear(event, year) }
+            .mapNotNull { year -> inYear(event, year, offsetDays) }
             .firstOrNull { !it.isBefore(from) && !it.isAfter(to) }
     }
 }
@@ -92,6 +104,7 @@ class BuildCalendarMonthUseCase @Inject constructor(
         year: Int,
         events: List<IslamicEvent>,
         today: LocalDate,
+        offsetDays: Int = 0,
     ): CalendarMonth {
         val firstDay = LocalDate.of(year, month, 1)
         val lastDay = firstDay.plusMonths(1).minusDays(1)
@@ -99,9 +112,8 @@ class BuildCalendarMonthUseCase @Inject constructor(
         val days = generateSequence(firstDay) { it.plusDays(1) }
             .takeWhile { !it.isAfter(lastDay) }
             .map { date ->
-                val hijriDate = HijriDateCalculator.toHijri(date).let {
-                    HijriDate(day = it.day, month = it.month, year = it.year)
-                }
+                // The user's moon-sighting adjustment, as the widget and Home apply it (C6).
+                val hijriDate = IslamicEventProjection.hijriOf(date, offsetDays)
                 CalendarDay(
                     gregorianDate = date,
                     hijriDate = hijriDate,
@@ -118,7 +130,7 @@ class BuildCalendarMonthUseCase @Inject constructor(
         val firstHijri = days.firstOrNull()?.hijriDate
         return CalendarMonth(
             hijriMonth = firstHijri?.month ?: 1,
-            hijriYear = firstHijri?.year ?: HijriDateCalculator.toHijri(firstDay).year,
+            hijriYear = firstHijri?.year ?: IslamicEventProjection.hijriOf(firstDay, offsetDays).year,
             days = days,
             events = days.flatMap { it.events }.distinctBy { it.id },
         )
@@ -134,10 +146,12 @@ class BuildHijriMonthUseCase @Inject constructor(
         year: Int,
         events: List<IslamicEvent>,
         today: LocalDate,
+        offsetDays: Int = 0,
     ): List<CalendarDay> =
         (1..HijriDateCalculator.getDaysInHijriMonth(year, month)).map { day ->
             val hijriDate = HijriDate(day = day, month = month, year = year)
             val gregorianDate = HijriDateCalculator.toGregorian(day, month, year)
+                .minusDays(offsetDays.toLong())
             CalendarDay(
                 gregorianDate = gregorianDate,
                 hijriDate = hijriDate,
@@ -150,11 +164,16 @@ class BuildHijriMonthUseCase @Inject constructor(
 
 /** The events landing inside a Gregorian month, projected into whichever Hijri year fits. */
 class GetEventsForMonthUseCase @Inject constructor() {
-    operator fun invoke(month: Int, year: Int, events: List<IslamicEvent>): List<IslamicEvent> {
+    operator fun invoke(
+        month: Int,
+        year: Int,
+        events: List<IslamicEvent>,
+        offsetDays: Int = 0,
+    ): List<IslamicEvent> {
         val firstDay = LocalDate.of(year, month, 1)
         val lastDay = firstDay.plusMonths(1).minusDays(1)
         return events.mapNotNull { event ->
-            IslamicEventProjection.within(event, firstDay, lastDay)
+            IslamicEventProjection.within(event, firstDay, lastDay, offsetDays)
                 ?.let { event.copy(gregorianDate = it) }
         }.sortedBy { it.gregorianDate }
     }
@@ -166,10 +185,11 @@ class GetUpcomingEventsUseCase @Inject constructor() {
         events: List<IslamicEvent>,
         today: LocalDate,
         window: java.time.Period = DEFAULT_WINDOW,
+        offsetDays: Int = 0,
     ): List<IslamicEvent> {
         val until = today.plus(window)
         return events.mapNotNull { event ->
-            IslamicEventProjection.nextOccurrence(event, today)
+            IslamicEventProjection.nextOccurrence(event, today, offsetDays)
                 ?.takeIf { !it.isAfter(until) }
                 ?.let { event.copy(gregorianDate = it) }
         }.sortedBy { it.gregorianDate }

@@ -19,6 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class AnnouncementBootstrap @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val labels: AnnouncementChannelLabels,
 ) {
     fun initialize() {
         createChannel()
@@ -28,12 +29,14 @@ class AnnouncementBootstrap @Inject constructor(
     private fun createChannel() {
         runCatching {
             val manager = context.getSystemService(NotificationManager::class.java)
+            // Localised (D10 left this the one English channel): the labels come from :app,
+            // which can read the :core:ui strings this module cannot.
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Updates & Announcements",
+                labels.name(),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Feature announcements, changelog highlights and policy updates"
+                description = labels.description()
             }
             manager.createNotificationChannel(channel)
         }.onFailure { e ->

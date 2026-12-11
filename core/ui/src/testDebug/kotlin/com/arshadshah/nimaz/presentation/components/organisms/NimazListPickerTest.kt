@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import com.arshadshah.nimaz.core.ui.R
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -8,6 +15,9 @@ import androidx.compose.ui.test.performTextInput
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +27,8 @@ import org.robolectric.RobolectricTestRunner
 class NimazListPickerTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     private val shortItems = listOf(
         NimazPickerItem(value = "standard", title = "Standard", description = "Shafi'i"),
@@ -173,15 +185,15 @@ class NimazListPickerTest {
                 searchable = false,
             )
         }
-        // GroupHeader uppercases the group name.
-        composeRule.onNodeWithText("MIDDLE EAST").assertExists()
-        composeRule.onNodeWithText("SOUTH ASIA").assertExists()
+        // A section's label is shown as written, above its own card.
+        composeRule.onNodeWithText("Middle East").assertExists()
+        composeRule.onNodeWithText("South Asia").assertExists()
         composeRule.onNodeWithText("Egyptian").assertExists()
         composeRule.onNodeWithText("Karachi").assertExists()
     }
 
     @Test
-    fun `a header renders above the options`() {
+    fun `an intro renders above the options`() {
         composeRule.setThemedContent {
             NimazListPicker(
                 title = "Asr Calculation",
@@ -189,11 +201,80 @@ class NimazListPickerTest {
                 selected = "standard",
                 onSelected = {},
                 onDismiss = {},
-                header = { androidx.compose.material3.Text("When the afternoon prayer begins") },
+                intro = "When the afternoon prayer begins",
             )
         }
         composeRule.onNodeWithText("When the afternoon prayer begins").assertExists()
         composeRule.onNodeWithText("Hanafi").assertExists()
+        // No help action, no link to one.
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `How it works closes the picker and hands over to the help action, with no second sheet`() {
+        var helpOpened = 0
+        var dismissed = 0
+        var showPicker by mutableStateOf(true)
+        composeRule.setThemedContent {
+            if (showPicker) {
+                NimazListPicker(
+                    title = "Asr Calculation",
+                    items = shortItems,
+                    selected = "standard",
+                    onSelected = {},
+                    onDismiss = {
+                        dismissed++
+                        showPicker = false
+                    },
+                    intro = "When the afternoon prayer begins",
+                    onHowItWorks = { helpOpened++ },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(helpOpened).isEqualTo(1)
+        assertThat(dismissed).isEqualTo(1)
+        // The picker is gone and nothing opened in its place: the explanation is a Help screen
+        // now, reached through the caller's navigation, never a sheet stacked on this one.
+        composeRule.onNodeWithText("Asr Calculation").assertDoesNotExist()
+        composeRule.onNodeWithText("Hanafi").assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.picker_how_it_works)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the chosen row is a selected radio with a tick, the others are not selected`() {
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "hanafi",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        composeRule.onNode(hasText("Hanafi") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsSelected()
+        composeRule.onNode(hasText("Standard") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsNotSelected()
+    }
+
+    @Test
+    fun `a row shows the caller's trailing value`() {
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "standard",
+                onSelected = {},
+                onDismiss = {},
+                trailingContent = { androidx.compose.material3.Text("Asr ${it.title.length}:00") },
+            )
+        }
+        composeRule.onNodeWithText("Asr 8:00", substring = true, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Asr 6:00", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -216,5 +297,48 @@ class NimazListPickerTest {
             .getString(com.arshadshah.nimaz.core.ui.R.string.cancel)).performClick()
         assertThat(cancelled).isEqualTo(1)
         assertThat(dismissed).isEqualTo(0)
+    }
+
+    @Test
+    fun `each section is a stack of choice cards that says how many choices it holds`() {
+        // "Hanafi, selected, 2 of 2": the section is a selectable group with a size, and each
+        // card knows its place in it.
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Asr Calculation",
+                items = shortItems,
+                selected = "hanafi",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        val hanafi = composeRule.onNode(
+            hasText("Hanafi") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        ).fetchSemanticsNode()
+        assertThat(hanafi.config[SemanticsProperties.CollectionItemInfo].rowIndex).isEqualTo(1)
+        val group = hanafi.parent!!
+        assertThat(group.config.contains(SemanticsProperties.SelectableGroup)).isTrue()
+        assertThat(group.config[SemanticsProperties.CollectionInfo].rowCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `an item can set its title in its own typeface`() {
+        // The Arabic-font picker shows each name in the font it names.
+        composeRule.setThemedContent {
+            NimazListPicker(
+                title = "Arabic font",
+                items = listOf(
+                    NimazPickerItem(
+                        value = "amiri",
+                        title = "Amiri",
+                        titleFontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    ),
+                ),
+                selected = "amiri",
+                onSelected = {},
+                onDismiss = {},
+            )
+        }
+        composeRule.onNodeWithText("Amiri").assertExists()
     }
 }

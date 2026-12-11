@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -45,10 +49,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -277,7 +279,8 @@ fun NimazSearchBar(
                         onClear()
                         focusRequester.requestFocus()
                     },
-                    modifier = Modifier.size(40.dp)
+                    // A full 48dp target (U15) around the 28dp clear disc.
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -434,19 +437,15 @@ fun ExpandableSearchBar(
                         strokeWidth = 2.dp
                     )
                 } else if (query.isNotEmpty()) {
-                    IconButton(
+                    NimazIconButton(
+                        icon = Icons.Default.Clear,
                         onClick = {
                             onQueryChange("")
                             focusRequester.requestFocus()
                         },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = stringResource(R.string.cd_clear),
-                            size = NimazIconSize.MEDIUM
-                        )
-                    }
+                        contentDescription = stringResource(R.string.cd_clear),
+                        size = NimazIconButtonSize.SMALL,
+                    )
                 }
             }
         }
@@ -768,14 +767,11 @@ private fun NimazSearchBar_Showcase_Preview() {
                     placeholder = "Search reciters...",
                     trailing = {
                         Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                            NimazIcon(
-                                imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                                contentDescription = stringResource(R.string.cd_filter),
-                                variant = NimazIconVariant.PRIMARY,
-                                size = NimazIconSize.MEDIUM
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.AutoMirrored.Filled.TrendingUp,
+                            onClick = {},
+                            contentDescription = stringResource(R.string.cd_filter),
+                        )
                     },
                 )
             }
@@ -861,14 +857,11 @@ private fun NimazSearchBar_Trailing_Preview() {
             placeholder = "Search reciters...",
             trailing = {
                 Spacer(modifier = Modifier.width(4.dp))
-                IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                    NimazIcon(
-                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                        contentDescription = stringResource(R.string.cd_filter),
-                        variant = NimazIconVariant.PRIMARY,
-                        size = NimazIconSize.MEDIUM
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    onClick = {},
+                    contentDescription = stringResource(R.string.cd_filter),
+                )
             },
             modifier = Modifier.padding(16.dp)
         )

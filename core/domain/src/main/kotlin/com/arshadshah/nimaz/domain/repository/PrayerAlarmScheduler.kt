@@ -19,9 +19,12 @@ import com.arshadshah.nimaz.domain.model.PrayerType
  * the domain layer as a plain JVM module. Only the direction of the arrow changes here; the
  * implementation stays exactly where it was.
  *
- * The default argument values live on this declaration rather than on the implementation:
- * Kotlin forbids an override from restating them, and callers holding the concrete type inherit
- * them from here unchanged.
+ * **No parameter has a default, on purpose.** They used to (MWL, Standard Asr, no adjustments,
+ * Friday reminder off), and two of the three callers — the reboot/midnight re-arm and the launch
+ * re-arm — silently took them: a Hanafi user's Asr alert fired up to an hour early, per-prayer
+ * minute adjustments were dropped, and every app open cancelled the Jumu'ah reminder (S1). Every
+ * caller now goes through `RescheduleNotificationsUseCase`, which reads each value from settings,
+ * and a new caller that forgets one is a compile error rather than a wrong alarm.
  */
 interface PrayerAlarmScheduler {
 
@@ -37,14 +40,14 @@ interface PrayerAlarmScheduler {
         latitude: Double,
         longitude: Double,
         notificationsEnabled: Boolean,
-        enabledPrayers: Set<PrayerType>? = null,
-        preReminders: Map<PrayerType, Int> = emptyMap(),
-        calculationMethod: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
-        asrCalculation: AsrCalculation = AsrCalculation.STANDARD,
-        highLatitudeRule: HighLatitudeRule? = null,
-        adjustments: Map<PrayerType, Int> = emptyMap(),
-        fridayReminderEnabled: Boolean = false,
-        fridayReminderMinutes: Int = 60,
+        enabledPrayers: Set<PrayerType>?,
+        preReminders: Map<PrayerType, Int>,
+        calculationMethod: CalculationMethod,
+        asrCalculation: AsrCalculation,
+        highLatitudeRule: HighLatitudeRule?,
+        adjustments: Map<PrayerType, Int>,
+        fridayReminderEnabled: Boolean,
+        fridayReminderMinutes: Int,
     )
 
     /**

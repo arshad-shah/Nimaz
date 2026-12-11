@@ -40,7 +40,13 @@ class AnnouncementBootstrapTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        bootstrap = AnnouncementBootstrap(context)
+        bootstrap = AnnouncementBootstrap(
+            context,
+            AnnouncementChannelLabels(
+                name = { "Updates & Ankündigungen" },
+                description = { "Neue Funktionen" },
+            ),
+        )
     }
 
     @After
@@ -54,8 +60,9 @@ class AnnouncementBootstrapTest {
             .getNotificationChannel(AnnouncementBootstrap.CHANNEL_ID)!!
 
         assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_LOW)
-        assertThat(channel.name.toString()).isEqualTo("Updates & Announcements")
-        assertThat(channel.description).isNotEmpty()
+        // The labels it was handed — the app's language — not an English literal.
+        assertThat(channel.name.toString()).isEqualTo("Updates & Ankündigungen")
+        assertThat(channel.description).isEqualTo("Neue Funktionen")
         // The platform's own notification sound, not one of the app's adhan recordings: an
         // announcement must never play the call to prayer.
         assertThat(channel.sound?.toString().orEmpty()).doesNotContain(context.packageName)

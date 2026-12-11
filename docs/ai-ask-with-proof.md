@@ -18,8 +18,8 @@ AI is enabled and there is text, the shared `NimazSearchBar` shows a trailing
 **Ask** pill; tapping it — or pressing Enter — submits the question. The
 source filter (All / Qur'an / Hadith / Duas / Names) opens from a **filter icon
 in the top bar**, beside search settings, and scopes the results list. It reuses
-`NimazIconButton`, `NimazDropdownMenu` and `NimazDropdownRow`; the selected
-option is marked, existing source counts are retained, and choosing an option
+`NimazIconButton`, `NimazDropdownMenu` and `NimazDropdownChoiceRow`; the
+options are compact choice cards and the selected one is marked, existing source counts are retained, and choosing an option
 closes the menu. A non-All scope gives the icon a tonal fill and is announced
 as its accessibility state. As before, filtering is offered when there is a
 query or an answer. The search input and result cards are unchanged.
@@ -269,12 +269,32 @@ The non-AI search got better too. The DAO queries match one contiguous
 substring (`LIKE '%q%'`), so multi-word queries used to return nothing. The
 use case now:
 
-- always searches the whole phrase (exact hits score highest),
+- always searches the whole phrase (exact hits score highest, 100),
+- for multi-word queries, searches for **every word in any order**
+  (`SearchMatch.ALL_WORDS`, 10) — "patience hardship" finds "be patient in times of
+  hardship", which the phrase cannot reach,
 - additionally tokenizes multi-word queries into significant words (stopwords
-  dropped) and searches each word, ranking records by how many words they
-  match,
-- exposes `byTerms(terms)` — the same union+rank over the AI's related terms,
+  dropped) and searches each word (1 each),
+- breaks ties by the position the index ranked a record at — every list arrives
+  **best match first** (see `SUBSYSTEMS.md` §5, "Ranked, then capped"), not in book order,
+- widens every word to its other endings and synonyms on the way to the index
+  (`SearchTermExpander`: `prayers` → `prayer`, `salah` ↔ `salat` ↔ `prayer`),
+- exposes `byTerms(terms)` — the same union+rank over the AI's related terms (no
+  every-word pass: the AI's terms are alternatives, not one query),
 - dedupes per source, caps results, and keeps the UI responsive.
+
+A word is letters, digits **and combining marks** (`\p{M}`, C10), so pasted vocalised Arabic
+(ٱلرَّحْمَٰنِ ٱلرَّحِيمِ) splits into its two words rather than at every vowel mark. Each pass's
+database reads (Qur'an, surah names, hadith, duas) run concurrently, and the passes themselves run
+together and are merged in pass order (C13): a broad five-word query was up to 105 reads one after
+another. `AskWithProofUseCase` resolves cited refs only until each cap is met, loading each cited
+surah once however many of its verses are cited.
+
+The results list highlights every matched word through the same folding the index uses,
+so a plain-typed الله highlights inside vowelled text; a long result's snippet starts just
+before its first match; and Arabic or Urdu result text is drawn in a face that has its
+glyphs. An Arabic query is shown against a hadith's or dua's Arabic text rather than its
+translation.
 
 `SearchViewModel` uses it for search-as-you-type, submits, and `ApplyAiTerms`.
 
@@ -306,8 +326,10 @@ box and one favourites area, so they are one switch and one source filter option
 catalogues in memory: they are 99 + 99 + 25 rows, already loaded by whatever screen is showing
 them, and none of the three repositories has a search method — a `LIKE` round trip would be
 slower than the filter *and* would need three new DAO queries to exist first. It matches the
-same fields the Names screen's own filter does, so a query typed into either box finds the same
-names. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
+same fields the Names screen's own filter does, both through `domain/search/matchesFolded` (C7),
+so a query typed into either box finds the same names — and folded, the way the database sources
+already were: الرحمن finds ٱلرَّحْمَٰنُ and "rahman" finds "Ar-Raḥmān". `forTerms` reads the three
+catalogues **once per search** for every pass (C13), where each pass used to read all three again. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
 why `LibrarySearchResults` carries one `names` list rather than three.
 
 Two invariants are enforced in `SearchPreferences.sanitised` rather than trusted, because a
@@ -338,7 +360,8 @@ action and the Settings hub):
   back as "everything", so the switch would appear to turn itself on again. Switching off the
   source the default scope points at clears the scope in the same write.
 - **AI answers** — master toggle. Turning it **on** first opens a consent
-  `ModalBottomSheet` stating exactly what is shared (**only the question text**
+  sheet (`NimazBottomSheet`: the disclosure scrolls and Enable/Cancel are a pinned footer, so
+  both stay reachable on a small phone at large text — U8) stating exactly what is shared (**only the question text**
   → Nimaz server on Cloudflare → Anthropic Claude), that the cited verses and
   results are looked up locally, that questions are never used for analytics,
   that answers can be wrong and must be verified against the cited sources,
@@ -390,6 +413,15 @@ Turning "AI question history" **off** clears the stored list *and* what is on sc
 recent questions are derived from `aiQuestionHistory` on every emission rather than loaded
 once into a mutable list, so the two cannot drift — previously the loaded questions stayed
 visible for the rest of the session after the toggle went off.
+
+The Search screen shows these questions in one **Recent** list with the keyword searches, so its
+**Clear** and per-row remove reach both (C8): `AskEvent.ClearRecentQuestions` writes `[]` to
+`aiQuestionHistory` whether or not remembering is on now, and `AskEvent.RemoveRecentQuestion`
+drops one. Before, both touched only the keyword searches and the questions stayed on disk.
+
+An answer carries the question it answers (`AskPhase.Answer.question`). Editing the question
+after an answer makes `AskUiState.isAnswerStale` true (C9): the answer card is dimmed under an
+"Answer for “…”" line with **Ask again**, rather than reading as the answer to the new text.
 
 ## Cost model
 

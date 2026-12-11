@@ -1,9 +1,16 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.QuranTopic
@@ -19,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Paging a commentary block, and the things that hang off the page it is on.
@@ -69,15 +77,20 @@ class TafseerPageContentPagingTest {
         text = (1..400).joinToString(" ") { "word$it" },
     )
 
+    private var ayahMoves = mutableListOf<String>()
+
     private fun render(
+        ayah: Ayah = ayah(),
         tafseer: TafseerText? = longCommentary(),
         currentContentPage: Int = 0,
         highlights: List<TafseerHighlight> = emptyList(),
         topics: List<QuranTopic> = emptyList(),
+        ayahIndex: Int = 0,
+        ayahCount: Int = 0,
     ) {
         composeRule.setThemedContent {
             TafseerPageContent(
-                ayah = ayah(),
+                ayah = ayah,
                 tafseer = tafseer,
                 highlights = highlights,
                 selectedSource = TafseerSource.IBN_KATHIR,
@@ -91,6 +104,10 @@ class TafseerPageContentPagingTest {
                 onShare = { shared = true },
                 onNotesClick = { notesOpened = true },
                 topics = topics,
+                ayahIndex = ayahIndex,
+                ayahCount = ayahCount,
+                onPreviousAyah = { ayahMoves += "previous" },
+                onNextAyah = { ayahMoves += "next" },
             )
         }
     }
@@ -210,6 +227,26 @@ class TafseerPageContentPagingTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real font metrics, so the page is as tall as on a device
+    fun `on a phone the hint shows without scrolling, above a commentary that fills the screen`() {
+        // The hint used to sit after the commentary. Once the bar grew verse arrows and a
+        // "255 / 286" line, a full page of commentary pushed it below the fold, and the only
+        // sign that commentary can be highlighted was gone from the first screen.
+        // Ayat al-Kursi's opening as the render showed it: three lines of Arabic, a four-line
+        // translation and one full page (under 800 characters) of commentary.
+        val verse = ayah(number = 255, surah = 2, translation = "Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth.")
+            .copy(textArabic = "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ")
+        val commentary = longCommentary(ayahStart = 255, ayahEnd = 255).copy(
+            surahNumber = 2,
+            text = "This is Ayat al-Kursi, and great virtues have been narrated about it. ".repeat(11).trim(),
+        )
+        render(ayah = verse, tafseer = commentary, highlights = emptyList(), ayahIndex = 254, ayahCount = 286)
+
+        composeRule.onNodeWithText(str(R.string.tafseer_highlight_hint)).assertIsDisplayed()
+    }
+
+    @Test
     fun `the hint goes once there is a highlight to look at`() {
         render(highlights = listOf(highlight()))
 
@@ -242,4 +279,91 @@ class TafseerPageContentPagingTest {
         createdAt = 0,
         updatedAt = 0,
     )
+
+    // ---- Q11: a new page starts at its top ----
+
+    @Test
+    fun `the next page opens at its top, not where the last page was scrolled to`() {
+        var page by androidx.compose.runtime.mutableIntStateOf(0)
+        composeRule.setThemedContent {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.size(width = 400.dp, height = 300.dp)
+            ) {
+                TafseerPageContent(
+                    ayah = ayah(),
+                    tafseer = longCommentary(),
+                    highlights = emptyList(),
+                    selectedSource = TafseerSource.IBN_KATHIR,
+                    availableSources = setOf(TafseerSource.IBN_KATHIR),
+                    currentContentPage = page,
+                    onContentPageChanged = { page = it },
+                    onSourceSwitch = {},
+                    onHighlightCreated = { _, _, _, _ -> },
+                    onHighlightUpdated = { _, _, _ -> },
+                    onHighlightDeleted = {},
+                    onShare = {},
+                )
+            }
+        }
+        val scroller = composeRule.onNode(
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+            )
+        )
+        fun offset() = scroller.fetchSemanticsNode().config[
+            androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
+        ].value()
+
+        scroller.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) {
+            it(0f, 100_000f)
+        }
+        composeRule.waitForIdle()
+        assertThat(offset()).isGreaterThan(0f)
+
+        page = 1
+        composeRule.waitForIdle()
+
+        assertThat(offset()).isEqualTo(0f)
+    }
+
+    // ---- Verse by verse ----
+
+    private fun shortCommentary() = longCommentary().copy(text = "A short commentary.")
+
+    @Test
+    fun `with a surah to move through, the bar says which verse of how many`() {
+        render(tafseer = shortCommentary(), ayahIndex = 80, ayahCount = 89)
+
+        composeRule.onNodeWithText("81 / 89").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a one-page commentary's arrows move to the neighbouring verses`() {
+        render(tafseer = shortCommentary(), ayahIndex = 80, ayahCount = 89)
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_ayah_audio)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).performClick()
+
+        assertThat(ayahMoves).containsExactly("next", "previous").inOrder()
+        assertThat(contentPage).isNull()
+    }
+
+    @Test
+    fun `a long commentary is paged first, and its last page moves on to the next verse`() {
+        render(currentContentPage = 0, ayahIndex = 80, ayahCount = 89)
+
+        // Page one: Next turns the page, Previous goes back a verse.
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_page)).performClick()
+        assertThat(contentPage).isEqualTo(1)
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).performClick()
+        assertThat(ayahMoves).containsExactly("previous")
+    }
+
+    @Test
+    fun `the last verse cannot go on, and the first cannot go back`() {
+        render(tafseer = shortCommentary(), ayahIndex = 0, ayahCount = 1 + 1)
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_previous_ayah_audio)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_next_ayah_audio)).assertIsEnabled()
+    }
 }

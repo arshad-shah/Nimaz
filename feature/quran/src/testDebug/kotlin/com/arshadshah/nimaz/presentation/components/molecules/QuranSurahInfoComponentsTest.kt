@@ -21,27 +21,33 @@ class QuranSurahInfoComponentsTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
 
-    // ----- SurahMetaStrip -----
+    // ----- SurahStatTiles / SurahFactChips -----
 
     @Test
-    fun metaStrip_showsEveryStatsLabelAndValue() {
-        // Three elevated cards became one strip; the figures still have to be readable,
-        // and each label still has to sit with its own value.
+    fun statTiles_showEveryValueWithItsLabel_andALabelFreeTile() {
         composeRule.setThemedContent {
-            SurahMetaStrip(
-                stats = listOf(
-                    SurahMetaStat(Icons.Default.FormatListNumbered, "Verses", "286"),
-                    SurahMetaStat(Icons.Default.Layers, "Juz", "1"),
-                    SurahMetaStat(Icons.AutoMirrored.Filled.MenuBook, "Page", "2"),
+            SurahStatTiles(
+                tiles = listOf(
+                    SurahStatTile(Icons.Default.FormatListNumbered, "286", "Verses"),
+                    SurahStatTile(Icons.Default.Layers, "Juz 30", null),
+                    SurahStatTile(Icons.AutoMirrored.Filled.MenuBook, "2–49", "Pages"),
                 )
             )
         }
 
         composeRule.onNodeWithText("Verses").assertExists()
         composeRule.onNodeWithText("286").assertExists()
-        composeRule.onNodeWithText("Juz").assertExists()
-        composeRule.onNodeWithText("Page").assertExists()
-        composeRule.onNodeWithText("2").assertExists()
+        composeRule.onNodeWithText("Juz 30").assertExists()
+        composeRule.onNodeWithText("Pages").assertExists()
+        composeRule.onNodeWithText("2–49").assertExists()
+    }
+
+    @Test
+    fun factChips_showSajdahOnlyWhenAsked() {
+        composeRule.setThemedContent { SurahFactChips(isMeccan = true, hasSajdah = false) }
+
+        composeRule.onNodeWithText("Revealed in Makkah").assertExists()
+        composeRule.onNodeWithText("Sajdah").assertDoesNotExist()
     }
 
     // ----- SurahAudioControlBar -----
@@ -72,7 +78,7 @@ class QuranSurahInfoComponentsTest {
     }
 
     @Test
-    fun audioControlBar_paused_showsPaused_andResumeIcon() {
+    fun audioControlBar_paused_showsPaused_andPlayIcon() {
         composeRule.setThemedContent {
             SurahAudioControlBar(
                 isPlaying = false,
@@ -90,7 +96,7 @@ class QuranSurahInfoComponentsTest {
         }
 
         composeRule.onNodeWithText("Paused").assertExists()
-        composeRule.onNodeWithContentDescription("Resume").assertExists()
+        composeRule.onNodeWithContentDescription("Play").assertExists()
     }
 
     @Test
@@ -120,7 +126,7 @@ class QuranSurahInfoComponentsTest {
         composeRule.onNodeWithText("50% complete").assertExists()
         // Spinner shown instead of play/pause icon
         composeRule.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Resume").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Play").assertDoesNotExist()
     }
 
     @Test

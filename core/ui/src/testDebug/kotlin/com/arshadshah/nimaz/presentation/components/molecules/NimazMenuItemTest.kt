@@ -2,7 +2,13 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -83,5 +89,24 @@ class NimazMenuItemTest {
             }
         }
         composeRule.onNodeWithText("Grouped Item").assertExists()
+    }
+
+    @Test
+    fun `an annotated title keeps its spans, so a search can mark the letters typed`() {
+        var clicked = false
+        val title = buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color.Red)) { append("Dub") }
+            append("lin")
+        }
+        composeRule.setThemedContent {
+            NimazMenuItem(title = title, subtitle = "Ireland", onClick = { clicked = true })
+        }
+
+        val shown = composeRule.onNodeWithText("Dublin", useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        assertThat(shown.spanStyles.map { Triple(it.start, it.end, it.item.fontWeight) })
+            .containsExactly(Triple(0, 3, FontWeight.Bold))
+        composeRule.onNodeWithText("Dublin").performClick()
+        assertThat(clicked).isTrue()
     }
 }

@@ -176,6 +176,9 @@ class DateTimeFormattingTest {
             root.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }.orEmpty().toList()
         }
             .map { it.name.removePrefix("values-") }
+            // Indonesian ships as `values-in`, Android's legacy code — the only folder name the
+            // resource matcher resolves for it — while the JVM names the language "id".
+            .map { if (it == "in") "id" else it }
             .filterNot { it == "night" }
             .toSet()
 

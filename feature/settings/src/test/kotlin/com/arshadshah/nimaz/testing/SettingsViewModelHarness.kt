@@ -16,6 +16,7 @@ import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.ClearAllUserDataUseCase
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import io.mockk.coEvery
@@ -76,6 +77,9 @@ class SettingsViewModelHarness(
     val prayerAlarmScheduler = mockk<PrayerAlarmScheduler>(relaxed = true)
     val prayerNotificationTester = mockk<PrayerNotificationTester>(relaxed = true)
     val rescheduleNotifications = mockk<RescheduleNotificationsUseCase>(relaxed = true)
+
+    /** Real, over the repository mock and the reschedule mock, so both halves are visible. */
+    val changeLocation get() = ChangeLocationUseCase(repo.mock, rescheduleNotifications)
     val clearAllUserData = mockk<ClearAllUserDataUseCase>(relaxed = true)
     val prayerTimeCalculator = mockk<PrayerTimeCalculator>(relaxed = true)
 
@@ -105,6 +109,7 @@ class SettingsViewModelHarness(
         prayerAlarmScheduler = prayerAlarmScheduler,
         prayerNotificationTester = prayerNotificationTester,
         rescheduleNotificationsUseCase = rescheduleNotifications,
+        changeLocation = changeLocation,
         telemetry = telemetry,
         adhanAudioManager = adhanAudioManager,
         quranPlayback = quranPlayback,

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
+import java.time.LocalDate
 import java.time.LocalDateTime
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.AsrCalculation
@@ -41,18 +42,52 @@ data class PrayerSettingsUiState(
  *
  * Built from the same use cases reminders and the Prayer Times screen read, so what the preview
  * shows is what the app will do. [changed] names the times the most recent settings change moved,
- * so the screen can mark them; it is empty on first load. [methodFajr] and [asrTimes] are today's
- * Fajr under every method and Asr under both rules, for the pickers to show beside each option.
+ * so the screen can mark them, and [moves] says by how many minutes each moved (positive is
+ * later); both are empty on first load, and again when [date] — the day [times] are for — turns
+ * over at midnight, since a new day's times are a day later without any setting having moved them. [methodFajr], [methodIsha] and [asrTimes] are today's Fajr
+ * and Isha under every method and Asr under both rules, for the pickers to show beside each option.
+ *
+ * [highLatitudeTimes] is Fajr and Isha under each high-latitude rule on [highLatitudeDate], the
+ * longest day at the reader's location (21 June in the north, 21 December in the south): the rule
+ * only matters in summer, so that is the day that shows what it does.
+ *
+ * [seasonalLimits] is true when the method keeps Fajr and Isha within its own seasonal limits
+ * (the Moon Sighting Committee's) — adhan2 then ignores the high-latitude rule altogether, so every
+ * rule gives the same times at any latitude, and that sameness says nothing about the sky here.
  */
 data class PrayerPreviewUiState(
+    val date: LocalDate? = null,
     val times: Map<PrayerType, LocalDateTime> = emptyMap(),
     val changed: Set<PrayerType> = emptySet(),
+    val moves: Map<PrayerType, Int> = emptyMap(),
     val methodFajr: Map<CalculationMethod, LocalDateTime> = emptyMap(),
+    val methodIsha: Map<CalculationMethod, LocalDateTime> = emptyMap(),
     val asrTimes: Map<AsrCalculation, LocalDateTime> = emptyMap(),
+    val highLatitudeDate: LocalDate? = null,
+    val highLatitudeTimes: Map<HighLatitudeRule, Pair<LocalDateTime, LocalDateTime>> = emptyMap(),
     val locationName: String? = null,
     val latitude: Double? = null,
     val isFallbackLocation: Boolean = false,
-)
+    val seasonalLimits: Boolean = false,
+) {
+    /**
+     * Whether the high-latitude rule changes anything here. Near the equator the night is dark
+     * enough all year and every rule gives the same Fajr and Isha even on the longest day, so the
+     * sheet says so rather than listing three identical pairs.
+     */
+    val highLatitudeMatters: Boolean
+        get() = highLatitudeTimes.values.toSet().size > 1
+
+    /**
+     * Whether it is true to tell the reader "the sky gets dark enough here, so this rule changes
+     * nothing": every rule gives the same times on the longest day *because of where they are*.
+     * Not under a method with its own [seasonalLimits] — there the rules agree everywhere, London
+     * included, because the method never asks the rule at all.
+     */
+    val ruleHasNoEffect: Boolean
+        get() = !seasonalLimits && highLatitudeDate != null && highLatitudeTimes.isNotEmpty() &&
+            times.isNotEmpty() && !highLatitudeMatters
+}
 
 data class NotificationSettingsUiState(
     val notificationsEnabled: Boolean = true,

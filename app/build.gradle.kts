@@ -31,8 +31,20 @@ jacoco {
  * `:app` is on the ratchet — on **lines only**, and the missing branch floor is the finding
  * rather than an omission.
  *
- * Line coverage is the standard 0.80, met at **82.6%** with 142 lines of margin. Branch coverage
- * is **53.5%**, and neither of the two values the campaign sanctions (#604) is available:
+ * Line coverage is the standard 0.80, met at **82.8%** (2,300 of 2,778 lines), 77 lines of
+ * margin. Branch coverage is **53.5%**, and neither of the two values the campaign sanctions
+ * (#604) is available.
+ *
+ * The line number used to depend on the **hour the tests ran**. `PrayerNotificationScheduler`
+ * read the wall clock, and after Isha there is nothing left to arm today, so the prayer-alarm
+ * path went unexecuted and 55 lines dropped out: 82.6% in a morning run, 79.7% in the evening
+ * one that failed PR #672. Its test now passes a fixed `Clock` in a pinned zone, and the number
+ * is the same in UTC, `America/Sao_Paulo` and `Asia/Tokyo`. What still moves it is a race in
+ * `QuranAudioManagerTest` — `playAyahsSequentially`'s download runs off the test dispatcher, so
+ * 30 lines are covered in some runs and not others (82.8% or 81.9%), plus 4 lines of
+ * `NotificationContentHelper` that still read the wall clock; see `docs/TESTING.md`.
+ *
+ * On branches:
  *
  * | where the module's 1,790 missing branches are | count |
  * |---|---|
@@ -142,8 +154,8 @@ android {
         // pushes the change back to dev (with a bypass GitHub App token) after a successful
         // deploy, so the committed baseline stays in sync for the next build.
 
-        versionCode = 460
-        versionName = "3.0.155"
+        versionCode = 469
+        versionName = "3.0.164"
 
         // Custom runner swaps in HiltTestApplication so instrumented tests run on
         // the full Hilt graph without NimazApp's Firebase / AppInitializer / device
@@ -694,22 +706,34 @@ val buildOutputDir = layout.buildDirectory.get().asFile
  * It also carries the Java that KSP and Dagger generate, which the compiler-output root never
  * did. Nearly all of it is already on [coverageExclusions]: the `_Factory`, `Hilt_` and
  * `di` package entries between them cover it.
- * One thing is not, and only because of how it is spelled: `DaggerNimazApp_HiltComponents_*`,
- * the 623-line generated singleton component, whose name contains `HiltComponents` rather than
- * `Hilt_`. It is excluded **here** rather than by widening [COVERAGE_EXCLUSIONS], which is shared
- * with eighteen locked modules and must not move to make one module's number: no library module
- * generates a Dagger component, and none of them measures this root, so the shared list would be
- * carrying an entry that exists for `:app` alone.
+ * Three things are not, only because of how they are spelled: `DaggerNimazApp_HiltComponents_*`,
+ * the 623-line generated singleton component, and the `NimazApp_HiltComponents$*C` subcomponent
+ * interfaces and `NimazApp_ComponentTreeDeps` beside it (9 lines between them, all 0%) — names
+ * that contain `HiltComponents` or `ComponentTreeDeps` rather than `Hilt_`. They are excluded
+ * **here** rather than by widening [COVERAGE_EXCLUSIONS], which is shared with eighteen locked
+ * modules and must not move to make one module's number: no library module generates a Dagger
+ * component, and none of them measures this root, so the shared list would be carrying entries
+ * that exist for `:app` alone.
+ *
+ * **The merged `jacocoTestReport` reads this same tree for `:app`** — see [coverageClassDirs].
+ * It used to read the compiler output ([debugClassRoots]), and so printed *"Execution data for
+ * class … does not match"* for `BootReceiver`, `AdhanDownloadService`, `AdhanPlaybackService`,
+ * `QuranAudioService` and `NimazMessagingService` on every PR and reported all five at 0% in the
+ * coverage comment, while `coverageFloor` — reading this tree — counted them correctly.
  */
+val appTestedClassTree: FileCollection = files(
+    fileTree(
+        layout.buildDirectory.dir("intermediates/classes/debug/transformDebugClassesWithAsm/dirs")
+    ) {
+        exclude(coverageExclusions)
+        exclude("**/Dagger*_HiltComponents_*.*")
+        exclude("**/*_HiltComponents.class", "**/*_HiltComponents\$*.class")
+        exclude("**/*_ComponentTreeDeps.class")
+    }
+)
+
 tasks.named<JacocoReport>("moduleCoverage") {
-    classDirectories.setFrom(
-        fileTree(
-            layout.buildDirectory.dir("intermediates/classes/debug/transformDebugClassesWithAsm/dirs")
-        ) {
-            exclude(coverageExclusions)
-            exclude("**/Dagger*_HiltComponents_*.*")
-        }
-    )
+    classDirectories.setFrom(appTestedClassTree)
 }
 
 fun classTree(vararg includes: String): FileCollection =
@@ -727,8 +751,6 @@ fun atomsClassTree(): FileCollection = classTree("**/presentation/components/ato
 fun moleculesClassTree(): FileCollection = classTree("**/presentation/components/molecules/**")
 
 fun organismsClassTree(): FileCollection = classTree("**/presentation/components/organisms/**")
-
-fun debugClassTree(): FileCollection = classTree()
 
 /**
  * A module whose classes belong in the merged coverage report.
@@ -1072,7 +1094,9 @@ fun coverageExecutionData(): FileCollection =
 
 fun coverageClassDirs(): FileCollection =
     files(
-        debugClassTree(),
+        // The transformed classes the tests actually loaded, not the compiler output: see
+        // [appTestedClassTree] for the five `@AndroidEntryPoint` classes that otherwise mismatch.
+        appTestedClassTree,
         files(
             coverageModules.map { module ->
                 fileTree(module.buildDir) {

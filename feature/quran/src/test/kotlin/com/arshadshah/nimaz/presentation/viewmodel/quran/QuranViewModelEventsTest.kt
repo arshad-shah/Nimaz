@@ -487,4 +487,103 @@ class QuranViewModelEventsTest {
 
         coVerify { khatamUseCases.markAyahsRead(7, listOf(1, 2, 3)) }
     }
+
+    // ---- Q1: a page plays its surah, not just itself ----
+
+    @Test
+    fun `playing a verse from a mushaf page queues the whole surah`() = runTest {
+        // Page 2 holds Al-Baqarah 1..5. Queueing only those five read the page and then rolled
+        // on into Al-Imran, skipping 281 verses.
+        val baqarah = Surah(
+            number = 2,
+            nameArabic = "البقرة",
+            nameEnglish = "The Cow",
+            nameTransliteration = "Al-Baqarah",
+            revelationType = RevelationType.MEDINAN,
+            ayahCount = 286,
+            orderInMushaf = 2,
+            startPage = 2,
+        )
+        val all = (1..286).map { n -> ayah(1000 + n).copy(surahNumber = 2, ayahNumber = n) }
+        every { useCases.getAyahsByPage(eq(2), any(), any()) } returns MutableStateFlow(all.take(5))
+        every { useCases.getSurahWithAyahs(eq(2), any()) } returns
+            MutableStateFlow(SurahWithAyahs(baqarah, all))
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(QuranEvent.LoadPage(2))
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.PlayAyahAudio(ayahGlobalId = 1001, surahNumber = 2, ayahNumber = 1))
+        advanceUntilIdle()
+
+        verify { audioManager.playFromAyah(eq(1001), match { it.size == 286 }, any()) }
+    }
+
+    // ---- Q12: the reading position is saved once scrolling stops ----
+
+    @Test
+    fun `a burst of position updates is saved once, with the last position`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        repeat(50) { i ->
+            vm.onEvent(QuranEvent.UpdateReadingPosition(surah = 2, ayah = i + 1, page = 2, juz = 1))
+        }
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { useCases.updateReadingPosition(any(), any(), any(), any()) }
+        coVerify { useCases.updateReadingPosition(2, 50, 2, 1) }
+    }
+
+    // ---- Q14: a page marked read can be unmarked ----
+
+    @Test
+    fun `toggling a page that is already read unmarks its verses`() = runTest {
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        readAyahIds.value = setOf(10, 11, 12)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        advanceUntilIdle()
+
+        coVerify { khatamUseCases.unmarkAyahRead(7, 10) }
+        coVerify { khatamUseCases.unmarkAyahRead(7, 11) }
+        coVerify { khatamUseCases.unmarkAyahRead(7, 12) }
+        coVerify(exactly = 0) { khatamUseCases.markAyahsRead(any(), any()) }
+    }
+
+    @Test
+    fun `toggling a page that is partly read marks the rest`() = runTest {
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        readAyahIds.value = setOf(10)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        advanceUntilIdle()
+
+        coVerify { khatamUseCases.markAyahsRead(7, listOf(11, 12)) }
+        coVerify(exactly = 0) { khatamUseCases.unmarkAyahRead(any(), any()) }
+    }
+
+    // ---- Surah info, Option B ----
+
+    @Test
+    fun `opening surah info loads the rukus and the surahs with a prostration, once`() = runTest {
+        every { useCases.getSurahRukuCounts() } returns MutableStateFlow(mapOf(2 to 40, 96 to 1))
+        every { useCases.getSajdaAyahs() } returns MutableStateFlow(
+            listOf(ayah(6098).copy(surahNumber = 96, ayahNumber = 19))
+        )
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.LoadSurahInfo(2))
+        vm.onEvent(QuranEvent.LoadSurahInfo(96))
+        advanceUntilIdle()
+
+        assertThat(vm.homeState.value.rukuCounts).containsExactly(2, 40, 96, 1)
+        assertThat(vm.homeState.value.sajdahSurahs).containsExactly(96)
+        verify(exactly = 1) { useCases.getSurahRukuCounts() }
+    }
 }

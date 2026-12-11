@@ -1,15 +1,30 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Ayah
-import com.arshadshah.nimaz.domain.model.RevelationType
-import com.arshadshah.nimaz.domain.model.Surah
-import com.arshadshah.nimaz.domain.model.TranslationLanguage
+import com.arshadshah.nimaz.presentation.components.molecules.AYAH_POPUP_TAG
+import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -21,19 +36,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The per-verse actions over a Mushaf page.
+ * The verse popup over a Mushaf page, and the state around it.
  *
- * There is no room on a printed page for a row of buttons, so the actions arrive as a tooltip
- * over the verse that was tapped. Two things follow. The tooltip's bookmark and favourite icons
- * have to flip **on tap**, before the database answers — the real value comes back through a
- * Flow a frame or two later, and an icon that waits for it feels broken. And the translation
- * action is offered only where there is a translation to show: a Mushaf page is Arabic, and the
- * verse may have neither a translation nor a transliteration loaded.
+ * There is no room on a printed page for a row of buttons, so the actions arrive as a popup
+ * beside the verse that was tapped: Play from here, Tafseer, Bookmark, Share, More. Bookmark has
+ * to flip **on tap**, before the database answers — the real value comes back through a Flow a
+ * frame or two later, and a button that waits for it feels broken. More hands the verse to the
+ * host, which opens the same `AyahActionSheet` the verse list uses; Favourite, Copy, Mark read
+ * and Translation live there now.
  *
- * `AyahtooltipTest` covers the tooltip's own layout; this is the state around it.
+ * `AyahtooltipTest` covers the popup's own layout and placement; this is the state around it.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h2200dp")
+@Config(qualifiers = "w411dp-h900dp")
 class MushafAyahActionsTest {
 
     @get:Rule
@@ -41,28 +56,11 @@ class MushafAyahActionsTest {
 
     private val played = mutableListOf<Int>()
     private val bookmarked = mutableListOf<Int>()
-    private val favourited = mutableListOf<Int>()
     private val shared = mutableListOf<Int>()
     private val tafseered = mutableListOf<Int>()
-    private val khatamToggled = mutableListOf<Int>()
+    private val more = mutableListOf<Int>()
 
-    private val cave = Surah(
-        number = 18,
-        nameArabic = "الكهف",
-        nameEnglish = "The Cave",
-        nameTransliteration = "Al-Kahf",
-        revelationType = RevelationType.MECCAN,
-        ayahCount = 110,
-        orderInMushaf = 18,
-        startPage = 293,
-    )
-
-    private fun ayah(
-        id: Int = 18_010,
-        translation: String? = "a translation",
-        transliteration: String? = null,
-        isBookmarked: Boolean = false,
-    ) = Ayah(
+    private fun ayah(id: Int = 18_010, isBookmarked: Boolean = false) = Ayah(
         id = id,
         surahNumber = 18,
         ayahNumber = 10,
@@ -74,127 +72,83 @@ class MushafAyahActionsTest {
         pageNumber = 293,
         sajdaType = null,
         sajdaNumber = null,
-        translation = translation,
+        translation = "a translation",
         isBookmarked = isBookmarked,
-        transliteration = transliteration,
     )
 
     private lateinit var state: MushafAyahActionsState
 
-    private fun render(
-        favouriteAyahIds: Set<Int> = emptySet(),
-        isKhatamActive: Boolean = false,
-        khatamReadAyahIds: Set<Int> = emptySet(),
-        showTranslation: Boolean = true,
-        showTransliteration: Boolean = false,
-        content: @Composable () -> Unit = {},
-    ) {
+    private fun render() {
         composeRule.setThemedContent {
             state = rememberMushafAyahActionsState()
-            content()
-            MushafAyahActions(
-                state = state,
-                parentHeight = 2000f,
-                surahMap = mapOf(18 to cave),
-                favoriteAyahIds = favouriteAyahIds,
-                isKhatamActive = isKhatamActive,
-                khatamReadAyahIds = khatamReadAyahIds,
-                showTranslation = showTranslation,
-                showTransliteration = showTransliteration,
-                translationLanguage = TranslationLanguage.ENGLISH,
-                onPlayClick = { played += it.id },
-                onBookmarkClick = { bookmarked += it.id },
-                onFavoriteClick = { favourited += it.id },
-                onCopyClick = {},
-                onShareClick = { shared += it.id },
-                onTafseerClick = { tafseered += it.id },
-                onKhatamToggle = { khatamToggled += it.id },
-            )
+            Box(Modifier.fillMaxSize().dismissAyahPopupOnTouch(state)) {
+                MushafAyahActions(
+                    state = state,
+                    onPlayClick = { played += it.id },
+                    onBookmarkClick = { bookmarked += it.id },
+                    onShareClick = { shared += it.id },
+                    onTafseerClick = { tafseered += it.id },
+                    onMoreClick = { more += it.id },
+                )
+            }
         }
     }
 
-    private fun show(ayah: Ayah = ayah(), tapY: Float = 400f) {
-        composeRule.runOnIdle { state.show(ayah, tapY) }
-    }
+    private val tap = AyahTap(x = 200f, y = 420f, highlightBounds = Rect(20f, 400f, 390f, 440f))
 
-    // ---- Nothing selected ----
+    private fun show(ayah: Ayah = ayah()) {
+        composeRule.runOnIdle { state.show(ayah, tap) }
+    }
 
     @Test
     fun `with no verse selected nothing is drawn`() {
         // It sits unconditionally at the end of the renderer's Box, so it has to be inert.
         render()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_play)).assertDoesNotExist()
-    }
-
-    // ---- The tooltip ----
-
-    @Test
-    fun `tapping a verse opens its actions`() {
-        render()
-
-        show()
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_play)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(str(R.string.cd_share)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(str(R.string.ayah_action_play_from_here))
+            .assertDoesNotExist()
     }
 
     @Test
-    fun `playing from the tooltip plays that verse and closes it`() {
+    fun `playing from the popup plays that verse and closes it`() {
         render()
         show()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_play)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.ayah_action_play_from_here)).performClick()
 
         assertThat(played).containsExactly(18_010)
-        composeRule.onNodeWithContentDescription(str(R.string.cd_play)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(str(R.string.ayah_action_play_from_here))
+            .assertDoesNotExist()
     }
 
     @Test
-    fun `bookmarking flips the icon before the database answers`() {
+    fun `bookmarking flips the button before the database answers`() {
         render()
         show(ayah(isBookmarked = false))
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).assertIsOff().performClick()
 
-        // The real value arrives through a Flow a frame or two later; an icon that waits for it
-        // reads as a tap that did nothing.
         assertThat(bookmarked).containsExactly(18_010)
-        assertThat(state.bookmarkOverride).isTrue()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).assertIsOn()
     }
 
     @Test
-    fun `reopening the tooltip forgets the optimistic flip`() {
+    fun `reopening the popup forgets the optimistic flip`() {
         render()
         show(ayah(isBookmarked = false))
         composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).performClick()
 
         show(ayah(isBookmarked = false))
 
-        // The override belongs to one opening — a new opening is exactly when it stops applying.
-        assertThat(state.bookmarkOverride).isNull()
+        composeRule.onNodeWithContentDescription(str(R.string.cd_bookmark)).assertIsOff()
     }
 
     @Test
-    fun `favouriting is remembered per verse, so a page can flip several`() {
-        render()
-        show(ayah(id = 18_010))
-        composeRule.onNodeWithContentDescription(str(R.string.cd_favorite)).performClick()
-
-        show(ayah(id = 18_011))
-        composeRule.onNodeWithContentDescription(str(R.string.cd_favorite)).performClick()
-
-        assertThat(favourited).containsExactly(18_010, 18_011).inOrder()
-        assertThat(state.favoriteOverrides.keys).containsExactly(18_010, 18_011)
-    }
-
-    @Test
-    fun `the commentary and share actions carry the verse that was tapped`() {
+    fun `tafseer and share carry the verse that was tapped`() {
         render()
         show(ayah(id = 18_042))
-
         composeRule.onNodeWithContentDescription(str(R.string.cd_tafseer)).performClick()
+
         show(ayah(id = 18_042))
         composeRule.onNodeWithContentDescription(str(R.string.cd_share)).performClick()
 
@@ -202,76 +156,52 @@ class MushafAyahActionsTest {
         assertThat(shared).containsExactly(18_042)
     }
 
-    // ---- Khatam ----
+    @Test
+    fun `More closes the popup and hands the verse to the host's sheet`() {
+        render()
+        show(ayah(id = 18_077))
+
+        composeRule.onNodeWithContentDescription(str(R.string.more)).performClick()
+
+        assertThat(more).containsExactly(18_077)
+        composeRule.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()
+    }
 
     @Test
-    fun `the khatam toggle is offered only while a khatam is active`() {
-        render(isKhatamActive = false)
+    fun `scrolling the page closes the popup`() {
+        composeRule.setThemedContent {
+            state = rememberMushafAyahActionsState()
+            val scroll = rememberScrollState()
+            DismissOnScroll(scroll, state)
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("page")) {
+                    Box(Modifier.height(3000.dp))
+                }
+                MushafAyahActions(state, {}, {}, {}, {})
+            }
+        }
+        show()
+        composeRule.onNodeWithContentDescription(str(R.string.more)).assertExists()
+
+        composeRule.onNodeWithTag("page").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+
+        assertThat(state.tooltipAyah).isNull()
+    }
+
+    @Test
+    fun `a touch outside the popup closes it, a touch on it does not`() {
+        render()
         show()
 
-        composeRule.onNodeWithContentDescription(str(R.string.cd_mark_as_read)).assertDoesNotExist()
-    }
+        // Inside the pill but between buttons: its 6dp padding.
+        val pill = composeRule.onNodeWithTag(AYAH_POPUP_TAG).getUnclippedBoundsInRoot()
+        composeRule.onRoot().performTouchInput {
+            click(Offset((pill.left + 3.dp).toPx(), (pill.top + 3.dp).toPx()))
+        }
+        assertThat(state.tooltipAyah).isNotNull()
 
-    @Test
-    fun `an unread verse is offered marking, and a read one unmarking`() {
-        render(isKhatamActive = true, khatamReadAyahIds = emptySet())
-        show()
-        composeRule.onNodeWithContentDescription(str(R.string.cd_mark_as_read)).performClick()
-
-        assertThat(khatamToggled).containsExactly(18_010)
-    }
-
-    @Test
-    fun `a verse already read for the khatam offers to unmark it`() {
-        render(isKhatamActive = true, khatamReadAyahIds = setOf(18_010))
-        show()
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_mark_as_unread))
-            .assertIsDisplayed()
-    }
-
-    // ---- The translation action ----
-
-    @Test
-    fun `a verse with a translation loaded offers to show it`() {
-        render(showTranslation = true)
-        show(ayah(translation = "a translation"))
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_translation)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `a verse with nothing to show is not offered the translation action`() {
-        // A Mushaf page is Arabic; the verse may have neither loaded.
-        render(showTranslation = true)
-        show(ayah(translation = null, transliteration = null))
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_translation)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `a reader who has both layers turned off is not offered them either`() {
-        render(showTranslation = false, showTransliteration = false)
-        show(ayah(translation = "a translation"))
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_translation)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `a transliteration alone is enough to offer the action`() {
-        render(showTranslation = false, showTransliteration = true)
-        show(ayah(translation = null, transliteration = "nass al-ayah"))
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_translation)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `opening the translation shows the verse's reference and text`() {
-        render(showTranslation = true)
-        show(ayah(translation = "a translation"))
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_translation)).performClick()
-
-        composeRule.onNodeWithText("a translation", substring = true).assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { click(Offset(5f, 5f)) }
+        assertThat(state.tooltipAyah).isNull()
     }
 }

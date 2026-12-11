@@ -243,4 +243,23 @@ class HijriDateCalculatorTest {
         val hijri = HijriDateCalculator.HijriDate(1, 12, 1446)
         assertThat(hijri.monthNameArabic).isEqualTo("ذو الحجة")
     }
+
+    // ---- spanLabel ----
+
+    @Test
+    fun `a span names both months in full, so the two Jumadas stay apart`() {
+        assertThat(HijriDateCalculator.spanLabel(6, 1448, 7, 1448))
+            .isEqualTo("Jumada al-Thani – Rajab 1448")
+        assertThat(HijriDateCalculator.spanLabel(5, 1448, 6, 1448))
+            .isEqualTo("Jumada al-Awwal – Jumada al-Thani 1448")
+    }
+
+    @Test
+    fun `a span inside one month names it once, and one across 1 Muharram names both years`() {
+        assertThat(HijriDateCalculator.spanLabel(9, 1447, 9, 1447)).isEqualTo("Ramadan 1447")
+        assertThat(HijriDateCalculator.spanLabel(12, 1447, 1, 1448))
+            .isEqualTo("Dhu al-Hijjah 1447 – Muharram 1448")
+        assertThat(HijriDateCalculator.spanLabel(6, 1448, 7, 1448, withYear = false))
+            .isEqualTo("Jumada al-Thani – Rajab")
+    }
 }

@@ -456,10 +456,13 @@ class OnboardingScreenTest {
         // `LaunchedEffect` key never changes, and the next failure of the same kind is silent.
         launch()
 
-        state.value = state.value.copy(error = "Could not detect location")
+        state.value = state.value.copy(error = com.arshadshah.nimaz.core.ui.R.string.error_location_not_detected)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Could not detect location").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+                .getString(com.arshadshah.nimaz.core.ui.R.string.error_location_not_detected)
+        ).assertIsDisplayed()
 
         // The dismissal is dispatched once the snackbar has run its course, not when it appears.
         composeRule.mainClock.advanceTimeBy(10_000)

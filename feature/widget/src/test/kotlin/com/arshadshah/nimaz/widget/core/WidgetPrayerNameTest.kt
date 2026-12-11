@@ -46,8 +46,13 @@ class WidgetPrayerNameTest {
                     """|Su|Mo|Tu|We|Th|Fr|Sa)""""
         )
 
-        val offenders = File("src/main/java/com/arshadshah/nimaz/widget").walkTopDown()
+        // `src/main/kotlin`: this read `src/main/java`, which the module does not have, so the
+        // sweep walked nothing and passed — the mis-rooted-scan failure. The floor keeps it honest.
+        val sources = File("src/main/kotlin/com/arshadshah/nimaz/widget").walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
+            .toList()
+        assertThat(sources.size).isAtLeast(20)
+        val offenders = sources.asSequence()
             .flatMap { file ->
                 file.readLines().asSequence().mapIndexedNotNull { index, line ->
                     // Comments are exempt: the KDoc on `prayerShortNameRes` quotes the very

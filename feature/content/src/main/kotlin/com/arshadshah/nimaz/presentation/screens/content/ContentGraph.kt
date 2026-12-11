@@ -8,6 +8,8 @@ import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.NamesTab
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
+import com.arshadshah.nimaz.core.navigation.navigateInApp
+import com.arshadshah.nimaz.core.navigation.navigateToTab
 import com.arshadshah.nimaz.core.navigation.taggedComposable
 import com.arshadshah.nimaz.domain.model.DuaOccasion
 import com.arshadshah.nimaz.domain.model.HadithGrade
@@ -66,6 +68,12 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         QaidaReaderScreen(
             lessonId = args.lessonId,
             onNavigateBack = { navController.popBackStack() },
+            // The next lesson replaces this one, so back still returns to the journey.
+            onOpenLesson = { next ->
+                navController.navigate(Route.QaidaReader(next)) {
+                    popUpTo<Route.QaidaReader> { inclusive = true }
+                }
+            },
         )
     }
 
@@ -144,7 +152,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     // Dua screens
     taggedComposable<Route.DuaHome>(ScreenTags.DuaHome) {
         AdaptiveDuaScreen(
-            onNavigate = { navController.navigate(it) },
+            // In-app, so a tab (the dua reader's "Open" Tasbih) switches tabs and keeps the bar.
+            onNavigate = { navController.navigateInApp(it) },
             onNavigateBack = { navController.popBackStack() },
             onNavigateToBookmarks = { navController.navigate(Route.AllBookmarks) },
             onNavigateToSearch = { navController.navigate(Route.DuaSearch) },
@@ -182,7 +191,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         DuaReaderScreen(
             duaId = args.duaId,
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.DuaSettings) }
+            onNavigateToSettings = { navController.navigate(Route.DuaSettings) },
+            onOpenTasbih = { navController.navigateToTab(Route.Tasbih) },
         )
     }
 
@@ -224,7 +234,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.AsmaUlHusnaDetail>()
         AsmaUlHusnaDetailScreen(
             nameId = args.nameId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
         )
     }
 
@@ -240,7 +251,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.ProphetDetail>()
         ProphetDetailScreen(
             prophetId = args.prophetId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
         )
     }
 }

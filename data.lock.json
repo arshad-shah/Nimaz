@@ -12,17 +12,17 @@
     "stays the hash of the *decompressed* file, which is what gets verified."
   ],
   "repo": "arshad-shah/nimaz-data",
-  "tag": "data-v10",
+  "tag": "data-v12",
   "schemaVersion": 25,
   "artifact": {
-    "file": "nimaz-c963eab6.db",
+    "file": "nimaz-03d69a31.db",
     "assetPath": "database/nimaz_prepopulated.db",
-    "sha256": "c963eab6529dfc294d73a7b32475a3de4815ecbfa68c890c9bcee1d94a22a5c7",
-    "bytes": 180129792,
+    "sha256": "03d69a316109dea2d72ac36e55b5d8b02886dea8a3cefbceb2d0fd03f852cd1f",
+    "bytes": 180178944,
     "compressed": {
-      "file": "nimaz-c963eab6.db.gz",
-      "sha256": "7ea43eb3f6bf533d8666052a2527c6a06e116b4459e82dd7578e3678bb97c0ba",
-      "bytes": 55741296
+      "file": "nimaz-03d69a31.db.gz",
+      "sha256": "46e021d733c676fd19afb6539a72dcae9b07eedae1e93b0ef429b732814bf4a0",
+      "bytes": 55760049
     }
   }
 }

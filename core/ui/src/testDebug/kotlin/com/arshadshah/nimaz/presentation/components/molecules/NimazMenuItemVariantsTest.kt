@@ -145,7 +145,7 @@ class NimazMenuItemVariantsTest {
 
     @Test
     fun `the divider insets past the icon column, or does not`() {
-        // `inset = true` clears the 56dp icon column so the rule starts under the text; rows with
+        // `inset = true` clears the 72dp of padding, icon well and gap so the rule starts under the text; rows with
         // no icon pass `false` so it does not begin two-thirds of the way across. The two insets
         // are different constants and a single value for both is visible on every settings screen.
         assertThat(NimazMenuDefaults.RowDividerInset.value)

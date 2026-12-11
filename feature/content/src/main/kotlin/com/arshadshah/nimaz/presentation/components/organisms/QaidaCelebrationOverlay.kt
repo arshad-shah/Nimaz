@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.arshadshah.nimaz.feature.content.R as FeatureR
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,9 +69,10 @@ fun QaidaCelebrationOverlay(
     stars: Int,
     lessonTitle: String,
     unlockedTitle: String?,
-    onNext: () -> Unit,
+    onNext: (() -> Unit)?,
     onMap: () -> Unit,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -101,7 +106,9 @@ fun QaidaCelebrationOverlay(
                 tonalElevation = 6.dp,
             ) {
                 Column(
-                    modifier = Modifier.padding(NimazSpacing.ExtraLarge),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(NimazSpacing.ExtraLarge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(NimazSpacing.Medium),
                 ) {
@@ -134,6 +141,14 @@ fun QaidaCelebrationOverlay(
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (note != null) {
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (unlockedTitle != null) {
                         Surface(
                             shape = RoundedCornerShape(percent = 50),
@@ -165,23 +180,28 @@ fun QaidaCelebrationOverlay(
                             }
                         }
                     }
-                    Row(
+                    // Stacked full-width buttons: big targets, and labels that never squeeze at
+                    // 360dp with large text.
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = NimazSpacing.Small),
-                        horizontalArrangement = Arrangement.spacedBy(NimazSpacing.Medium),
+                        verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
                     ) {
+                        if (onNext != null) {
+                            NimazButton(
+                                text = stringResource(R.string.qaida_next_lesson),
+                                onClick = onNext,
+                                variant = NimazButtonVariant.PRIMARY,
+                                leadingIcon = Icons.Filled.PlayArrow,
+                                fullWidth = true,
+                            )
+                        }
                         NimazButton(
-                            text = stringResource(R.string.qaida_map),
+                            text = stringResource(FeatureR.string.qaida_back_journey),
                             onClick = onMap,
-                            modifier = Modifier.weight(1f),
-                            variant = NimazButtonVariant.OUTLINED,
-                        )
-                        NimazButton(
-                            text = stringResource(R.string.qaida_next_lesson),
-                            onClick = onNext,
-                            modifier = Modifier.weight(1f),
-                            variant = NimazButtonVariant.FILLED,
+                            variant = if (onNext != null) NimazButtonVariant.QUIET else NimazButtonVariant.PRIMARY,
+                            fullWidth = true,
                         )
                     }
                 }

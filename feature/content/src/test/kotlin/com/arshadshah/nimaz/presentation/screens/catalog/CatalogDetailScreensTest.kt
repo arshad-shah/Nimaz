@@ -2,10 +2,16 @@ package com.arshadshah.nimaz.presentation.screens.catalog
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AsmaUlHusna
@@ -75,12 +81,14 @@ class CatalogDetailScreensTest {
     }
 
     private var backs = 0
+    private val versesOpened = mutableListOf<Pair<Int, Int>>()
 
     private fun setAllahContent(nameId: Int = 1) {
         composeRule.setThemedContent {
             AsmaUlHusnaDetailScreen(
                 nameId = nameId,
                 onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
                 viewModel = allahViewModel,
             )
         }
@@ -109,6 +117,24 @@ class CatalogDetailScreensTest {
         setAllahContent(nameId = 42)
 
         assertThat(allahEvents).containsExactly(CatalogEvent.LoadDetail(42))
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `on a phone, scrolled to the end, the favourite button covers none of the last section`() {
+        // The heart floats over the list; the list must be able to carry "Usage in Dua" clear of it.
+        allahDetail.value = CatalogDetailState(isLoading = false, item = divineName(1))
+        setAllahContent()
+
+        repeat(6) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val fab = composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites))
+            .fetchSemanticsNode().boundsInRoot
+        listOf(string(R.string.asma_ul_husna_usage_in_dua), "Ya Rahman, have mercy on me").forEach { text ->
+            val last = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            assertThat(last.overlaps(fab)).isFalse()
+        }
     }
 
     @Test
@@ -150,6 +176,69 @@ class CatalogDetailScreensTest {
         composeRule.onNodeWithText(string(R.string.asma_ul_husna_quran_references)).assertExists()
         composeRule.onNodeWithText("1:1").assertExists()
         composeRule.onNodeWithText("55:1").assertExists()
+    }
+
+    @Test
+    fun `tapping a Quran reference opens the reader at that verse (U19)`() {
+        allahDetail.value = CatalogDetailState(
+            isLoading = false,
+            item = divineName(quranReferences = listOf("2:255", "55:1")),
+        )
+        setAllahContent()
+
+        composeRule.onNodeWithText("2:255").performClick()
+
+        assertThat(versesOpened).containsExactly(2 to 255)
+    }
+
+    @Test
+    fun `a reference that is not a verse is shown but opens nothing`() {
+        allahDetail.value = CatalogDetailState(
+            isLoading = false,
+            item = divineName(quranReferences = listOf("Al-Fatiha")),
+        )
+        setAllahContent()
+
+        composeRule.onNodeWithText("Al-Fatiha").assertIsNotEnabled().performClick()
+
+        assertThat(versesOpened).isEmpty()
+    }
+
+    // ---- C12: nothing to show ----
+
+    @Test
+    fun `an entry that is not there says so, and goes back to the list (C12)`() {
+        allahDetail.value = CatalogDetailState(isLoading = false, notFound = true)
+        setAllahContent(nameId = 999)
+
+        composeRule.onNodeWithText(string(R.string.catalog_entry_not_found_title)).assertExists()
+        composeRule.onNodeWithText(string(R.string.catalog_entry_not_found_message)).assertExists()
+        composeRule.onNodeWithText(string(R.string.catalog_back_to_list)).performClick()
+
+        assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun `a failed read offers to try again`() {
+        prophetNameDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        setProphetNameContent(nameId = 4)
+        prophetNameEvents.clear()
+
+        composeRule.onNodeWithText(string(R.string.catalog_entry_load_failed)).assertExists()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(prophetNameEvents).containsExactly(CatalogEvent.LoadDetail(4))
+    }
+
+    @Test
+    fun `a name of the ninety-nine that failed to load offers to try again too`() {
+        allahDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        setAllahContent(nameId = 3)
+        allahEvents.clear()
+
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(allahEvents).containsExactly(CatalogEvent.LoadDetail(3))
     }
 
     @Test
@@ -270,5 +359,59 @@ class CatalogDetailScreensTest {
         setProphetNameContent()
 
         composeRule.onNodeWithText("المصطفى").assertIsDisplayed()
+    }
+    // ---- one screen, reused for another entry (the tablet pane does this) ----
+
+    @Test
+    fun `a name page given another id loads that one, and its actions follow`() {
+        var id by androidx.compose.runtime.mutableStateOf(1)
+        allahDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        composeRule.setThemedContent {
+            AsmaUlHusnaDetailScreen(
+                nameId = id,
+                onNavigateBack = { backs++ },
+                onOpenVerse = { surah, ayah -> versesOpened += surah to ayah },
+                viewModel = allahViewModel,
+            )
+        }
+        composeRule.waitForIdle()
+
+        id = 2
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(allahEvents).containsExactly(
+            CatalogEvent.LoadDetail(1), CatalogEvent.LoadDetail(2), CatalogEvent.LoadDetail(2),
+        ).inOrder()
+
+        allahDetail.value = CatalogDetailState(isLoading = false, item = divineName(id = 2, quranReferences = listOf("2:255")))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("2:255").performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites)).performClick()
+        assertThat(versesOpened).containsExactly(2 to 255)
+        assertThat(allahEvents.last()).isEqualTo(CatalogEvent.ToggleFavorite(2))
+    }
+
+    @Test
+    fun `a name of the Prophet given another id loads that one, and retry follows it`() {
+        var id by androidx.compose.runtime.mutableStateOf(1)
+        prophetNameDetail.value = CatalogDetailState(isLoading = false, failed = true)
+        composeRule.setThemedContent {
+            AsmaUnNabiDetailScreen(nameId = id, onNavigateBack = { backs++ }, viewModel = prophetNameViewModel)
+        }
+        composeRule.waitForIdle()
+
+        id = 7
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.try_again)).performClick()
+
+        assertThat(prophetNameEvents).containsExactly(
+            CatalogEvent.LoadDetail(1), CatalogEvent.LoadDetail(7), CatalogEvent.LoadDetail(7),
+        ).inOrder()
+
+        prophetNameDetail.value = CatalogDetailState(isLoading = false, item = prophetName(id = 7))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(string(R.string.add_to_favorites)).performClick()
+        assertThat(prophetNameEvents.last()).isEqualTo(CatalogEvent.ToggleFavorite(7))
     }
 }

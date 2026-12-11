@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -25,19 +26,21 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -53,7 +57,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import com.arshadshah.nimaz.presentation.components.organisms.NimazOverflowMenu
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
@@ -64,10 +74,12 @@ import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.AyahReference
 import com.arshadshah.nimaz.domain.model.MushafLineType
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
+import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -77,12 +89,14 @@ import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.AyahActionSheet
 import com.arshadshah.nimaz.presentation.components.molecules.AyahSheetActions
 import com.arshadshah.nimaz.presentation.components.molecules.MushafPageBar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NoteEditorSheet
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderAnchorBar
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderGoToSheet
+import com.arshadshah.nimaz.presentation.components.molecules.RecitationNowPlaying
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationSheet
 import com.arshadshah.nimaz.presentation.components.molecules.SurahHeaderCartouche
 import com.arshadshah.nimaz.presentation.components.organisms.AyahItem
@@ -90,7 +104,13 @@ import com.arshadshah.nimaz.presentation.components.organisms.MushafLinePage
 import com.arshadshah.nimaz.presentation.components.organisms.MushafPage
 import com.arshadshah.nimaz.presentation.components.organisms.PassageHeading
 import com.arshadshah.nimaz.presentation.components.organisms.TajweedLegendSheet
+import com.arshadshah.nimaz.presentation.components.organisms.AyahTranslationBottomSheet
+import com.arshadshah.nimaz.presentation.components.organisms.MushafAyahActions
 import com.arshadshah.nimaz.presentation.components.organisms.copyAyahToClipboard
+import com.arshadshah.nimaz.presentation.components.organisms.dismissAyahPopupOnTouch
+import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafAyahActionsState
+import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafPopupHost
+import com.arshadshah.nimaz.presentation.components.organisms.showsTranslationButton
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
@@ -117,6 +137,8 @@ fun QuranReaderScreen(
     onNavigateToSubjects: (surahNumber: Int?) -> Unit = {},
     onNavigateToNextSurah: (Int) -> Unit = {},
     onNavigateToReciters: () -> Unit = {},
+    /** The active khatam, opened from the top bar's progress pill. */
+    onNavigateToKhatam: (khatamId: Long) -> Unit = {},
     onPageModeChanged: (Boolean) -> Unit = {},
     viewModel: QuranViewModel = hiltViewModel()
 ) {
@@ -132,11 +154,21 @@ fun QuranReaderScreen(
     // The verse the ayah sheet is acting on, or null when it is closed. State, not navigation:
     // the sheet is raised over the reader and must leave the reading position exactly as it is.
     var sheetAyah by remember { mutableStateOf<Ayah?>(null) }
+    // The verse whose translation sheet is open — reached from the verse sheet in Mushaf view,
+    // where the translation is not already on the page.
+    var translationAyah by remember { mutableStateOf<Ayah?>(null) }
+    // The verse list's popup: the same five actions the Mushaf page offers, anchored at the
+    // verse tapped. Its own state rather than a page's, since the list has no pages.
+    val listPopup = rememberMushafAyahActionsState()
+    val listPopupHost = rememberMushafPopupHost(listPopup)
     // The verse whose note is being written, or null when the editor is closed.
     var noteAyah by remember { mutableStateOf<Ayah?>(null) }
     var showRecitationSheet by remember { mutableStateOf(false) }
     var showGoToSheet by remember { mutableStateOf(false) }
     val copiedMessage = stringResource(R.string.ayah_copied_to_clipboard)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pageUnmarkedMessage = stringResource(R.string.quran_page_marked_unread)
+    val undoLabel = stringResource(R.string.undo)
     var savedListIndex by rememberSaveable { mutableIntStateOf(0) }
     var savedListOffset by rememberSaveable { mutableIntStateOf(0) }
     var pendingScrollRestore by rememberSaveable { mutableStateOf(false) }
@@ -166,14 +198,21 @@ fun QuranReaderScreen(
                 ReadingMode.JUZ, ReadingMode.PAGE -> state.ayahs
             }
             if (ayahs.isNotEmpty()) {
-                val idx = (listState.firstVisibleItemIndex - 1).coerceIn(0, ayahs.size - 1)
+                val idx = ayahIndexForListItem(
+                    itemIndex = listState.firstVisibleItemIndex,
+                    readingMode = state.readingMode,
+                    hasBanner = state.surahWithAyahs != null,
+                    ayahCount = ayahs.size,
+                )
                 val ayah = ayahs[idx]
                 viewModel.onEvent(
                     QuranEvent.UpdateReadingPosition(
                         surah = ayah.surahNumber,
                         ayah = ayah.numberInSurah,
                         page = ayah.page,
-                        juz = ayah.juz
+                        juz = ayah.juz,
+                        // Leaving: the view model's wait-until-settled would be cancelled with it.
+                        saveNow = true,
                     )
                 )
             }
@@ -223,7 +262,12 @@ fun QuranReaderScreen(
         }
         if (ayahs.isEmpty()) return@LaunchedEffect
 
-        val ayahIdx = (currentAyahIndex - 1).coerceIn(0, ayahs.size - 1)
+        val ayahIdx = ayahIndexForListItem(
+            itemIndex = currentAyahIndex,
+            readingMode = state.readingMode,
+            hasBanner = state.surahWithAyahs != null,
+            ayahCount = ayahs.size,
+        )
         val ayah = ayahs[ayahIdx]
 
         viewModel.onEvent(
@@ -237,11 +281,20 @@ fun QuranReaderScreen(
     }
 
     // Scroll to initial ayah when content first loads (for search/bookmarks/favorites navigation)
-    LaunchedEffect(state.surahWithAyahs, initialAyahNumber) {
+    //
+    // Once per surah and verse asked for. It used to be keyed on the surah's data alone, which
+    // changes on every bookmark, favourite and note — so bookmarking verse 40 after opening at 10
+    // threw the reader back to 10.
+    var initialScrollDoneFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val loadedSurahNumber = state.surahWithAyahs?.surah?.number
+    LaunchedEffect(loadedSurahNumber, initialAyahNumber) {
         if (initialAyahNumber > 1 && state.readingMode == ReadingMode.SURAH) {
             val ayahs = state.surahWithAyahs?.ayahs ?: return@LaunchedEffect
+            val key = "$loadedSurahNumber:$initialAyahNumber"
+            if (initialScrollDoneFor == key) return@LaunchedEffect
             val idx = ayahs.indexOfFirst { it.numberInSurah == initialAyahNumber }
             if (idx >= 0) {
+                initialScrollDoneFor = key
                 listState.animateScrollToItem(idx + 1) // +1 for banner
             }
         }
@@ -287,11 +340,27 @@ fun QuranReaderScreen(
     // In dual mode: one spread per two pages (spread i → right page = 2i+1, left page = 2i+2)
     val pagerPageCount = if (isDualPageMode) (totalPages + 1) / 2 else totalPages
 
-    // Stable initial page — computed once when entering page view
+    // Stable initial page — computed once when entering page view.
+    //
+    // The verse at the top of the list, not the surah's first: switching to the mushaf at 2:255
+    // used to open page 2 rather than page 42. Its page comes from the edition on screen, with
+    // the Madani page as the fallback while that edition's ranges load.
     val initialPageForPager = remember(state.readingMode, usePageView) {
         when {
             state.readingMode == ReadingMode.PAGE && pageNumber != null -> pageNumber
-            usePageView && displayAyahs.isNotEmpty() -> displayAyahs.first().page
+            usePageView && displayAyahs.isNotEmpty() -> {
+                val atTop = displayAyahs[
+                    ayahIndexForListItem(
+                        itemIndex = listState.firstVisibleItemIndex,
+                        readingMode = state.readingMode,
+                        hasBanner = state.surahWithAyahs != null,
+                        ayahCount = displayAyahs.size,
+                    )
+                ]
+                state.pagination.pageForAyah(atTop.id)
+                    ?: atTop.page.takeIf { state.mushafScript == MushafScript.MADANI }
+                    ?: displayAyahs.first().page
+            }
             else -> null
         }
     }
@@ -333,24 +402,47 @@ fun QuranReaderScreen(
     // who started audio and then went to read something else is the reader arguing with them;
     // the highlight alone still says where the recitation is. In mushaf mode this turns the
     // page, which the list-only version could not do at all.
-    LaunchedEffect(audioState.currentAyahId, audioState.followAlong) {
-        if (audioState.currentAyahId <= 0 || !audioState.followAlong) return@LaunchedEffect
-        val recitedAyahs = when (state.readingMode) {
-            ReadingMode.SURAH -> state.surahWithAyahs?.ayahs ?: emptyList()
-            ReadingMode.JUZ, ReadingMode.PAGE -> state.ayahs
+    //
+    // Keyed on what the target is *resolved from* as well, not only on the verse: when playback
+    // starts before the page ranges or the verse list have loaded, the first run finds nothing,
+    // and without these keys it never ran again until the next verse.
+    val followPagination = state.pagination
+    LaunchedEffect(
+        audioState.currentAyahId,
+        audioState.followAlong,
+        audioState.isActive,
+        followPagination,
+        displayAyahs,
+        pagerState,
+        isDualPageMode,
+    ) {
+        if (!audioState.isActive || audioState.currentAyahId <= 0 || !audioState.followAlong) {
+            return@LaunchedEffect
         }
-        val recited = recitedAyahs.firstOrNull { it.id == audioState.currentAyahId }
         if (usePageView || state.readingMode == ReadingMode.PAGE) {
-            // Mushaf mode: turn to the page the verse is printed on.
-            val targetPage = recited?.page ?: return@LaunchedEffect
+            // Mushaf mode: turn to the page the verse is printed on *in the edition on screen*.
+            // `Ayah.page` is the Madani page; in the 16-line edition the same verse sits on a
+            // different page, so turning by it landed on the wrong page and the highlight was
+            // nowhere to be seen. The active pagination knows the right one; `Ayah.page` is only
+            // the fallback for an edition whose ranges have not loaded.
+            val ayahId = audioState.currentAyahId
+            val targetPage = followPagination.pageForAyah(ayahId)
+                ?: (ayahById[ayahId] ?: displayAyahs.firstOrNull { it.id == ayahId })
+                    ?.page
+                    ?.takeIf { state.mushafScript == MushafScript.MADANI }
+                ?: return@LaunchedEffect
             pagerState?.let { ps ->
                 val targetIndex =
                     if (isDualPageMode) (targetPage - 1) / 2 else targetPage - 1
                 if (ps.currentPage != targetIndex) ps.animateScrollToPage(targetIndex)
             }
         } else {
-            val idx = recitedAyahs.indexOfFirst { it.id == audioState.currentAyahId }
-            if (idx >= 0) listState.animateScrollToItem(idx + 1)
+            val idx = displayAyahs.indexOfFirst { it.id == audioState.currentAyahId }
+            // The banner is item 0 in surah mode only; juz mode has none, so "+1" there put
+            // the verse *after* the recited one at the top of the screen.
+            val bannerOffset =
+                if (state.readingMode == ReadingMode.SURAH && state.surahWithAyahs != null) 1 else 0
+            if (idx >= 0) listState.animateScrollToItem(idx + bannerOffset)
         }
     }
 
@@ -401,8 +493,133 @@ fun QuranReaderScreen(
         }
     }
 
+    // What the player is about, worked out once for the bar and for the recitation sheet.
+    // In page mode, use current page's ayahs for audio playback. In 16-line mode the
+    // pager index is an IndoPak page number (1-548) — an unrelated scheme from the
+    // Madani-keyed pageCache (populated via QuranEvent.LoadPage) — so it must be
+    // resolved from the IndoPak layout cache instead, or the bar shows/plays the wrong
+    // ayah (#280 review).
+    val currentPageAyahsForAudio = if (pagerState != null) {
+        val currentQuranPageForAudio = if (isDualPageMode) {
+            pagerState.settledPage * 2 + 1 // right page of current spread
+        } else {
+            pagerState.settledPage + 1
+        }
+        if (state.useLineAccurateLayout) {
+            state.mushafPageLayoutCache[currentQuranPageForAudio]
+                ?.let { buildOrderedPageAyahsFromLayout(it, ayahById) }
+                ?: displayAyahs
+        } else {
+            state.pageCache[currentQuranPageForAudio] ?: displayAyahs
+        }
+    } else {
+        displayAyahs
+    }
+
+    // When audio is active, the bar should track the highlighted (audible)
+    // ayah — sourced from audioState so it matches the highlight without
+    // depending on the auto-scroll animation settling. Scroll position is
+    // only the right source for "play from here" before playback starts.
+    val playingAyah = if (audioState.isActive && audioState.currentAyahId > 0) {
+        displayAyahs.find { it.id == audioState.currentAyahId }
+    } else null
+
+    val currentReaderAyah = playingAyah ?: when {
+        pagerState != null -> currentPageAyahsForAudio.firstOrNull()
+        displayAyahs.isNotEmpty() -> displayAyahs[
+            ayahIndexForListItem(
+                itemIndex = listState.firstVisibleItemIndex,
+                readingMode = state.readingMode,
+                hasBanner = state.surahWithAyahs != null,
+                ayahCount = displayAyahs.size,
+            )
+        ]
+
+        else -> null
+    }
+
+    // While audio is active the bar describes the **recitation**, not the reader. Open
+    // surah 15 with surah 2 playing and `displayAyahs` no longer contains the recited
+    // verse, so `playingAyah` is null and the bar fell back to the reader's position —
+    // it kept playing Al-Baqarah while announcing Al-Hijr. `audioState` knows which
+    // surah and how far in whether or not that verse is on screen.
+    val audioSurah = audioState.currentSurahNumber
+        .takeIf { audioState.isActive && it > 0 }
+        ?.let { surahByNumber[it] }
+
+    val readerSurah = audioSurah
+        ?: currentReaderAyah?.let { surahByNumber[it.surahNumber] }
+    val readerSurahName = readerSurah?.nameEnglish
+        ?: audioState.currentTitle.takeIf { audioState.isActive && it.isNotBlank() }
+        ?: state.surahWithAyahs?.surah?.nameEnglish
+        ?: ""
+    val readerTotalAyahs = when {
+        audioSurah != null -> audioSurah.ayahCount
+        audioState.isActive && audioState.totalAyahs > 0 -> audioState.totalAyahs
+        else -> readerSurah?.ayahCount ?: 0
+    }
+
+    // The recited verse where it is resolvable, the playlist's own index where it is not — a
+    // verse from another surah is not in `displayAyahs` to look up.
+    val playerAyahInSurah = playingAyah?.numberInSurah
+        ?: audioState.currentAyahIndex.takeIf { audioState.isActive }?.plus(1)
+        ?: currentReaderAyah?.numberInSurah ?: 0
+    // Page and juz only for a verse actually in hand: guessing them for an off-screen verse
+    // would be inventing a coordinate.
+    val playerPage = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })?.page ?: 0
+    val playerJuz = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })?.juz ?: 0
+    val onPlayerPlayClick: () -> Unit = {
+        if (audioState.isPlaying) {
+            viewModel.onEvent(QuranEvent.PauseAudio)
+        } else if (audioState.isActive && !audioState.isPreparing) {
+            viewModel.onEvent(QuranEvent.ResumeAudio)
+        } else if (!audioState.isPreparing && currentReaderAyah != null) {
+            // Start audio from the currently displayed ayah, not the
+            // surah's first — preserves the reader's context.
+            viewModel.onEvent(
+                QuranEvent.PlayAyahAudio(
+                    ayahGlobalId = currentReaderAyah.id,
+                    surahNumber = currentReaderAyah.surahNumber,
+                    ayahNumber = currentReaderAyah.numberInSurah
+                )
+            )
+        }
+    }
+
+    // Only offered where switching is meaningful: dedicated page mode has nothing to toggle to.
+    val canToggleView = usePageView ||
+            state.readingMode == ReadingMode.SURAH ||
+            state.readingMode == ReadingMode.JUZ
+    val passagesLabel = stringResource(R.string.surah_info_passages)
+    val subjectsSurah = state.surahWithAyahs?.surah?.number
+    // Scoped to the surah on screen where there is one, and labelled as such. "Topics" opening
+    // the whole index from inside a surah was the reader asking a question about these verses
+    // and being handed the table of contents for all 114.
+    val subjectsLabel = if (subjectsSurah != null) {
+        stringResource(R.string.surah_info_subjects)
+    } else {
+        stringResource(R.string.quran_topics_title)
+    }
+    val tajweedLabel = stringResource(R.string.tajweed_colour_guide)
+    val settingsLabel = stringResource(R.string.cd_settings)
+    val translationModeLabel = stringResource(R.string.reader_mode_translation)
+    val mushafModeLabel = stringResource(R.string.reader_mode_mushaf)
+
     NimazScreenScaffold(
         topBar = {
+          BoxWithConstraints {
+            // At 360dp and 1.3x text the khatam pill, the mode icon and ⋮ left the surah's name
+            // as "T…". The bar gives the title room for six characters first: when it cannot,
+            // the mode control moves into ⋮. The pill has no icon left to drop.
+            val fit = readerTopBarFit(
+                barWidth = maxWidth,
+                title = headerTitle,
+                khatamLabel = state.activeKhatamId?.let {
+                    khatamPillLabel(state.khatamReadAyahIds.size)
+                },
+                hasModeIcon = canToggleView,
+            )
+            val modeInOverflow = canToggleView && fit != ReaderTopBarFit.Full
             NimazBackTopAppBar(
                 title = headerTitle,
                 // Where you are is said once, in the anchor bar below, which is also the control
@@ -410,215 +627,131 @@ fun QuranReaderScreen(
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
                 actions = {
-                    // Khatam progress indicator
-                    if (state.activeKhatamId != null) {
-                        val khatamProgress =
-                            state.khatamReadAyahIds.size.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                progress = { khatamProgress },
-                                modifier = Modifier.size(28.dp),
-                                color = MaterialTheme.colorScheme.tertiary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                strokeWidth = 3.dp
-                            )
-                            Text(
-                                text = "${(khatamProgress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.sp),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                    // Khatam progress: a pill that fills with teal as the khatam does, with the
+                    // percentage on top, read by TalkBack as one phrase, that opens the khatam.
+                    state.activeKhatamId?.let { khatamId ->
+                        KhatamProgressBadge(
+                            readAyahs = state.khatamReadAyahIds.size,
+                            onClick = { onNavigateToKhatam(khatamId) },
+                            // The group pads 2dp and each icon sits 12dp inside its 48dp button,
+                            // so 12 + 2 puts the pill 14dp from the group's edge and 14dp from
+                            // the next icon — the overflow icon's inset at the other end.
+                            modifier = Modifier.padding(start = 12.dp, end = 2.dp),
+                        )
                     }
-                    // Reader controls collapsed into one overflow menu so the bar stays
-                    // minimal and nothing floats over the Arabic text. The view toggle is
-                    // only offered where switching is meaningful (dedicated page mode has
-                    // nothing to toggle to).
-                    var menuExpanded by remember { mutableStateOf(false) }
                     var modeMenuExpanded by remember { mutableStateOf(false) }
-                    val canToggleView = usePageView ||
-                            state.readingMode == ReadingMode.SURAH ||
-                            state.readingMode == ReadingMode.JUZ
 
                     // Reading mode gets its own control rather than a row buried in the
-                    // overflow next to Passages and Settings. Two modes, not three: the
-                    // 16-line edition is a *script* (`MushafScript`, a persisted
-                    // `SettingsQuran` preference that also changes the page count), not a view
-                    // of the same page, so it stays in reader settings — putting it here would
-                    // mean two places writing one preference. The icon shows the mode you are
-                    // in, which nothing on the screen said before.
-                    if (canToggleView) {
-                        IconButton(
+                    // overflow next to Passages and Settings — while the bar has room for it.
+                    // Two modes, not three: the 16-line edition is a *script* (`MushafScript`,
+                    // a persisted `SettingsQuran` preference that also changes the page count),
+                    // not a view of the same page, so it stays in reader settings — putting it
+                    // here would mean two places writing one preference. The icon shows the
+                    // mode you are in, which nothing on the screen said before.
+                    if (canToggleView && !modeInOverflow) {
+                        NimazIconButton(
+                            icon = if (usePageView) Icons.Default.AutoStories
+                            else Icons.AutoMirrored.Filled.ViewList,
                             onClick = { modeMenuExpanded = true },
+                            contentDescription = stringResource(R.string.reader_mode),
                             modifier = Modifier.testTag(ScreenTags.QuranReaderModeMenu),
-                        ) {
-                            NimazIcon(
-                                imageVector = if (usePageView) Icons.Default.AutoStories
-                                else Icons.AutoMirrored.Filled.ViewList,
-                                contentDescription = stringResource(R.string.reader_mode)
-                            )
-                        }
+                        )
                         NimazDropdownMenu(
                             expanded = modeMenuExpanded,
                             onDismissRequest = { modeMenuExpanded = false },
                         ) {
-                            NimazDropdownRow(
-                                text = stringResource(R.string.reader_mode_translation),
-                                leadingIcon = Icons.AutoMirrored.Filled.ViewList,
-                                selected = !usePageView,
-                                onClick = {
-                                    usePageView = false
-                                    modeMenuExpanded = false
-                                },
-                            )
-                            NimazDropdownRow(
-                                text = stringResource(R.string.reader_mode_mushaf),
-                                leadingIcon = Icons.Default.AutoStories,
-                                selected = usePageView,
-                                onClick = {
-                                    usePageView = true
-                                    modeMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = { menuExpanded = true }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.cd_more_options)
-                        )
-                    }
-                    NimazDropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        // The surah's table of contents, opened at the verse being read.
-                        // Reachable here and not only from surah info, because "what is this
-                        // passage about, and what comes next" is a question you have while
-                        // reading, not one you back out to an info screen to ask.
-                        if (state.passages.isNotEmpty()) {
-                            val readingSurah = state.surahWithAyahs?.surah?.number
-                            val readingAyah = state.surahWithAyahs?.ayahs
-                                ?.getOrNull((currentAyahIndex - 1).coerceAtLeast(0))
-                                ?.numberInSurah
-                            if (readingSurah != null) {
-                                NimazDropdownRow(
-                                    text = stringResource(R.string.surah_info_passages),
-                                    leadingIcon = Icons.AutoMirrored.Filled.List,
+                            NimazDropdownChoiceList(items = listOf(false, true)) { page ->
+                                NimazDropdownChoiceRow(
+                                    text = if (page) mushafModeLabel else translationModeLabel,
+                                    leadingIcon = if (page) Icons.Default.AutoStories
+                                    else Icons.AutoMirrored.Filled.ViewList,
+                                    selected = usePageView == page,
                                     onClick = {
-                                        menuExpanded = false
-                                        onNavigateToPassages(readingSurah, readingAyah ?: 1)
+                                        usePageView = page
+                                        modeMenuExpanded = false
                                     },
                                 )
                             }
                         }
-                        // Scoped to the surah on screen where there is one, and labelled as
-                        // such. "Topics" opening the whole index from inside a surah was the
-                        // reader asking a question about these verses and being handed the
-                        // table of contents for all 114.
-                        val subjectsSurah = state.surahWithAyahs?.surah?.number
-                        NimazDropdownRow(
-                            text = if (subjectsSurah != null) {
-                                stringResource(R.string.surah_info_subjects)
-                            } else {
-                                stringResource(R.string.quran_topics_title)
-                            },
-                            leadingIcon = Icons.Default.AccountTree,
-                            onClick = {
-                                menuExpanded = false
-                                onNavigateToSubjects(subjectsSurah)
-                            },
-                        )
-                        if (state.showTajweed) {
-                            NimazDropdownRow(
-                                text = stringResource(R.string.tajweed_colour_guide),
-                                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
-                                onClick = {
-                                    menuExpanded = false
-                                    showTajweedLegend = true
-                                },
+                    }
+
+                    // Reader controls collapsed into one overflow menu so the bar stays
+                    // minimal and nothing floats over the Arabic text.
+                    val overflow = buildList {
+                        if (modeInOverflow) {
+                            add(
+                                NimazMenuAction(
+                                    text = translationModeLabel,
+                                    icon = Icons.AutoMirrored.Filled.ViewList,
+                                    onClick = { usePageView = false },
+                                    selected = !usePageView,
+                                )
+                            )
+                            add(
+                                NimazMenuAction(
+                                    text = mushafModeLabel,
+                                    icon = Icons.Default.AutoStories,
+                                    onClick = { usePageView = true },
+                                    selected = usePageView,
+                                )
                             )
                         }
-                        NimazDropdownRow(
-                            text = stringResource(R.string.cd_settings),
-                            leadingIcon = Icons.Default.Settings,
-                            onClick = {
-                                menuExpanded = false
-                                onNavigateToQuranSettings()
-                            },
+                        // The surah's table of contents, opened at the verse being read.
+                        // Reachable here and not only from surah info, because "what is this
+                        // passage about, and what comes next" is a question you have while
+                        // reading, not one you back out to an info screen to ask.
+                        val readingSurah = state.surahWithAyahs?.surah?.number
+                        if (state.passages.isNotEmpty() && readingSurah != null) {
+                            add(
+                                NimazMenuAction(
+                                    text = passagesLabel,
+                                    icon = Icons.AutoMirrored.Filled.List,
+                                    onClick = {
+                                        val readingAyah = state.surahWithAyahs?.ayahs
+                                            ?.getOrNull(
+                                                ayahIndexForListItem(
+                                                    itemIndex = currentAyahIndex,
+                                                    readingMode = state.readingMode,
+                                                    hasBanner = true,
+                                                    ayahCount = state.surahWithAyahs?.ayahs?.size ?: 0,
+                                                )
+                                            )
+                                            ?.numberInSurah
+                                        onNavigateToPassages(readingSurah, readingAyah ?: 1)
+                                    },
+                                )
+                            )
+                        }
+                        add(
+                            NimazMenuAction(
+                                text = subjectsLabel,
+                                icon = Icons.Default.AccountTree,
+                                onClick = { onNavigateToSubjects(subjectsSurah) },
+                            )
+                        )
+                        if (state.showTajweed) {
+                            add(
+                                NimazMenuAction(
+                                    text = tajweedLabel,
+                                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                                    onClick = { showTajweedLegend = true },
+                                )
+                            )
+                        }
+                        add(
+                            NimazMenuAction(
+                                text = settingsLabel,
+                                icon = Icons.Default.Settings,
+                                onClick = onNavigateToQuranSettings,
+                            )
                         )
                     }
+                    NimazOverflowMenu(actions = overflow)
                 },
             )
+          }
         },
         bottomBar = {
-            // In page mode, use current page's ayahs for audio playback. In 16-line mode the
-            // pager index is an IndoPak page number (1-548) — an unrelated scheme from the
-            // Madani-keyed pageCache (populated via QuranEvent.LoadPage) — so it must be
-            // resolved from the IndoPak layout cache instead, or the bar shows/plays the wrong
-            // ayah (#280 review).
-            val currentPageAyahsForAudio = if (pagerState != null) {
-                val currentQuranPageForAudio = if (isDualPageMode) {
-                    pagerState.settledPage * 2 + 1 // right page of current spread
-                } else {
-                    pagerState.settledPage + 1
-                }
-                if (state.useLineAccurateLayout) {
-                    state.mushafPageLayoutCache[currentQuranPageForAudio]
-                        ?.let { buildOrderedPageAyahsFromLayout(it, ayahById) }
-                        ?: displayAyahs
-                } else {
-                    state.pageCache[currentQuranPageForAudio] ?: displayAyahs
-                }
-            } else {
-                displayAyahs
-            }
-
-            // When audio is active, the bar should track the highlighted (audible)
-            // ayah — sourced from audioState so it matches the highlight without
-            // depending on the auto-scroll animation settling. Scroll position is
-            // only the right source for "play from here" before playback starts.
-            val playingAyah = if (audioState.isActive && audioState.currentAyahId > 0) {
-                displayAyahs.find { it.id == audioState.currentAyahId }
-            } else null
-
-            val currentReaderAyah = playingAyah ?: when {
-                pagerState != null -> currentPageAyahsForAudio.firstOrNull()
-                displayAyahs.isNotEmpty() -> {
-                    val idx = (listState.firstVisibleItemIndex - 1)
-                        .coerceIn(0, displayAyahs.lastIndex)
-                    displayAyahs[idx]
-                }
-
-                else -> null
-            }
-
-            // While audio is active the bar describes the **recitation**, not the reader. Open
-            // surah 15 with surah 2 playing and `displayAyahs` no longer contains the recited
-            // verse, so `playingAyah` is null and the bar fell back to the reader's position —
-            // it kept playing Al-Baqarah while announcing Al-Hijr. `audioState` knows which
-            // surah and how far in whether or not that verse is on screen.
-            val audioSurah = audioState.currentSurahNumber
-                .takeIf { audioState.isActive && it > 0 }
-                ?.let { surahByNumber[it] }
-
-            val readerSurah = audioSurah
-                ?: currentReaderAyah?.let { surahByNumber[it.surahNumber] }
-            val readerSurahName = readerSurah?.nameEnglish
-                ?: audioState.currentTitle.takeIf { audioState.isActive && it.isNotBlank() }
-                ?: state.surahWithAyahs?.surah?.nameEnglish
-                ?: ""
-            val readerTotalAyahs = when {
-                audioSurah != null -> audioSurah.ayahCount
-                audioState.isActive && audioState.totalAyahs > 0 -> audioState.totalAyahs
-                else -> readerSurah?.ayahCount ?: 0
-            }
-
             AudioBottomBar(
                 isAudioActive = audioState.isActive,
                 isPlaying = audioState.isPlaying,
@@ -628,35 +761,11 @@ fun QuranReaderScreen(
                 downloadedCount = audioState.downloadedCount,
                 totalToDownload = audioState.totalToDownload,
                 surahName = readerSurahName,
-                // The recited verse where it is resolvable, the playlist's own index where it
-                // is not — a verse from another surah is not in `displayAyahs` to look up.
-                currentAyahInSurah = playingAyah?.numberInSurah
-                    ?: audioState.currentAyahIndex.takeIf { audioState.isActive }?.plus(1)
-                    ?: currentReaderAyah?.numberInSurah ?: 0,
+                currentAyahInSurah = playerAyahInSurah,
                 totalAyahsInSurah = readerTotalAyahs,
-                // Page and juz only for a verse actually in hand: guessing them for an
-                // off-screen verse would be inventing a coordinate.
-                pageNumber = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })
-                    ?.page ?: 0,
-                juzNumber = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })
-                    ?.juz ?: 0,
-                onPlayClick = {
-                    if (audioState.isPlaying) {
-                        viewModel.onEvent(QuranEvent.PauseAudio)
-                    } else if (audioState.isActive && !audioState.isPreparing) {
-                        viewModel.onEvent(QuranEvent.ResumeAudio)
-                    } else if (!audioState.isPreparing && currentReaderAyah != null) {
-                        // Start audio from the currently displayed ayah, not the
-                        // surah's first — preserves the reader's context.
-                        viewModel.onEvent(
-                            QuranEvent.PlayAyahAudio(
-                                ayahGlobalId = currentReaderAyah.id,
-                                surahNumber = currentReaderAyah.surahNumber,
-                                ayahNumber = currentReaderAyah.numberInSurah
-                            )
-                        )
-                    }
-                },
+                pageNumber = playerPage,
+                juzNumber = playerJuz,
+                onPlayClick = onPlayerPlayClick,
                 positionMs = audioState.position,
                 durationMs = audioState.duration,
                 reciterName = audioState.reciterName,
@@ -679,6 +788,17 @@ fun QuranReaderScreen(
 
                     RecitationRepeat.Surah ->
                         stringResource(R.string.recitation_repeat_summary_surah)
+                },
+                repeatShort = when (val repeat = audioState.repeat) {
+                    is RecitationRepeat.Ayah -> stringResource(
+                        R.string.recitation_speed_label, repeat.times.toString()
+                    )
+
+                    is RecitationRepeat.Range -> stringResource(
+                        R.string.surah_info_number_range, repeat.fromAyah, repeat.toAyah
+                    )
+
+                    else -> null
                 },
                 onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
                 onNextAyah = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
@@ -731,6 +851,7 @@ fun QuranReaderScreen(
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         // Opts out of the app ornament: long-form Arabic needs a plain backdrop.
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
@@ -778,9 +899,23 @@ fun QuranReaderScreen(
                         isKhatamActive = state.activeKhatamId != null,
                         khatamReadAyahIds = state.khatamReadAyahIds,
                         onKhatamTogglePage = { pageAyahs ->
-                            viewModel.onEvent(
-                                QuranEvent.TogglePageKhatam(pageAyahs.map { it.id })
-                            )
+                            val ids = pageAyahs.map { it.id }
+                            val wasRead = ids.all { it in state.khatamReadAyahIds }
+                            viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                            // Unticking a page is the one that loses something, so it is the
+                            // one that can be undone — the same event again marks it read.
+                            if (wasRead) {
+                                coroutineScope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = pageUnmarkedMessage,
+                                        actionLabel = undoLabel,
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                                    }
+                                }
+                            }
                         },
                         onNavigatePrevious = {
                             coroutineScope.launch {
@@ -806,6 +941,13 @@ fun QuranReaderScreen(
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 val highlightedAyahId =
                                     if (audioState.isActive) audioState.currentAyahId else null
+                                // Scroll inside the page to the recited verse — only on the page
+                                // the reader is looking at. A neighbour the pager keeps composed
+                                // must not ask to be brought into view, or it would drag the
+                                // pager off the page being read.
+                                val followHighlight = audioState.followAlong &&
+                                    audioState.isActive &&
+                                    pageIndex == pagerState.currentPage
 
                                 if (isDualPageMode) {
                                     // Dual-page spread: right page (lower number) + left page (higher number)
@@ -827,7 +969,8 @@ fun QuranReaderScreen(
                                                 surahMap = surahMap,
                                                 state = state,
                                                 highlightedAyahId = highlightedAyahId,
-                                                favoriteAyahIds = favoriteAyahIds,
+                                                followHighlight = followHighlight,
+                                                onMoreClick = { sheetAyah = it },
                                                 ayahById = ayahById,
                                                 onEvent = viewModel::onEvent,
                                                 onNavigateToTafseer = onNavigateToTafseer,
@@ -852,7 +995,8 @@ fun QuranReaderScreen(
                                             surahMap = surahMap,
                                             state = state,
                                             highlightedAyahId = highlightedAyahId,
-                                            favoriteAyahIds = favoriteAyahIds,
+                                            followHighlight = followHighlight,
+                                            onMoreClick = { sheetAyah = it },
                                             ayahById = ayahById,
                                             onEvent = viewModel::onEvent,
                                             onNavigateToTafseer = onNavigateToTafseer,
@@ -877,7 +1021,8 @@ fun QuranReaderScreen(
                                         surahMap = surahMap,
                                         state = state,
                                         highlightedAyahId = highlightedAyahId,
-                                        favoriteAyahIds = favoriteAyahIds,
+                                        followHighlight = followHighlight,
+                                        onMoreClick = { sheetAyah = it },
                                         ayahById = ayahById,
                                         onEvent = viewModel::onEvent,
                                         onNavigateToTafseer = onNavigateToTafseer,
@@ -893,7 +1038,12 @@ fun QuranReaderScreen(
             } else {
                 // Surah/Juz mode: standard LazyColumn
                 val anchorAyah = displayAyahs.getOrNull(
-                    (currentAyahIndex - 1).coerceIn(0, (displayAyahs.size - 1).coerceAtLeast(0))
+                    ayahIndexForListItem(
+                        itemIndex = currentAyahIndex,
+                        readingMode = state.readingMode,
+                        hasBanner = state.surahWithAyahs != null,
+                        ayahCount = displayAyahs.size,
+                    )
                 ) ?: displayAyahs.firstOrNull()
                 val surahStartIds = remember(displayAyahs) {
                     if (displayAyahs.isEmpty()) emptySet()
@@ -930,9 +1080,17 @@ fun QuranReaderScreen(
                         onGoTo = { showGoToSheet = true },
                         goToContentDescription = stringResource(R.string.reader_go_to),
                     )
+                    // Scrolling the list moves the verse out from under its popup.
+                    LaunchedEffect(listState) {
+                        snapshotFlow { listState.isScrollInProgress }
+                            .collect { if (it) listPopup.dismiss() }
+                    }
                     NimazScrollbarBox(
                         state = listState,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .onGloballyPositioned(listPopupHost::onPlaced)
+                            .dismissAyahPopupOnTouch(listPopup),
                     ) {
                         LazyColumn(
                             state = listState,
@@ -995,6 +1153,7 @@ fun QuranReaderScreen(
                                     translationLanguage = state.translationLanguage,
                                     fontSize = state.fontSize,
                                     isHighlighted = isHighlighted,
+                                    isSelected = listPopup.tooltipAyah?.id == ayah.id,
                                     isAudioPlaying = isAudioPlaying,
                                     isFavorite = ayah.id in favoriteAyahIds,
                                     hasNote = ayah.id in state.ayahNotes,
@@ -1002,6 +1161,9 @@ fun QuranReaderScreen(
                                     isKhatamMode = state.activeKhatamId != null,
                                     showTajweed = state.showTajweed,
                                     tajweedUnderline = state.tajweedUnderline,
+                                    // A tap opens the quick popup at the verse; a long press
+                                    // still goes straight to the full sheet.
+                                    onQuickActions = { tap -> listPopupHost.show(ayah, tap) },
                                     onOpenActions = { sheetAyah = ayah },
                                     onKhatamToggle = {
                                         viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
@@ -1012,6 +1174,28 @@ fun QuranReaderScreen(
                                 )
                             }
                         }
+                        // The verse list's popup — the Mushaf page's, by the same rules. More
+                        // re-reads the verse from the list, so the sheet shows a bookmark toggled
+                        // in the popup a moment before.
+                        MushafAyahActions(
+                            state = listPopup,
+                            onPlayClick = { ayah ->
+                                viewModel.onEvent(
+                                    QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                )
+                            },
+                            onBookmarkClick = { ayah ->
+                                viewModel.onEvent(
+                                    QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                )
+                            },
+                            onTafseerClick = { ayah ->
+                                onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
+                            },
+                            onMoreClick = { ayah ->
+                                sheetAyah = displayAyahs.firstOrNull { it.id == ayah.id } ?: ayah
+                            },
+                        )
                     }
                 }
             }
@@ -1103,6 +1287,30 @@ fun QuranReaderScreen(
                 showRecitationSheet = false
             },
             onDismiss = { showRecitationSheet = false },
+            // The phone's bar is one slim row; the seek bar, the clocks and the transport are
+            // here, at the top of the sheet the bar opens.
+            nowPlaying = RecitationNowPlaying(
+                title = readerSurahName,
+                subtitle = listOfNotNull(
+                    stringResource(
+                        R.string.audio_position_ayah_format,
+                        playerAyahInSurah,
+                        readerTotalAyahs,
+                    ),
+                    playerJuz.takeIf { it > 0 }
+                        ?.let { stringResource(R.string.audio_position_juz_format, it) },
+                    playerPage.takeIf { it > 0 }
+                        ?.let { stringResource(R.string.audio_position_page_format, it) },
+                ).joinToString(" · "),
+                isPlaying = audioState.isPlaying,
+                isBusy = audioState.isDownloading || audioState.isPreparing,
+                positionMs = audioState.position,
+                durationMs = audioState.duration,
+                onPlayPause = onPlayerPlayClick,
+                onPrevious = { viewModel.onEvent(QuranEvent.PreviousAyahAudio) },
+                onNext = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
+                onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
+            ).takeIf { audioState.isActive || audioState.isPreparing },
         )
     }
 
@@ -1128,10 +1336,14 @@ fun QuranReaderScreen(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                // Repeat is the player's, and phase 4 gives it a mode of its own. Until then it
-                // starts playback at this verse, which is the honest half of what it will do.
+                // Repeat this verse: the player's ayah repeat (keeping the count the reader
+                // already chose, else the default), then play from here. It used to send only
+                // Play, so "Repeat" played the verse once.
                 onRepeatAyah = {
                     close()
+                    val repeat = audioState.repeat as? RecitationRepeat.Ayah
+                        ?: RecitationRepeat.Ayah(RecitationRepeat.DEFAULT_TIMES)
+                    viewModel.onEvent(QuranEvent.SetRecitationRepeat(repeat))
                     viewModel.onEvent(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
@@ -1179,7 +1391,30 @@ fun QuranReaderScreen(
                     viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
                     close()
                 },
+                // Only in Mushaf view, where the translation is not already on the page — the
+                // verse list prints it under every verse.
+                onTranslation = {
+                    close()
+                    translationAyah = ayah
+                }.takeIf {
+                    isInPageMode && showsTranslationButton(
+                        ayah = ayah,
+                        showTranslation = state.showTranslation,
+                        showTransliteration = state.showTransliteration,
+                    )
+                },
             ),
+        )
+    }
+
+    translationAyah?.let { ayah ->
+        AyahTranslationBottomSheet(
+            translationLanguage = state.translationLanguage,
+            ayah = ayah,
+            surahName = surahByNumber[ayah.surahNumber]?.nameEnglish,
+            showTranslation = state.showTranslation,
+            showTransliteration = state.showTransliteration,
+            onDismissRequest = { translationAyah = null },
         )
     }
 }
@@ -1205,11 +1440,13 @@ private fun ReaderMushafPage(
     surahMap: Map<Int, Surah>,
     state: QuranReaderUiState,
     highlightedAyahId: Int?,
-    favoriteAyahIds: Set<Int>,
+    /** The popup's More: open the full verse sheet. */
+    onMoreClick: (Ayah) -> Unit,
     ayahById: Map<Int, Ayah>,
     onEvent: (QuranEvent) -> Unit,
     onNavigateToTafseer: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
+    followHighlight: Boolean = false,
 ) {
     if (state.useLineAccurateLayout) {
         val layout = state.mushafPageLayoutCache[pageNumber]
@@ -1226,22 +1463,14 @@ private fun ReaderMushafPage(
             MushafLinePage(
                 pageNumber = pageNumber,
                 layout = layout,
-                translationLanguage = state.translationLanguage,
                 surahMap = surahMap,
                 arabicFontSize = state.arabicFontSize,
                 highlightedAyahId = highlightedAyahId,
-                favoriteAyahIds = favoriteAyahIds,
-                showTranslation = state.showTranslation,
-                showTransliteration = state.showTransliteration,
+                followHighlight = followHighlight,
                 ayahLookup = { ayahById[it] },
                 onBookmarkClick = { ayah ->
                     onEvent(
                         QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
-                    )
-                },
-                onFavoriteClick = { ayah ->
-                    onEvent(
-                        QuranEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
@@ -1249,14 +1478,10 @@ private fun ReaderMushafPage(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                onShareClick = { },
-                onCopyClick = { },
                 onTafseerClick = { ayah ->
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
-                isKhatamActive = state.activeKhatamId != null,
-                khatamReadAyahIds = state.khatamReadAyahIds,
-                onKhatamToggle = { ayah -> onEvent(QuranEvent.ToggleKhatamAyah(ayah.id)) },
+                onMoreClick = onMoreClick,
                 modifier = modifier,
             )
         }
@@ -1277,23 +1502,15 @@ private fun ReaderMushafPage(
                 pageNumber = pageNumber,
                 ayahs = ayahs,
                 surahMap = surahMap,
-                translationLanguage = state.translationLanguage,
                 arabicFontSize = state.arabicFontSize,
                 arabicFontFamily = state.arabicFontFamily,
                 highlightedAyahId = highlightedAyahId,
-                favoriteAyahIds = favoriteAyahIds,
+                followHighlight = followHighlight,
                 showTajweed = state.showTajweed,
                 tajweedUnderline = state.tajweedUnderline,
-                showTranslation = state.showTranslation,
-                showTransliteration = state.showTransliteration,
                 onBookmarkClick = { ayah ->
                     onEvent(
                         QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
-                    )
-                },
-                onFavoriteClick = { ayah ->
-                    onEvent(
-                        QuranEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
@@ -1301,18 +1518,135 @@ private fun ReaderMushafPage(
                         QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
-                onShareClick = { },
-                onCopyClick = { },
                 onTafseerClick = { ayah ->
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
-                isKhatamActive = state.activeKhatamId != null,
-                khatamReadAyahIds = state.khatamReadAyahIds,
-                onKhatamToggle = { ayah -> onEvent(QuranEvent.ToggleKhatamAyah(ayah.id)) },
+                onMoreClick = onMoreClick,
                 modifier = modifier,
             )
         }
     }
+}
+
+/**
+ * The active khatam's progress in the reader's top bar: a [NimazProgressPill] that fills from
+ * the left as the khatam does, with the percentage on top — "Done" on solid teal once every
+ * verse is read — announced as "Khatam 13% complete". Tapping it opens the khatam through
+ * [onClick]. The visible pill is 32dp; Material pads its touch area to 48dp.
+ */
+@Composable
+internal fun KhatamProgressBadge(
+    readAyahs: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val percent = khatamPercent(readAyahs)
+    NimazProgressPill(
+        progress = khatamFraction(readAyahs),
+        label = stringResource(R.string.quran_khatam_progress_percent, percent),
+        onClick = onClick,
+        contentDescription = stringResource(R.string.quran_khatam_progress_cd, percent),
+        modifier = modifier.testTag(KHATAM_PILL_TAG),
+    )
+}
+
+/** What the pill shows: the percentage, or "Done" once the khatam is complete. */
+@Composable
+private fun khatamPillLabel(readAyahs: Int): String =
+    if (khatamFraction(readAyahs) >= 1f) {
+        stringResource(R.string.done)
+    } else {
+        stringResource(R.string.quran_khatam_progress_percent, khatamPercent(readAyahs))
+    }
+
+/** The khatam's progress as a fraction of the Quran's verses. */
+private fun khatamFraction(readAyahs: Int): Float =
+    (readAyahs.toFloat() / com.arshadshah.nimaz.domain.model.Khatam.TOTAL_QURAN_AYAHS)
+        .coerceIn(0f, 1f)
+
+/** Whole-number khatam progress for [readAyahs] of the Quran's verses. */
+private fun khatamPercent(readAyahs: Int): Int = (khatamFraction(readAyahs) * 100).toInt()
+
+/** How much the reader's top bar keeps inline, from roomiest to tightest. */
+internal enum class ReaderTopBarFit {
+    /** Khatam pill, the reading-mode icon, and ⋮. */
+    Full,
+
+    /** The reading mode moves into ⋮. */
+    ModeInOverflow,
+}
+
+/**
+ * The roomiest [ReaderTopBarFit] that still leaves the title pill [MinTitleChars] characters
+ * plus an ellipsis, on a bar [barWidth] wide at the current font scale.
+ *
+ * The sums mirror the bar's own layout: `NimazTopAppBar` pads 12dp a side, holds a 48dp back
+ * pill and spaces its three slots 10dp apart; the title pill pads 18dp a side; the actions group
+ * pads 2dp a side around 48dp icon buttons; the progress pill pads its label 12dp a side and is
+ * never narrower than 72dp, and the reader insets it 12dp + 2dp. With the pill's icon gone there
+ * is one step left: when even the mode icon's removal does not free six characters, the title
+ * ellipsizes further, which is the least bad of the options. `QuranReaderKhatamPillTest` holds the result to
+ * the screen as drawn, so a drift in any of these shows up there.
+ */
+@Composable
+private fun readerTopBarFit(
+    barWidth: Dp,
+    title: String,
+    khatamLabel: String?,
+    hasModeIcon: Boolean,
+): ReaderTopBarFit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val pillStyle = MaterialTheme.typography.labelLarge.copy(
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum",
+    )
+    return remember(barWidth, title, khatamLabel, hasModeIcon, density, titleStyle, pillStyle) {
+        with(density) {
+            val shownTitle = if (title.length > MinTitleChars) {
+                title.take(MinTitleChars) + "\u2026"
+            } else {
+                title
+            }
+            val titleNeed = measurer.measure(shownTitle, titleStyle).size.width.toDp() +
+                    TitlePillPadding
+            val pillText = khatamLabel?.let { measurer.measure(it, pillStyle).size.width.toDp() }
+            val pill = pillText?.let { maxOf(it + PillLabelPadding, PillMinWidth) + PillInset }
+                ?: 0.dp
+            val mode = if (hasModeIcon) TopBarIconButton else 0.dp
+            val need = BarChrome + titleNeed + ActionsGroupPadding + pill + mode + TopBarIconButton
+            if (need <= barWidth) ReaderTopBarFit.Full else ReaderTopBarFit.ModeInOverflow
+        }
+    }
+}
+
+/** The fewest characters of the surah's name the top bar keeps before giving up icons. */
+private const val MinTitleChars = 6
+private val BarChrome = 12.dp * 2 + 48.dp + 10.dp * 2
+private val TitlePillPadding = 18.dp * 2
+private val ActionsGroupPadding = 2.dp * 2
+private val TopBarIconButton = 48.dp
+private val PillLabelPadding = 12.dp * 2
+private val PillMinWidth = 72.dp
+private val PillInset = 12.dp + 2.dp
+
+internal const val KHATAM_PILL_TAG = "quran_reader_khatam_pill"
+
+/**
+ * Which verse a row of the reader's list is, given [itemIndex] (the list's row index).
+ */
+internal fun ayahIndexForListItem(
+    itemIndex: Int,
+    readingMode: ReadingMode,
+    hasBanner: Boolean,
+    ayahCount: Int,
+): Int {
+    if (ayahCount <= 0) return 0
+    // The surah banner is item 0 in surah mode only. Juz mode has no banner, so subtracting
+    // one there put the saved place, Play and the top label one verse behind.
+    val bannerItems = if (readingMode == ReadingMode.SURAH && hasBanner) 1 else 0
+    return (itemIndex - bannerItems).coerceIn(0, ayahCount - 1)
 }
 
 /**

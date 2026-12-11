@@ -1,14 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.molecules.tasbih
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,10 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,11 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
-import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceTile
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperSize
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
@@ -71,35 +67,24 @@ fun BeadDesignPickerSheet(
         Column {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(BeadDesigns.all, key = { it.key }) { design ->
-                    val selected = design.key == selectedKey
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { onSelect(design.key) }
+                    // A picture tile: the chosen bead gets the primary outline and the tick
+                    // badge every other choice in the app has, not a gold ring of its own.
+                    NimazChoiceTile(
+                        label = beadDesignLabel(design.key),
+                        selected = design.key == selectedKey,
+                        onClick = { onSelect(design.key) },
+                        pictureModifier = Modifier.size(48.dp),
+                        pictureShape = CircleShape,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
+                                .fillMaxSize()
                                 .background(Brush.radialGradient(design.resting))
-                                .then(
-                                    if (selected) Modifier.border(
-                                        width = 2.5.dp,
-                                        color = NimazColors.TasbihColors.Milestone,
-                                        shape = CircleShape
-                                    ) else Modifier
-                                )
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = beadDesignLabel(design.key),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -135,17 +120,21 @@ fun BeadDesignPickerSheet(
 }
 
 /**
- * Expanded detail of the current tasbih: Arabic, transliteration, translation,
- * Target / Today / Laps tiles, an optional reference, and a Change-dhikr action.
+ * The count chip's sheet: what the old bottom peek held. The dhikr's name and meaning, its Target,
+ * Today and Rounds, the target stepper with quick picks of 33, 99, 100 and 1000, and the dhikr's
+ * reference where it has one — the reference is what makes a dhikr checkable. Changing the dhikr
+ * is the header's job now, so this sheet does not offer it.
+ *
+ * @param preset the dhikr being counted, or null for a free count.
+ * @param totalToday today's banked total *plus* the session in progress.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CurrentTasbihSheet(
+fun TasbihTargetSheet(
     preset: TasbihPreset?,
     targetCount: Int,
     totalToday: Int,
     laps: Int,
-    onChangeDhikr: () -> Unit,
     onTargetChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -153,43 +142,29 @@ fun CurrentTasbihSheet(
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentPadding = PaddingValues(0.dp)
+        contentPadding = PaddingValues(horizontal = 20.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val arabicText = preset?.arabicText
-            if (!arabicText.isNullOrEmpty()) {
-                ArabicText(
-                    text = arabicText,
-                    size = ArabicTextSize.LARGE,
-                    color = NimazColors.TasbihColors.Milestone,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(6.dp))
-            }
-            preset?.transliteration?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(2.dp))
-            }
             Text(
-                text = preset?.translation ?: preset?.name
-                ?: stringResource(R.string.free_count_label),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = preset?.name ?: stringResource(R.string.free_count_label),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
-
-            Spacer(Modifier.height(16.dp))
+            preset?.translation?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -210,67 +185,32 @@ fun CurrentTasbihSheet(
                     Modifier.weight(1f)
                 )
             }
-
-            // Free count: let the user dial in any target.
-            if (preset == null) {
-                Spacer(Modifier.height(12.dp))
-                NimazNumberStepper(
-                    value = targetCount,
-                    onValueChange = onTargetChange,
-                    variant = NimazNumberStepperVariant.SPREAD,
-                    size = NimazNumberStepperSize.MEDIUM,
-                    minValue = 1,
-                    maxValue = 9999
-                )
-            }
-
+            Spacer(Modifier.height(16.dp))
+            NimazNumberStepper(
+                value = targetCount,
+                onValueChange = onTargetChange,
+                variant = NimazNumberStepperVariant.SPREAD,
+                size = NimazNumberStepperSize.MEDIUM,
+                label = stringResource(R.string.tasbih_stat_target),
+                minValue = 1,
+                maxValue = 9999,
+                presets = TARGET_PRESETS,
+            )
             preset?.reference?.takeIf { it.isNotBlank() }?.let { ref ->
                 Spacer(Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = ref,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable { onChangeDhikr() }
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    NimazIcon(
-                        imageVector = Icons.AutoMirrored.Filled.CompareArrows,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = stringResource(R.string.tasbih_change_dhikr),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                Text(
+                    text = ref,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
 }
+
+/** The quick picks under the target stepper: the counts adhkar are said in. */
+internal val TARGET_PRESETS = listOf(33, 99, 100, 1000)
 
 @Composable
 private fun beadDesignLabel(key: String): String = when (key) {

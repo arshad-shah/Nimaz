@@ -9,13 +9,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Constraints
+import com.arshadshah.nimaz.presentation.components.molecules.REFERENCE_FONT_SIZE
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -23,7 +23,6 @@ import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.MushafLineType
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.Surah
-import com.arshadshah.nimaz.domain.model.TranslationLanguage
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTooltip
 import com.arshadshah.nimaz.presentation.components.molecules.MushafDivisionMarks
 import com.arshadshah.nimaz.presentation.components.molecules.MushafLineLayout
@@ -41,12 +40,12 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * counterpart to [MushafPage]. It hosts the line renderer [MushafLineLayout] inside the shared
  * [QuranFrame] and layers on the exact same interactions as the ayah-keyed page:
  *
- *   Ayah tap → inline highlight + [AyahTooltip] (Play, Bookmark, Favorite, Copy, Share,
- *              Tafseer, Khatam) → "Translation" → [AyahTranslationBottomSheet].
+ *   Ayah tap → inline highlight + the verse popup ([AyahTooltip]: Play from here, Tafseer,
+ *              Bookmark, Share, More) → More → the host's `AyahActionSheet`.
  *
  * Unlike [MushafPage] it is driven by a [MushafPageLayout] (grouped by printed line) rather
- * than a `List<Ayah>`. Ayah *content* needed for the tooltip's translation sheet / copy /
- * share is resolved through [ayahLookup]; when the host can't supply a full [Ayah] the page
+ * than a `List<Ayah>`. Ayah *content* needed for the sheet's translation / copy / share is
+ * resolved through [ayahLookup]; when the host can't supply a full [Ayah] the page
  * still works for every id-only action (play, bookmark, favourite, tafseer, khatam) by
  * reconstructing a minimal [Ayah] from the layout itself, so no interaction is lost.
  *
@@ -63,27 +62,22 @@ fun MushafLinePage(
     arabicFontSize: Float = 24f,
     arabicFontFamily: FontFamily = IndoPakFontFamily,
     highlightedAyahId: Int? = null,
-    favoriteAyahIds: Set<Int> = emptySet(),
-    showTranslation: Boolean = true,
-    showTransliteration: Boolean = false,
-    /** Language of the translation prose in the ayah sheet — decides face and leading. */
-    translationLanguage: TranslationLanguage = TranslationLanguage.ENGLISH,
+    /** Scroll the page so [highlightedAyahId] stays in view — the reader's follow-along. */
+    followHighlight: Boolean = false,
     ayahLookup: (Int) -> Ayah? = { null },
     onBookmarkClick: (Ayah) -> Unit = {},
-    onFavoriteClick: (Ayah) -> Unit = {},
     onPlayClick: (Ayah) -> Unit = {},
     onShareClick: (Ayah) -> Unit = {},
-    onCopyClick: (Ayah) -> Unit = {},
-    isKhatamActive: Boolean = false,
-    khatamReadAyahIds: Set<Int> = emptySet(),
-    onKhatamToggle: (Ayah) -> Unit = {},
     onTafseerClick: (Ayah) -> Unit = {},
+    /** The popup's More: open the full verse sheet for this verse. */
+    onMoreClick: (Ayah) -> Unit = {},
 ) {
-    // The tooltip, its actions and the translation sheet — shared with MushafPage, which draws
-    // a different page and means the same thing by a tap.
+    // The popup and its actions — shared with MushafPage, which draws a different page and means
+    // the same thing by a tap.
     val actions = rememberMushafAyahActionsState()
-    var parentHeight by remember { mutableFloatStateOf(0f) }
-    var parentWindowY by remember { mutableFloatStateOf(0f) }
+    val page = rememberMushafPopupHost(actions)
+    val scrollState = rememberScrollState()
+    DismissOnScroll(scrollState, actions)
 
     // Per-ayah metadata reconstructed from the layout — lets id-only taps produce a usable
     // Ayah for the tooltip even when the host supplies no full-content lookup.
@@ -101,7 +95,6 @@ fun MushafLinePage(
             .mapNotNull { id ->
                 val ayah = ayahLookup(id) ?: return@mapNotNull null
                 val marks = MushafDivisionMarks(
-                    opensQuarter = ayah.isRubStart,
                     closesRuku = ayah.isRukuEnd,
                     hasSajda = ayah.sajdaType != null,
                 )
@@ -132,10 +125,8 @@ fun MushafLinePage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onGloballyPositioned { coordinates ->
-                parentHeight = coordinates.size.height.toFloat()
-                parentWindowY = coordinates.positionInWindow().y
-            }
+            .onGloballyPositioned(page::onPlaced)
+            .dismissAyahPopupOnTouch(actions)
     ) {
         QuranFrame(
             variant = QuranFrameVariant.READER,
@@ -144,11 +135,18 @@ fun MushafLinePage(
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
+            // A printed page is read whole. At the default size or smaller the page is scaled
+            // down to the frame's height when its lines would not fit — page 3's sixteenth line
+            // sat under the frame's foot on a 411×891dp phone — and it scrolls only when the
+            // reader has asked for larger text than the page can hold.
+            val fitToFrame = arabicFontSize <= REFERENCE_FONT_SIZE
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                    .then(if (fitToFrame) Modifier.scaleDownToFitHeight() else Modifier.verticalScroll(scrollState))
+                    // 4dp, not 8: the frame's own 14dp inset already keeps the text off the
+                    // keyline, and the page needs the height (see scaleDownToFitHeight).
+                    .padding(vertical = 4.dp, horizontal = 4.dp)
             ) {
                 MushafLineLayout(
                     lines = layout.lines,
@@ -159,12 +157,11 @@ fun MushafLinePage(
                     textColor = QuranSurfaceColors.paperInk,
                     arabicFontFamily = arabicFontFamily,
                     highlightedAyahId = highlightedAyahId,
+                    followHighlight = followHighlight,
                     selectedAyahId = actions.tooltipAyah?.id,
                     divisionMarks = { divisionMarks[it] ?: MushafDivisionMarks.NONE },
-                    onAyahClick = { ayahId, tapWindowY ->
-                        resolveAyah(ayahId)?.let { ayah ->
-                            actions.show(ayah, tapWindowY - parentWindowY)
-                        }
+                    onAyahClick = { ayahId, tap ->
+                        resolveAyah(ayahId)?.let { ayah -> page.show(ayah, tap) }
                     },
                 )
             }
@@ -172,21 +169,11 @@ fun MushafLinePage(
 
         MushafAyahActions(
             state = actions,
-            parentHeight = parentHeight,
-            surahMap = surahMap,
-            favoriteAyahIds = favoriteAyahIds,
-            isKhatamActive = isKhatamActive,
-            khatamReadAyahIds = khatamReadAyahIds,
-            showTranslation = showTranslation,
-            showTransliteration = showTransliteration,
-            translationLanguage = translationLanguage,
             onPlayClick = onPlayClick,
             onBookmarkClick = onBookmarkClick,
-            onFavoriteClick = onFavoriteClick,
-            onCopyClick = onCopyClick,
             onShareClick = onShareClick,
             onTafseerClick = onTafseerClick,
-            onKhatamToggle = onKhatamToggle,
+            onMoreClick = onMoreClick,
         )
     }
 }
@@ -240,5 +227,32 @@ private fun MushafLinePageDarkPreview() {
             surahMap = mapOf(1 to sampleSurahFatihah),
             highlightedAyahId = 5,
         )
+    }
+}
+
+/**
+ * Lays the content out at its full width and natural height, and when that is taller than the
+ * space it is given, draws it scaled down — evenly, about its top centre — to exactly that
+ * height. Text, highlight bands and touches all go through the same transform, so a tap still
+ * lands on the word under the finger. Unbounded height (inside a scroll) passes through.
+ */
+internal fun Modifier.scaleDownToFitHeight(): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedHeight) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = minOf(placeable.height, constraints.maxHeight).coerceAtLeast(constraints.minHeight)
+    layout(placeable.width, height) {
+        if (placeable.height <= constraints.maxHeight) {
+            placeable.place(0, 0)
+        } else {
+            val scale = constraints.maxHeight.toFloat() / placeable.height
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0.5f, 0f)
+            }
+        }
     }
 }

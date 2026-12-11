@@ -17,6 +17,12 @@ data class ZakatSettingsUiState(
     val goldPricePerGram: Double = ZakatDefaults.GOLD_PRICE_PER_GRAM,
     val silverPricePerGram: Double = ZakatDefaults.SILVER_PRICE_PER_GRAM,
     val currency: String = ZakatDefaults.CURRENCY,
+    /**
+     * The currency the two metal prices were last entered in, when it differs from [currency]
+     * (C4). Switching USD to PKR used to keep a gold price of 65 — a dollar figure read as
+     * rupees — which shrank the nisab to almost nothing. Null when the prices match.
+     */
+    val stalePricesCurrency: String? = null,
 ) {
     /**
      * What the chosen basis prices out to — the number the whole screen exists to set.
@@ -26,5 +32,9 @@ data class ZakatSettingsUiState(
      * computed its own would eventually promise a threshold the calculation does not use.
      */
     val nisabValue: Double
-        get() = ZakatCalculator.nisabValue(nisabType, goldPricePerGram, silverPricePerGram)
+        get() = nisabValueFor(nisabType)
+
+    /** What [type] would price out to — each basis card shows its own, so they can be compared. */
+    fun nisabValueFor(type: NisabType): Double =
+        ZakatCalculator.nisabValue(type, goldPricePerGram, silverPricePerGram)
 }

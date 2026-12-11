@@ -1,6 +1,12 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,14 +26,11 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -148,13 +151,13 @@ private fun AnnouncementBannerCard(
                 }
             }
             if (announcement.dismissable) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.cd_dismiss_announcement),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.Filled.Close,
+                    onClick = onDismiss,
+                    contentDescription = stringResource(R.string.cd_dismiss_announcement),
+                    size = NimazIconButtonSize.SMALL,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = LocalContentColor.current),
+                )
             }
         }
     }

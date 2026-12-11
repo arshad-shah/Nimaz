@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.widget.prayertimes
 import com.arshadshah.nimaz.widget.core.launchAppComponent
 
 import com.arshadshah.nimaz.feature.widget.R
+import com.arshadshah.nimaz.widget.core.WidgetCountdownUnits
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -116,7 +117,7 @@ private fun PrayerTimesSuccessContent(
     val nextCell = cells.getOrNull(nextIndex)
     val liveCountdown = nextCell?.third
         ?.takeIf { it > 0L }
-        ?.let { WidgetUpdateScheduler.computeCountdown(it) }
+        ?.let { WidgetUpdateScheduler.computeCountdown(it, WidgetCountdownUnits(context)) }
         ?: "—"
     val rightLine = buildString {
         if (data.hijriDate.isNotEmpty()) append(data.hijriDate)

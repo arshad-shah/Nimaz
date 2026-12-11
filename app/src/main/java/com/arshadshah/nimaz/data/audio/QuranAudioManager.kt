@@ -174,7 +174,7 @@ class QuranAudioManager @Inject constructor(
      * `REPEAT_MODE_ONE` can express neither.
      */
     override fun setRepeat(repeat: RecitationRepeat) {
-        ayahRepeatsDone = 0
+        repeatCounter.reset()
         player?.repeatMode = if (repeat is RecitationRepeat.Surah) {
             Player.REPEAT_MODE_ALL
         } else {
@@ -201,48 +201,12 @@ class QuranAudioManager @Inject constructor(
     }
 
     /**
-     * How many times the current verse has been played under [RecitationRepeat.Ayah].
+     * Counts repeats and decides where a finished verse goes next — see [RecitationRepeatCounter].
      *
-     * Reset whenever the mode changes or the playlist moves on, so a reader who sets "3 times"
+     * Reset whenever the mode changes or the playlist is replaced, so a reader who sets "3 times"
      * on verse 5 and then jumps to verse 40 gets three plays of 40, not the remainder of 5's.
      */
-    private var ayahRepeatsDone = 0
-
-    /**
-     * The verse just finished — decide whether to say it again, jump back, or carry on.
-     *
-     * Called from the media-item transition listener, which is where ExoPlayer tells us an item
-     * ended. Returns true when it has taken over the transition, so the caller leaves the
-     * player where this put it.
-     */
-    private fun handleRepeatOnTransition(p: ExoPlayer, previousIndex: Int): Boolean {
-        return when (val repeat = _audioState.value.repeat) {
-            is RecitationRepeat.Ayah -> {
-                ayahRepeatsDone += 1
-                if (ayahRepeatsDone < repeat.times) {
-                    p.seekTo(previousIndex, 0L)
-                    true
-                } else {
-                    ayahRepeatsDone = 0
-                    false
-                }
-            }
-
-            is RecitationRepeat.Range -> {
-                // The playlist is the surah's verses in order, so verse numbers index it.
-                val fromIndex = (repeat.fromAyah - 1).coerceIn(0, ayahPlaylist.lastIndex)
-                val toIndex = (repeat.toAyah - 1).coerceIn(0, ayahPlaylist.lastIndex)
-                if (previousIndex >= toIndex) {
-                    p.seekTo(fromIndex, 0L)
-                    true
-                } else {
-                    false
-                }
-            }
-
-            RecitationRepeat.Off, RecitationRepeat.Surah -> false
-        }
-    }
+    private val repeatCounter = RecitationRepeatCounter()
 
     /**
      * Compute total duration across all playlist items.
@@ -277,6 +241,11 @@ class QuranAudioManager @Inject constructor(
      */
     override fun seekToTotal(totalPositionMs: Long) {
         val p = player ?: return
+        // Recorded here, not left to the position ticker: the ticker only publishes while
+        // playing, so a seek made while paused snapped the slider back to the old place.
+        val total = computeTotalDuration()
+        val target = if (total > 0) totalPositionMs.coerceIn(0L, total) else totalPositionMs.coerceAtLeast(0L)
+        _audioState.update { it.copy(position = target) }
         if (precomputedDurations.isEmpty()) {
             p.seekTo(totalPositionMs)
             return
@@ -418,10 +387,24 @@ class QuranAudioManager @Inject constructor(
                         }
 
                         Player.STATE_ENDED -> {
+                            if (newPlayer.hasNextMediaItem()) return
+                            // The last verse never produces a transition — the player simply
+                            // stops — so a repeat of it, or a range ending on it, is decided
+                            // here or not at all.
+                            val jumpTo = repeatCounter.onVerseFinished(
+                                repeat = _audioState.value.repeat,
+                                finishedIndex = currentPlaylistIndex,
+                                playlist = ayahPlaylist,
+                            )
+                            if (jumpTo != null) {
+                                newPlayer.seekTo(jumpTo, 0L)
+                                newPlayer.play()
+                                return
+                            }
                             // Playlist has fully ended. Under continuous playback that is the
                             // end of a *surah*, not of the sitting — advanceToNextSurah says
                             // whether it has taken the session over.
-                            if (!newPlayer.hasNextMediaItem() && !advanceToNextSurah()) {
+                            if (!advanceToNextSurah()) {
                                 markPlaybackFinished()
                             }
                         }
@@ -454,14 +437,18 @@ class QuranAudioManager @Inject constructor(
                     // Repeat first, and only on an *automatic* transition: a reader who taps
                     // next while "repeat 3 times" is on is asking to move on, and a repeat that
                     // fought the next button would be a control that ignores you.
-                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
-                        handleRepeatOnTransition(newPlayer, currentPlaylistIndex)
-                    ) {
-                        return
-                    }
-                    if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-                        // Moving by hand starts the count again — see [ayahRepeatsDone].
-                        ayahRepeatsDone = 0
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                        val jumpTo = repeatCounter.onVerseFinished(
+                            repeat = _audioState.value.repeat,
+                            finishedIndex = currentPlaylistIndex,
+                            playlist = ayahPlaylist,
+                        )
+                        if (jumpTo != null) {
+                            newPlayer.seekTo(jumpTo, 0L)
+                            return
+                        }
+                    } else {
+                        repeatCounter.onMovedByHand(newPlayer.currentMediaItemIndex)
                     }
 
                     // Honor "Continuous Reading" setting: pause when an ayah ends naturally
@@ -631,6 +618,7 @@ class QuranAudioManager @Inject constructor(
         currentPlaylistIndex = startIndex
         playlistTitle = title
         playlistIsAReading = true
+        repeatCounter.reset()
 
         _audioState.update {
             AudioState(
@@ -683,7 +671,9 @@ class QuranAudioManager @Inject constructor(
                 // Pre-compute durations from files using MediaMetadataRetriever.
                 // This gives accurate total duration immediately, avoiding the issue where
                 // ExoPlayer lazily parses items and reports 0 for unloaded ones.
-                val durations = withContext(Dispatchers.IO) {
+                // On the injected dispatcher, like the downloads: a test drives it, so nothing
+                // here finishes on a real thread after the test has already looked.
+                val durations = withContext(ioDispatcher) {
                     validFiles.map { (_, file) ->
                         val retriever = MediaMetadataRetriever()
                         try {
@@ -720,6 +710,13 @@ class QuranAudioManager @Inject constructor(
                 val adjustedStartIndex = validFiles.indexOfFirst { it.first >= startIndex }
                     .takeIf { it >= 0 } ?: 0
 
+                // The queue is what actually plays, so it is what verses are looked up in.
+                // Keeping the full list after a file was dropped put every lookup after the gap
+                // one verse behind — the highlight, the page turn, the "Ayah n" label.
+                val queued = validFiles.map { (index, _) -> ayahs[index] }
+                ayahPlaylist = queued
+                currentPlaylistIndex = adjustedStartIndex
+
                 // Setup player with all media items for gapless playback
                 withContext(Dispatchers.Main) {
                     val exoPlayer = getOrCreatePlayer()
@@ -733,10 +730,15 @@ class QuranAudioManager @Inject constructor(
                     exoPlayer.prepare()
                     exoPlayer.play()
 
+                    val first = queued[adjustedStartIndex]
                     _audioState.update {
                         it.copy(
                             isPreparing = false,
-                            duration = durations.sum()
+                            duration = durations.sum(),
+                            totalAyahs = queued.size,
+                            currentAyahIndex = adjustedStartIndex,
+                            currentAyahId = first.ayahGlobalId,
+                            currentSurahNumber = first.surahNumber,
                         )
                     }
                 }
@@ -893,7 +895,10 @@ class QuranAudioManager @Inject constructor(
         playlistTitle = ""
         precomputedDurations = emptyList()
         downloadingFiles.clear()
-        _audioState.update { AudioState() }
+        // The reciter is a setting, not part of the session: the CDN id stays set, so the
+        // name has to stay with it or the next session announces the default reciter while
+        // another one is reciting.
+        _audioState.update { AudioState(reciterName = it.reciterName) }
         // Don't call QuranAudioService.stop() here — the service's state observer
         // detects isActive=false and calls stopSelf(). Sending a separate stop intent
         // caused a race condition: the async ACTION_STOP could arrive after a new
@@ -1038,6 +1043,9 @@ class QuranAudioManager @Inject constructor(
         playlistTitle = ""
         precomputedDurations = emptyList()
         downloadingFiles.clear()
-        _audioState.update { AudioState() }
+        // The reciter is a setting, not part of the session: the CDN id stays set, so the
+        // name has to stay with it or the next session announces the default reciter while
+        // another one is reciting.
+        _audioState.update { AudioState(reciterName = it.reciterName) }
     }
 }

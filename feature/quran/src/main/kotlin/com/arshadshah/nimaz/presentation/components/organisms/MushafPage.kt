@@ -12,19 +12,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.Surah
-import com.arshadshah.nimaz.domain.model.TranslationLanguage
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTooltip
 import com.arshadshah.nimaz.presentation.components.molecules.MushafContinuousText
 import com.arshadshah.nimaz.presentation.components.molecules.QuranFrame
@@ -42,10 +39,11 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * Main Mushaf page component.
  *
  * Flow:
- *   Ayah tap → inline highlight + [AyahTooltip] with beak pointing at tapped line
- *          → actions: Play, Bookmark, Favorite, Copy, Share, Tafseer, Khatam
- *          → "Translation" button (if showTranslation || showTransliteration)
- *              → [AyahTranslationBottomSheet]
+ *   Ayah tap → inline highlight + the verse popup ([AyahTooltip]) above the verse, or below it
+ *          when there is no room, its beak on the word touched
+ *          → Play from here, Tafseer, Bookmark, Share, More
+ *          → More → the host's `AyahActionSheet` ([onMoreClick])
+ *   The popup closes on a tap outside it, a scroll of the page, or a turn of the page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,27 +55,21 @@ fun MushafPage(
     arabicFontSize: Float = 28f,
     arabicFontFamily: FontFamily = AmiriFontFamily,
     highlightedAyahId: Int? = null,
-    favoriteAyahIds: Set<Int> = emptySet(),
+    /** Scroll the page so [highlightedAyahId] stays in view — the reader's follow-along. */
+    followHighlight: Boolean = false,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
-    showTranslation: Boolean = true,
-    showTransliteration: Boolean = false,
-    /** Language of the translation prose in the ayah sheet — decides face and leading. */
-    translationLanguage: TranslationLanguage = TranslationLanguage.ENGLISH,
     onBookmarkClick: (Ayah) -> Unit = {},
-    onFavoriteClick: (Ayah) -> Unit = {},
     onPlayClick: (Ayah) -> Unit = {},
     onShareClick: (Ayah) -> Unit = {},
-    onCopyClick: (Ayah) -> Unit = {},
-    isKhatamActive: Boolean = false,
-    khatamReadAyahIds: Set<Int> = emptySet(),
-    onKhatamToggle: (Ayah) -> Unit = {},
-    onTafseerClick: (Ayah) -> Unit = {}
+    onTafseerClick: (Ayah) -> Unit = {},
+    /** The popup's More: open the full verse sheet for this verse. */
+    onMoreClick: (Ayah) -> Unit = {},
 ) {
-    // The tooltip, its actions and the translation sheet — shared with MushafLinePage, which
-    // draws a different page and means the same thing by a tap.
+    // The popup and its actions — shared with MushafLinePage, which draws a different page and
+    // means the same thing by a tap.
     val actions = rememberMushafAyahActionsState()
-    var parentHeight by remember { mutableFloatStateOf(0f) }
+    val page = rememberMushafPopupHost(actions)
     // Rule tapped in the reader → show its legend entry (#294 tap-to-explain).
     var tappedRuleCode by remember { mutableStateOf<String?>(null) }
 
@@ -86,19 +78,15 @@ fun MushafPage(
         ayahs.groupBy { it.surahNumber }
     }
 
-    // Track scroll offset to convert local tap Y to page-level Y
     val scrollState = rememberScrollState()
-
-    // Track parent window Y for tooltip position correction
-    var parentWindowY by remember { mutableFloatStateOf(0f) }
+    // Scrolling the page moves the verse out from under the popup, so it closes.
+    DismissOnScroll(scrollState, actions)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onGloballyPositioned { coordinates ->
-                parentHeight = coordinates.size.height.toFloat()
-                parentWindowY = coordinates.positionInWindow().y
-            }
+            .onGloballyPositioned(page::onPlaced)
+            .dismissAyahPopupOnTouch(actions)
     ) {
         // Mushaf frame fills all available space; content scrolls inside
         QuranFrame(
@@ -131,22 +119,12 @@ fun MushafPage(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Track this text block's window position for tooltip
-                    var textWindowY by remember { mutableFloatStateOf(0f) }
-
-                    Box(
-                        modifier = Modifier.onGloballyPositioned { coords ->
-                            textWindowY = coords.positionInWindow().y
-                        }
-                    ) {
+                    Box {
                         MushafContinuousText(
                             ayahs = surahAyahs,
-                            onAyahClick = { ayah, localTapY ->
-                                // Convert local Y within text to viewport-relative Y;
-                                // positionInWindow already accounts for scroll state.
-                                actions.show(ayah, (textWindowY - parentWindowY) + localTapY)
-                            },
+                            onAyahClick = { ayah, tap -> page.show(ayah, tap) },
                             highlightedAyahId = highlightedAyahId,
+                            followHighlight = followHighlight,
                             selectedAyahId = actions.tooltipAyah?.id,
                             arabicFontSize = arabicFontSize,
                             arabicFontFamily = arabicFontFamily,
@@ -168,21 +146,11 @@ fun MushafPage(
 
         MushafAyahActions(
             state = actions,
-            parentHeight = parentHeight,
-            surahMap = surahMap,
-            favoriteAyahIds = favoriteAyahIds,
-            isKhatamActive = isKhatamActive,
-            khatamReadAyahIds = khatamReadAyahIds,
-            showTranslation = showTranslation,
-            showTransliteration = showTransliteration,
-            translationLanguage = translationLanguage,
             onPlayClick = onPlayClick,
             onBookmarkClick = onBookmarkClick,
-            onFavoriteClick = onFavoriteClick,
-            onCopyClick = onCopyClick,
             onShareClick = onShareClick,
             onTafseerClick = onTafseerClick,
-            onKhatamToggle = onKhatamToggle,
+            onMoreClick = onMoreClick,
         )
     }
 

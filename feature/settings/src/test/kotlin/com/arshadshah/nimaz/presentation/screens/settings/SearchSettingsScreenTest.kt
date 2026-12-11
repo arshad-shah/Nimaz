@@ -117,7 +117,7 @@ class SearchSettingsScreenTest {
     fun `the results stepper moves in tens, within its own bounds`() {
         setContent(SearchSettingsUiState(search = SearchPreferences(resultsPerSource = 20)))
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true).onFirst()
             .performClick()
 
         assertThat(only<SearchSettingsEvent.SetResultsPerSource>().count).isEqualTo(30)
@@ -134,7 +134,7 @@ class SearchSettingsScreenTest {
             )
         )
 
-        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease)).onFirst()
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_decrease), substring = true).onFirst()
             .performClick()
 
         assertThat(events).isEmpty()
@@ -297,6 +297,21 @@ class SearchSettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h640dp", fontScale = 2.0f)
+    // Real text measurement: the legacy shadow lays every string out on one short line.
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun `on a small phone at double-size text Enable and Cancel are still on screen (U8)`() {
+        // A raw ModalBottomSheet with a fixed column: the disclosure pushed both buttons below
+        // the screen, and the sheet could not scroll to them.
+        setContent(SearchSettingsUiState(showConsentSheet = true))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.ai_consent_enable)).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(string(R.string.cancel)).assertIsDisplayed()
+        assertThat(events).contains(SearchSettingsEvent.ConsentAccepted)
+    }
+
+    @Test
     fun `accepting the consent is an explicit act`() {
         setContent(SearchSettingsUiState(showConsentSheet = true))
 
@@ -365,7 +380,9 @@ class SearchSettingsScreenTest {
         composeRule.settingsRow(string(R.string.ai_clear_history)).performClick()
 
         composeRule.onNodeWithText(string(R.string.ai_clear_history_dialog_title)).assertExists()
-        composeRule.onNodeWithText("•  What is zakat?").assertExists()
+        // Each question beside a Material icon, not after a "•" glyph (U13).
+        composeRule.onNodeWithText("What is zakat?").assertExists()
+        composeRule.onNodeWithText("•", substring = true).assertDoesNotExist()
         assertThat(events).isEmpty()
     }
 

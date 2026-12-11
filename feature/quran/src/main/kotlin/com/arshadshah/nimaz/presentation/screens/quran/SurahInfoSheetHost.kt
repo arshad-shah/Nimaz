@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.arshadshah.nimaz.domain.model.QuranStructure
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,8 +46,11 @@ fun SurahInfoSheetHost(
     }
 
     val surah = homeState.surahs.find { it.number == surahNumber } ?: return
-    val startPage = homeState.pagination.pageForAyah(firstAyahIdOf(surahNumber, homeState.surahs))
-        ?: surah.startPage
+    // The whole span, from the active edition: pages first to last and every juz the surah
+    // runs through — the same figures Browse shows.
+    val span = remember(homeState.surahs, homeState.pagination) {
+        QuranStructure.surahSpans(homeState.surahs, homeState.pagination)
+    }[surahNumber]
 
     SurahInfoSheet(
         surah = surah,
@@ -53,8 +58,10 @@ fun SurahInfoSheetHost(
         sectionCount = thematic.overview?.sections?.size ?: 0,
         passageCount = thematic.passages.size,
         subjectCount = thematic.subjectCount,
-        startPage = startPage,
-        juzNumber = homeState.pagination.juzForPage(startPage),
+        pages = span?.pages ?: surah.startPage..surah.startPage,
+        juz = span?.juz ?: homeState.pagination.juzForPage(surah.startPage).let { it..it },
+        rukuCount = homeState.rukuCounts[surahNumber],
+        hasSajdah = surahNumber in homeState.sajdahSurahs,
         onDismiss = onDismiss,
         onReadSurah = onReadSurah,
         onListen = { viewModel.onEvent(QuranEvent.PlaySurahFromInfo(surahNumber)) },
@@ -63,17 +70,3 @@ fun SurahInfoSheetHost(
         onOpenSubjects = { onOpenSubjects(surahNumber) },
     )
 }
-
-/**
- * The global ayah id of a surah's first verse, from the cumulative verse counts.
- *
- * `Surah.startPage` cannot be used here: it is the Madani column, so under a line-accurate
- * edition it names a page the surah does not open on (#325). The pagination can answer the
- * question properly, but it is keyed by ayah id.
- */
-private fun firstAyahIdOf(
-    surahNumber: Int,
-    surahs: List<com.arshadshah.nimaz.domain.model.Surah>,
-): Int = surahs.asSequence()
-    .filter { it.number < surahNumber }
-    .sumOf { it.ayahCount } + 1

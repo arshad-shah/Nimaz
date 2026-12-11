@@ -3,6 +3,8 @@ package com.arshadshah.nimaz.presentation.components.molecules
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
@@ -45,7 +47,7 @@ class QuranSurahListItemTest {
         composeRule.onNodeWithText("1").assertExists()
         composeRule.onNodeWithText("Makkah").assertExists()
         composeRule.onNodeWithText("7 Verses").assertExists()
-        composeRule.onNodeWithContentDescription("Surah Info").assertExists()
+        composeRule.onNodeWithContentDescription("About Al-Fatihah").assertExists()
     }
 
     @Test
@@ -67,22 +69,30 @@ class QuranSurahListItemTest {
     }
 
     @Test
-    fun withStartPage_showsItOnTheMetaLine() {
+    fun withPages_showsTheWholeSpanOnItsOwnLine() {
         composeRule.setThemedContent {
             // Resolved by the caller from the active edition's pagination (#325).
-            SurahListItem(surah = surah(), onClick = {}, startPage = 22)
+            SurahListItem(surah = surah(), onClick = {}, pages = 22..49)
         }
 
-        // One meta line: verse count, then the opening page. The page *range* and the juz
-        // are gone — the range answered one question with two numbers, and the juz is the
-        // section header this row now sits under.
-        composeRule.onNodeWithText("7 Verses · p. 22").assertExists()
+        // The details have a line of their own and show the whole page span, so nothing is
+        // cut off ("p. 2 · Ju…" was the old line).
+        composeRule.onNodeWithText("7 Verses · pages 22–49").assertExists()
+    }
+
+    @Test
+    fun withOnePage_saysPage() {
+        composeRule.setThemedContent {
+            SurahListItem(surah = surah(), onClick = {}, pages = 1..1)
+        }
+
+        composeRule.onNodeWithText("7 Verses · page 1").assertExists()
     }
 
     @Test
     fun withoutStartPage_showsOnlyTheVerseCount() {
         composeRule.setThemedContent {
-            SurahListItem(surah = surah(), onClick = {}, startPage = 0)
+            SurahListItem(surah = surah(), onClick = {}, pages = null)
         }
 
         composeRule.onNodeWithText("7 Verses").assertExists()
@@ -147,7 +157,10 @@ class QuranSurahListItemTest {
             SurahListItem(surah = surah(), onClick = {}, onInfoClick = { info = true })
         }
 
-        composeRule.onNodeWithContentDescription("Surah Info").performClick()
+        // A 48dp design-system button, read as "About <surah>".
+        composeRule.onNodeWithContentDescription("About Al-Fatihah")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
         assertThat(info).isTrue()
     }
 }

@@ -518,4 +518,57 @@ class QuranAudioManagerTest {
 
         assertThat(manager.advanceToNextSurah()).isFalse()
     }
+
+    // ── Q4, Q5, Q6 ──────────────────────────────────────────────────────────────
+
+    /** Fails only for the verse whose global id is [failingId]. */
+    private class FailsOneDownloader(private val failingId: Int) : AyahAudioDownloader {
+        override suspend fun download(url: String, destination: File) {
+            if (url.endsWith("/$failingId.mp3")) throw java.io.IOException("not found")
+            destination.parentFile?.mkdirs()
+            destination.writeBytes(ByteArray(64))
+        }
+    }
+
+    @Test
+    fun `a verse that fails to download does not shift every verse after it`() =
+        runTest(dispatcher) {
+            // Verse 1 is dropped from the queue. The player's first item is then verse 2, and
+            // the state has to say so — otherwise every highlight and page turn after it is one
+            // verse behind for the rest of the surah.
+            val manager = manager(FailsOneDownloader(failingId = 1))
+
+            manager.playSurah(1, "Al-Fatiha", playlist(7, surah = 1))
+            advanceUntilIdle()
+
+            val state = manager.audioState.value
+            assertThat(state.isPreparing).isFalse()
+            assertThat(state.currentAyahId).isEqualTo(2)
+        }
+
+    @Test
+    fun `stopping keeps the chosen reciter's name for the next session`() = runTest(dispatcher) {
+        val manager = manager()
+        manager.setReciter(QuranReciter.SUDAIS.id, restartIfPlaying = false)
+        manager.playSurah(1, "Al-Fatiha", playlist(3))
+
+        manager.stop()
+        manager.playSurah(1, "Al-Fatiha", playlist(3))
+
+        assertThat(manager.audioState.value.reciterName)
+            .isEqualTo(QuranReciter.SUDAIS.displayName)
+    }
+
+    @Test
+    fun `seeking while paused records the new position`() = runTest(dispatcher) {
+        // Nothing republishes the position while paused, so without this the slider snaps back
+        // to the old place the moment it is let go.
+        val manager = manager()
+        manager.playAyah(1, 1, 1)
+        advanceUntilIdle()
+
+        manager.seekToTotal(5_000)
+
+        assertThat(manager.audioState.value.position).isEqualTo(5_000)
+    }
 }

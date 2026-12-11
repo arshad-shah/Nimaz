@@ -19,6 +19,7 @@ class SearchNamesUseCaseTest {
     private lateinit var asmaUnNabiUseCases: AsmaUnNabiUseCases
     private lateinit var prophetUseCases: ProphetUseCases
     private lateinit var useCase: SearchNamesUseCase
+    private val asmaRepo = mockk<com.arshadshah.nimaz.domain.repository.AsmaUlHusnaRepository>()
 
     private fun makeAsmaUlHusna(id: Int, nameEnglish: String) = AsmaUlHusna(
         id = id, number = id, nameArabic = "الله", nameTransliteration = "Allah",
@@ -43,7 +44,7 @@ class SearchNamesUseCaseTest {
 
     @Before
     fun setUp() {
-        val asmaUlHusnaRepo = mockk<com.arshadshah.nimaz.domain.repository.AsmaUlHusnaRepository>()
+        val asmaUlHusnaRepo = asmaRepo
         val asmaUnNabiRepo = mockk<com.arshadshah.nimaz.domain.repository.AsmaUnNabiRepository>()
         val prophetRepo = mockk<com.arshadshah.nimaz.domain.repository.ProphetRepository>()
 
@@ -86,6 +87,29 @@ class SearchNamesUseCaseTest {
         )
 
         useCase = SearchNamesUseCase(asmaUlHusnaUseCases, asmaUnNabiUseCases, prophetUseCases)
+    }
+
+    @Test
+    fun `an Arabic query without vowel marks finds the vocalised name (C7)`() = runTest {
+        every { asmaRepo.getAllNames() } returns flowOf(
+            listOf(makeAsmaUlHusna(1, "The Most Merciful").copy(nameArabic = "ٱلرَّحْمَٰنُ"))
+        )
+
+        val result = useCase("الرحمن")
+
+        assertThat(result.map { it.english }).containsExactly("The Most Merciful")
+    }
+
+    @Test
+    fun `a Latin query without diacritics finds the transliteration that has them`() = runTest {
+        every { asmaRepo.getAllNames() } returns flowOf(
+            listOf(
+                makeAsmaUlHusna(1, "The Most Merciful")
+                    .copy(nameTransliteration = "Ar-Raḥmān", meaning = "mercy")
+            )
+        )
+
+        assertThat(useCase("rahman").map { it.id }).containsExactly(1)
     }
 
     @Test

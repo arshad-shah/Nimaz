@@ -132,6 +132,53 @@ class AndroidCompassSensorsTest {
         }
     }
 
+    /**
+     * The readings of a phone held upright in portrait, back camera facing [heading] degrees
+     * from north, its top tipped [tilt] degrees away from the holder (negative: towards them).
+     * Built by rotating the world's gravity and a northern-hemisphere field into device axes.
+     */
+    private fun upright(heading: Double, tilt: Double): Pair<FloatArray, FloatArray> {
+        val h = Math.toRadians(heading)
+        val t = Math.toRadians(tilt)
+        // World axes (east, north, up). Where the camera looks, and the screen's right edge.
+        val forward = doubleArrayOf(kotlin.math.sin(h), kotlin.math.cos(h), 0.0)
+        val right = doubleArrayOf(kotlin.math.cos(h), -kotlin.math.sin(h), 0.0)
+        val up = doubleArrayOf(0.0, 0.0, 1.0)
+        fun mix(a: DoubleArray, ka: Double, b: DoubleArray, kb: Double) =
+            DoubleArray(3) { a[it] * ka + b[it] * kb }
+        // Device y (top edge) and z (out of the screen, towards the holder).
+        val y = mix(up, kotlin.math.cos(t), forward, kotlin.math.sin(t))
+        val z = mix(forward, -kotlin.math.cos(t), up, kotlin.math.sin(t))
+        fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+        val gravity = doubleArrayOf(0.0, 0.0, 9.81)
+        val field = doubleArrayOf(0.0, 20.0, -40.0)
+        fun device(v: DoubleArray) =
+            floatArrayOf(dot(right, v).toFloat(), dot(y, v).toFloat(), dot(z, v).toFloat())
+        return device(gravity) to device(field)
+    }
+
+    /**
+     * P11. In AR the phone is held upright, and `getOrientation`'s azimuth is the direction of
+     * the phone's *top edge* — which then points at the sky. Its horizontal part is a few
+     * degrees of tilt, so tipping the top a little towards you flipped the heading by 180°.
+     */
+    @Test
+    fun `a phone held upright reads where its camera faces, whichever way it is tipped`() =
+        runTest {
+            for ((heading, tilt) in listOf(0.0 to 5.0, 0.0 to -5.0, 90.0 to -5.0, 90.0 to 3.0)) {
+                sensors.orientation().test {
+                    val (gravity, field) = upright(heading, tilt)
+                    sendAccelerometer(gravity[0], gravity[1], gravity[2])
+                    sendMagnetometer(field[0], field[1], field[2])
+
+                    val azimuth = awaitItem().azimuthDegrees
+                    val error = ((azimuth - heading + 540) % 360 - 180).let { kotlin.math.abs(it) }
+                    assertThat(error).isWithin(3.0).of(0.0)
+                    cancel()
+                }
+            }
+        }
+
     @Test
     fun `the first sample seeds the filter, so the first heading is already usable`() = runTest {
         sensors.orientation().test {

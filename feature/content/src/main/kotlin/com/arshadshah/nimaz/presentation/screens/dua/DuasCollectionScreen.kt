@@ -1,6 +1,14 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bedtime
@@ -38,14 +46,12 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Search
@@ -54,19 +60,15 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -129,32 +131,30 @@ fun DuasCollectionScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(DuaEvent.ToggleCategoriesSort) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.SortByAlpha,
-                            contentDescription = stringResource(
-                                if (state.sortAlphabetical) R.string.sort_categories_default
-                                else R.string.sort_categories_alphabetically
+                    // At most two icons (U22): three squeezed the title to "Dua…" on a 360dp
+                    // phone. Search stays an icon; bookmarks and the sort order go in ⋮.
+                    NimazTopBarActions(
+                        listOf(
+                            NimazMenuAction(
+                                text = stringResource(R.string.search_title),
+                                icon = Icons.Default.Search,
+                                onClick = onNavigateToSearch,
                             ),
-                            tint = if (state.sortAlphabetical) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                LocalContentColor.current
-                            }
+                            NimazMenuAction(
+                                text = stringResource(R.string.bookmarks),
+                                icon = Icons.Default.Bookmark,
+                                onClick = onNavigateToBookmarks,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(
+                                    if (state.sortAlphabetical) R.string.sort_categories_default
+                                    else R.string.sort_categories_alphabetically
+                                ),
+                                icon = Icons.Default.SortByAlpha,
+                                onClick = { viewModel.onEvent(DuaEvent.ToggleCategoriesSort) },
+                            ),
                         )
-                    }
-                    IconButton(onClick = onNavigateToSearch) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.search_title)
-                        )
-                    }
-                    IconButton(onClick = onNavigateToBookmarks) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Bookmark,
-                            contentDescription = stringResource(R.string.bookmarks)
-                        )
-                    }
+                    )
                 }
             )
         }
@@ -194,16 +194,9 @@ fun DuasCollectionScreen(
                     // Favorites Section
                     if (favoritesState.favorites.isNotEmpty()) {
                         item {
-                            Text(
-                                text = stringResource(R.string.favorites),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 16.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.favorites),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = 16.dp, bottom = 12.dp),
                             )
                         }
                     }
@@ -212,16 +205,9 @@ fun DuasCollectionScreen(
                         // Alphabetical mode: a single flat A–Z list (the curated
                         // Daily/Situational split is meaningless once reordered).
                         item {
-                            Text(
-                                text = stringResource(R.string.all_categories_az),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 20.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.all_categories_az),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                             )
                         }
 
@@ -232,65 +218,33 @@ fun DuasCollectionScreen(
                             AdhkarListItem(
                                 category = category,
                                 onClick = { onNavigateToCategory(category.id) },
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 5.dp)
                             )
                         }
                     } else {
                         // Daily Adhkar - 2-column grid
                         item {
-                            Text(
-                                text = stringResource(R.string.daily_adhkar),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    top = 20.dp,
-                                    bottom = 12.dp
-                                )
+                            NimazSectionHeader(
+                                title = stringResource(R.string.daily_adhkar),
+                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                             )
                         }
 
                         // Category grid (first 4 categories as grid cards)
                         item {
-                            val gridCategories = state.filteredCategories.take(4)
-                            val gridHeight = if (gridCategories.size <= 2) 160.dp else 320.dp
-
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(gridHeight)
-                                    .padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                userScrollEnabled = false
-                            ) {
-                                items(
-                                    items = gridCategories,
-                                    key = { it.id }
-                                ) { category ->
-                                    CategoryGridCard(
-                                        category = category,
-                                        onClick = { onNavigateToCategory(category.id) }
-                                    )
-                                }
-                            }
+                            DailyAdhkarGrid(
+                                categories = state.filteredCategories.take(4),
+                                onOpen = onNavigateToCategory,
+                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
+                            )
                         }
 
                         // Situational Duas - list style
                         if (state.filteredCategories.size > 4) {
                             item {
-                                Text(
-                                    text = stringResource(R.string.situational_duas),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(
-                                        start = 20.dp,
-                                        end = 20.dp,
-                                        top = 20.dp,
-                                        bottom = 12.dp
-                                    )
+                                NimazSectionHeader(
+                                    title = stringResource(R.string.situational_duas),
+                                    modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = NimazLayout.ScreenGutter, bottom = 12.dp),
                                 )
                             }
 
@@ -301,7 +255,7 @@ fun DuasCollectionScreen(
                                 AdhkarListItem(
                                     category = category,
                                     onClick = { onNavigateToCategory(category.id) },
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 5.dp)
                                 )
                             }
                         }
@@ -311,6 +265,52 @@ fun DuasCollectionScreen(
         }
     }
 }
+
+/**
+ * The Daily Adhkar cards, sized by their content (U18).
+ *
+ * This was a `LazyVerticalGrid` of fixed 160dp rows inside the list, so at large text the
+ * count was cut off, then the title, and the second row ran under the next section. Rows now
+ * grow with their tallest card, and a wider window gets more columns rather than wider tiles.
+ */
+@Composable
+private fun DailyAdhkarGrid(
+    categories: List<DuaCategory>,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // As many columns as keep each tile at or under MaxGridTile — the NimazGridCells rule.
+        val columns = kotlin.math.ceil((maxWidth + GridGap) / (MaxGridTile + GridGap)).toInt().coerceIn(2, 4)
+        Column(verticalArrangement = Arrangement.spacedBy(GridGap)) {
+            categories.chunked(columns).forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(GridGap),
+                ) {
+                    row.forEach { category ->
+                        CategoryGridCard(
+                            category = category,
+                            onClick = { onOpen(category.id) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+                    // A short last row keeps the tiles the width of the ones above it.
+                    repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+private val GridGap = 12.dp
+
+/** The widest a Daily Adhkar tile gets before the row takes another column. */
+private val MaxGridTile = 240.dp
 
 @Composable
 private fun CategoryGridCard(
@@ -323,13 +323,13 @@ private fun CategoryGridCard(
     NimazCard(
         style = NimazCardStyle.FILLED,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(16.dp)
         ) {
             // Icon box
             Box(
@@ -353,7 +353,7 @@ private fun CategoryGridCard(
                 text = category.nameEnglish,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 
@@ -462,7 +462,11 @@ private fun getCategoryColor(categoryId: String): Color {
     }
 }
 
-private fun getCategoryIcon(iconName: String?): ImageVector {
+/**
+ * A category's icon, from the emoji code the content ships in `dua_categories.icon` (the same
+ * in every language). Internal so the test can walk every shipped code.
+ */
+internal fun getCategoryIcon(iconName: String?): ImageVector {
     if (iconName == null) return Icons.Default.Mosque
     return when (iconName) {
         "🌅" -> Icons.Default.LightMode
@@ -489,11 +493,12 @@ private fun getCategoryIcon(iconName: String?): ImageVector {
         "📖" -> Icons.AutoMirrored.Filled.MenuBook
         "💰" -> Icons.Default.Savings
         "💊" -> Icons.Default.LocalHospital
-        "🕊️" -> Icons.Default.Warning
+        // Hardship & Calamity is a dove — calm in hardship — not a warning triangle (U28).
+        "🕊️" -> Icons.Default.Spa
         "😤" -> Icons.Default.LocalFireDepartment
         "💳" -> Icons.Default.CreditCard
         "📜" -> Icons.Default.AutoStories
-        "🌿" -> Icons.Default.Lightbulb
+        "🌿" -> Icons.Default.Eco
         "👨‍👩‍👧" -> Icons.Default.Groups
         "💍" -> Icons.Default.Favorite
         "🐫" -> Icons.Default.Explore
@@ -507,7 +512,7 @@ private fun getCategoryIcon(iconName: String?): ImageVector {
         "🌬️" -> Icons.Default.WbTwilight
         "🤍" -> Icons.Default.Celebration
         "📿" -> Icons.Default.AutoAwesome
-        "🤝" -> Icons.Default.Public
+        "🤝" -> Icons.Default.Handshake
         else -> Icons.Default.Mosque
     }
 }

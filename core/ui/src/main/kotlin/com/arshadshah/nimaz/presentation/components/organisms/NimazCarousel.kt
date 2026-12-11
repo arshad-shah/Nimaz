@@ -34,7 +34,10 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * Deliberately has no auto-advance — pages only move on user swipe.
  *
  * @param count number of pages.
- * @param pageHeight fixed height for every page.
+ * @param pageHeight fixed height for every page, or [Dp.Unspecified] to take the height of the
+ *   tallest page. Every page is then composed up front so that height is known before a swipe;
+ *   keep that for short lists (Home's banners), not a long feed. A fixed height cut a banner's
+ *   message off at larger text (U6).
  * @param horizontalPadding inset on both edges so the neighbouring page peeks.
  * @param pageSpacing gap between pages.
  * @param pageSize [PageSize.Fill] (one page per width) by default.
@@ -56,14 +59,17 @@ fun NimazCarousel(
     val pagerState = rememberNimazPagerState(pageCount = { count })
 
     Column(modifier = modifier.fillMaxWidth()) {
+        val fitTallest = pageHeight == Dp.Unspecified
         NimazPager(
             state = pagerState,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(pageHeight),
+                .then(if (fitTallest) Modifier else Modifier.height(pageHeight)),
             contentPadding = PaddingValues(horizontal = horizontalPadding),
             pageSpacing = pageSpacing,
             pageSize = pageSize,
+            beyondViewportPageCount = if (fitTallest) count else 0,
+            verticalAlignment = if (fitTallest) Alignment.Top else Alignment.CenterVertically,
         ) { page ->
             pageContent(page)
         }

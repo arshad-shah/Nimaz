@@ -357,6 +357,177 @@ class ZakatPersistenceTest {
     }
 
     @Test
+    fun `clearing keeps a silver nisab, so the next figure is still judged on silver (C2)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatNisabType(NisabType.SILVER.name)
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.ClearAll)
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        advanceUntilIdle()
+
+        // Reset rebuilt the state with the default basis, so a silver user was suddenly
+        // measured against gold's ~10x higher threshold and could be told nothing was due.
+        assertThat(vm.calculatorState.value.nisabType).isEqualTo(NisabType.SILVER)
+        assertThat(vm.calculatorState.value.calculation?.nisabType).isEqualTo(NisabType.SILVER)
+    }
+
+    @Test
+    fun `prices typed in another currency reach the calculator as stale, and survive Reset (C4)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatGoldPriceCurrency("USD")
+        settings.setZakatSilverPriceCurrency("USD")
+        settings.setZakatCurrency("PKR")
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isEqualTo("USD")
+
+        vm.onEvent(ZakatEvent.ClearAll)
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isEqualTo("USD")
+
+        settings.setZakatGoldPriceCurrency("PKR")
+        settings.setZakatSilverPriceCurrency("PKR")
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.stalePricesCurrency).isNull()
+    }
+
+    // ---- C14: Save once, Reset and Delete can be undone ----
+
+    @Test
+    fun `saving three times writes one history row (C14)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(10_000.0))
+        advanceUntilIdle()
+
+        repeat(3) { vm.onEvent(ZakatEvent.SaveCalculation) }
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { useCases.insertCalculation(any()) }
+        assertThat(vm.calculatorState.value.isSaved).isTrue()
+    }
+
+    @Test
+    fun `changing a figure after saving lets the new calculation be saved`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(10_000.0))
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.UpdateDebts(500.0))
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.isSaved).isFalse()
+
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { useCases.insertCalculation(any()) }
+    }
+
+    @Test
+    fun `a failed save can be tried again`() = runTest {
+        coEvery { useCases.insertCalculation(any()) } throws IllegalStateException("disk full")
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(10_000.0))
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+        assertThat(vm.calculatorState.value.isSaved).isFalse()
+        assertThat(vm.calculatorState.value.isSaving).isFalse()
+
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { useCases.insertCalculation(any()) }
+    }
+
+    @Test
+    fun `undo after reset puts every figure back`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = viewModel(saved)
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        vm.onEvent(ZakatEvent.UpdateGold(85.0))
+        vm.onEvent(ZakatEvent.UpdateDebts(200.0))
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.ClearAll)
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UndoClear)
+        advanceUntilIdle()
+
+        val state = vm.calculatorState.value
+        assertThat(state.assets.cashOnHand).isEqualTo(1_000.0)
+        assertThat(state.assets.goldGrams).isEqualTo(85.0)
+        assertThat(state.liabilities.debts).isEqualTo(200.0)
+        assertThat(state.calculation).isNotNull()
+        // ...and the restored form is what survives process death, not the cleared one.
+        assertThat(viewModel(saved).calculatorState.value.assets.cashOnHand).isEqualTo(1_000.0)
+    }
+
+    @Test
+    fun `undo does nothing once something new has been typed`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(1_000.0))
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.ClearAll)
+        vm.onEvent(ZakatEvent.UpdateBankBalance(50.0))
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.UndoClear)
+        advanceUntilIdle()
+
+        assertThat(vm.calculatorState.value.assets.cashOnHand).isEqualTo(0.0)
+        assertThat(vm.calculatorState.value.assets.bankBalance).isEqualTo(50.0)
+    }
+
+    @Test
+    fun `undo after delete writes the same entry back`() = runTest {
+        val kept = entry(id = 7)
+        every { useCases.getAllHistory() } returns flowOf(listOf(kept))
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.DeleteCalculation(7))
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UndoDelete)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { useCases.deleteCalculation(7) }
+        coVerify(exactly = 1) { useCases.insertCalculation(kept) }
+
+        // A second undo has nothing left to restore.
+        vm.onEvent(ZakatEvent.UndoDelete)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { useCases.insertCalculation(kept) }
+    }
+
+    @Test
+    fun `a saved calculation carries the currency it was made in (C3)`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        settings.setZakatCurrency("GBP")
+        advanceUntilIdle()
+        vm.onEvent(ZakatEvent.UpdateCash(10_000.0))
+        advanceUntilIdle()
+
+        vm.onEvent(ZakatEvent.SaveCalculation)
+        advanceUntilIdle()
+
+        coVerify { useCases.insertCalculation(match { it.currency == "GBP" }) }
+        // ...and the history knows the currency to read older, currency-less records in.
+        assertThat(vm.historyState.value.currency).isEqualTo("GBP")
+    }
+
+    @Test
     fun `the breakdown toggle flips both ways`() = runTest {
         // It starts open, and it is ViewModel state rather than local `remember` precisely so
         // that a rotation does not silently re-open what the user closed.

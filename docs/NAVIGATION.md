@@ -207,6 +207,7 @@ flowchart LR
 
     subgraph S["Settings"]
         Settings --> SettingsPrayerCalculation & SettingsAppearance & SettingsLanguage
+        SettingsPrayerCalculation --> PrayerTimesHelp
         Settings --> SettingsLocation & SettingsQuran & SettingsWidgets & SettingsSync
         Settings --> SettingsZakat
         Settings --> SettingsNotifications & SettingsHelp & SettingsAbout
@@ -230,14 +231,14 @@ flowchart LR
 
 All routes live in `core/navigation/Routes.kt` and are wired in the eleven feature graph
 extensions (`NavGraph.kt` calls them; it registers nothing itself)
-(95 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
+(96 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
 Every route below also has a `ScreenTags` entry of the same name.
 
 ### 3.1 Bottom navigation (`BottomNavDestination`)
 | Route | Args | Screen |
 |-------|------|--------|
 | `Home` | — | HomeScreen |
-| `Quran` | — | QuranHomeScreen |
+| `Quran` | — | QuranHomeScreen on a phone. On a tablet (`AdaptiveQuranScreen`) the list pane is Browse, which carries Quran home's ways out in its top bar (Search, then Saved, Khatam, Subjects and Quran settings in an overflow) and passes surah info's Background, Passages and Subjects on to `SurahBackground` / `SurahPassages` / `SurahSubjects` |
 | `Tasbih` | — | TasbihHomeScreen |
 | `QiblaNav` → `Qibla` | — | QiblaScreen |
 | `More` | — | MoreScreen (hub) |
@@ -249,7 +250,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | `QuranPage` | `pageNumber: Int` | QuranPageScreen (mushaf) |
 | `QuranJuz` | `juzNumber: Int` | QuranJuzScreen |
 | `QuranSearch` | — | QuranSearchScreen |
-| `QuranBrowse` | `infoForSurah: Int? = null` | QuranBrowseScreen — **the** way to find a place in the Qur'an: every surah in mushaf order under juz headers, and one field that parses a name, a number, `juz 15` and `page 299` alike (`QuranSearchQuery`). Replaces the Surah/Juz/Page sub-tabs that lived inside `Quran`; page stops being a browse tab because it was never an index, it was the door to a reading *mode*. `infoForSurah` raises the surah-info sheet on arrival, which is where the `quran/surah/{n}/info` announcement key lands now that surah info is a sheet rather than a screen |
+| `QuranBrowse` | `infoForSurah: Int? = null` | QuranBrowseScreen — **the** way to find a place in the Qur'an, **juz first**: the 30 juz in order (`QuranStructure.juzSections`, from the content database's `juzs` table via `GetJuzHeadingsUseCase`), each under a slim **sticky** heading — number tile, "Juz N", its opening words (the first two words of its first verse, juz 1 named by 2:1 as printed mushafs do) — that opens `QuranJuz` when tapped. Under it, a surah that *begins* in the juz gets its full row (medallion, names, Makkah/Madinah, "286 verses · pages 2–49" or "verses 1–141 of 286 · pages 2–21" when it runs on, the 48dp info button) and opens `QuranReader`; a surah carried over from the juz before gets a slim "continued" row ("2:253–286 · pages 42–49") that opens `QuranReader` **at that verse**. 135 rows over the whole Qur'an. The fast-scroll bubble names "Juz N · surah"; tablets keep the headings full width and set each juz's rows two to a line, the two rows of a line one height (the taller one's — a floor, never a cap, so nothing wraps out of view). One field that parses a name, a number, `juz 15` and `page 299` alike (`QuranSearchQuery`). Replaces the Surah/Juz/Page sub-tabs that lived inside `Quran`; page stops being a browse tab because it was never an index, it was the door to a reading *mode*. `infoForSurah` raises the surah-info sheet on arrival, which is where the `quran/surah/{n}/info` announcement key lands now that surah info is a sheet rather than a screen |
 | `QuranSaved` | — | SavedScreen — everything the user has marked, filtered on two axes: **what** (Qur'an / Hadith / Dua) and **how** (bookmarked / favourited / annotated). App-wide rather than Qur'an-scoped because the store always was — `bookmarks` is one table keyed by `(kind, target_id)` — so scoping it down would strand a reader's hadith and dua marks. Absorbs the retired `QuranBookmarks` and the Qur'an home's old Favorites tab |
 | `SurahBackground` | `surahNumber: Int` | SurahBackgroundScreen — the surah's long-form background, read continuously under a sticky index of `SurahOverviewGroup` pills. Its own destination because the longest is 47 KB of prose |
 | `SurahPassages` | `surahNumber: Int, currentAyah: Int? = null` | SurahPassagesScreen — the passage outline, up to 282 rows. `currentAyah` is supplied when it is opened **from the reader**, so the passage containing that verse is marked and scrolled to; null from surah info, where there is no such place to be |
@@ -326,7 +327,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `TasbihHome` | — | TasbihHomeScreen |
 | `TasbihCounter` | `presetId: Long? = null` | TasbihCounterScreen |
-| `TasbihPresets` | — | TasbihPresetsScreen |
+| `TasbihPresets` | — | TasbihPresetsScreen (`ChooseDhikrScreen`). The counter itself no longer navigates here: its dhikr header opens the same `ChooseDhikrContent` as a sheet over the counter (`ChooseDhikrSheet`), so choosing a dhikr never leaves Tasbih. The route stays for its deep link (`tasbih/presets`) and any other entry point |
 | `TasbihStats` | — | TasbihHistoryScreen (its stats header) |
 | `TasbihHistory` | — | TasbihHistoryScreen |
 | `TasbihAddPreset` | `presetId: Long? = null` | AddPresetScreen — creates a custom dhikr when `presetId` is null, edits that one when it is set. One destination rather than two near-identical forms |
@@ -376,6 +377,10 @@ hadiths all carry an `isFavorite`) adds a section rather than a screen.
 | `KhatamCreate` | — | KhatamFormScreen (`khatamId = null`) |
 | `KhatamEdit` | `khatamId: Long` | KhatamFormScreen (`khatamId = id`) |
 
+`KhatamDetail` is also opened from the Quran reader (`QuranReader`, `QuranPage`, `QuranJuz`, and
+the tablet's detail pane): the khatam pill in its top bar opens the active khatam
+(`onNavigateToKhatam`, Q13).
+
 `KhatamCreate` and `KhatamEdit` render the same `KhatamFormScreen`; a null id means create.
 `KhatamEdit` is reached from the edit row in the detail screen's top-bar menu, and also hosts
 archive/delete, which previously lived behind an undiscoverable long-press on the list.
@@ -390,6 +395,7 @@ active state updates, so marks are not accidentally attributed to a different pl
 |-------|------|--------|
 | `Settings` | — | SettingsScreen |
 | `SettingsPrayerCalculation` | — | PrayerCalculationSettingsScreen |
+| `PrayerTimesHelp` | `section: String? = null` | PrayerTimesHelpScreen — "How prayer times work": the calculation method, Asr and high-latitude settings explained, with the user's own choices marked "Yours" and the Fajr/Isha angle table read from the calculator (`methodTwilight`). Opened from each prayer picker's "How it works", which closes the picker first; `section` (`method`, `asr`, `high_latitude`) is where it scrolls to |
 | `SettingsNotifications` | — | NotificationSettingsScreen (hub → subscreens; #301) |
 | `SettingsNotificationsPrayers` | — | PrayerNotificationsScreen (5 prayers · pre-adhan · sunrise; #301) |
 | `SettingsWorshipReminders` | — | WorshipRemindersScreen (extended worship reminders: Tahajjud, Suhoor, Iftar, adhkar …; #300) |
@@ -404,7 +410,7 @@ active state updates, so marks are not accidentally attributed to a different pl
 | `SettingsSync` | — | SyncScreen |
 | `SettingsAbout` | — | AboutScreen |
 | `SettingsHelp` | — | HelpScreen |
-| `HelpTopicDetail` | `topicId: String` | HelpTopicDetailScreen |
+| `HelpTopicDetail` | `topicId: String, itemId: String? = null` | HelpTopicDetailScreen. `itemId` is one of the topic's questions to open already answered and scrolled into view (for a link about one question, e.g. `prayer_times`/`pt_q_highlat`); null from the Help list, which is every caller today |
 | `HelpGuide` | `guideId: String` | HelpGuideScreen |
 | `Licenses` | — | LicensesScreen |
 | `LicenseDetail` | `libraryHashCode: Int` | LicenseDetailScreen |

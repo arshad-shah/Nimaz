@@ -31,6 +31,8 @@ sealed interface AskPhase {
         val answer: String,
         val confidence: AnswerConfidence,
         val proofs: List<Proof>,
+        /** The question this answers, so an edited question can be told apart from it (C9). */
+        val question: String = "",
     ) : AskPhase
 
     data class Error(val error: AiError) : AskPhase
@@ -109,6 +111,29 @@ class AskViewModel @Inject constructor(
                 }
             }
 
+            // The Search screen merges these questions into its Recent list, and its Clear and
+            // remove used to reach only the keyword searches — the questions stayed on disk (C8).
+            is AskEvent.RemoveRecentQuestion -> {
+                telemetry.featureUsed(DOMAIN, "remove_recent")
+                _uiState.update { state ->
+                    state.copy(recentQuestions = state.recentQuestions.filterNot { it == event.question })
+                }
+                launchSafely(telemetry, DOMAIN, "remove_recent") {
+                    val stored = decodeHistory(aiSettings.aiQuestionHistory.first())
+                    aiSettings.setAiQuestionHistory(encodeHistory(stored.filterNot { it == event.question }))
+                }
+            }
+
+            AskEvent.ClearRecentQuestions -> {
+                telemetry.featureUsed(DOMAIN, "clear_recent")
+                _uiState.update { it.copy(recentQuestions = emptyList()) }
+                // Written whether or not remembering is on now: anything stored while it was
+                // on must not outlive a Clear.
+                launchSafely(telemetry, DOMAIN, "clear_recent") {
+                    aiSettings.setAiQuestionHistory(encodeHistory(emptyList()))
+                }
+            }
+
             AskEvent.DismissHint ->
                 launchSafely(telemetry, DOMAIN, "dismiss_hint") {
                     aiSettings.setAiAskHintDismissed(true)
@@ -163,6 +188,7 @@ class AskViewModel @Inject constructor(
                                 answer = outcome.answer,
                                 confidence = outcome.confidence,
                                 proofs = outcome.proofs,
+                                question = question,
                             ),
                             relatedTerms = outcome.relatedTerms,
                         )

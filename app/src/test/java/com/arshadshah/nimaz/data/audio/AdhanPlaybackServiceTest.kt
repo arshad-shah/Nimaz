@@ -72,6 +72,7 @@ class AdhanPlaybackServiceTest {
         title: String = "",
         message: String = "",
         color: Int = 0,
+        vibrate: Boolean? = null,
     ): ServiceController<AdhanPlaybackService> {
         val intent = Intent(context, AdhanPlaybackService::class.java).apply {
             action = AdhanPlaybackService.ACTION_PLAY
@@ -81,10 +82,23 @@ class AdhanPlaybackServiceTest {
             putExtra(AdhanPlaybackService.EXTRA_NOTIFICATION_TITLE, title)
             putExtra(AdhanPlaybackService.EXTRA_NOTIFICATION_MESSAGE, message)
             putExtra(AdhanPlaybackService.EXTRA_NOTIFICATION_COLOR, color)
+            vibrate?.let { putExtra(AdhanPlaybackService.EXTRA_VIBRATE, it) }
         }
         return Robolectric.buildService(AdhanPlaybackService::class.java, intent)
             .create()
             .startCommand(0, 0)
+    }
+
+    /**
+     * On a device the alarm reaches `BootReceiver` first, whose injected scheduler creates the
+     * prayer and adhan channels in `init`; the service starts after that.
+     */
+    private fun channelsAsOnADevice() {
+        PrayerNotificationScheduler(
+            context,
+            com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator(),
+            mockk(relaxed = true),
+        )
     }
 
     private fun notificationFor(prayerName: String): Notification? =
@@ -93,14 +107,22 @@ class AdhanPlaybackServiceTest {
     // ── The channel ─────────────────────────────────────────────────────────────
 
     @Test
-    fun `the playback channel is silent, because the audio is the sound`() {
-        // A channel with a sound of its own would play a notification tone over the adhan.
+    fun `the service creates its own soundless channels, because the audio is the sound`() {
+        // A channel with a sound of its own plays a notification tone over the adhan. The
+        // service creates them itself so it never posts on a channel that does not exist yet.
         Robolectric.buildService(AdhanPlaybackService::class.java).create()
 
-        val channel = notificationManager.notificationChannels
-            .single { it.id == AdhanPlaybackService.CHANNEL_ID }
-        assertThat(channel.sound).isNull()
-        assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_LOW)
+        val channels = notificationManager.notificationChannels.associateBy { it.id }
+        listOf(
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING,
+            PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION,
+        ).forEach { id ->
+            assertThat(channels.getValue(id).sound).isNull()
+            assertThat(channels.getValue(id).importance)
+                .isEqualTo(NotificationManager.IMPORTANCE_HIGH)
+        }
+        // The old playback channel was created and never posted on.
+        assertThat(channels).doesNotContainKey("adhan_playback_channel")
     }
 
     // ── File selection ──────────────────────────────────────────────────────────
@@ -139,12 +161,24 @@ class AdhanPlaybackServiceTest {
         assertThat(notificationFor("Asr")).isNotNull()
     }
 
+    /**
+     * S7: the service is started with `startForegroundService`, so it must call
+     * `startForeground` before it stops or Android treats it as a crash — at prayer time. It
+     * stopped first. And the playback notification *is* the prayer notification, so stopping
+     * without one also meant the user was not told it was time to pray. The notification is
+     * shown, detached, and the service stops.
+     */
     @Test
-    fun `no adhan and no beep stops the service instead of pretending to play`() {
-        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Isha")
+    fun `no adhan and no beep still shows the prayer notification, then stops`() {
+        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Isha", title = "Isha · 19:45")
 
+        assertThat(shadowOf(controller.get()).lastForegroundNotification).isNotNull()
         assertThat(shadowOf(controller.get()).isStoppedBySelf).isTrue()
-        assertThat(notificationFor("Isha")).isNull()
+        val left = notificationFor("Isha")
+        assertThat(left).isNotNull()
+        assertThat(left!!.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Isha · 19:45")
+        // Nothing is playing, so there is nothing to stop.
+        assertThat(left.actions).isNull()
     }
 
     // ── The merged notification ─────────────────────────────────────────────────
@@ -176,13 +210,44 @@ class AdhanPlaybackServiceTest {
     }
 
     @Test
-    fun `it posts on the adhan channel, so the vibration preference still applies`() {
+    fun `an intent without a vibration preference keeps vibration on, as the preference defaults`() {
         writeAudio(AdhanSound.MISHARY.getFileName(false))
 
         play(prayerName = "Asr")
 
         assertThat(notificationFor("Asr")!!.channelId)
-            .isEqualTo(PrayerNotificationScheduler.CHANNEL_ID_ADHAN)
+            .isEqualTo(PrayerNotificationScheduler.CHANNEL_ID_ADHAN_PLAYING)
+    }
+
+    /**
+     * S6: the adhan *is* the sound. Posting the playback notification on a channel with its own
+     * sound played a notification "ding" over the first second of the adhan, and that channel
+     * vibrated whatever the vibration preference said.
+     */
+    @Test
+    fun `with vibration off, the playback notification posts on a channel with no sound and no vibration`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+        channelsAsOnADevice()
+
+        play(prayerName = "Asr", vibrate = false)
+
+        val channel = notificationManager.getNotificationChannel(notificationFor("Asr")!!.channelId)
+        assertThat(channel.sound).isNull()
+        assertThat(channel.shouldVibrate()).isFalse()
+    }
+
+    @Test
+    fun `with vibration on, the playback channel vibrates but still plays no sound of its own`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+        channelsAsOnADevice()
+
+        play(prayerName = "Asr", vibrate = true)
+
+        val channel = notificationManager.getNotificationChannel(notificationFor("Asr")!!.channelId)
+        assertThat(channel.sound).isNull()
+        assertThat(channel.shouldVibrate()).isTrue()
+        // Still a heads-up alert at prayer time, not a quiet entry in the shade.
+        assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_HIGH)
     }
 
     @Test
@@ -260,6 +325,7 @@ class AdhanPlaybackServiceTest {
             notificationTitle = "Fajr · 05:30",
             notificationMessage = "Time to pray",
             notificationColor = 1,
+            vibrate = false,
         )
 
         val intent = shadowOf(context as Application).nextStartedService
@@ -269,6 +335,7 @@ class AdhanPlaybackServiceTest {
         assertThat(intent.getBooleanExtra(AdhanPlaybackService.EXTRA_IS_FAJR, false)).isTrue()
         assertThat(intent.getStringExtra(AdhanPlaybackService.EXTRA_NOTIFICATION_TITLE))
             .isEqualTo("Fajr · 05:30")
+        assertThat(intent.getBooleanExtra(AdhanPlaybackService.EXTRA_VIBRATE, true)).isFalse()
     }
 
     @Test
@@ -277,5 +344,20 @@ class AdhanPlaybackServiceTest {
 
         assertThat(shadowOf(context as Application).nextStartedService.action)
             .isEqualTo(AdhanPlaybackService.ACTION_STOP)
+    }
+
+    /** D10: the adhan's Stop button and fallback text were English in every language. */
+    @Test
+    @Config(qualifiers = "de")
+    fun `the stop button and the fallback text follow the device language`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+
+        play(prayerName = "Dhuhr", title = "", message = "")
+
+        val notification = notificationFor("Dhuhr")!!
+        assertThat(notification.actions.single().title.toString()).isEqualTo("Adhan stoppen")
+        assertThat(notification.extras.getString(Notification.EXTRA_TEXT))
+            .isEqualTo("Zum Beenden tippen")
+        assertThat(notification.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Dhuhr-Adhan")
     }
 }

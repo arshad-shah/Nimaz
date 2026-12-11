@@ -174,6 +174,7 @@
     <string name="calibration_step_4">Wiederholen Sie dies, bis sich die Genauigkeit auf Mittel oder Hoch verbessert</string>
     <string name="calibration_tip">Tipp: Wenn die Genauigkeit niedrig bleibt, versuchen Sie, sich an einen anderen Ort fernab von elektronischen Geräten zu begeben.</string>
     <string name="got_it">Verstanden</string>
+    <string name="qibla_aim_notch">ZIEL</string>
     <string name="accuracy_high">Hoch</string>
     <string name="accuracy_high_hint">Kompass ist genau</string>
     <string name="accuracy_medium">Mittel</string>
@@ -274,6 +275,8 @@
     <string name="khatam_a11y_juz_current">Juz %1$d, in Bearbeitung</string>
     <string name="khatam_a11y_juz_locked">Juz %1$d, nicht begonnen</string>
     <string name="khatam_a11y_progress_ring">%1$d Prozent abgeschlossen</string>
+    <string name="quran_khatam_progress_cd">Khatam zu %1$d%% abgeschlossen</string>
+    <string name="quran_khatam_progress_percent">%1$d%%</string>
 
     <!-- Khatam: create and edit form -->
     <string name="khatam_edit_title">Khatam bearbeiten</string>
@@ -508,6 +511,11 @@
     <string name="hint_other_liabilities">Sonstige Verbindlichkeiten</string>
     <string name="calculation_breakdown">Berechnungsaufschlüsselung</string>
     <string name="name_detail">Namensdetail</string>
+    <string name="catalog_entry_not_found_title">Nicht gefunden</string>
+    <string name="catalog_entry_not_found_message">Dieser Eintrag ist nicht mehr in Ihrer Bibliothek.</string>
+    <string name="catalog_entry_load_failed">Dieser Eintrag konnte nicht geöffnet werden</string>
+    <string name="catalog_back_to_list">Zurück zur Liste</string>
+    <string name="catalog_open_verse_format">%1$s im Koran öffnen</string>
     <string name="prophet_detail">Prophetendetail</string>
     <string name="language_title">Sprache</string>
     <string name="app_language_section">APP-SPRACHE</string>
@@ -561,7 +569,6 @@
         <item quantity="one">%1$d Ruku</item>
         <item quantity="other">%1$d Ruku</item>
     </plurals>
-    <string name="quran_home_surah_info">Sure-Info</string>
     <string name="quran_home_verse_of_the_day">VERS DES TAGES</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz -->
@@ -873,10 +880,11 @@
     <string name="cd_edit">Bearbeiten</string>
     <string name="cd_dismiss">Verwerfen</string>
     <string name="cd_decrease">Verringern</string>
+    <string name="cd_decrease_named">%1$s verringern</string>
+    <string name="cd_increase_named">%1$s erhöhen</string>
     <string name="cd_close">Schließen</string>
     <string name="cd_clear_search">Suche löschen</string>
     <string name="cd_clear">Löschen</string>
-    <string name="cd_item_selected">%1$s ausgewählt</string>
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Perlen</string>
     <string name="tasbih_mode_classic">Klassisch</string>
@@ -918,10 +926,7 @@
     <string name="qaida_lesson_complete">Lektion abgeschlossen!</string>
     <string name="qaida_lesson_learned">Du hast %1$s gelernt.</string>
     <string name="qaida_new_lesson_unlocked">Neue Lektion: %1$s</string>
-    <string name="qaida_map">Karte</string>
     <string name="qaida_next_lesson">Nächste Lektion</string>
-    <string name="qaida_previous_lesson">Zurück</string>
-    <string name="qaida_resume_lesson">Weiter</string>
     <string name="qaida_play_line">Zeile abspielen</string>
     <string name="arabic_font_size">Arabische Schriftgröße</string>
     <string name="arabic_font_size_value">%1$dpx</string>
@@ -1035,7 +1040,6 @@
     <string name="hijri_day_offset_label">Hidschri-Datum anpassen</string>
     <string name="select_reciter_title">Rezitator auswählen</string>
     <string name="select_reciter_search_hint">Rezitatoren suchen…</string>
-    <string name="select_reciter_currently_selected">DERZEIT AUSGEWÄHLT</string>
     <string name="select_translation_currently_selected">AKTUELL AUSGEWÄHLT</string>
     <string name="select_translation_search_hint">Übersetzungen oder Sprachen suchen</string>
     <string name="select_translation_all">Alle Übersetzungen</string>
@@ -1151,7 +1155,11 @@
     <string name="location_detecting">Wird erkannt…</string>
     <string name="location_not_set">Nicht festgelegt</string>
     <string name="location_using_default">Standardort</string>
-    <string name="location_current">Aktuell</string>
+    <string name="location_tab_places">Ihre Orte</string>
+    <string name="location_tab_browse">Durchsuchen</string>
+    <string name="location_section_yours">Ihr Standort</string>
+    <string name="location_use_gps_subtitle">Per GPS finden</string>
+    <string name="location_set_to">Standort auf %1$s gesetzt</string>
     <string name="completed">Abgeschlossen</string>
     <string name="jamaah">Jamaah</string>
     <string name="stat_in_jamaah">In\nJamaah</string>
@@ -1192,6 +1200,7 @@
     <string name="juz_page_dot_format">Juz %1$d • Seite %2$d</string>
     <string name="page_range_format">Seiten %1$d–%2$d</string>
     <string name="page_single_format">Seite %1$d</string>
+    <string name="mushaf_page_progress_description">Seite %1$d von %2$d im Mushaf</string>
     <string name="previous">Zurück</string>
     <string name="next">Weiter</string>
     <string name="today_uppercase">HEUTE</string>
@@ -1358,7 +1367,6 @@
     <string name="help_common_questions">Häufige Fragen</string>
     <string name="help_step_by_step">Schritt für Schritt</string>
     <string name="qaida_letter_explorer">Buchstaben-Explorer</string>
-    <string name="qaida_toggle_transliteration">Transliteration umschalten</string>
     <string name="qaida_arabic_letters">Die arabischen Buchstaben</string>
     <string name="qaida_made_with_format">Gemacht mit %1$s</string>
     <string name="qaida_play_letter">Buchstaben abspielen</string>
@@ -1439,6 +1447,11 @@
     <string name="tafseer_selection_active">Text ausgewählt</string>
     <string name="tafseer_clear">Aufheben</string>
     <string name="tafseer_colour">Farbe</string>
+    <string name="tafseer_colour_yellow">Gelb</string>
+    <string name="tafseer_colour_green">Grün</string>
+    <string name="tafseer_colour_blue">Blau</string>
+    <string name="tafseer_colour_pink">Rosa</string>
+    <string name="tafseer_colour_orange">Orange</string>
     <string name="tafseer_note_optional">Notiz (optional)</string>
     <string name="tafseer_delete_highlight_title">Hervorhebung löschen?</string>
     <string name="tafseer_delete_highlight_message">Dadurch werden die Hervorhebung und die zugehörige Notiz entfernt. Dies kann nicht rückgängig gemacht werden.</string>
@@ -1535,6 +1548,9 @@
     <string name="search_ask_button">Fragen</string>
     <string name="search_try_asking">Frag zum Beispiel</string>
     <string name="search_recent">Zuletzt</string>
+    <string name="search_remove_recent_format">„%1$s“ aus den letzten Suchen entfernen</string>
+    <string name="ask_answer_for_format">Antwort auf „%1$s“</string>
+    <string name="ask_again">Erneut fragen</string>
     <string name="search_typing_hint">Ergebnisse werden beim Tippen aktualisiert · Enter für eine Antwort mit Quellen</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d Treffer</item>
@@ -1569,6 +1585,9 @@
     <string name="cd_dismiss_announcement">Ankündigung schließen</string>
     <string name="cd_page_read">Seite gelesen</string>
     <string name="cd_mark_page_as_read">Seite als gelesen markieren</string>
+    <string name="cd_mark_page_unread">Seite als ungelesen markieren</string>
+    <string name="cd_page_unread">Seite nicht gelesen</string>
+    <string name="quran_page_marked_unread">Seite als ungelesen markiert</string>
     <string name="cd_collapse">Einklappen</string>
     <string name="cd_expand">Ausklappen</string>
     <string name="picker_no_matches">Keine Treffer</string>
@@ -1576,9 +1595,6 @@
         <item quantity="one">%1$d von %2$d Stern</item>
         <item quantity="other">%1$d von %2$d Sternen</item>
     </plurals>
-    <string name="qaida_continue_format">Fortsetzen · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, zum Anhören tippen</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, zum Anhören tippen, erledigt</string>
     <string name="qaida_a11y_letter_format">Buchstabe %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Buchstabe %1$s, gehört</string>
     <plurals name="qaida_a11y_lesson_complete_format">
@@ -1587,8 +1603,6 @@
     </plurals>
     <string name="qaida_a11y_lesson_current_format">Lektion %1$d, %2$s, aktuell</string>
     <string name="qaida_a11y_lesson_locked_format">Lektion %1$d, %2$s, gesperrt</string>
-    <string name="qaida_journey_title">Meine Qaida-Reise</string>
-    <string name="qaida_lesson">Lektion</string>
     <plurals name="prayer_times_upcoming_format">
         <item quantity="one">noch %1$d</item>
         <item quantity="other">noch %1$d</item>
@@ -1841,6 +1855,10 @@
     <string name="zakat_settings">Zakat-Einstellungen</string>
     <string name="zakat_settings_subtitle">Nisab-Grundlage, Metallpreise und Währung</string>
     <string name="zakat_metal_prices">Metallpreise</string>
+    <string name="zakat_prices_stale_title">Gold- und Silberpreise aktualisieren</string>
+    <string name="zakat_prices_stale_message">Diese Preise wurden in %1$s eingegeben. Geben Sie die heutigen Preise in %2$s ein, sonst stimmt der Nisab nicht.</string>
+    <string name="zakat_form_cleared">Formular geleert</string>
+    <string name="zakat_calculation_deleted">Berechnung gelöscht</string>
     <string name="zakat_settings_nisab_hint">Wählen Sie die Grundlage Ihrer Rechtsschule — der Silber-Nisab liegt niedriger als der Gold-Nisab und betrifft daher mehr Menschen.</string>
     <string name="fasting_log_on_subtitle">Erfasst — zum Rückgängigmachen tippen</string>
     <string name="fasting_log_off_subtitle">Noch nicht erfasst</string>
@@ -2041,17 +2059,30 @@
     <string name="saved_kind_note">Notiz</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Sure, Dschus 15, Seite 299</string>
-    <string name="quran_browse_page_start">S. %1$d</string>
-    <string name="quran_browse_juz_span">Dschuz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">Seite %1$d</string>
+    <string name="quran_browse_pages_span">Seiten %1$d–%2$d</string>
+    <string name="quran_browse_about_surah">Über %1$s</string>
     <string name="quran_browse_load_failed">Die Surenliste konnte nicht geladen werden</string>
     <string name="quran_browse_open_juz">Dschus %1$d öffnen</string>
     <string name="quran_browse_open_page">Seite %1$d öffnen</string>
     <string name="quran_browse_no_matches">Dazu passt nichts</string>
+    <string name="quran_browse_juz_header_cd">Juz %1$d, öffnet den Juz</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="one">%1$d Vers</item>
+        <item quantity="other">%1$d Verse</item>
+    </plurals>
+    <string name="quran_browse_verses_of">Verse %1$d–%2$d von %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s (Fortsetzung)</string>
     <string name="quran_home_destination_browse_subtitle">Alle 114 Suren, nach Dschus</string>
     <string name="quran_home_destination_saved_subtitle">Lesezeichen, Favoriten und Notizen</string>
     <string name="quran_home_destination_khatam_subtitle">Den Koran nach Plan lesen</string>
     <string name="quran_home_recently_saved">Zuletzt gespeichert</string>
-    <string name="surah_info_revealed_in">Offenbart in</string>
+    <string name="surah_info_revealed_in_makkah">Offenbart in Mekka</string>
+    <string name="surah_info_revealed_in_madinah">Offenbart in Medina</string>
+    <string name="surah_info_sajdah">Sadschda</string>
+    <string name="surah_info_pages_label">Seiten</string>
+    <string name="surah_info_rukus_label">Rukūʿ</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Sure lesen</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->
@@ -2097,6 +2128,10 @@
     <string name="recitation_repeat_summary_surah">Sure wiederholen</string>
     <string name="recitation_speed_label">%1$s×</string>
     <string name="audio_downloading">%1$d von %2$d werden geladen</string>
+    <string name="recitation_settings_active">Rezitationseinstellungen, Wiederholung oder Tempo aktiv</string>
+    <string name="audio_position_short_format">%1$d / %2$d</string>
+    <string name="audio_time_remaining">-%1$s</string>
+    <string name="audio_open_controls">Rezitationssteuerung öffnen</string>
 
     <!-- Qur'an redesign: today's khatam portion -->
     <string name="khatam_portion_within">%1$s %2$d–%3$d</string>
@@ -2137,9 +2172,11 @@
         <item quantity="other">%1$d Tage in Folge</item>
     </plurals>
     <!-- Prayer Times: the solar day card -->
-    <string name="prayer_arc_cd">Der Sonnenlauf: Sonnenaufgang %1$s, Sonnenuntergang %2$s</string>
     <string name="prayer_window_lede">Du befindest dich im Zeitfenster von</string>
-    <string name="prayer_window_until">bis %1$s</string>
+    <string name="picker_how_it_works">So funktioniert es</string>
+    <string name="prayer_window_until_left">bis %1$s · noch %2$s</string>
+    <string name="prayer_strip_times_cd">Gebetszeiten: %1$s</string>
+    <string name="prayer_strip_window_cd">%1$s. Du befindest dich im Zeitfenster von %2$s, bis %3$s.</string>
     <string name="prayer_daylight_lede">Der Tagesbogen</string>
     <string name="prayer_daylight_amount">%1$s Tageslicht</string>
     <string name="prayer_jumuah">Dschumu\'a</string>
@@ -2164,4 +2201,131 @@
     <string name="khatam_reading_activity">Leseaktivität</string>
     <string name="khatam_form_intro">Ein wenig, jeden Tag.</string>
     <string name="khatam_form_intro_detail">Wähle ein Tempo, das zu dir passt.</string>
+    <string name="notif_channel_adhan_name">Adhan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Adhan (ohne Vibration)</string>
+    <string name="notif_channel_adhan_description">Wird angezeigt, während der Adhan zur Gebetszeit erklingt</string>
+    <string name="notif_channel_prayer_name">Gebetszeiten</string>
+    <string name="notif_channel_prayer_description">Benachrichtigungen zu den Gebetszeiten mit islamischen Erinnerungen</string>
+    <string name="notif_channel_prayer_no_vibration_name">Gebetszeiten (ohne Vibration)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Gebetszeit-Benachrichtigungen ohne Vibration</string>
+    <string name="notif_channel_prayer_silent_name">Gebetszeiten (lautlos)</string>
+    <string name="notif_channel_prayer_silent_description">Gebetszeit-Benachrichtigungen ohne Ton und ohne Vibration</string>
+    <string name="notif_channel_daily_summary_name">Tägliche Gebetsübersicht</string>
+    <string name="notif_channel_daily_summary_description">Abendliche Übersicht über Ihre verrichteten Gebete</string>
+    <string name="notif_channel_quran_audio_name">Quran-Audio</string>
+    <string name="notif_channel_quran_audio_description">Steuerung der Quran-Wiedergabe</string>
+    <string name="notif_quran_downloading">Verse werden geladen: %1$d von %2$d</string>
+    <string name="notif_adhan_fallback_title">%1$s-Adhan</string>
+    <string name="notif_adhan_tap_to_stop">Zum Beenden tippen</string>
+    <string name="notif_adhan_stop">Adhan stoppen</string>
+    <string name="notif_prayer_fallback_name">Gebet</string>
+    <string name="notif_reflection_generic">Es ist Zeit für das %1$s-Gebet.</string>
+    <string name="notif_summary_big_all_done">Sie haben heute alle %1$d Gebete verrichtet.\n\nBleiben Sie bei dieser schönen Beständigkeit!\n„Wer seine Gebete einhält, dem werden sie am Tag der Auferstehung Licht, Beweis und Rettung sein.“</string>
+    <string name="notif_summary_big_all_missed">Die heutigen Gebete sind vorüber.\n\nVerlieren Sie nicht die Hoffnung – Allahs Barmherzigkeit ist weit.\nErwägen Sie, versäumte Gebete nachzuholen (Qada).\n\n„Sag: O Meine Diener, die ihr gegen euch selbst maßlos gewesen seid, verliert nicht die Hoffnung auf Allahs Barmherzigkeit.“ – Quran 39:53</string>
+    <string name="notif_summary_big_progress">Heutiger Fortschritt: %1$d/%2$d Gebete</string>
+    <string name="notif_summary_big_missed">Versäumt: %1$s</string>
+    <string name="notif_summary_big_closing">Möge morgen ein besserer Tag sein, insha\'Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>„Das Gebet ist besser als der Schlaf.“ Beginnen Sie Ihren Tag gesegnet.</item>
+        <item>Die Engel bezeugen das Fajr-Gebet. Gehören Sie zu denen, die dem Ruf folgen.</item>
+        <item>Erwachen Sie zur Barmherzigkeit Allahs. Der frühe Morgen birgt besonderen Segen.</item>
+        <item>„Die zwei Rak\'as des Fajr sind besser als die Welt und alles, was sie enthält.“</item>
+        <item>Beginnen Sie Ihren Tag im Gedenken an Allah. Erfolg folgt denen, die beten.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Halten Sie in Ihrer Arbeit inne und verbinden Sie sich mit Ihrem Schöpfer.</item>
+        <item>Das Mittagsgebet bringt Ruhe in einen geschäftigen Tag.</item>
+        <item>Nehmen Sie sich einen Moment, um Ihre Seele mit Dhuhr zu stärken.</item>
+        <item>„Wahrlich, das Gebet hält von Schändlichem und Verwerflichem ab.“</item>
+        <item>Ein paar Minuten mit Allah können Ihren ganzen Tag verwandeln.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>„Haltet die Gebete ein, besonders das mittlere Gebet.“</item>
+        <item>Das Nachmittagsgebet – lassen Sie es nicht unbemerkt verstreichen.</item>
+        <item>Asr: ein Moment der Besinnung, während der Tag voranschreitet.</item>
+        <item>Der Prophet (Friede sei mit ihm) betonte die Bedeutung des Asr. Folgen Sie dem Ruf.</item>
+        <item>Halten Sie inne und beten Sie. Allah erwartet Ihr Gespräch.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>Während die Sonne untergeht, erheben Sie sich zur Anbetung des Allerhöchsten.</item>
+        <item>Beenden Sie Ihr Tagewerk mit Dankbarkeit gegenüber Allah.</item>
+        <item>Die Nacht beginnt mit Maghrib. Beginnen Sie sie richtig.</item>
+        <item>„Wer die beiden kühlen Gebete verrichtet, wird ins Paradies eintreten.“</item>
+        <item>Betrachten Sie die Schönheit des Sonnenuntergangs und danken Sie Ihrem Schöpfer.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Vervollständigen Sie Ihre täglichen Gebete mit Isha.</item>
+        <item>„Wenn sie nur wüssten, was im Isha und im Fajr liegt …“</item>
+        <item>Das Nachtgebet – Ihr letztes Gespräch mit Allah für heute.</item>
+        <item>Isha: Besiegeln Sie Ihren Tag mit Segen und Vergebung.</item>
+        <item>Lassen Sie Ihre letzte Tat des Tages Anbetung sein.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Wer Fajr betet, dann Allahs gedenkt bis zum Sonnenaufgang und zwei Rak\'as betet, erhält den Lohn eines Hadsch und einer Umra.</item>
+        <item>Ein neuer Tag voller Barmherzigkeit und Möglichkeiten beginnt – nutzen Sie seinen Segen.</item>
+        <item>Das Duha-Gebet ist eine Spende für jedes Gelenk des Körpers.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masha\'Allah! Sie haben heute alle Gebete verrichtet.</item>
+        <item>Alhamdulillah! Ein vollkommener Gebetstag.</item>
+        <item>Gut gemacht! Heute alle 5 Gebete verrichtet.</item>
+        <item>Allah hat Wohlgefallen an denen, die ihre Gebete einhalten.</item>
+        <item>Barakallahu fik! Sie haben heute Ihre Pflicht erfüllt.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Denken Sie daran: Es ist nie zu spät, versäumte Gebete nachzuholen.</item>
+        <item>Verlieren Sie nicht die Hoffnung auf Allahs Barmherzigkeit. Holen Sie versäumte Gebete nach (Qada).</item>
+        <item>Morgen ist eine neue Gelegenheit, alle Gebete einzuhalten.</item>
+        <item>Bitten Sie Allah um Vergebung und bemühen Sie sich, es besser zu machen.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Die heutigen Gebete wurden versäumt, doch Allahs Tür steht immer offen.</item>
+        <item>Bereuen Sie (Tawba) und beginnen Sie morgen neu, insha\'Allah.</item>
+        <item>Verzweifeln Sie nicht. Allah liebt die, die zu Ihm zurückkehren.</item>
+    </string-array>
+    <string name="error_location_permission">Erlauben Sie den Standortzugriff, um Ihren Standort zu ermitteln.</string>
+    <string name="error_location_not_detected">Ihr Standort konnte nicht ermittelt werden. Versuchen Sie es erneut oder suchen Sie Ihre Stadt.</string>
+    <string name="error_location_search_failed">Die Ortssuche ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="error_location_save_failed">Dieser Standort konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_onboarding_status">Ihre Einrichtung konnte nicht gelesen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_onboarding_complete">Die Einrichtung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="error_adhan_download_failed">Der Adhan konnte nicht heruntergeladen werden. Prüfen Sie Ihre Internetverbindung.</string>
+    <string name="error_adhan_preview_failed">Die Adhan-Vorschau konnte nicht abgespielt werden.</string>
+    <string name="location_unnamed">Ihr Standort</string>
+    <string name="notif_permission_blocked_title">Benachrichtigungen sind blockiert</string>
+    <string name="notif_permission_blocked_message">Gebetserinnerungen können erst erscheinen, wenn Sie Benachrichtigungen für Nimaz erlauben.</string>
+    <string name="notif_permission_allow">Erlauben</string>
+    <string name="cd_state_expanded">Ausgeklappt</string>
+    <string name="cd_state_collapsed">Eingeklappt</string>
+    <string name="dialog_confirm">Bestätigen</string>
+    <string name="calendar_no_events_title">Keine Ereignisse</string>
+    <string name="calendar_no_events_message">An diesem Tag und in nächster Zeit gibt es keine islamischen Ereignisse.</string>
+    <string name="calendar_day_no_events">Keine Ereignisse an diesem Tag</string>
+    <string name="calendar_selected_day_format">%1$s · %2$s</string>
+    <string name="detail_placeholder_message">Es öffnet sich hier.</string>
+    <string name="detail_placeholder_dua">Wähle eine Kategorie</string>
+    <string name="detail_placeholder_hadith">Wähle eine Sammlung</string>
+    <string name="detail_placeholder_name">Wähle einen Namen</string>
+    <string name="detail_placeholder_surah">Wähle eine Sure</string>
+    <string name="detail_placeholder_khatam">Wähle ein Khatm</string>
+    <string name="detail_placeholder_more">Wähle eine Seite</string>
+    <string name="detail_placeholder_setting">Wähle eine Einstellung</string>
+    <string name="about_github_profile">GitHub-Profil</string>
+    <string name="about_linkedin_profile">LinkedIn-Profil</string>
+    <string name="notif_channel_announcements_name">Updates &amp; Ankündigungen</string>
+    <string name="notif_channel_announcements_description">Neue Funktionen, Highlights aus dem Änderungsprotokoll und Richtlinien-Updates</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Ton</string>
+    <string name="tasbih_vibration">Vibration</string>
+    <string name="state_on">An</string>
+    <string name="state_off">Aus</string>
+    <string name="tasbih_count_reset">Zähler zurückgesetzt</string>
+    <string name="tasbih_favourites_empty_hint">Tippe auf den Stern bei einem Dhikr, um ihn hier zu behalten.</string>
+    <string name="tasbih_mine_empty_title">Noch kein eigener Dhikr</string>
+    <string name="tasbih_mine_empty_hint">Erstelle einen mit „Neues Tasbih“ unten.</string>
+    <string name="tasbih_tab_empty_title">Hier ist noch nichts</string>
+    <string name="tasbih_recent">Zuletzt</string>
+    <string name="tasbih_target_and_today">Ziel und heutige Zählung</string>
+    <string name="qaida_path_unlock_hint">Schließe Lektion %1$d ab</string>
+    <string name="qaida_path_you_are_here">Hier bist du</string>
 </resources>

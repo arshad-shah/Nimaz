@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -198,5 +202,15 @@ class TasbihHistoryScreenTest {
         composeRule.onNodeWithContentDescription(string(R.string.cd_back)).performClick()
 
         assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun `the period tabs say which is selected and are full-size targets`() {
+        // U14: 26dp badges with no selected state.
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.today)).assertIsSelected()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText(string(R.string.this_week)).assertIsNotSelected()
     }
 }

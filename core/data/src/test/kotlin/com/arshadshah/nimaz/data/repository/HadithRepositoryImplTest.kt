@@ -87,11 +87,11 @@ class HadithRepositoryImplTest {
 
     @Test
     fun `getHadithsByChapter returns flow of hadiths`() = runTest {
-        every { hadithDao.getHadithsByChapter(1) } returns flowOf(
+        every { hadithDao.getHadithsByChapter(1, 1) } returns flowOf(
             listOf(makeHadithEntity(1), makeHadithEntity(2))
         )
 
-        val result = repository.getHadithsByChapter("1").first()
+        val result = repository.getHadithsByChapter("1_1").first()
 
         assertThat(result).hasSize(2)
     }

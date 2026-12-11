@@ -1,5 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import android.Manifest
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,7 +45,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSettingsUiState
+import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSummary
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -48,7 +54,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 /**
  * Notifications hub (#301): a master switch and five rows into focused subscreens.
  *
- * Each row's subtitle reports what is actually set rather than describing what the screen
+ * Each row's subtitle reports what is actually set — read from [SettingsViewModel.notificationSummary],
+ * which follows DataStore, never from this instance's `notificationState` snapshot, because the
+ * subscreens each run their own ViewModel (S8) — rather than describing what the screen
  * behind it contains — the hub is where you check your settings, not just a menu. The
  * warning banner appears only when the device is genuinely in a state that would delay or
  * drop alerts; it is read from the OS on every resume, and it links to Diagnostics.
@@ -62,6 +70,9 @@ fun NotificationSettingsScreen(
     onNavigateToWeekly: () -> Unit = {},
     onNavigateToSound: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
+    // Seams for the two permission actions; null uses the real ones. Tests pass their own.
+    onRequestNotificationPermission: (() -> Unit)? = null,
+    onOpenNotificationSettings: (() -> Unit)? = null,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val notificationState by viewModel.notificationState.collectAsStateWithLifecycle()
@@ -80,6 +91,27 @@ fun NotificationSettingsScreen(
             null
         }
     }
+
+    // S17: someone who skipped the permission in onboarding could turn alerts on here and never
+    // be asked, and nothing would arrive. Turning them on asks (Android 13+); while they stay
+    // blocked a banner says so, with Allow opening the system's notification settings — the only
+    // way back once the user has said no twice.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* The resume that follows the dialog re-reads the diagnostics. */ }
+    val requestPermission = onRequestNotificationPermission ?: {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val openNotificationSettings = onOpenNotificationSettings ?: {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+    val notificationsBlocked = diagnostics?.notificationsPermitted == false
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -100,7 +132,7 @@ fun NotificationSettingsScreen(
         ) {
             LazyColumn(
                 state = scrollbarState,
-                modifier = Modifier.fillMaxSize().testTag(ScreenTags.NotificationsList).padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).testTag(ScreenTags.NotificationsList).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }
@@ -113,13 +145,25 @@ fun NotificationSettingsScreen(
                             checked = notificationState.notificationsEnabled,
                             onCheckedChange = {
                                 viewModel.onEvent(SettingsEvent.SetNotificationsEnabled(it))
+                                if (it && notificationsBlocked) requestPermission()
                             }
                         )
                     }
                 }
 
                 if (notificationState.notificationsEnabled) {
-                    if (diagnostics?.hasProblem == true) {
+                    if (notificationsBlocked) {
+                        item {
+                            NimazBanner(
+                                title = stringResource(R.string.notif_permission_blocked_title),
+                                message = stringResource(R.string.notif_permission_blocked_message),
+                                variant = NimazBannerVariant.ERROR,
+                                actionLabel = stringResource(R.string.notif_permission_allow),
+                                onAction = openNotificationSettings,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else if (diagnostics?.hasProblem == true) {
                         item {
                             NimazBanner(
                                 title = stringResource(R.string.notif_hub_delivery_warning),
@@ -150,7 +194,7 @@ fun NotificationSettingsScreen(
                             NimazMenuDivider(inset = false)
                             NimazSettingsItem(
                                 title = stringResource(R.string.notif_hub_sound_title),
-                                subtitle = soundSubtitle(notificationState),
+                                subtitle = soundSubtitle(summary),
                                 onClick = onNavigateToSound,
                                 showArrow = true
                             )
@@ -164,7 +208,7 @@ fun NotificationSettingsScreen(
                                 subtitle = stringResource(R.string.notif_hub_worship_subtitle),
                                 value = stringResource(
                                     R.string.notif_hub_count_on,
-                                    notificationState.worshipReminders.count { it.value }
+                                    summary.worshipRemindersOn
                                 ),
                                 onClick = onNavigateToWorshipReminders,
                                 showArrow = true
@@ -172,7 +216,7 @@ fun NotificationSettingsScreen(
                             NimazMenuDivider(inset = false)
                             NimazSettingsItem(
                                 title = stringResource(R.string.notif_hub_weekly_title),
-                                subtitle = weeklySubtitle(notificationState),
+                                subtitle = weeklySubtitle(summary),
                                 onClick = onNavigateToWeekly,
                                 showArrow = true
                             )
@@ -227,13 +271,13 @@ private fun prayersSubtitle(
 }
 
 @Composable
-private fun soundSubtitle(state: NotificationSettingsUiState): String = stringResource(
+private fun soundSubtitle(state: NotificationSummary): String = stringResource(
     NotificationHubSubtitles.sound(state.respectDnd, state.vibrationEnabled),
     AdhanSound.fromName(state.selectedAdhanSound).displayName
 )
 
 @Composable
-private fun weeklySubtitle(state: NotificationSettingsUiState): String = stringResource(
+private fun weeklySubtitle(state: NotificationSummary): String = stringResource(
     NotificationHubSubtitles.weekly(
         jumuahEnabled = state.fridayReminderEnabled,
         khatamEnabled = state.khatamReminderEnabled

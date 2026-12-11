@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "How prayer times work" (PrayerTimesHelpScreen, :feature:settings). -->
+<resources>
+    <string name="prayer_help_title">Cara waktu solat dikira</string>
+    <string name="prayer_help_intro">Waktu anda datang daripada kedudukan matahari di lokasi anda. Zohor bermula apabila matahari melepasi titik tertingginya; Maghrib ialah matahari terbenam. Tiga tetapan menentukan selebihnya.</string>
+    <string name="prayer_help_section_twilight">Subuh dan Isyak</string>
+    <string name="prayer_help_section_high_lat">Jauh di utara dan selatan</string>
+    <string name="prayer_help_twilight_body">Subuh bermula apabila matahari berada pada sudut tertentu di bawah ufuk sebelum terbit, dan Isyak apabila ia mencapai sudut tertentu selepas terbenam. Sudut yang lebih besar bermaksud Subuh lebih awal dan Isyak lebih lewat.</string>
+    <string name="prayer_help_twilight_table_lead">Setiap kaedah pengiraan ialah pilihan dua sudut itu:</string>
+    <string name="prayer_help_col_method">Kaedah</string>
+    <string name="prayer_help_degrees">%1$s°</string>
+    <string name="prayer_help_minutes_after_maghrib">%1$d min</string>
+    <string name="prayer_help_interval_note">%1$s: Isyak tetap %2$d minit selepas Maghrib sepanjang tahun, bukan mengikut sudut.</string>
+    <string name="prayer_help_seasonal_note">%1$s juga mengekalkan Subuh dan Isyak dalam had bermusimnya sendiri, jadi peraturan latitud tinggi tidak mengubahnya.</string>
+    <string name="prayer_help_yours">Pilihan anda</string>
+    <string name="prayer_help_asr_standard_name">Standard</string>
+    <string name="prayer_help_asr_standard_caption">Bayang sepanjang objek, ditambah bayang tengah harinya. Syafi\'i, Maliki, Hanbali.</string>
+    <string name="prayer_help_asr_hanafi_caption">Bayang dua kali panjang objek, ditambah bayang tengah harinya.</string>
+    <string name="prayer_help_asr_body">Asar bermula apabila bayang membesar sepanjang itu. Ia mengambil masa lebih lama untuk mencapai dua kali panjang, jadi Asar Hanafi lebih lewat.</string>
+    <string name="prayer_help_asr_today_in">Hari ini di %1$s: Standard %2$s, Hanafi %3$s.</string>
+    <string name="prayer_help_asr_today">Hari ini: Standard %1$s, Hanafi %2$s.</string>
+    <string name="prayer_help_high_lat_body">Jauh dari khatulistiwa, pada musim panas, matahari mungkin tidak pernah turun cukup dalam untuk sudut Subuh atau Isyak. Lalu satu peraturan mengehadkan seawal mana Subuh dan selewat mana Isyak. Malam di sini bermaksud dari matahari terbenam hingga terbit.</string>
+    <string name="prayer_help_rule_middle">Subuh tidak lebih awal, dan Isyak tidak lebih lewat, daripada pertengahan malam.</string>
+    <string name="prayer_help_rule_seventh">Isyak tidak lebih lewat daripada akhir satu per tujuh pertama malam; Subuh tidak lebih awal daripada permulaan satu per tujuh terakhirnya.</string>
+    <string name="prayer_help_rule_angle">Bahagian malam ialah sudut dibahagi 60. Dengan sudut Subuh kaedah anda, %1$s, ia %2$s malam.</string>
+    <string name="prayer_help_rule_note">Peraturan hanya mengalihkan Subuh atau Isyak jika sudutnya akan meletakkannya melepasi had itu.</string>
+    <string name="prayer_help_back">Kembali ke tetapan solat</string>
+    <string name="prayer_help_jump_cd">Pergi ke %1$s</string>
+</resources>

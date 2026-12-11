@@ -25,4 +25,7 @@
     <string name="widget_today">BUGÜN</string>
     <string name="widget_location">Konum</string>
     <string name="widget_tomorrow">Yarın</string>
+    <string name="widget_countdown_hours_minutes">%1$d sa %2$d dk</string>
+    <string name="widget_countdown_minutes">%1$d dk</string>
+    <string name="widget_countdown_under_a_minute">&lt;1 dk</string>
 </resources>

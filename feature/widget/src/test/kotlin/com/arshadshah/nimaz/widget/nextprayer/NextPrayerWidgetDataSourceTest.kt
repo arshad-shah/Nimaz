@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget.nextprayer
 
+import com.arshadshah.nimaz.core.common.CountdownUnits
 import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
@@ -36,6 +37,13 @@ import kotlin.time.Instant
  * `LocalDate.now()` directly.
  */
 class NextPrayerWidgetDataSourceTest {
+
+    /** The countdown's words; the widget's own strings are `WidgetCountdownUnits`' business. */
+    private object Units : CountdownUnits {
+        override fun hoursAndMinutes(hours: Long, minutes: Long) = "${hours}h ${minutes}m"
+        override fun minutes(minutes: Long) = "${minutes}m"
+        override val underAMinute = "<1m"
+    }
 
     private val prayerRepository: PrayerRepository = mockk(relaxed = true)
     private val settings: SettingsRepository = mockk(relaxed = true)
@@ -102,7 +110,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `mid-morning, the next prayer is Dhuhr`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(9, 0)).load()
+        val data = source(clockAt(9, 0)).load(Units)
 
         assertThat(data.prayerName).isEqualTo(PrayerType.DHUHR.displayName)
         assertThat(data.isTomorrow).isFalse()
@@ -115,7 +123,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `a prayer at exactly the current time is treated as passed`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(13, 0)).load()
+        val data = source(clockAt(13, 0)).load(Units)
 
         assertThat(data.prayerName).isEqualTo(PrayerType.ASR.displayName)
     }
@@ -124,7 +132,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `the countdown is populated for today's next prayer`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(12, 0)).load()
+        val data = source(clockAt(12, 0)).load(Units)
 
         assertThat(data.countdown).isNotEmpty()
         assertThat(data.countdown).isNotEqualTo("—")
@@ -139,7 +147,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `the whole day is published so the widget can advance on its own`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(9, 0)).load()
+        val data = source(clockAt(9, 0)).load(Units)
 
         assertThat(data.schedule.map { it.prayerName })
             .containsExactly("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Fajr")
@@ -156,7 +164,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `the schedule carries into tomorrow so the evening never runs out`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(9, 0)).load()
+        val data = source(clockAt(9, 0)).load(Units)
         val lateEvening = data.nextEntry(at(23, 0).toEpochMilliseconds())
 
         assertThat(lateEvening.prayerName).isEqualTo(PrayerType.FAJR.displayName)
@@ -172,7 +180,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `prayer times are computed with the user's calculation settings`() = runTest {
         givenSchedule()
 
-        source(clockAt(9, 0)).load()
+        source(clockAt(9, 0)).load(Units)
 
         verify { prayerRepository.getDaySchedule(today, calculationSettings) }
     }
@@ -185,7 +193,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `after the last prayer it rolls over to tomorrow's Fajr`() = runTest {
         givenSchedule()
 
-        val data = source(clockAt(22, 0)).load()
+        val data = source(clockAt(22, 0)).load(Units)
 
         assertThat(data.isTomorrow).isTrue()
         assertThat(data.prayerName).isEqualTo(PrayerType.FAJR.displayName)
@@ -204,7 +212,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `an uncomputable tomorrow still renders a named prayer`() = runTest {
         givenSchedule(tomorrowsSchedule = emptyList())
 
-        val data = source(clockAt(22, 0)).load()
+        val data = source(clockAt(22, 0)).load(Units)
 
         assertThat(data.isTomorrow).isTrue()
         assertThat(data.prayerName).isEqualTo(PrayerType.FAJR.displayName)
@@ -216,7 +224,7 @@ class NextPrayerWidgetDataSourceTest {
     fun `no prayer times at all still rolls over rather than failing`() = runTest {
         givenSchedule(todaysSchedule = emptyList(), tomorrowsSchedule = emptyList())
 
-        val data = source(clockAt(9, 0)).load()
+        val data = source(clockAt(9, 0)).load(Units)
 
         assertThat(data.isTomorrow).isTrue()
         assertThat(data.isValid).isTrue()

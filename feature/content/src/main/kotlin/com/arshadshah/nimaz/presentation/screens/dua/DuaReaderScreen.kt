@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
-import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,12 +29,14 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -57,8 +61,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
@@ -70,7 +72,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
@@ -83,8 +84,11 @@ fun DuaReaderScreen(
     duaId: String,
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
+    /** The "Open" on the added-to-Tasbih snackbar: switch to the Tasbih tab. */
+    onOpenTasbih: () -> Unit = {},
     viewModel: DuaViewModel = hiltViewModel(),
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.readerState.collectAsStateWithLifecycle()
     val duas = state.duas
     val scope = rememberCoroutineScope()
@@ -108,18 +112,18 @@ fun DuaReaderScreen(
     val currentDua = duas.getOrNull(pagerState.currentPage)
 
     NimazScreenScaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = currentDua?.titleEnglish ?: stringResource(R.string.dua_reader_loading),
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.dua_settings),
-                            variant = NimazIconVariant.MUTED
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Settings,
+                        onClick = onNavigateToSettings,
+                        contentDescription = stringResource(R.string.dua_settings),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
                 }
             )
         },
@@ -165,6 +169,8 @@ fun DuaReaderScreen(
                             DuaReaderBottomBar(
                                 dua = dua,
                                 viewModel = viewModel,
+                                snackbarHostState = snackbarHostState,
+                                onOpenTasbih = onOpenTasbih,
                                 currentPage = pagerState.currentPage,
                                 pageCount = duas.size,
                                 onPrev = {
@@ -348,15 +354,16 @@ private fun VirtueCard(
 
 /**
  * The consolidated bottom bar: prev/next chevrons flanking the action pill
- * (Favourite · Add-to-Tasbih · Share) in a single row, with the page indicator
- * directly beneath. Reuses the shared [NimazActionPill] so it matches the Quran
- * reader exactly. Chevrons disable at the ends of the collection; the indicator
- * falls back to a "current / total" counter when there are too many duas for dots.
+ * (Favourite · Add-to-Tasbih · Share) in a single row, with "current / total"
+ * directly beneath. Reuses the shared [NimazReaderBottomBar], so it matches the Hadith and
+ * Tafseer readers exactly. Favourite is a toggle and fills when on.
  */
 @Composable
 private fun DuaReaderBottomBar(
     dua: Dua,
     viewModel: DuaViewModel,
+    snackbarHostState: SnackbarHostState,
+    onOpenTasbih: () -> Unit,
     currentPage: Int,
     pageCount: Int,
     onPrev: () -> Unit,
@@ -368,6 +375,7 @@ private fun DuaReaderBottomBar(
     val isFavorite by favoriteFlow.collectAsStateWithLifecycle(initialValue = false)
 
     val addedToTasbihMsg = stringResource(R.string.dua_reader_added_tasbih)
+    val openTasbihLabel = stringResource(R.string.dua_reader_open_tasbih)
     val shareLabel = stringResource(R.string.dua_reader_share)
     NimazReaderBottomBar(
         currentPage = currentPage,
@@ -382,14 +390,24 @@ private fun DuaReaderBottomBar(
             contentDescription = stringResource(R.string.dua_reader_favorite),
             onClick = { viewModel.onEvent(DuaEvent.ToggleFavorite(dua.id, dua.categoryId)) },
             active = isFavorite,
-            activeColor = NimazColors.PrayerColors.Maghrib
+            toggle = true,
         )
         NimazPillActionButton(
             icon = Icons.Default.Add,
             contentDescription = stringResource(R.string.dua_reader_add_tasbih),
             onClick = {
                 viewModel.onEvent(DuaEvent.AddToTasbih(dua))
-                Toast.makeText(context, addedToTasbihMsg, Toast.LENGTH_SHORT).show()
+                // The app's snackbar rather than a toast, because it carries the way there: the
+                // dhikr was just added to a screen the reader cannot see from here.
+                shareScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = addedToTasbihMsg,
+                        actionLabel = openTasbihLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) onOpenTasbih()
+                }
             }
         )
         NimazPillActionButton(

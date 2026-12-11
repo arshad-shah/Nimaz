@@ -90,7 +90,6 @@ import com.arshadshah.nimaz.domain.usecase.GetHelpGuideUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHelpTopicDetailUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHelpTopicsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHighlightsForRangeUseCase
-import com.arshadshah.nimaz.domain.usecase.GetLessonProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetLongestStreakUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMakeupFastCountForDateUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMissedPrayersRequiringQadaUseCase
@@ -126,6 +125,7 @@ import com.arshadshah.nimaz.domain.usecase.GetSurahByNumberUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahInfoUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahListUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahOverviewUseCase
+import com.arshadshah.nimaz.domain.usecase.GetJuzHeadingsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahRukuCountsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahThemesUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSurahWithAyahsUseCase
@@ -174,6 +174,7 @@ import com.arshadshah.nimaz.domain.usecase.ObserveAbandonedKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveActiveKhatamUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveAllKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedCellsUseCase
+import com.arshadshah.nimaz.domain.usecase.ObserveLessonReviewUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedKhatamsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveDailyLogsUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveInProgressKhatamsUseCase
@@ -224,6 +225,7 @@ import com.arshadshah.nimaz.domain.usecase.UpdatePresetUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateQuranBookmarkUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateReadingPositionUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionCountUseCase
+import com.arshadshah.nimaz.domain.usecase.UpdateSessionTargetUseCase
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildHijriMonthUseCase
@@ -301,7 +303,8 @@ object UseCaseModule {
             getMushafPageLayout = GetMushafPageLayoutUseCase(repository),
             getVerseOfTheDay = GetVerseOfTheDayUseCase(repository, getAyahTranslation),
             getAyahTranslation = getAyahTranslation,
-            getSurahRukuCounts = GetSurahRukuCountsUseCase(repository)
+            getSurahRukuCounts = GetSurahRukuCountsUseCase(repository),
+            getJuzHeadings = GetJuzHeadingsUseCase(repository),
         )
     }
 
@@ -402,10 +405,10 @@ object UseCaseModule {
             getCell = GetQaidaCellUseCase(repository),
             markCellHeard = MarkCellHeardUseCase(repository, unlockNextLesson),
             unlockNextLesson = unlockNextLesson,
-            getLessonProgress = GetLessonProgressUseCase(repository),
             getCourseProgress = GetCourseProgressUseCase(repository),
             resetProgress = ResetQaidaProgressUseCase(repository),
-            observeCompletedCells = ObserveCompletedCellsUseCase(repository)
+            observeCompletedCells = ObserveCompletedCellsUseCase(repository),
+            observeLessonReview = ObserveLessonReviewUseCase(repository),
         )
     }
 
@@ -428,6 +431,7 @@ object UseCaseModule {
             getSessionById = GetSessionByIdUseCase(repository),
             insertSession = InsertSessionUseCase(repository),
             updateSessionCount = UpdateSessionCountUseCase(repository),
+            updateSessionTarget = UpdateSessionTargetUseCase(repository),
             completeSession = CompleteSessionUseCase(repository),
             getTasbihStats = GetTasbihStatsUseCase(repository),
             getTotalCountInRange = GetTotalCountInRangeUseCase(repository),

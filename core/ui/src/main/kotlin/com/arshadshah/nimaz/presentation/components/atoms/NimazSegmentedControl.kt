@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -87,6 +88,12 @@ enum class NimazSegmentedPurpose(internal val role: Role) {
 }
 
 /** How long a cell takes to take on (or give up) its selected colours. */
+/** Measurements shared by every [NimazSegmentedControl]. */
+object NimazSegmentedDefaults {
+    /** No segment is shorter than this: Android's minimum touch target. */
+    val MinCellHeight: Dp = 48.dp
+}
+
 private const val SelectionAnimationMillis = 180
 
 /** The disabled-content alpha Material 3's own `ButtonDefaults` apply. */
@@ -182,6 +189,9 @@ fun NimazSegmentedControl(
                     // Clipped *before* selectable, or the ripple is a square over a rounded
                     // pill: `Surface(shape)` clips its own drawing, not the indication of a
                     // modifier applied outside it.
+                    // 48dp is the minimum touch height (D6). The cells used to be 34–41dp tall,
+                    // easy to mis-tap on the fasting, repeat and speed controls.
+                    .heightIn(min = NimazSegmentedDefaults.MinCellHeight)
                     .clip(cellShape)
                     .selectable(
                         selected = selected,
@@ -200,7 +210,7 @@ fun NimazSegmentedControl(
                         horizontal = width.horizontalPadding,
                     ),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
                 ) {
                     option.icon?.let { icon ->
                         NimazIcon(

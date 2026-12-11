@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.Manifest
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SyncDisabled
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -754,7 +754,7 @@ private fun ActivityLog(entries: List<ActivityLogEntry>) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+            NimazDivider(modifier = Modifier.padding(vertical = 2.dp))
             entries.forEach { entry ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -832,7 +832,7 @@ private fun DataSummaryCard(summary: SyncDataSummary, title: String) {
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            NimazDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             // Driven entirely by SyncPayload.categories() so the screen always
             // reflects exactly what the payload carries — no manual list to keep
@@ -866,7 +866,7 @@ private fun DataSummaryCard(summary: SyncDataSummary, title: String) {
                 }
 
                 if (summary.totalBytes > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    NimazDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween

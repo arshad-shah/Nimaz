@@ -55,6 +55,13 @@ object NimazColors {
     val Pink = P.Pink500
     val Amber = P.Amber400
     val OrangeDark = P.Orange600
+
+    /**
+     * The gradient behind a warning summary card's white text — fasts to make up, prayers to
+     * make up. Orange 700 -> 800 is 5.2:1 and up; the Orange 500 -> 600 it replaces was 2.9-3.6:1
+     * (U2). The card is the same in both themes, so one pair serves both.
+     */
+    val WarningCardGradient = listOf(P.Orange700, P.Orange800)
     val IndigoLight = P.Indigo400
     val Gray300 = P.Gray300
 
@@ -235,6 +242,12 @@ object NimazColors {
     object TasbihColors {
         val Complete = P.MatGreen
         val Milestone = P.MatAmber
+
+        /**
+         * [Milestone] as text on a light surface. Material amber on the light theme's grey
+         * pill is about 1.5:1; Amber 800 keeps the hue and reads at 4.5:1 or better.
+         */
+        val MilestoneOnLight = P.Amber800
     }
 
     // ── Tajweed — distinct colour per sub-rule, matching printed-mushaf coding ─
@@ -302,7 +315,10 @@ object NimazColors {
 }
 
 // Light Theme Colors
-val md_theme_light_primary = NimazColors.Primary
+// Teal 700, not Teal 500: white text on Teal 500 is 2.49:1, under WCAG's 4.5:1, so every filled
+// button in the light theme was faint (U1). Teal 700 carries it at 5.47:1. The dark theme keeps
+// its own lighter teal.
+val md_theme_light_primary = NimazColors.Primary700
 val md_theme_light_onPrimary = NimazColors.OnPrimary
 val md_theme_light_primaryContainer = NimazColors.PrimaryContainer
 val md_theme_light_onPrimaryContainer = NimazColors.OnPrimaryContainer
@@ -334,7 +350,11 @@ val md_theme_dark_onPrimaryContainer = NimazColors.PrimaryContainer
 val md_theme_dark_secondary = NimazColors.SecondaryLight
 val md_theme_dark_onSecondary = NimazColors.OnSecondaryContainer
 val md_theme_dark_secondaryContainer = NimazColors.SecondaryDark
-val md_theme_dark_onSecondaryContainer = NimazColors.SecondaryContainer
+// Dark ink on the dark theme's bright amber container, not the light amber it used to be:
+// #FFECB3 on #FFA000 is about 1.7:1, and every selected filter chip drew it. Brown on amber is
+// about 6.8:1 and the chip keeps its amber fill. Every use of this role sits on
+// secondaryContainer, so the pairing is the whole change (NimazFilterChipContrastTest).
+val md_theme_dark_onSecondaryContainer = NimazColors.OnSecondaryContainer
 val md_theme_dark_tertiary = NimazColors.Tertiary
 val md_theme_dark_onTertiary = NimazColors.OnTertiary
 val md_theme_dark_tertiaryContainer = NimazColors.OnTertiaryContainer

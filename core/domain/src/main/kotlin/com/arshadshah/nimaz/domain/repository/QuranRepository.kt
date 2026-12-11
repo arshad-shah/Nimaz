@@ -19,6 +19,8 @@ import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
 import com.arshadshah.nimaz.domain.model.Translator
+import com.arshadshah.nimaz.domain.model.JuzRange
+import com.arshadshah.nimaz.domain.search.SearchMatch
 import kotlinx.coroutines.flow.Flow
 
 interface QuranRepository {
@@ -26,7 +28,7 @@ interface QuranRepository {
     fun getAllSurahs(): Flow<List<Surah>>
     suspend fun getSurahByNumber(surahNumber: Int): Surah?
     fun getSurahsByRevelationType(type: RevelationType): Flow<List<Surah>>
-    fun searchSurahs(query: String): Flow<List<Surah>>
+    fun searchSurahs(query: String, match: SearchMatch = SearchMatch.AUTO): Flow<List<Surah>>
 
     // Ayah operations
     fun getAyahsBySurah(surahNumber: Int): Flow<List<Ayah>>
@@ -52,6 +54,9 @@ interface QuranRepository {
     /** [script]'s page→ayah mapping, ordered by page. Empty when the edition has no data. */
     suspend fun getPageAyahRanges(script: MushafScript = MushafScript.DEFAULT): List<PageAyahRange>
 
+    /** The content database's `juzs` table, ordered by juz. Empty when it has no rows. */
+    suspend fun getJuzRanges(): List<JuzRange>
+
     /**
      * [script]'s line-accurate layout of [page], grouped by printed line. Returns an empty
      * [MushafPageLayout] for an ayah-flow edition or a page with no layout data. Triggers
@@ -71,7 +76,11 @@ interface QuranRepository {
     fun getTranslationsForAyahs(ayahIds: List<Int>, translatorId: String): Flow<Map<Int, String>>
 
     // Search operations
-    fun searchQuran(query: String, translatorId: String?): Flow<List<QuranSearchResult>>
+    fun searchQuran(
+        query: String,
+        translatorId: String?,
+        match: SearchMatch = SearchMatch.AUTO,
+    ): Flow<List<QuranSearchResult>>
 
     // Bookmark operations
     fun getAllBookmarks(): Flow<List<QuranBookmark>>
