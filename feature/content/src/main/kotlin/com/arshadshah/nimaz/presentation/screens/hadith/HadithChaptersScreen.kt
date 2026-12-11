@@ -51,8 +51,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.asArabicLabel
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -62,13 +62,13 @@ fun HadithChaptersScreen(
     bookId: String,
     onNavigateBack: () -> Unit,
     onNavigateToChapter: (String, String) -> Unit,
-    viewModel: HadithViewModel = hiltViewModel()
+    viewModel: HadithChaptersViewModel = hiltViewModel()
 ) {
-    val state by viewModel.chaptersState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     LaunchedEffect(bookId) {
-        viewModel.onEvent(HadithEvent.LoadBook(bookId))
+        viewModel.onEvent(HadithChaptersEvent.LoadBook(bookId))
     }
 
     NimazScreenScaffold(
@@ -97,7 +97,7 @@ fun HadithChaptersScreen(
                 kind = error.kind,
                 details = error.details,
                 primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(HadithEvent.Retry) },
+                    onRetry = { viewModel.onEvent(HadithChaptersEvent.LoadBook(bookId)) },
                     label = stringResource(R.string.try_again),
                 ),
                 modifier = Modifier.padding(paddingValues),
@@ -139,7 +139,7 @@ fun HadithChaptersScreen(
                             }
                         }
                         items(
-                            items = state.filteredChapters,
+                            items = state.chapters,
                             key = { it.id }
                         ) { chapter ->
                             ChapterItem(

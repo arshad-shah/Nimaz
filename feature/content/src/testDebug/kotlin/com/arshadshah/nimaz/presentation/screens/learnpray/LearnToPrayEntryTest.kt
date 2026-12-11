@@ -14,7 +14,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.data.audio.PrayerAudioManager
+import com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback
 import com.arshadshah.nimaz.domain.model.ContentTarget
 import com.arshadshah.nimaz.domain.model.PrayerAudioState
 import com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel
@@ -44,7 +44,7 @@ class LearnToPrayEntryTest {
     @get:Rule val composeRule = createComponentComposeRule()
     private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
-    private val audio = mockk<PrayerAudioManager>(relaxed = true) {
+    private val audio = mockk<PrayerAudioPlayback>(relaxed = true) {
         every { state } returns MutableStateFlow(PrayerAudioState())
     }
     private val viewModel = LearnPrayViewModel(SavedStateHandle(), audio)

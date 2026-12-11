@@ -13,9 +13,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaFavoritesUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -57,13 +56,11 @@ class DuasCollectionScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val collectionState = MutableStateFlow(DuaCollectionUiState())
-    private val favoritesState = MutableStateFlow(DuaFavoritesUiState())
-    private val events = mutableListOf<DuaEvent>()
+    private val events = mutableListOf<DuaCollectionEvent>()
 
-    private val viewModel: DuaViewModel = mockk(relaxed = true) {
-        every { this@mockk.collectionState } returns this@DuasCollectionScreenTest.collectionState
-        every { this@mockk.favoritesState } returns this@DuasCollectionScreenTest.favoritesState
-        every { onEvent(any()) } answers { events += firstArg<DuaEvent>() }
+    private val viewModel: DuaCollectionViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@DuasCollectionScreenTest.collectionState
+        every { onEvent(any()) } answers { events += firstArg<DuaCollectionEvent>() }
     }
 
     private val opened = mutableListOf<String>()
@@ -86,7 +83,6 @@ class DuasCollectionScreenTest {
     private fun loaded(vararg categories: com.arshadshah.nimaz.domain.model.DuaCategory) {
         collectionState.value = DuaCollectionUiState(
             categories = categories.toList(),
-            filteredCategories = categories.toList(),
             isLoading = false,
         )
     }
@@ -94,18 +90,6 @@ class DuasCollectionScreenTest {
     private fun categories(count: Int) = List(count) {
         category(id = "c$it", nameEnglish = "Category $it", duaCount = it + 1)
     }.toTypedArray()
-
-    @Test
-    fun `opening the library asks for the favourites and today's progress`() {
-        // Neither is part of the categories load, and both feed sections of this screen; a
-        // screen that never asks shows an empty favourites row on a device that has some.
-        collectionState.value = DuaCollectionUiState(isLoading = false)
-
-        setContent()
-
-        assertThat(events).containsExactly(DuaEvent.LoadFavorites, DuaEvent.LoadTodayProgress)
-            .inOrder()
-    }
 
     @Test
     fun `the curated order shows the first four as a grid and the rest as a list`() {
@@ -149,7 +133,6 @@ class DuasCollectionScreenTest {
     fun `alphabetical order replaces both sections with one flat list`() {
         collectionState.value = DuaCollectionUiState(
             categories = categories(6).toList(),
-            filteredCategories = categories(6).toList(),
             sortAlphabetical = true,
             isLoading = false,
         )
@@ -175,13 +158,13 @@ class DuasCollectionScreenTest {
         openOverflow()
         composeRule.onNodeWithText(string(R.string.sort_categories_alphabetically)).performClick()
 
-        assertThat(events).contains(DuaEvent.ToggleCategoriesSort)
+        assertThat(events).contains(DuaCollectionEvent.ToggleCategoriesSort)
     }
 
     @Test
     fun `once sorted the control offers the way back to the curated order`() {
         collectionState.value = DuaCollectionUiState(
-            filteredCategories = categories(5).toList(),
+            categories = categories(5).toList(),
             sortAlphabetical = true,
             isLoading = false,
         )
@@ -208,7 +191,7 @@ class DuasCollectionScreenTest {
     @Test
     fun `a category with no description renders without a blank subtitle line`() {
         collectionState.value = DuaCollectionUiState(
-            filteredCategories = listOf(
+            categories = listOf(
                 category(id = "c0", nameEnglish = "First"),
                 category(id = "c1", nameEnglish = "Second"),
                 category(id = "c2", nameEnglish = "Third"),
@@ -248,7 +231,7 @@ class DuasCollectionScreenTest {
         val withUnknownAndMissing = emoji + listOf("🧿", null)
 
         collectionState.value = DuaCollectionUiState(
-            filteredCategories = withUnknownAndMissing.mapIndexed { index, icon ->
+            categories = withUnknownAndMissing.mapIndexed { index, icon ->
                 category(id = "c$index", nameEnglish = "Cat $index", iconName = icon)
             },
             sortAlphabetical = true,
@@ -276,7 +259,7 @@ class DuasCollectionScreenTest {
         val bucketIds = listOf("h", "a", "b", "c", "d", "e", "f", "g", "aaaaab")
 
         collectionState.value = DuaCollectionUiState(
-            filteredCategories = bucketIds.mapIndexed { index, id ->
+            categories = bucketIds.mapIndexed { index, id ->
                 category(id = id, nameEnglish = "Bucket $index")
             },
             isLoading = false,
@@ -290,25 +273,14 @@ class DuasCollectionScreenTest {
     }
 
     @Test
-    fun `the favourites heading appears only when there are favourites`() {
+    fun `there is no favourites heading with nothing under it`() {
+        // The favourites row under this heading was removed long ago and the heading stayed,
+        // announcing a section that never rendered. Favourites live under Bookmarks.
         loaded(*categories(5))
 
         setContent()
 
         composeRule.onNodeWithText(string(R.string.favorites)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `saved favourites announce themselves above the categories`() {
-        loaded(*categories(5))
-        favoritesState.value = DuaFavoritesUiState(
-            favorites = listOf(favourite(1), favourite(2)),
-            isLoading = false,
-        )
-
-        setContent()
-
-        composeRule.onNodeWithText(string(R.string.favorites)).assertExists()
     }
 
     @Test
@@ -329,7 +301,7 @@ class DuasCollectionScreenTest {
 
         events.clear()
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
-        assertThat(events).containsExactly(DuaEvent.LoadAllCategories)
+        assertThat(events).containsExactly(DuaCollectionEvent.Retry)
     }
 
     @Test

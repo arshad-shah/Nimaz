@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.qaida
 
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat

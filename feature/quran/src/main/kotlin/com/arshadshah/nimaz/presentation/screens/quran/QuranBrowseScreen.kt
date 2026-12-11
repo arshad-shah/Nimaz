@@ -95,6 +95,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
 
 /** Between the parts of a meta line — punctuation, not prose, so it is not translated. */
 private const val MetaSeparator = " · "
@@ -151,7 +152,17 @@ fun QuranBrowseScreen(
     selectedSurahNumber: Int? = null,
     /** Extra top-bar actions — the tablet's shortcuts to search, saved verses and khatam. */
     topBarActions: @Composable RowScope.() -> Unit = {},
+    /** Open the reciter picker from the recitation sheet. */
+    onNavigateToReciters: () -> Unit = {},
+    /**
+     * Whether this screen draws the recitation player. False only on a tablet whose detail
+     * pane holds a reader, which draws the same player from the same `AudioState` — two side
+     * by side is one too many. With an empty detail pane the list keeps it.
+     */
+    showPlayer: Boolean = true,
     viewModel: QuranBrowseViewModel = hiltViewModel(),
+    /** The recitation the player reports on and controls; surah info's "Listen" starts it. */
+    quranViewModel: QuranViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -170,6 +181,14 @@ fun QuranBrowseScreen(
         onOpenSubjects = onOpenSubjects,
         selectedSurahNumber = selectedSurahNumber,
         topBarActions = topBarActions,
+        bottomBar = {
+            if (showPlayer) {
+                BrowseRecitationPlayer(
+                    quranViewModel = quranViewModel,
+                    onNavigateToReciters = onNavigateToReciters,
+                )
+            }
+        },
         modifier = modifier,
     )
 }
@@ -192,6 +211,7 @@ internal fun QuranBrowseContent(
     onOpenSubjects: (Int) -> Unit = {},
     selectedSurahNumber: Int? = null,
     topBarActions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
 ) {
     var infoForSurah by rememberSaveable { mutableStateOf(initialInfoForSurah) }
     val listState = rememberLazyListState()
@@ -204,7 +224,8 @@ internal fun QuranBrowseContent(
                 onBackClick = onNavigateBack,
                 actions = topBarActions,
             )
-        }
+        },
+        bottomBar = bottomBar,
     ) { paddingValues ->
         Column(
             modifier = Modifier

@@ -613,35 +613,61 @@ class QuranViewModel @Inject constructor(
         audioManager.playSurah(surahNumber, surahName, audioItems)
     }
 
+    /**
+     * Play from one verse — the reader's ayah tooltip, its action sheet, and the audio bar's
+     * "play from here".
+     *
+     * Outside page mode the playlist is the reader's own list **when it holds the verse**, so
+     * playing from a juz carries on through the juz. In page mode a page is where the reader is
+     * looking, not what they asked to hear — queueing only its verses read page 2 of Al-Baqarah
+     * and then rolled into Al-Imran — so the verse's own surah is fetched first.
+     *
+     * A miss is resolved rather than dropped. The reader's list often does not hold the verse:
+     * in dual-page mode it covers only the left page of a spread, and the line-accurate renderer
+     * draws from `mushafPageLayoutCache`, which can put a page on screen before
+     * `getAyahsByPage` has landed. [QuranPlayback.playFromAyah] used to find no index and return
+     * without playing, failing or saying anything — the tooltip's play button was dead. So the
+     * surah is tried, then the reader's list, and only a verse neither can account for falls
+     * back to [QuranPlayback.playAyah], one verse alone: there is always something to hear.
+     */
     private fun playAyahAudio(ayahGlobalId: Int, surahNumber: Int, ayahNumber: Int) {
-        if (_readerState.value.readingMode == ReadingMode.PAGE) {
-            // A page is where the reader is looking, not what they asked to hear. Queueing only
-            // its verses read page 2 of Al-Baqarah and then rolled into Al-Imran, skipping the
-            // rest of the surah; follow-along turns the pages as the surah goes on.
-            launchSafely(telemetry, AppAnalytics.Feature.QURAN, "play_ayah_from_page") {
-                val surah = runCatching {
-                    quranUseCases.getSurahWithAyahs(surahNumber, translatorId()).firstOrNull()
-                }.getOrNull()
-                if (surah == null || surah.ayahs.none { it.id == ayahGlobalId }) {
-                    playAyahAudioFrom(_readerState.value.ayahs, ayahGlobalId, surahNumber)
-                } else {
-                    playAyahAudioFrom(surah.ayahs, ayahGlobalId, surahNumber, surah.surah.nameEnglish)
-                }
+        val pageMode = _readerState.value.readingMode == ReadingMode.PAGE
+        if (!pageMode) {
+            val ayahs = _readerState.value.ayahs.ifEmpty {
+                _readerState.value.surahWithAyahs?.ayahs ?: emptyList()
             }
-            return
+            if (playAyahAudioFrom(ayahs, ayahGlobalId, surahNumber)) return
         }
-        val ayahs = _readerState.value.ayahs.ifEmpty {
-            _readerState.value.surahWithAyahs?.ayahs ?: emptyList()
+        launchSafely(
+            telemetry,
+            AppAnalytics.Feature.QURAN,
+            if (pageMode) "play_ayah_from_page" else "play_ayah_audio",
+            // The verse still plays: one verse is a smaller answer than the surah, and a much
+            // better one than the silence this path exists to end.
+            onFailure = { audioManager.playAyah(ayahGlobalId, surahNumber, ayahNumber) },
+        ) {
+            val surah = runCatching {
+                quranUseCases.getSurahWithAyahs(surahNumber, translatorId()).firstOrNull()
+            }.getOrNull()
+            val started = (surah != null &&
+                playAyahAudioFrom(surah.ayahs, ayahGlobalId, surahNumber, surah.surah.nameEnglish)) ||
+                playAyahAudioFrom(_readerState.value.ayahs, ayahGlobalId, surahNumber)
+            if (!started) audioManager.playAyah(ayahGlobalId, surahNumber, ayahNumber)
         }
-        playAyahAudioFrom(ayahs, ayahGlobalId, surahNumber)
     }
 
+    /**
+     * Starts [ayahs] at [ayahGlobalId], reporting whether that verse was in them to start at.
+     * Continuous playback is the reader's setting either way — it governs what happens at the
+     * end of the playlist, not which playlist this turned out to be.
+     */
     private fun playAyahAudioFrom(
         ayahs: List<com.arshadshah.nimaz.domain.model.Ayah>,
         ayahGlobalId: Int,
         surahNumber: Int,
         surahTitle: String? = null,
-    ) {
+    ): Boolean {
+        if (ayahs.none { it.id == ayahGlobalId }) return false
         val audioItems = ayahs.map { ayah ->
             AyahAudioItem(
                 ayahGlobalId = ayah.id,
@@ -655,9 +681,8 @@ class QuranViewModel @Inject constructor(
                 surahNumber
             )
         }
-        // Respect continuousReading setting from QuranReaderScreen
         audioManager.setContinuousPlayback(_readerState.value.continuousReading)
-        audioManager.playFromAyah(ayahGlobalId, audioItems, title)
+        return audioManager.playFromAyah(ayahGlobalId, audioItems, title)
     }
 
     private fun loadSurahs() {

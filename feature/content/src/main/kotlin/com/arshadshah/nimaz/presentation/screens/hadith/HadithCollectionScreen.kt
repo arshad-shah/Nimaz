@@ -75,8 +75,8 @@ import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazStatData
 import com.arshadshah.nimaz.presentation.components.organisms.NimazStatsGrid
 import com.arshadshah.nimaz.presentation.theme.NimazColors
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -95,10 +95,9 @@ fun HadithCollectionScreen(
     onNavigateToBookmarks: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToGrade: (HadithGrade) -> Unit = {},
-    viewModel: HadithViewModel = hiltViewModel()
+    viewModel: HadithCollectionViewModel = hiltViewModel()
 ) {
-    val state by viewModel.collectionState.collectAsStateWithLifecycle()
-    val bookmarksState by viewModel.bookmarksState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
@@ -136,7 +135,7 @@ fun HadithCollectionScreen(
                 kind = error.kind,
                 details = error.details,
                 primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(HadithEvent.Retry) },
+                    onRetry = { viewModel.onEvent(HadithCollectionEvent.Retry) },
                     label = stringResource(R.string.try_again),
                 ),
                 modifier = Modifier.padding(paddingValues),
@@ -160,7 +159,7 @@ fun HadithCollectionScreen(
                                 stats = listOf(
                                     NimazStatData(value = "0", label = stringResource(R.string.read_today)),
                                     NimazStatData(
-                                        value = "${bookmarksState.bookmarks.size}",
+                                        value = "${state.bookmarkCount}",
                                         label = stringResource(R.string.bookmarked)
                                     ),
                                     NimazStatData(value = "0", label = stringResource(R.string.day_streak))
@@ -178,13 +177,7 @@ fun HadithCollectionScreen(
                                 hadith = hadithOfTheDay,
                                 onBookmarkClick = {
                                     hadithOfTheDay?.let { hadith ->
-                                        viewModel.onEvent(
-                                            HadithEvent.ToggleBookmark(
-                                                hadithId = hadith.id,
-                                                bookId = hadith.bookId,
-                                                hadithNumber = hadith.hadithNumberInBook
-                                            )
-                                        )
+                                        viewModel.onEvent(HadithCollectionEvent.ToggleBookmark(hadith))
                                     }
                                 },
                                 onShareClick = {
@@ -447,8 +440,7 @@ private fun getBookGradient(bookId: String): List<Color> {
 
 /**
  * The three grades as tappable pills. Tapping one opens the reader over every hadith in the
- * collection carrying that grade — the only route to `HadithEvent.FilterByGrade`, which had a
- * handler and an analytics event but nothing that could dispatch it.
+ * collection carrying that grade.
  */
 @Composable
 private fun GradeFilterRow(

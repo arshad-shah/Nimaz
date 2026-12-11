@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
@@ -28,21 +30,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
- * The rest of the calendar's event table: the Hijri grid, the year overview, the upcoming list,
- * and the guards on stepping a month.
+ * The rest of the calendar's behaviour: the upcoming list, stepping a month, a content fault,
+ * and opening on a Hijri month (`Route.IslamicMonth`).
  *
  * `CalendarViewModelTest` pins the Gregorian grid and the month/title divergence that made it
- * stick. What is left is everything that hangs off a *different* state flow, and the interesting
- * property they share is that each is loaded by its own cancellable job. A second navigation
- * arriving while the first is still building 12 months has to win — otherwise the reader taps
- * "next year" twice and lands back on the first one, which is indistinguishable from the button
- * not working.
- *
- * The month-stepping guards are the other half. `NavigateToPreviousMonth` reads the *first day of
- * the current grid* to work out where it is, so before a grid exists there is nothing to step
- * from. Stepping anyway would navigate relative to a null and take the reader somewhere arbitrary.
+ * stick.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarNavigationTest {
@@ -76,7 +71,11 @@ class CalendarNavigationTest {
         newViewModel()
     }
 
-    private fun newViewModel() {
+    /** [route] is what type-safe navigation puts in the entry's handle for `Route.IslamicMonth`. */
+    private fun newViewModel(
+        route: Map<String, Any> = emptyMap(),
+        hijriOffset: Int = 0,
+    ) {
         val forDate = GetEventsForDateUseCase()
         viewModel = CalendarViewModel(
             useCases,
@@ -90,7 +89,8 @@ class CalendarNavigationTest {
             FakeTodayProvider(today),
             RecordingTelemetry(),
             dispatcher,
-            FakeHijriSettings(),
+            FakeHijriSettings(hijriOffset),
+            SavedStateHandle(route),
         )
     }
 
@@ -103,155 +103,26 @@ class CalendarNavigationTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    // ---- The Hijri grid ----
-
-    @Test
-    fun `a hijri month is built as long as the month actually is`() = runTest(dispatcher) {
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 9, year = 1447))
-        advanceUntilIdle()
-
-        val state = viewModel.hijriState.value
-        assertThat(state.currentHijriMonth).isEqualTo(9)
-        assertThat(state.currentHijriYear).isEqualTo(1447)
-        assertThat(state.days.size).isIn(listOf(29, 30))
-        assertThat(state.isLoading).isFalse()
-    }
-
-    @Test
-    fun `every day of a hijri month carries that month and year`() = runTest(dispatcher) {
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 1, year = 1447))
-        advanceUntilIdle()
-
-        viewModel.hijriState.value.days.forEach {
-            assertThat(it.hijriDate.month).isEqualTo(1)
-            assertThat(it.hijriDate.year).isEqualTo(1447)
-        }
-    }
-
-    @Test
-    fun `a hijri month carries the events that fall in it`() = runTest(dispatcher) {
-        build(listOf(event("ashura", month = 1, day = 10)))
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 1, year = 1447))
-        advanceUntilIdle()
-
-        val marked = viewModel.hijriState.value.days.filter { it.events.isNotEmpty() }
-        assertThat(marked.map { it.hijriDate.day }).containsExactly(10)
-    }
-
-    @Test
-    fun `the last hijri month asked for is the one that shows`() = runTest(dispatcher) {
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 1, year = 1447))
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 9, year = 1447))
-        advanceUntilIdle()
-
-        // A cancelled first build landing second would put the reader back where they were.
-        assertThat(viewModel.hijriState.value.currentHijriMonth).isEqualTo(9)
-    }
-
-    @Test
-    fun `a hijri month that cannot be built stops its spinner`() = runTest(dispatcher) {
-        // Month 13 does not exist; the grid must resolve to "not loading" rather than spin.
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToHijriMonth(month = 13, year = 1447))
-        advanceUntilIdle()
-
-        assertThat(viewModel.hijriState.value.isLoading).isFalse()
-    }
-
-    // ---- The year overview ----
-
-    @Test
-    fun `a gregorian year overview is twelve months`() = runTest(dispatcher) {
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToYear(year = 2026, isHijri = false))
-        advanceUntilIdle()
-
-        val state = viewModel.yearState.value
-        assertThat(state.months).hasSize(12)
-        assertThat(state.year).isEqualTo(2026)
-        assertThat(state.isHijriYear).isFalse()
-        assertThat(state.isLoading).isFalse()
-    }
-
-    @Test
-    fun `stepping a year keeps whichever calendar the reader was in`() = runTest(dispatcher) {
-        advanceUntilIdle()
-        viewModel.onEvent(CalendarEvent.NavigateToYear(year = 2026, isHijri = false))
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToNextYear)
-        advanceUntilIdle()
-        assertThat(viewModel.yearState.value.year).isEqualTo(2027)
-        assertThat(viewModel.yearState.value.isHijriYear).isFalse()
-
-        viewModel.onEvent(CalendarEvent.NavigateToPreviousYear)
-        viewModel.onEvent(CalendarEvent.NavigateToPreviousYear)
-        advanceUntilIdle()
-        assertThat(viewModel.yearState.value.year).isEqualTo(2025)
-    }
-
-    @Test
-    fun `a hijri year overview is still unimplemented, and says so with an empty list`() =
-        runTest(dispatcher) {
-            // Reachable only from a year view no screen wires up (#357). Pinned as empty rather
-            // than left undescribed, so whoever implements it sees this test fail.
-            advanceUntilIdle()
-
-            viewModel.onEvent(CalendarEvent.NavigateToYear(year = 1447, isHijri = true))
-            advanceUntilIdle()
-
-            val state = viewModel.yearState.value
-            assertThat(state.isHijriYear).isTrue()
-            assertThat(state.months).isEmpty()
-            assertThat(state.isLoading).isFalse()
-        }
-
     // ---- Upcoming events ----
-
-    @Test
-    fun `the upcoming list is loaded on demand`() = runTest(dispatcher) {
-        build(listOf(event("eid-al-fitr", month = 10, day = 1)))
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.LoadUpcomingEvents)
-        advanceUntilIdle()
-
-        assertThat(viewModel.eventsState.value.isLoading).isFalse()
-    }
 
     @Test
     fun `an upcoming event is dated in the year it will actually happen`() = runTest(dispatcher) {
         build(listOf(event("eid-al-fitr", month = 10, day = 1)))
         advanceUntilIdle()
 
-        viewModel.onEvent(CalendarEvent.LoadUpcomingEvents)
-        advanceUntilIdle()
-
-        viewModel.eventsState.value.upcomingEvents.forEach {
+        val upcoming = viewModel.calendarState.value.upcomingEvents
+        assertThat(upcoming).isNotEmpty()
+        upcoming.forEach {
             assertThat(it.gregorianDate).isNotNull()
             assertThat(it.gregorianDate!!).isAtLeast(today)
         }
     }
 
     @Test
-    fun `no events means an empty upcoming list, not a spinner`() = runTest(dispatcher) {
+    fun `no events means an empty upcoming list`() = runTest(dispatcher) {
         advanceUntilIdle()
 
-        viewModel.onEvent(CalendarEvent.LoadUpcomingEvents)
-        advanceUntilIdle()
-
-        assertThat(viewModel.eventsState.value.upcomingEvents).isEmpty()
-        assertThat(viewModel.eventsState.value.isLoading).isFalse()
+        assertThat(viewModel.calendarState.value.upcomingEvents).isEmpty()
     }
 
     // ---- Stepping a month ----
@@ -271,23 +142,20 @@ class CalendarNavigationTest {
     }
 
     @Test
-    fun `stepping across a year boundary lands in the next year`() = runTest(dispatcher) {
-        advanceUntilIdle()
-
-        viewModel.onEvent(CalendarEvent.NavigateToMonth(month = 12, year = 2026))
-        advanceUntilIdle()
+    fun `steps taken before a grid is built are not lost`() = runTest(dispatcher) {
+        // Each step is relative to the month last asked for, not the last one drawn: stepping
+        // relative to the drawn grid dropped a tap that arrived mid-build, and a redraw (events
+        // arriving, the day changing) landing mid-build put the grid back where it was.
+        viewModel.onEvent(CalendarEvent.NavigateToNextMonth)
         viewModel.onEvent(CalendarEvent.NavigateToNextMonth)
         advanceUntilIdle()
 
-        assertThat(viewModel.calendarState.value.currentMonth?.displayedMonth.toString())
-            .isEqualTo("2027-01")
+        assertThat(viewModel.calendarState.value.currentMonth?.displayedMonth)
+            .isEqualTo(YearMonth.from(today).plusMonths(2))
     }
 
     @Test
-    fun `stepping a month before the grid exists does nothing`() = runTest(dispatcher) {
-        // `NavigateToPreviousMonth` reads the first day of the *current grid* to work out where
-        // it is. Before a grid exists there is nothing to step from, and stepping anyway would
-        // navigate relative to a null and land somewhere arbitrary.
+    fun `stepping a month before the grid exists still leaves a grid`() = runTest(dispatcher) {
         useCases = mockk(relaxed = true)
         coEvery { useCases.getAllEvents() } returns flow {
             throw IllegalStateException("no content")
@@ -298,23 +166,8 @@ class CalendarNavigationTest {
         viewModel.onEvent(CalendarEvent.NavigateToPreviousMonth)
         advanceUntilIdle()
 
-        // Whatever loadToday settled on, the two steps cancelled each other or never ran; what
-        // must not happen is a grid built relative to nothing.
-        assertThat(viewModel.calendarState.value.currentMonth?.days.orEmpty()).isNotEmpty()
-    }
-
-    // ---- The view mode ----
-
-    @Test
-    fun `the view mode is remembered without rebuilding the grid`() = runTest(dispatcher) {
-        advanceUntilIdle()
-        val gridBefore = viewModel.calendarState.value.currentMonth
-
-        viewModel.onEvent(CalendarEvent.SetViewMode(CalendarViewMode.HIJRI))
-        advanceUntilIdle()
-
-        assertThat(viewModel.calendarState.value.viewMode).isEqualTo(CalendarViewMode.HIJRI)
-        assertThat(viewModel.calendarState.value.currentMonth).isEqualTo(gridBefore)
+        assertThat(viewModel.calendarState.value.currentMonth?.displayedMonth)
+            .isEqualTo(YearMonth.from(today))
     }
 
     // ---- A content fault ----
@@ -331,7 +184,6 @@ class CalendarNavigationTest {
         val state = viewModel.calendarState.value
         assertThat(state.currentMonth).isNotNull()
         assertThat(state.error).isNotNull()
-        assertThat(state.isLoading).isFalse()
     }
 
     // ---- Opening on a Hijri month (Route.IslamicMonth) ----
@@ -339,13 +191,11 @@ class CalendarNavigationTest {
     @Test
     fun `opening on a hijri month shows the month its first day falls in, with that day selected`() =
         runTest(dispatcher) {
-            advanceUntilIdle()
-
-            viewModel.onEvent(CalendarEvent.OpenHijriMonth(month = 9, year = 1447))
+            newViewModel(route = mapOf("month" to 9, "year" to 1447))
             advanceUntilIdle()
 
             val state = viewModel.calendarState.value
-            val selected = state.selectedDate!!
+            val selected = state.selectedDate
             assertThat(state.selectedHijriDate?.month).isEqualTo(9)
             assertThat(state.selectedHijriDate?.day).isEqualTo(1)
             assertThat(state.selectedHijriDate?.year).isEqualTo(1447)
@@ -355,10 +205,32 @@ class CalendarNavigationTest {
         }
 
     @Test
-    fun `a hijri year the calendar cannot convert leaves the screen on today`() = runTest(dispatcher) {
+    fun `opening on a hijri month honours the user's adjustment`() = runTest(dispatcher) {
+        // The link was resolved before the adjustment was read, and the adjustment's redraw
+        // then kept the *Gregorian* date — so with -1 set, a link to Ramadan selected 30 Sha'ban.
+        newViewModel(route = mapOf("month" to 9, "year" to 1447), hijriOffset = -1)
         advanceUntilIdle()
 
-        viewModel.onEvent(CalendarEvent.OpenHijriMonth(month = 9, year = 99999))
+        val state = viewModel.calendarState.value
+        assertThat(state.selectedHijriDate?.day).isEqualTo(1)
+        assertThat(state.selectedHijriDate?.month).isEqualTo(9)
+        assertThat(state.selectedDate)
+            .isEqualTo(HijriDateCalculator.toGregorian(1, 9, 1447).plusDays(1))
+        assertThat(state.currentMonth!!.days.any { it.gregorianDate == state.selectedDate }).isTrue()
+    }
+
+    @Test
+    fun `a hijri year the calendar cannot convert leaves the screen on today`() = runTest(dispatcher) {
+        newViewModel(route = mapOf("month" to 9, "year" to 99999))
+        advanceUntilIdle()
+
+        assertThat(viewModel.calendarState.value.selectedDate).isEqualTo(today)
+        assertThat(viewModel.calendarState.value.currentMonth?.displayedMonth)
+            .isEqualTo(YearMonth.from(today))
+    }
+
+    @Test
+    fun `without a hijri month in the route the calendar opens on today`() = runTest(dispatcher) {
         advanceUntilIdle()
 
         assertThat(viewModel.calendarState.value.selectedDate).isEqualTo(today)

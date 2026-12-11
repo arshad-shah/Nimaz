@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.qaida
 
 import androidx.compose.ui.test.*
-import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
 import com.arshadshah.nimaz.presentation.viewmodel.content.*
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent

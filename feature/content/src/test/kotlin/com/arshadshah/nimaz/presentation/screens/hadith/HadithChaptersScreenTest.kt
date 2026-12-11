@@ -9,8 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -33,12 +33,6 @@ import org.robolectric.annotation.Config
  * once reported itself as "No chapters found" — a message that tells the reader to give up on
  * a collection that is fine.
  *
- * **The search filter is derived, never stored.** `filteredChapters` recomputes from
- * `searchQuery`, which is what lets a Room re-emission — a content refresh, a bookmark write —
- * repaint the list without wiping what the reader typed. The screen is where that shows: the
- * rows it renders come from `filteredChapters`, and rendering `chapters` instead would look
- * correct until the moment someone searched.
- *
  * **A chapter is opened by book *and* chapter.** `onNavigateToChapter(bookId, chapter.id)`
  * carries both because the reader keys on the composite `bookId_chapterId`; passing the
  * chapter's own id alone resolves the header to null, which is the defect
@@ -54,11 +48,11 @@ class HadithChaptersScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val chaptersState = MutableStateFlow(HadithChaptersUiState())
-    private val events = mutableListOf<HadithEvent>()
+    private val events = mutableListOf<HadithChaptersEvent>()
 
-    private val viewModel: HadithViewModel = mockk(relaxed = true) {
-        every { this@mockk.chaptersState } returns this@HadithChaptersScreenTest.chaptersState
-        every { onEvent(any()) } answers { events += firstArg<HadithEvent>() }
+    private val viewModel: HadithChaptersViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@HadithChaptersScreenTest.chaptersState
+        every { onEvent(any()) } answers { events += firstArg<HadithChaptersEvent>() }
     }
 
     private val openedChapters = mutableListOf<Pair<String, String>>()
@@ -86,7 +80,7 @@ class HadithChaptersScreenTest {
 
         setContent(bookId = "tirmidhi")
 
-        assertThat(events).containsExactly(HadithEvent.LoadBook("tirmidhi"))
+        assertThat(events).containsExactly(HadithChaptersEvent.LoadBook("tirmidhi"))
     }
 
     @Test
@@ -159,45 +153,6 @@ class HadithChaptersScreenTest {
     }
 
     @Test
-    fun `a search narrows the list without touching the chapters underneath`() {
-        // `filteredChapters` is derived from `searchQuery` on every read. Rendering `chapters`
-        // instead would pass every test that does not set a query.
-        chaptersState.value = HadithChaptersUiState(
-            book = book(),
-            chapters = listOf(
-                chapter(id = "bukhari_1", nameEnglish = "Revelation"),
-                chapter(id = "bukhari_2", nameEnglish = "Belief"),
-                chapter(id = "bukhari_3", nameEnglish = "Knowledge"),
-            ),
-            searchQuery = "bel",
-            isLoading = false,
-        )
-
-        setContent()
-
-        composeRule.onNodeWithText("Belief").assertIsDisplayed()
-        composeRule.onNodeWithText("Revelation").assertDoesNotExist()
-        composeRule.onNodeWithText("Knowledge").assertDoesNotExist()
-    }
-
-    @Test
-    fun `a search that matches nothing still shows the book's header`() {
-        // The header comes from `chapters`, the rows from `filteredChapters`. Driving both off
-        // the filtered list would blank the whole screen on a typo.
-        chaptersState.value = HadithChaptersUiState(
-            book = book(nameEnglish = "Sahih al-Bukhari"),
-            chapters = listOf(chapter(nameEnglish = "Revelation")),
-            searchQuery = "zzzz",
-            isLoading = false,
-        )
-
-        setContent()
-
-        composeRule.onNodeWithText("Imam al-Bukhari").assertExists()
-        composeRule.onNodeWithText("Revelation").assertDoesNotExist()
-    }
-
-    @Test
     fun `a collection that lists no chapters says so`() {
         chaptersState.value = HadithChaptersUiState(
             book = book(),
@@ -241,7 +196,7 @@ class HadithChaptersScreenTest {
         events.clear()
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
 
-        assertThat(events).containsExactly(HadithEvent.Retry)
+        assertThat(events).containsExactly(HadithChaptersEvent.LoadBook("bukhari"))
     }
 
     @Test

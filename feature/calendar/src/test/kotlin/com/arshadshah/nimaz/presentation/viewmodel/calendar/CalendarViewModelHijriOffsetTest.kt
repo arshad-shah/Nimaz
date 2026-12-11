@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.IslamicEvent
@@ -89,6 +90,7 @@ class CalendarViewModelHijriOffsetTest {
         object : HijriSettings {
             override val hijriDayOffset = offset
         },
+        SavedStateHandle(),
     )
 
     @Test
@@ -108,14 +110,14 @@ class CalendarViewModelHijriOffsetTest {
         val vm = viewModel(tabularEid)
         advanceUntilIdle()
 
-        assertThat(vm.eventsState.value.eventsForSelectedDate).isEmpty()
+        assertThat(vm.calendarState.value.eventsForSelectedDate).isEmpty()
 
         vm.onEvent(CalendarEvent.SelectDate(tabularEid.plusDays(1)))
         advanceUntilIdle()
 
-        assertThat(vm.eventsState.value.eventsForSelectedDate.map { it.id })
+        assertThat(vm.calendarState.value.eventsForSelectedDate.map { it.id })
             .containsExactly("eid_al_fitr")
-        assertThat(vm.eventsState.value.upcomingEvents.single().gregorianDate)
+        assertThat(vm.calendarState.value.upcomingEvents.single().gregorianDate)
             .isEqualTo(tabularEid.plusDays(1))
     }
 

@@ -2,8 +2,8 @@ package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import app.cash.turbine.test
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
-import com.arshadshah.nimaz.data.audio.QaidaAudioManager
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.LineType
 import com.arshadshah.nimaz.domain.model.QaidaCell
@@ -62,7 +62,7 @@ class QaidaCourseWalkTest {
     private lateinit var getLetters: GetQaidaLettersUseCase
     private lateinit var getCourseProgress: GetCourseProgressUseCase
     private lateinit var useCases: QaidaUseCases
-    private lateinit var audioManager: QaidaAudioManager
+    private lateinit var audioManager: QaidaPlayback
 
     private val course = MutableStateFlow(emptyCourse)
     private val letters = MutableStateFlow<List<QaidaLetter>>(emptyList())
@@ -99,7 +99,7 @@ class QaidaCourseWalkTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry())
+    private fun viewModel() = QaidaReaderViewModel(useCases, audioManager, mockk(relaxed = true), FakeQaidaJourney(), RecordingTelemetry())
 
     /**
      * The ViewModel with `courseProgress` actually subscribed, as it is while the reader is on

@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.arshadshah.nimaz.domain.model.PrayerAudio
 import com.arshadshah.nimaz.domain.model.PrayerAudioState
+import com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,12 +18,14 @@ import javax.inject.Inject
 
 /** Screen-scoped spoken-word playback. Never auto-advances the prayer lesson. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class PrayerAudioManager @Inject constructor(@ApplicationContext private val context: Context) {
+class PrayerAudioManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : PrayerAudioPlayback {
     private var player: ExoPlayer? = null
     private val mutableState = MutableStateFlow(PrayerAudioState())
-    val state = mutableState.asStateFlow()
+    override val state = mutableState.asStateFlow()
 
-    fun toggle(clip: PrayerAudio) {
+    override fun toggle(clip: PrayerAudio) {
         if (state.value.current == clip) { stop(); return }
         val p = player ?: ExoPlayer.Builder(context).build().also { created ->
             player = created
@@ -49,13 +52,13 @@ class PrayerAudioManager @Inject constructor(@ApplicationContext private val con
         p.play()
     }
 
-    fun stop() {
+    override fun stop() {
         player?.stop()
         player?.clearMediaItems()
         mutableState.value = PrayerAudioState()
     }
 
-    fun release() {
+    override fun release() {
         player?.release()
         player = null
         mutableState.value = PrayerAudioState()
