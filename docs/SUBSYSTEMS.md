@@ -622,7 +622,12 @@ Below it nothing does, and a recreated Activity builds its resources from the *d
 configuration, so `MainActivity.attachBaseContext` wraps its base context in the chosen locale
 (`LocaleHelper.wrap`) and `LanguageScreen` calls `onLanguageApplied` once the language is stored,
 which recreates the Activity (`showAppliedLanguage`, below API 33 only). Picking the language
-already in use stores, applies and recreates nothing. This never reproduces
+already in use stores, applies and recreates nothing. The signal is a **one-shot**,
+`SettingsViewModel.languageApplied`, which the screen consumes (`SettingsEvent.LanguageAppliedHandled`)
+*before* calling the host: the ViewModel survives `recreate()`, so a flag left raised made the
+recreated screen recreate again, endlessly (#694). It is deliberately separate from `shouldRestart`
+(reset to defaults / delete all data), which the Settings list answers with a process restart and
+which, on a tablet, shares one ViewModel with the language pane. The split-language problem never reproduces
 on a locally built APK, only on an Play-installed build, so **do not re-enable it** without moving
 to Play Core's on-demand language download.
 

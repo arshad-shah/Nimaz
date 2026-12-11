@@ -276,8 +276,22 @@ class SettingsViewModel @Inject constructor(
             initialValue = null,
         )
 
+    /** Reset-to-defaults or delete-all-data finished: the host relaunches the process. */
     private val _shouldRestart = MutableStateFlow(false)
     val shouldRestart: StateFlow<Boolean> = _shouldRestart.asStateFlow()
+
+    /**
+     * A new language was stored and applied, and the host has not yet shown it. A one-shot: the
+     * screen dispatches [SettingsEvent.LanguageAppliedHandled] before it calls the host, so the
+     * ViewModel — which survives the `Activity.recreate()` the host does below API 33 — comes
+     * back with `false` and the recreated screen does not recreate again (#694).
+     *
+     * Kept apart from [shouldRestart]: on a tablet the Settings list and the language pane share
+     * one ViewModel, and the list answers [shouldRestart] with a process restart, so a language
+     * change raising that flag killed the process instead of recreating in place.
+     */
+    private val _languageApplied = MutableStateFlow(false)
+    val languageApplied: StateFlow<Boolean> = _languageApplied.asStateFlow()
 
     /** A string resource, never raw exception text (S16). */
     private val _adhanPreviewError = MutableStateFlow<Int?>(null)
@@ -564,7 +578,7 @@ class SettingsViewModel @Inject constructor(
                     }
                     settingsRepository.setAppLanguage(event.language.code)
                     appLocale.apply(event.language.code)
-                    _shouldRestart.value = true
+                    _languageApplied.value = true
                 }
             }
 
@@ -1205,6 +1219,8 @@ class SettingsViewModel @Inject constructor(
             }
 
             SettingsEvent.DeleteAllData -> deleteAllData()
+
+            SettingsEvent.LanguageAppliedHandled -> { _languageApplied.value = false }
         }
     }
 
