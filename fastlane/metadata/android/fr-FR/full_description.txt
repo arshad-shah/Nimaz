@@ -1,67 +1,74 @@
-Nimaz est une application islamique complète — entièrement hors ligne et 100% sans publicité. Obtenez des horaires de prière précis, lisez le Saint Coran, trouvez la direction de la Qibla, comptez le Tasbih, explorez les collections de Hadith et de Dua, et bien plus encore.
-
-Nimaz rassemble tous les outils islamiques essentiels dans une seule application respectueuse de votre vie privée.
+Nimaz est un compagnon musulman complet : horaires de prière et adhan, le Saint Coran avec récitation, hadiths, duas, Qibla, Tasbih et plus, dans une application sereine qui fonctionne hors ligne et n'affiche jamais de publicité.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
-🕌 HORAIRES DE PRIÈRE & ADHAN PRÉCIS
-• Horaires de salah précis pour Fajr, Dhuhr, Asr, Maghrib et Isha selon votre position
-• Plusieurs méthodes de calcul (MWL, ISNA, Égypte, La Mecque, Karachi et plus)
-• Notifications de prière et rappels d'Adhan personnalisables
-• Horaires du lever du soleil et de minuit inclus
+🕌 HORAIRES DE PRIÈRE & ADHAN
+• Horaires précis pour Fajr, Dhuhr, Asr, Maghrib et Isha, calculés sur votre appareil selon votre position
+• Nombreuses méthodes de calcul (Ligue islamique mondiale, ISNA, Égypte, La Mecque, Karachi…), Asr hanafite ou standard, règles pour hautes latitudes
+• Un guide clair : comment vos horaires sont calculés et pourquoi les méthodes diffèrent
+• Adhan complet ou rappel discret avant chaque prière, avec plusieurs voix d'adhan
+• Calendrier mensuel, lever du soleil et horaires de la prière de nuit
 
-📖 LECTEUR DE CORAN AVEC VUE MUSHAF
-• Lisez le Saint Coran complet avec la mise en page authentique du Mushaf
-• Suivi de Khatam — suivez votre progression dans la lecture complète du Coran
-• Tafseer intégré pour une compréhension approfondie de chaque ayah
-• Marquez et reprenez où vous vous êtes arrêté
-• Navigation fluide entre les pages
+📖 LECTEUR DE CORAN & RÉCITATION
+• Le Coran complet sur d'authentiques pages du Mushaf, ou verset par verset avec traduction
+• Parcourez par sourate, juz ou page
+• Récitateurs renommés au choix : suivez chaque verset surligné, répétez un verset ou un passage, changez la vitesse
+• Tafsir de plusieurs sources, avec vos surlignages et notes
+• Planificateur de Khatam pour terminer le Coran à votre rythme, encore et encore
+• Signets, favoris et notes réunis au même endroit ; partage de versets en images
 
-📚 COLLECTIONS DE HADITHS
-• Parcourez des Hadiths issus de grandes collections
-• Sauvegardez vos Hadiths favoris pour un accès rapide
-• Recherche et navigation faciles
+🕋 APPRENDRE À LIRE & APPRENDRE À PRIER
+• Qaida : apprenez à lire l'arabe pas à pas, dès la première lettre, avec l'audio de chaque son
+• Apprendre à prier : un guide pas à pas de la salah, avec la récitation de chaque position
 
-🤲 BIBLIOTHÈQUE DE DUAS & AZKAR
-• Collection complète de Duas et Azkar quotidiens
-• Organisée par catégorie : matin, soir, voyage, sommeil et plus
+🔍 RECHERCHE & RÉPONSES IA FACULTATIVES
+• Cherchez à la fois dans le Coran, les hadiths et les duas ; résultats dès la saisie, hors ligne
+• En option, « Demander avec preuve » : posez une question, obtenez une réponse appuyée par des versets et des hadiths, ouverts depuis votre propre bibliothèque sur l'appareil
+• Désactivé par défaut ; seule la question que vous saisissez est envoyée
 
-🧭 BOUSSOLE QIBLA & DIRECTION
-• Trouvez la direction de la Qibla depuis n'importe où dans le monde
-• Fonctionne hors ligne avec la boussole et le GPS de votre appareil
+📚 HADITHS
+• Recueils dont Sahih al-Bukhari et Sahih Muslim, avec leurs chapitres et degrés d'authenticité
+• Hadith du jour et signets
 
-📿 COMPTEUR DE TASBIH & SUIVI DE DHIKR
-• Compteur de Tasbih numérique avec préréglages personnalisables
-• Suivez votre dhikr quotidien : SubhanAllah, Alhamdulillah, Allahu Akbar
-• Expérience de comptage simple et sans distraction
+🤲 DUAS & AZKAR
+• Duas et azkar quotidiens par catégorie et occasion : matin, soir, voyage, sommeil et plus
+• Favoris, compteurs quotidiens et partage
 
-🕋 SUIVI DE PRIÈRE & JOURNAL DE JEÛNE
-• Suivez vos cinq prières quotidiennes
-• Enregistrez vos jours de jeûne pendant le Ramadan et les jeûnes volontaires
-• Progression visuelle pour rester motivé
+🧭 BOUSSOLE QIBLA
+• Trouvez la Qibla partout, avec la boussole et la position de votre téléphone
+
+📿 COMPTEUR DE TASBIH
+• Un grain glissé à chaque invocation, avec une légère vibration
+• Vos propres préréglages de dhikr, avec historique et statistiques
+
+🌙 PRIÈRE DE NUIT, SUIVI DES PRIÈRES & JEÛNE
+• Début du dernier tiers de la nuit, suivi de Tahajjud et Witr
+• Suivez vos cinq prières (à l'heure, en retard ou rattrapées) et rattrapez les prières manquées (Qada)
+• Notez vos jeûnes du Ramadan et surérogatoires
 
 💰 CALCULATEUR DE ZAKAT
-• Calculez votre Zakat rapidement et précisément
-• Supporte l'or, l'argent, les espèces et les investissements
+• Calculez votre Zakat sur l'or, l'argent, les liquidités et les investissements, avec historique
 
-🏠 WIDGETS POUR L'ÉCRAN D'ACCUEIL
-• Widgets d'horaires de prière élégants pour votre écran d'accueil
-• Plusieurs styles et tailles de widgets au choix
-• Voyez la prochaine prière d'un coup d'œil
+📅 CALENDRIER ISLAMIQUE & APPRENTISSAGE
+• Calendrier hégirien et dates clés, ajustable à l'observation locale de la lune
+• Les 99 Noms d'Allah et leurs significations, les noms du Prophète ﷺ et les histoires des Prophètes
 
-🌍 SUPPORT MULTILINGUE
-• Disponible en Français, English (Anglais), العربية (Arabe), Deutsch (Allemand), Türkçe (Turc), Bahasa Indonesia, Bahasa Melayu et اردو (Ourdou)
+🏠 WIDGETS D'ÉCRAN D'ACCUEIL
+• Six widgets : prochaine prière, horaires du jour, suivi des prières, progression du Khatam, date et calendrier hégiriens
+
+🔄 CHANGER DE TÉLÉPHONE
+• Envoyez progression, signets et réglages vers un autre téléphone à proximité, sans compte
+
+🌍 LANGUES
+• English, Deutsch, Français, Türkçe, Bahasa Indonesia et Bahasa Melayu
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 ✨ POURQUOI NIMAZ ?
 
-✅ 100% Hors ligne — toutes les fonctionnalités sans internet
-✅ Entièrement sans publicité — aucune bannière, aucun pop-up
-✅ Vie privée d'abord — aucune collecte de données, aucun suivi
-✅ Léger — performances rapides, stockage minimal
-✅ Mises à jour régulières et améliorations
+✅ Hors ligne : tout fonctionne sans internet, sauf les réponses IA facultatives
+✅ Aucune publicité : ni bannières, ni pop-ups
+✅ Aucun compte : vos prières, notes et progrès restent sur votre téléphone
+✅ Respect de la vie privée : des rapports de plantage et statistiques d'utilisation anonymes nous aident à corriger les problèmes ; jamais votre nom, votre compte ni votre position
 
-Que vous cherchiez une application fiable pour les horaires de prière, un beau lecteur de Coran ou un outil pour développer de meilleures habitudes islamiques — Nimaz est conçu pour être votre compagnon quotidien.
-
-Téléchargez Nimaz maintenant — votre boîte à outils islamique complète, toujours dans votre poche.
+Horaires de prière fiables, beau Coran avec récitation ou aide pour ancrer des habitudes islamiques : Nimaz est conçu pour être votre compagnon de chaque jour.

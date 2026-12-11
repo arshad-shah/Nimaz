@@ -1,67 +1,74 @@
-Nimaz adalah aplikasi Islam lengkap — sepenuhnya offline dan 100% bebas iklan. Dapatkan jadwal sholat yang akurat, baca Al-Quran, temukan arah kiblat, hitung tasbih, jelajahi koleksi hadis dan doa, serta banyak lagi.
-
-Nimaz menggabungkan semua alat Islam penting dalam satu aplikasi yang indah dan menghargai privasi Anda.
+Nimaz adalah pendamping Muslim yang lengkap: jadwal shalat dan adzan, Al-Quran dengan murattal, hadis, doa, kiblat, tasbih, dan banyak lagi, dalam satu aplikasi yang tenang, bisa dipakai offline, dan tidak pernah menampilkan iklan.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
-🕌 JADWAL SHOLAT & ADZAN AKURAT
-• Waktu sholat yang presisi untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya berdasarkan lokasi Anda
-• Berbagai metode perhitungan (Kemenag, MWL, ISNA, Mesir, Mekkah, Karachi, dan lainnya)
-• Notifikasi waktu sholat dan pengingat adzan yang dapat disesuaikan
-• Waktu terbit matahari dan tengah malam termasuk
+🕌 JADWAL SHALAT & ADZAN
+• Waktu yang akurat untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya, dihitung langsung di perangkat Anda berdasarkan lokasi Anda
+• Banyak metode perhitungan (Liga Muslim Dunia, ISNA, Mesir, Mekkah, Karachi, dan lainnya), Ashar Hanafi atau standar, serta aturan untuk lintang tinggi
+• Penjelasan sederhana tentang cara waktu Anda dihitung, dan mengapa metodenya berbeda
+• Adzan lengkap atau pengingat lembut sebelum setiap shalat, dengan pilihan suara adzan
+• Jadwal bulanan, ditambah waktu terbit matahari dan waktu shalat malam
 
-📖 PEMBACA AL-QURAN DENGAN TAMPILAN MUSHAF
-• Baca Al-Quran lengkap dengan tata letak halaman Mushaf asli
-• Pelacak khatam — pantau kemajuan Anda menyelesaikan Al-Quran
-• Tafsir bawaan untuk pemahaman lebih dalam setiap ayat
-• Tandai dan lanjutkan dari tempat terakhir Anda berhenti
-• Navigasi halaman yang mulus
+📖 PEMBACA AL-QURAN & MURATTAL
+• Al-Quran lengkap dalam halaman Mushaf asli, atau ayat per ayat dengan terjemahan
+• Jelajahi per surah, juz, atau halaman
+• Murattal dari qari ternama pilihan Anda: ikuti saat setiap ayat disorot, ulangi ayat atau bagian, dan atur kecepatannya
+• Tafsir dari beberapa sumber, dengan sorotan dan catatan Anda sendiri
+• Perencana khatam untuk menamatkan Al-Quran sesuai kecepatan Anda, lagi dan lagi
+• Markah, favorit, dan catatan dalam satu tempat, serta berbagi ayat sebagai gambar
 
-📚 KOLEKSI HADIS
-• Telusuri hadis dari koleksi-koleksi utama
-• Simpan hadis favorit Anda untuk akses cepat
-• Pencarian dan navigasi yang mudah
+🕋 BELAJAR MEMBACA & BELAJAR SHALAT
+• Qaida: belajar membaca huruf Arab langkah demi langkah, dari huruf pertama, dengan audio untuk setiap bunyi
+• Belajar Shalat: panduan shalat langkah demi langkah, dengan bacaan untuk setiap gerakan
 
-🤲 PERPUSTAKAAN DOA & DZIKIR
-• Koleksi lengkap doa dan dzikir harian
-• Diorganisir berdasarkan kategori: pagi, sore, perjalanan, tidur, dan lainnya
+🔍 PENCARIAN & JAWABAN AI OPSIONAL
+• Cari di Al-Quran, hadis, dan doa sekaligus; hasil muncul saat Anda mengetik, sepenuhnya offline
+• Opsional, Tanya dengan Dalil: ajukan pertanyaan dan dapatkan jawaban yang didukung ayat Al-Quran dan hadis, dibuka dari perpustakaan Anda sendiri di perangkat
+• Nonaktif sampai Anda mengaktifkannya; hanya pertanyaan yang Anda ketik yang dikirim
 
-🧭 KOMPAS KIBLAT & PENUNJUK ARAH
-• Temukan arah kiblat dari mana saja di dunia
-• Bekerja offline menggunakan kompas perangkat dan GPS
+📚 HADIS
+• Koleksi hadis termasuk Shahih al-Bukhari dan Shahih Muslim, lengkap dengan bab dan derajatnya
+• Hadis hari ini dan markah
 
-📿 PENGHITUNG TASBIH & PELACAK DZIKIR
-• Penghitung tasbih digital dengan preset yang dapat disesuaikan
-• Lacak dzikir harian Anda: SubhanAllah, Alhamdulillah, Allahu Akbar
-• Pengalaman menghitung yang sederhana dan tanpa gangguan
+🤲 DOA & DZIKIR
+• Doa dan dzikir harian menurut kategori dan kesempatan: pagi, petang, perjalanan, tidur, dan lainnya
+• Favorit, hitungan harian, dan berbagi
 
-🕋 PELACAK SHOLAT & CATATAN PUASA
-• Lacak sholat lima waktu Anda
-• Catat hari puasa Anda selama Ramadan dan puasa sunnah
-• Kemajuan visual untuk menjaga motivasi
+🧭 KOMPAS KIBLAT
+• Temukan arah kiblat dari mana saja, dengan kompas dan lokasi ponsel Anda
+
+📿 PENGHITUNG TASBIH
+• Geser satu butir untuk setiap dzikir, dengan getaran lembut
+• Preset dzikir Anda sendiri, dengan riwayat dan statistik
+
+🌙 IBADAH MALAM, PELACAK SHALAT & PUASA
+• Lihat kapan sepertiga malam terakhir dimulai, dan catat Tahajud serta Witir
+• Lacak shalat lima waktu (tepat waktu, terlambat, atau diqada) dan ganti shalat yang terlewat (qada)
+• Catat puasa Ramadan dan puasa sunnah
 
 💰 KALKULATOR ZAKAT
-• Hitung zakat Anda dengan cepat dan akurat
-• Mendukung perhitungan emas, perak, uang tunai, dan investasi
+• Hitung zakat atas emas, perak, uang tunai, dan investasi, dan simpan riwayatnya
+
+📅 KALENDER ISLAM & BELAJAR
+• Kalender Hijriah dengan tanggal-tanggal penting, dapat disesuaikan dengan rukyat hilal setempat
+• 99 Nama Allah (Asmaul Husna) beserta maknanya, nama-nama Nabi Muhammad ﷺ, dan kisah para Nabi
 
 🏠 WIDGET LAYAR UTAMA
-• Widget jadwal sholat yang indah untuk layar utama Anda
-• Berbagai gaya dan ukuran widget
-• Lihat sholat berikutnya sekilas tanpa membuka aplikasi
+• Enam widget: shalat berikutnya, jadwal shalat hari ini, pelacak shalat, progres khatam, tanggal Hijriah, dan kalender Hijriah
 
-🌍 DUKUNGAN MULTI-BAHASA
-• Tersedia dalam Bahasa Indonesia, English (Inggris), العربية (Arab), Deutsch (Jerman), Français (Prancis), Türkçe (Turki), Bahasa Melayu, dan اردو (Urdu)
+🔄 PINDAH KE PONSEL BARU
+• Kirim kemajuan, markah, dan pengaturan Anda langsung ke ponsel lain di dekat Anda, tanpa akun
+
+🌍 BAHASA
+• English, Deutsch, Français, Türkçe, Bahasa Indonesia, dan Bahasa Melayu
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 ✨ MENGAPA NIMAZ?
 
-✅ 100% Offline — semua fitur berfungsi tanpa internet
-✅ Sepenuhnya bebas iklan — tanpa banner, tanpa pop-up
-✅ Privasi utama — tanpa pengumpulan data, tanpa pelacakan
-✅ Ringan — performa cepat, penyimpanan minimal
-✅ Update rutin dan perbaikan berkelanjutan
+✅ Bisa offline: semua fitur kecuali jawaban AI opsional berfungsi tanpa internet
+✅ Tanpa iklan: tanpa banner, tanpa pop-up
+✅ Tanpa akun: shalat, catatan, dan kemajuan Anda tetap di ponsel Anda
+✅ Menghormati privasi: laporan error dan statistik penggunaan anonim membantu kami memperbaiki masalah; tidak pernah nama, akun, atau lokasi Anda
 
-Baik Anda mencari aplikasi jadwal sholat yang andal, pembaca Al-Quran yang indah, atau alat untuk membangun kebiasaan Islam yang lebih baik — Nimaz dirancang untuk menjadi pendamping harian Anda.
-
-Unduh Nimaz sekarang — perangkat Islam lengkap Anda, selalu di saku Anda.
+Baik Anda mencari jadwal shalat yang andal, Al-Quran yang indah dengan murattal, maupun bantuan membangun kebiasaan Islami sehari-hari, Nimaz dirancang menjadi pendamping harian Anda.
