@@ -56,7 +56,4 @@ data class MoreUiState(
 
     /** Today's Hijri date, pre-formatted by the ViewModel from the user's sighting offset. */
     val hijriToday: String? = null,
-) {
-    /** Whether another shortcut can be pinned, or the cap has been reached. */
-    val canPinMore: Boolean get() = pinnedShortcuts.size < PinnedShortcut.MAX_PINS
-}
+)

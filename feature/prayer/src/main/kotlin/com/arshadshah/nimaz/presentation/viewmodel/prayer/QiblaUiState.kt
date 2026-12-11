@@ -9,7 +9,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.UiError
 data class QiblaUiState(
     val qiblaDirection: QiblaDirection? = null,
     val qiblaInfo: QiblaInfo? = null,
-    val compassData: CompassData = CompassData(),
+    // Timestamp 0: no reading yet. The ViewModel stamps each real one from its `Clock`.
+    val compassData: CompassData = CompassData(timestamp = 0L),
     val currentLocation: Location? = null,
     val isCompassReady: Boolean = false,
     val needsCalibration: Boolean = false,

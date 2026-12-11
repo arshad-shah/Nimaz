@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.data.announcement
 
 import android.content.Intent
+import android.os.Looper
+import com.arshadshah.nimaz.BuildConfig
 import android.util.Log
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
@@ -53,6 +55,16 @@ class NimazMessagingService : FirebaseMessagingService() {
      */
     internal fun storeDelivered(intent: Intent) {
         if (intent.action != ACTION_RECEIVE) return
+        // The one `runBlocking` left in production code, and deliberately so (audit fix 13):
+        // launching the write on the application scope instead would let `handleIntent` return
+        // — and the SDK post the tray notification — before the announcement is stored, so a
+        // tap could open the app to no banner. It is only safe off the main thread, which is
+        // where FCM calls `handleIntent` (its own executor). Before, a comment said so; now a
+        // debug build fails loudly if that ever stops being true. Outside the `try` on purpose:
+        // the catch-all below would otherwise swallow it.
+        check(!BuildConfig.DEBUG || Looper.myLooper() != Looper.getMainLooper()) {
+            "NimazMessagingService.storeDelivered blocks on a DataStore write; never call it on the main thread"
+        }
         // This runs headless: an uncaught throw here is invisible, so report it.
         try {
             val announcement = mapper.fromIntentExtras(intent.extras) ?: return

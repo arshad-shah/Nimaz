@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import java.time.Clock
 import javax.inject.Inject
 
 /**
@@ -34,6 +35,8 @@ class DuaReaderViewModel @Inject constructor(
     private val tasbihUseCases: TasbihUseCases,
     private val duaSettings: DuaDisplaySettings,
     private val telemetry: Telemetry,
+    /** The wall clock (`TimeModule` binds `Clock.systemDefaultZone()`), so a test can fix "now". */
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DuaReaderUiState())
@@ -61,7 +64,7 @@ class DuaReaderViewModel @Inject constructor(
             is DuaReaderEvent.AddToTasbih -> {
                 telemetry.featureUsed(DOMAIN, "add_to_tasbih")
                 launchSafely(telemetry, DOMAIN, "add_to_tasbih") {
-                    tasbihUseCases.insertPreset(event.dua.toTasbihPreset(System.currentTimeMillis()))
+                    tasbihUseCases.insertPreset(event.dua.toTasbihPreset(clock.millis()))
                 }
             }
         }

@@ -467,10 +467,16 @@ Rules:
 - Expose immutable state as `StateFlow<XxxUiState>` via `asStateFlow()`. A ViewModel
   **may** expose more than one `StateFlow` when a feature has genuinely distinct
   sub-screens (e.g. a list state and a detail state) — that is the established house
-  style. Keep each one an immutable `data class`. **That holds only while both screens share
-  one back-stack entry.** A detail with its own `Route` gets its own `hiltViewModel()`, so a
-  shared class leaves half of every instance unused: give it its own ViewModel that reads the
-  route argument from `SavedStateHandle` (`LicenseDetailViewModel`).
+  style. Keep each one an immutable `data class`. **That holds only while the screens share one
+  back-stack entry.** Each destination gets its own `hiltViewModel()`, so one class serving several
+  only makes every instance carry (and run) the others' state and pipelines. Help was that shape —
+  a topic screen also ran the topic-list query and the search pipeline — and is now `HelpViewModel`
+  (home) plus `HelpTopicViewModel` / `HelpGuideViewModel`; Licenses split the same way
+  (`LicensesViewModel` + `LicenseDetailViewModel`).
+- A destination whose content is named by a **route argument** reads it from the
+  `SavedStateHandle` (keyed by the route's property name, e.g. `Route.HelpGuide::guideId.name`)
+  and starts loading with the ViewModel. One instance then only ever holds one request, so no
+  `Job` bookkeeping is needed for it (`HelpDocumentViewModel`).
 - Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
   screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
   ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).
@@ -555,6 +561,14 @@ A branch that deliberately does nothing gets an explicit empty body with a comme
 intents to send. That is sanctioned for a genuinely read-only surface, and it is the reason the
 file has no analytics seam: there is no event to hang one on. If such a screen later gains a
 single tappable thing, it gains an `XxxEvent` at the same time rather than a bare public method.
+
+The same rule decides what may sit **beside** `onEvent`: a public function that *changes state* is
+an event in disguise, and goes into the event type; a *read-only query* may stay a function.
+`QaidaReaderViewModel.savePosition`/`refreshCacheSize` became `QaidaReaderEvent.SavePosition` /
+`RefreshCacheSize` and `SettingsViewModel.clearAdhanPreviewError` became
+`SettingsEvent.ClearAdhanPreviewError`. `QaidaReaderViewModel.resumeCell(lessonId)`, a lookup that
+changes nothing, was allowed to stay a function; it has since become state instead
+(`resumeCellId`, read when a lesson opens).
 
 Screens collect with `collectAsStateWithLifecycle()` and call `viewModel.onEvent(...)`.
 
@@ -799,9 +813,12 @@ Three things stayed in `:app` for reasons worth knowing:
   (which need neither) moved to `DataBindingsModule` and `UseCaseModule`, and `AiModule` lost its
   `AiRepository` passthrough the same way: a `@Provides fun x(impl: XImpl): X = impl` in `:app` is
   rule 5 broken in the shape that looks most harmless.
-- **`TimeModule`**'s three `@Provides` are `Dispatchers.IO`, `Dispatchers.Default` and a `Clock`,
-  qualified by annotations in `:core:common` — which does not apply `nimaz.android.hilt`. Adding a
-  KSP processor to a module for three JVM values costs more build time than the tidiness is worth.
+- **`TimeModule`**'s `@Provides` are the three dispatchers (`@IoDispatcher`, `@DefaultDispatcher`,
+  `@MainDispatcher`), the `@ApplicationScope` `CoroutineScope` and a `Clock`, qualified by
+  annotations declared in `:core:domain` under the `core.common` package (they moved down from
+  `:core:common` so a use case could inject `@IoDispatcher`; `:core:common` re-exports
+  `:core:domain`, so no import changed). Adding a KSP processor to a module for five JVM values
+  costs more build time than the tidiness is worth.
 - **`ContentArtifactModule`** is new, and exists only to pass `BuildConfig.CONTENT_ARTIFACT_SHA256`
   across the boundary behind `@InstalledContentArtifact`, so `DatabaseModule` could move. The same
   inversion `IntegrityTokenProvider` uses for the Play Integrity project number.
@@ -922,6 +939,34 @@ Anything scoped to a day takes the date as a **parameter** rather than reading t
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
 same call can be re-issued for the new day.
 
+#### "Now" comes from the injected `Clock`; a domain model never stamps itself
+
+`TodayProvider` answers *what day it is*; nothing answered *what instant it is*, so ViewModels and
+the domain read the system clock directly — 26 sites in 15 ViewModels, plus domain models that
+stamped themselves on construction (`Khatam.createdAt/updatedAt`, `ZakatCalculation.calculatedAt`,
+`CompassData.timestamp` all defaulted to `System.currentTimeMillis()`). Two models built in one
+test differed by milliseconds, and no test could assert *what* time was written.
+
+- **`java.time.Clock` is the seam.** `TimeModule` binds `Clock.systemDefaultZone()`; it is the same
+  clock `SystemTodayProvider` reads, so "today" and "now" cannot disagree. A ViewModel that stamps
+  or measures time injects it and calls `clock.millis()` / `LocalDateTime.now(clock)`. (Those
+  ViewModels declare it as a **last, defaulted** constructor parameter, so existing test
+  constructions keep compiling — Hilt always passes the bound one; a test that cares passes
+  `Clock.fixed(...)`, as `ZakatPersistenceTest` does.)
+- **A domain model has no time default.** `Khatam`, `ZakatCalculation`, `CompassData` and Sync's
+  `ActivityLogEntry` take the time as a required parameter; `ZakatCalculator.calculate` takes
+  `calculatedAt`. Whoever creates one passes the time from its `Clock`.
+- **A domain function that needs "now" or "today" takes it as a parameter.** A default of the system
+  clock is acceptable (`now: Long = System.currentTimeMillis()`, `HijriDateCalculator.today(…, today
+  = LocalDate.now())`) — it is a seam a test can use — but a caller that has a `TodayProvider` or a
+  `Clock` passes it. `HijriDateCalculator` was the one that mattered: it read `LocalDate.now()`
+  inside, so the Hijri widgets' date could disagree with the Gregorian half they drew from
+  `TodayProvider` across midnight, and `daysUntilNextRamadan` answered next year on 1 Ramadan with
+  no way to pin a test to that day.
+
+**Detect a regression:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main`
+plus every `@HiltViewModel` file — each hit must be a default parameter value.
+
 #### A persisted preference is read from the repository, never off the UI state
 
 A `UiState` field that mirrors a preference is a **cache of it, not the value**. It holds a
@@ -957,6 +1002,41 @@ Hijri conversions plus a filter per day there. Inject
 injected rather than `Dispatchers.Default` directly, because a test that substitutes its own
 scheduler stays deterministic, and one that does not has nothing for `advanceUntilIdle()` to
 wait on.
+
+#### Work that outlives its caller runs on `@ApplicationScope`; no class builds a scope
+
+**`TimeModule.provideApplicationScope` is the only `CoroutineScope(...)` production code
+constructs** — `SupervisorJob() + @IoDispatcher`, a singleton. Eight classes used to build their own
+(`BootReceiver`, `AppInitializer`, `AdhanDownloadService`, `QuranAudioManager`,
+`QuranAudioService`, `WidgetSettingsWatcher`, and the two fire-and-forget widget launches), and
+`NearbyConnectionsManager` started a raw `Thread`. Nothing cancelled most of them, and none could
+be driven by a test: their tests polled real threads with `Thread.sleep` — 16 sleeps, one a flat
+half second — and were slow and flaky in proportion.
+
+The rule, by kind of class:
+
+- **A `@Singleton` or a receiver whose work just has to finish** injects
+  `@ApplicationScope scope: CoroutineScope` and launches on it (`AppInitializer`,
+  `WidgetSettingsWatcher`, `NearbyConnectionsManager`; `BootReceiver` by field injection, inside
+  its `goAsync()` window).
+- **A class that must cancel its own work** — a `Service` in `onDestroy`, the Quran player —
+  takes `applicationScope.childScope(dispatcher)` (`core.common.childScope`): a `SupervisorJob`
+  parented to the application scope, so cancelling it stops that class's coroutines and nothing
+  else. A `Service` builds it `by lazy`, because its fields are injected in `super.onCreate()`.
+- **Something Hilt cannot inject** (a Glance widget, `WidgetTickReceiver`) asks
+  `WidgetEntryPoint.applicationScope()`.
+- **A `withContext` hop** takes an injected `@IoDispatcher` / `@DefaultDispatcher` /
+  `@MainDispatcher`, never `Dispatchers.*` inline — `HttpAyahAudioDownloader`, `AdhanAudioManager`,
+  `QaidaLessonAudioStore`, `RescheduleNotificationsUseCase`. The one exception is an `object`
+  called from a composable, which has nothing to inject: `ContentShareManager.shareBranded` and
+  `TafseerPdfExporter.exportOffMain` take the dispatcher as a **parameter** whose default is
+  production's, so a test can still pass its own.
+
+In a test, hand the class a `TestScope` (and the same `StandardTestDispatcher` for its dispatcher
+parameters) and call `advanceUntilIdle()`; virtual time means a `withTimeout(9_000)` costs nothing.
+A scope injected into a class must **not** be `runTest`'s own: its job would then wait on any
+endless collection the class starts. Use `backgroundScope` or a separate `TestScope(dispatcher)`.
+`ChildScopeTest` pins the parent/child cancellation contract.
 
 #### A throwable's `message` is a diagnostic, never UI copy
 
@@ -2335,7 +2415,7 @@ copy anything listed as Open.
 | Juz ayah boundaries wrong (#325) | `KhatamConstants.JUZ_AYAH_RANGES` had drifted — juz 7 off by one, juz 15-30 wrong by hundreds of ayahs (juz 30 started at 4090 instead of 5673) — so the Juz tab's khatam rings disagreed with the Khatam detail screen, which groups by the DB's `ayahs.juz`. Corrected and pinned by `KhatamJuzBoundariesTest`, which re-derives every boundary from the 114 surah ayah counts rather than restating the constant. |
 | "Today" read straight from the clock in ten ViewModels | `TodayProvider` landed with the calendar/home rollover work, and twenty `LocalDate.now()` calls stayed behind it — six in ViewModel bodies (`Dua`, `Tasbih`, `Quran`, `PrayerTimes`, `PrayerTracker`, `Fasting`) and, worse, **nine as data-class defaults on UiState types**, which are evaluated once when the state object is constructed and never again. A `FastingCalendarUiState` built at 23:59 on 31 March stayed on March. Those defaults are now **required constructor parameters** — the compiler makes the ViewModel anchor the date through `TodayProvider`, which a test can fake and a midnight can move. `LocalDate.now()` appears nowhere in `presentation/viewmodel/` except in prose. |
 | `AsrJuristicMethod` shadowing `AsrCalculation` | The presentation layer declared its own two-member Asr enum beside the domain's, with a hand-written `when` mapping between them — the same shape as the `HighLatitudeRule` shadow deleted above, and it survived that sweep. Deleted; `SettingsUiState`, `SettingsEvent` and `PrayerSettingsScreen` use `domain.model.AsrCalculation` directly, so the mapping table is gone rather than maintained. |
-| `QaidaReaderViewModel` injected concrete data classes | It took `QaidaAudioManager` and, with `= null` defaults so tests could leave them out, `QaidaLessonAudioStore?` and `QaidaJourneyStore?` — every call a `?.`, every setting written to either the store or a session-only fallback, so the ViewModel had two code paths and tests only ever took the absent one. Now three `:core:domain` ports (`QaidaPlayback`, `QaidaLessonAudioRepository`, `QaidaJourneyRepository`, beside the `QaidaAudioState`/`QaidaLearningSettings` models), implemented and bound in `:feature:content`'s `ContentAudioModule` (rule 5); tests use mocks or `FakeQaidaJourney`. Its three public methods beside `onEvent` became state (`resumeCellId`) and events (`OpenCell`, `MeasureCache`). `LearnPrayViewModel` likewise injects `PrayerAudioPlayback`, not `PrayerAudioManager`. The journey file is unchanged — same `SharedPreferences` name and keys, so nothing migrates. |
+| `QaidaReaderViewModel` injected concrete data classes | It took `QaidaAudioManager` and, with `= null` defaults so tests could leave them out, `QaidaLessonAudioStore?` and `QaidaJourneyStore?` — every call a `?.`, every setting written to either the store or a session-only fallback, so the ViewModel had two code paths and tests only ever took the absent one. Now three `:core:domain` ports (`QaidaPlayback`, `QaidaLessonAudioRepository`, `QaidaJourneyRepository`, beside the `QaidaAudioState`/`QaidaLearningSettings` models), implemented and bound in `:feature:content`'s `ContentAudioModule` (rule 5); tests use mocks or `FakeQaidaJourney`. Its last public method beside `onEvent`, `resumeCell`, became state (`resumeCellId`); `savePosition`/`refreshCacheSize` had already become the `SavePosition`/`RefreshCacheSize` events. `LearnPrayViewModel` likewise injects `PrayerAudioPlayback`, not `PrayerAudioManager`. The journey file is unchanged — same `SharedPreferences` name and keys, so nothing migrates. |
 | The audio engines were handed to screens whole | `QuranViewModel.audioManager` and `SettingsViewModel.adhanAudioManager` were public `val`s. The accepted pattern below permits a playback ViewModel forwarding the engine's `StateFlow` for live highlight and progress; it does not permit giving the screen `play`, `stop`, `setReciter` and `downloadAdhan` too — and `SelectReciterScreen` was calling `quranViewModel.audioManager.setReciter(...)` to preview a reciter, which no ViewModel test could reach. Both managers are `private`; the reciter preview is `QuranEvent.PreviewReciter`, and `NotificationSoundScreen` reads three named `StateFlow`s (`adhanDownloadState`, `isAdhanPlaying`, `currentlyPlayingAdhan`) instead of the manager. |
 | A calculation method the user did not choose, chosen silently | `SettingsViewModel` read the persisted method with `CalculationMethod.valueOf(...)` inside `catch (_: Exception)`, falling back to Muslim World League. `valueOf` is stricter than what the app persists — `fromString` accepts `"MWL"` and `"ISNA"` aliases — so a legitimately stored value could reset the user's method, and the exception carrying the only evidence was dropped. Now `CalculationMethod.parseOrNull` (which `fromString` delegates to) plus a `telemetry.error`, so the fallback still happens and is no longer silent. Same treatment for the high-latitude rule. |
 | The longest form in the app lost on process death | `ZakatViewModel` held up to thirteen typed monetary figures in a `MutableStateFlow` and nothing else — no ViewModel in the app used `SavedStateHandle` — so a phone call during data entry returned the user to a blank form. The typed figures are mirrored into `SavedStateHandle` field by field (the state types are domain models; making them `Parcelable` to fit a `Bundle` would push a presentation storage concern into `domain/model`). Only input is saved — the result is recomputed on restore. |

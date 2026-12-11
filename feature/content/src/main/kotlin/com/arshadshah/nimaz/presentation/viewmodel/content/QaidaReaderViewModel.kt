@@ -191,12 +191,9 @@ class QaidaReaderViewModel @Inject constructor(
                     celebrate(qaidaUseCases.markCellHeard.markPractised(event.cell.lessonId, event.cell.id))
                 }
             }
-            is QaidaReaderEvent.OpenCell -> {
-                audioManager.stop()
-                event.cell?.let(::savePosition)
-            }
-            QaidaReaderEvent.MeasureCache -> measureCache()
             QaidaReaderEvent.DismissCelebration -> _celebration.value = null
+            is QaidaReaderEvent.SavePosition -> savePosition(event.cell)
+            QaidaReaderEvent.RefreshCacheSize -> measureCache()
             is QaidaReaderEvent.SetSlow -> updateSettings(settings.value.copy(slowPlayback = event.enabled))
             is QaidaReaderEvent.SetTransliteration -> updateSettings(settings.value.copy(showTransliteration = event.enabled))
             QaidaReaderEvent.RetryAudio -> lessonContent.value?.let { prepareAudio(it, refresh = true) }

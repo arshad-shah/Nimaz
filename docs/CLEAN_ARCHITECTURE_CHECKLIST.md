@@ -344,6 +344,50 @@ path also catches `CancellationException`.
   **Detect:** a `catch (e: Exception)` or `runCatching {` in a `suspend fun` or a `launch` block
   with no `CancellationException` catch in the lines above it.
 
+### AP-7.18 · A class that builds its own `CoroutineScope` or names `Dispatchers.*`
+
+- [x] ~~**Self-built scopes and hard-coded dispatchers.** Eight classes built a
+  `CoroutineScope(Dispatchers.X …)` (`BootReceiver`, `AppInitializer`, `AdhanDownloadService`,
+  `QuranAudioManager`, `QuranAudioService`, `WidgetSettingsWatcher`, `WidgetTickReceiver`,
+  `togglePrayerStatus`), `NearbyConnectionsManager` started a raw `Thread`, and eight more hopped to
+  `Dispatchers.IO/Default/Main` inline. No test could drive any of it, so 16 `Thread.sleep` calls
+  in unit tests waited it out.~~ **Resolved** (audit PR C, fix 10): one `@ApplicationScope`
+  provided by `TimeModule`, `childScope(...)` for work that must be cancelled, injected
+  `@IoDispatcher`/`@DefaultDispatcher`/`@MainDispatcher` for hops — see `ARCHITECTURE.md` §6,
+  *"Work that outlives its caller runs on `@ApplicationScope`"*. `Thread.sleep` is gone from unit
+  tests. (`LibraryRepositoryImpl`'s `Dispatchers.IO` is left to the open PR that rewrites it.)
+  **Detect a regression:**
+  `grep -rn "CoroutineScope(" --include=*.kt app core feature | grep /src/main/ | grep -v rememberCoroutineScope`
+  — only `TimeModule` (and KDoc); `grep -rn "Dispatchers\.\(IO\|Default\|Main\)" --include=*.kt app core feature | grep /src/main/`
+  — only `TimeModule`, the two composable-facing default parameters, comments, and
+  `LibraryRepositoryImpl`; `grep -rn "Thread.sleep" --include=*.kt app/src/test core/*/src/test feature/*/src/test | grep -v "\*"`
+  — empty (four KDoc lines mention the sleeps they replaced).
+
+### AP-7.19 · Reading the system clock where a `Clock` should be injected
+
+- [x] ~~**No seam for "now".** ViewModels called `System.currentTimeMillis()` /
+  `LocalDateTime.now()` directly (Dua, Home, Qibla, Quran, Tafseer, Ask, SearchSettings, Sync,
+  Zakat, Fasting, PrayerTracker, Tasbih, plus Khatam through a model default), domain models
+  defaulted their timestamps to the system clock, and `HijriDateCalculator` read `LocalDate.now()`
+  internally.~~ **Resolved** (audit PR C, fix 11): the ViewModels inject the `Clock` `TimeModule`
+  binds; `Khatam`, `ZakatCalculation`, `CompassData` and `ActivityLogEntry` have no time default;
+  `HijriDateCalculator`'s "today" functions take the date (the Hijri widgets pass
+  `TodayProvider.today()`). See `ARCHITECTURE.md` §6, *"Now comes from the injected `Clock`"*.
+  **Detect:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main $(grep -rl @HiltViewModel feature --include=*.kt)`
+  — every hit is a default parameter value (or KDoc).
+
+### AP-7.20 · `runBlocking` in production code
+
+- [x] ~~**Blocking on DataStore from production code.** `PrayerNotificationScheduler` read the
+  khatam and worship-reminder preferences with `runBlocking`, safe only because a comment said its
+  callers were off the main thread; `NimazMessagingService` blocked in the FCM callback.~~
+  **Resolved** (audit PR C, fix 13): `PrayerAlarmScheduler.scheduleTodaysPrayerNotifications` is a
+  `suspend fun` and the reads suspend. The messaging service's write **stays blocking by design**
+  (it must land before the SDK posts the tray notification — see `SUBSYSTEMS.md` §12) and a debug
+  build now fails on a main-thread call. **Detect:**
+  `grep -rn "runBlocking" --include=*.kt app/src/main core/*/src/main feature/*/src/main` — only
+  `NimazMessagingService` (and KDoc).
+
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
 A ViewModel holding the application `Context` can reach the entire platform — system services,
@@ -531,7 +575,10 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
     (`DuaListViewModelTest`, `DuaReaderViewModelTest`)
   - `HelpViewModel.loadTopic` / `loadGuide` — these collect `language.flatMapLatest { … }`, and
     `language` is a `StateFlow`, so the collector never completes however the inner repository
-    flow behaves. (`HelpViewModelLoadScopeTest`)
+    flow behaves. First fixed with a `topicJob` / `guideJob`; since removed at the root — a topic
+    and a guide each have their own ViewModel (`HelpTopicViewModel`, `HelpGuideViewModel`) that
+    reads its one id from the destination's `SavedStateHandle` and exposes a `stateIn` flow, so
+    there is no second load for a handle to cancel. (`HelpDocumentViewModelTest`)
   - `PrayerTrackerViewModel.loadHistory` — the one range loader without a handle, beside a
     `loadForDate` that has always had `dateRecordsJob`. (`PrayerTrackerViewModelHistoryScopeTest`)
   - `HadithViewModel` — `search` / `searchInBook` / `loadBook` / `loadChapter` /

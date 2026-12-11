@@ -24,6 +24,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * The dua reader's paging window, its failure states and its two writes.
@@ -71,6 +74,7 @@ class DuaReaderViewModelTest {
         tasbihUseCases = tasbihUseCases,
         duaSettings = duaSettings(),
         telemetry = telemetry,
+        clock = Clock.fixed(Instant.ofEpochMilli(1_700_000_000_000L), ZoneOffset.UTC),
     )
 
     @Test
@@ -176,6 +180,10 @@ class DuaReaderViewModelTest {
         vm.onEvent(DuaReaderEvent.AddToTasbih(testDua("d1", "morning")))
         advanceUntilIdle()
 
-        coVerify { tasbihUseCases.insertPreset(match { it.name == "d1" && it.targetCount == 33 }) }
+        coVerify {
+            tasbihUseCases.insertPreset(
+                match { it.name == "d1" && it.targetCount == 33 && it.createdAt == 1_700_000_000_000L }
+            )
+        }
     }
 }

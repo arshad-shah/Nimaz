@@ -157,23 +157,20 @@ class QaidaReaderJourneyTest {
     }
 
     @Test
-    fun `moving the cell sheet stops the audio and keeps the place, and closing it keeps it`() =
-        runTest {
-            val vm = withStores()
+    fun `opening a cell in the sheet keeps the place`() = runTest {
+        val vm = withStores()
 
-            vm.onEvent(QaidaReaderEvent.OpenCell(alif))
-            vm.onEvent(QaidaReaderEvent.OpenCell(null))
+        vm.onEvent(QaidaReaderEvent.SavePosition(alif))
 
-            verify(exactly = 2) { audioManager.stop() }
-            verify(exactly = 1) { journey.setResume(1, alif.id) }
-        }
+        verify(exactly = 1) { journey.setResume(1, alif.id) }
+    }
 
     @Test
     fun `the settings sheet measures the recordings cache`() = runTest {
         coEvery { lessonAudio.sizeBytes() } returns 512L
         val vm = withStores()
 
-        vm.onEvent(QaidaReaderEvent.MeasureCache)
+        vm.onEvent(QaidaReaderEvent.RefreshCacheSize)
         advanceUntilIdle()
 
         assertThat(vm.cacheBytes.value).isEqualTo(512L)

@@ -57,7 +57,7 @@ fun QaidaSettingsSheet(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val cacheBytes by viewModel.cacheBytes.collectAsStateWithLifecycle()
     var confirmation by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { viewModel.onEvent(QaidaReaderEvent.MeasureCache) }
+    LaunchedEffect(Unit) { viewModel.onEvent(QaidaReaderEvent.RefreshCacheSize) }
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

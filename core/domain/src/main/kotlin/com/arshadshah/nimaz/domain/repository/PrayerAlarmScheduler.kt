@@ -36,7 +36,7 @@ interface PrayerAlarmScheduler {
      * @param preReminders lead time in minutes per prayer. A prayer absent from the map gets no
      *   pre-reminder — that is how "off" is expressed, rather than a zero offset.
      */
-    fun scheduleTodaysPrayerNotifications(
+    suspend fun scheduleTodaysPrayerNotifications(
         latitude: Double,
         longitude: Double,
         notificationsEnabled: Boolean,

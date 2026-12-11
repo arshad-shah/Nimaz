@@ -27,13 +27,17 @@ class QaidaSettingsSheetTest {
     private val vm: QaidaReaderViewModel = mockk(relaxed = true) {
         every { settings } returns preferences
         every { cacheBytes } returns MutableStateFlow(1048576L)
-        every { onEvent(any()) } answers {
-            val event = firstArg<QaidaReaderEvent>()
-            if (event == QaidaReaderEvent.MeasureCache) measured++ else events += event
-        }
+        every { onEvent(any()) } answers { events += firstArg<QaidaReaderEvent>() }
     }
-    private var measured = 0
-    private fun show() = rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+    /** Shows the sheet and drops the cache measurement it asks for on open, so each test sees only what it did. */
+    private fun show() {
+        rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+        rule.runOnIdle { events.remove(QaidaReaderEvent.RefreshCacheSize) }
+    }
+    @Test fun `opening the sheet measures the saved audio through an event`() {
+        rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+        rule.runOnIdle { assertThat(events).containsExactly(QaidaReaderEvent.RefreshCacheSize) }
+    }
     @Test fun `preferences send explicit changes and reflect persisted values`() {
         show()
         rule.onNodeWithText("Transliteration reminders").performClick()
@@ -59,11 +63,6 @@ class QaidaSettingsSheetTest {
         assertThat(events).containsExactly(QaidaReaderEvent.ResetJourney)
         assertThat(resets).isEqualTo(1)
         assertThat(dismissed).isEqualTo(1)
-    }
-    @Test fun `opening the sheet measures the saved audio it reports`() {
-        show()
-        rule.waitForIdle()
-        assertThat(measured).isEqualTo(1)
     }
     @Test fun `the sheet is titled and closes from its own close button`() {
         show()

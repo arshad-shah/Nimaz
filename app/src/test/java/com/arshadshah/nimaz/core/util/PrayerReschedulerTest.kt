@@ -8,6 +8,8 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.verify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -69,7 +71,7 @@ class PrayerReschedulerTest {
     // The real use case over the fake settings: what is under test is that the reboot path
     // reaches the scheduler with every value the user set, and the use case is that path.
     private fun rescheduler() =
-        PrayerRescheduler(RescheduleNotificationsUseCase(settings, scheduler))
+        PrayerRescheduler(RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined))
 
     /**
      * S1: the reboot and midnight paths used to pass only seven of the eleven values, so the
@@ -94,7 +96,7 @@ class PrayerReschedulerTest {
         val ok = rescheduler().rescheduleToday()
 
         assertThat(ok).isTrue()
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 51.5,
                 longitude = -0.12,
@@ -123,7 +125,7 @@ class PrayerReschedulerTest {
         val ok = rescheduler().rescheduleToday()
 
         assertThat(ok).isTrue()
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 51.5,
                 longitude = -0.12,
@@ -154,7 +156,7 @@ class PrayerReschedulerTest {
 
         rescheduler().rescheduleToday()
 
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(),
                 longitude = any(),
@@ -177,8 +179,8 @@ class PrayerReschedulerTest {
      */
     @Test
     fun `a scheduler failure is reported, not thrown`() = runTest {
-        // `every`, not `coEvery` — scheduleTodaysPrayerNotifications is not a suspend function.
-        every {
+        // `coEvery`: scheduleTodaysPrayerNotifications suspends (it reads settings itself).
+        coEvery {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(),
                 longitude = any(),
@@ -206,7 +208,7 @@ class PrayerReschedulerTest {
         val ok = rescheduler().rescheduleToday()
 
         assertThat(ok).isFalse()
-        verify(exactly = 0) {
+        coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(),
                 longitude = any(),

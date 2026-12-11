@@ -9,12 +9,6 @@ sealed interface QaidaReaderEvent {
     data class PlayLine(val lineId: Int) : QaidaReaderEvent
     data class PlayLetter(val letter: QaidaLetter) : QaidaReaderEvent
     data class PractisedCell(val cell: QaidaCell) : QaidaReaderEvent
-
-    /** The cell sheet moved to [cell] (null: closed). Stops the audio and keeps the place. */
-    data class OpenCell(val cell: QaidaCell?) : QaidaReaderEvent
-
-    /** The settings sheet opened: measure the recordings cache it reports. */
-    data object MeasureCache : QaidaReaderEvent
     data class SetTransliteration(val enabled: Boolean) : QaidaReaderEvent
     data class SetSlow(val enabled: Boolean) : QaidaReaderEvent
     data object RetryAudio : QaidaReaderEvent
@@ -22,4 +16,10 @@ sealed interface QaidaReaderEvent {
     data object ClearAudio : QaidaReaderEvent
     data object ResetJourney : QaidaReaderEvent
     data object DismissCelebration : QaidaReaderEvent
+
+    /** Remember [cell] as where this lesson resumes (the reader opened it). */
+    data class SavePosition(val cell: QaidaCell) : QaidaReaderEvent
+
+    /** Re-measure the downloaded lesson audio, for the settings sheet's "cache size" row. */
+    data object RefreshCacheSize : QaidaReaderEvent
 }

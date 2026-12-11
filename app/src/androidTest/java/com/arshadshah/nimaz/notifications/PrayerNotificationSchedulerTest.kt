@@ -60,7 +60,7 @@ class PrayerNotificationSchedulerTest {
     }
 
     @Test
-    fun scheduleTodaysPrayerNotifications_doesNotThrow() {
+    fun scheduleTodaysPrayerNotifications_doesNotThrow() = kotlinx.coroutines.runBlocking {
         scheduler.scheduleTodaysPrayerNotifications(
             latitude = 21.4225,
             longitude = 39.8262,
@@ -77,7 +77,7 @@ class PrayerNotificationSchedulerTest {
     }
 
     @Test
-    fun cancellation_entryPoints_areSafe() {
+    fun cancellation_entryPoints_areSafe() = kotlinx.coroutines.runBlocking {
         scheduler.scheduleTodaysPrayerNotifications(
             latitude = 21.4225,
             longitude = 39.8262,

@@ -36,7 +36,7 @@ import javax.inject.Singleton
 @Singleton
 class QaidaAudioManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val lessonAudio: QaidaLessonAudioStore = QaidaLessonAudioStore(context),
+    private val lessonAudio: QaidaLessonAudioStore,
 ) : QaidaPlayback {
     private var player: ExoPlayer? = null
     private var playbackSpeed = 1f

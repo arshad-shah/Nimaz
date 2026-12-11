@@ -449,8 +449,8 @@ active state updates, so marks are not accidentally attributed to a different pl
 | `SettingsSync` | — | SyncScreen |
 | `SettingsAbout` | — | AboutScreen |
 | `SettingsHelp` | — | HelpScreen |
-| `HelpTopicDetail` | `topicId: String, itemId: String? = null` | HelpTopicDetailScreen. `itemId` is one of the topic's questions to open already answered and scrolled into view (for a link about one question, e.g. `prayer_times`/`pt_q_highlat`); null from the Help list, which is every caller today |
-| `HelpGuide` | `guideId: String` | HelpGuideScreen |
+| `HelpTopicDetail` | `topicId: String, itemId: String? = null` | HelpTopicDetailScreen. `itemId` is one of the topic's questions to open already answered and scrolled into view (for a link about one question, e.g. `prayer_times`/`pt_q_highlat`, and for a Help search hit on a question); null from the topic grid. `topicId` is read by `HelpTopicViewModel` from the destination's `SavedStateHandle`, not passed to the screen |
+| `HelpGuide` | `guideId: String` | HelpGuideScreen — from a topic's guide row, or straight from a Help search hit on a guide. `guideId` is read by `HelpGuideViewModel` from the `SavedStateHandle` |
 | `Licenses` | — | LicensesScreen |
 | `LicenseDetail` | `coordinate: String` | LicenseDetailScreen — the library's Maven coordinate (`androidx.compose.ui:ui`), its unique key in the bundled catalogue. `LicenseDetailViewModel` reads it from its `SavedStateHandle` |
 

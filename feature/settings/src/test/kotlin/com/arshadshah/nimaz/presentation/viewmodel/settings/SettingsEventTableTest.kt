@@ -568,7 +568,7 @@ class SettingsEventTableTest {
         send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
         assertThat(viewModel.adhanPreviewError.value).isNotNull()
 
-        viewModel.clearAdhanPreviewError()
+        send(SettingsEvent.ClearAdhanPreviewError)
 
         assertThat(viewModel.adhanPreviewError.value).isNull()
     }

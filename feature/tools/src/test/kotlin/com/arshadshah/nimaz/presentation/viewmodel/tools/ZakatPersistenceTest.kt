@@ -60,8 +60,14 @@ class ZakatPersistenceTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** A fixed "now", so a stamped time is an exact value rather than "at least when we began". */
+    private val clock = java.time.Clock.fixed(
+        java.time.Instant.ofEpochMilli(FIXED_NOW),
+        java.time.ZoneOffset.UTC,
+    )
+
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) =
-        ZakatViewModel(useCases, settings, telemetry, saved)
+        ZakatViewModel(useCases, settings, telemetry, saved, clock)
 
     private fun entry(
         id: Long,
@@ -179,14 +185,14 @@ class ZakatPersistenceTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        val before = System.currentTimeMillis()
         vm.onEvent(ZakatEvent.MarkAsPaid(entryId = 42L))
         advanceUntilIdle()
 
         // The history card renders "Paid on <date>" from this stamp, so passing 0 — or the
         // calculation's own timestamp — would label a payment made today with the date the
-        // figure was worked out, which for zakat can be a lunar year earlier.
-        coVerify { useCases.markAsPaid(42L, match { it >= before }) }
+        // figure was worked out, which for zakat can be a lunar year earlier. The injected
+        // clock makes it exact.
+        coVerify { useCases.markAsPaid(42L, FIXED_NOW) }
     }
 
     @Test
@@ -623,5 +629,9 @@ class ZakatPersistenceTest {
         assertThat(calculation).isNotNull()
         assertThat(calculation!!.totalLiabilities).isEqualTo(500.0)
         assertThat(calculation.isAboveNisab).isFalse()
+    }
+
+    private companion object {
+        const val FIXED_NOW = 1_735_000_000_000L
     }
 }

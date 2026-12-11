@@ -17,7 +17,11 @@ import com.google.android.gms.nearby.connection.Payload
 import com.google.android.gms.nearby.connection.PayloadCallback
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
+import com.arshadshah.nimaz.core.common.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +59,12 @@ sealed class ConnectionState {
 
 @Singleton
 class NearbyConnectionsManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    /**
+     * Where an incoming STREAM payload is read — a blocking read, so off the callback thread.
+     * It was a raw `Thread { }.start()`, which a test could only wait out by polling.
+     */
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     companion object {
         private const val TAG = "NearbySync"
@@ -234,9 +243,9 @@ class NearbyConnectionsManager @Inject constructor(
                 }
 
                 Payload.Type.STREAM -> {
-                    Log.d(TAG, "STREAM payload ${payload.id}: starting background read thread")
+                    Log.d(TAG, "STREAM payload ${payload.id}: starting background read")
                     streamPayloadIds.add(payload.id)
-                    Thread {
+                    scope.launch {
                         try {
                             val stream = payload.asStream()
                             Log.d(TAG, "STREAM ${payload.id}: asStream()=${stream != null}")
@@ -250,7 +259,7 @@ class NearbyConnectionsManager @Inject constructor(
                                 Log.d(TAG, "STREAM ${payload.id}: ERROR - empty data!")
                                 _connectionState.value =
                                     ConnectionState.Error("Received empty data stream")
-                                return@Thread
+                                return@launch
                             }
                             Log.d(
                                 TAG,
@@ -265,6 +274,8 @@ class NearbyConnectionsManager @Inject constructor(
                                     _connectionState.value =
                                         ConnectionState.Error("No data handler registered")
                                 }
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
                         } catch (e: PayloadTooLargeException) {
                             Log.e(TAG, "STREAM ${payload.id}: over the size limit", e)
                             _connectionState.value = ConnectionState.Error(e.message.orEmpty())
@@ -274,7 +285,7 @@ class NearbyConnectionsManager @Inject constructor(
                             _connectionState.value =
                                 ConnectionState.Error("Failed to read data: ${e.message}")
                         }
-                    }.start()
+                    }
                 }
 
                 Payload.Type.FILE -> {

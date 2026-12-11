@@ -143,9 +143,14 @@ object HijriDateCalculator {
     /**
      * Get today's Hijri date, optionally offset by [offsetDays] to correct for local
      * moon-sighting differences from the tabular (Umm al-Qura) calendar.
+     *
+     * [today] is the Gregorian "today" to convert. A caller with a `TodayProvider` passes its
+     * `today()`, so the Hijri date rolls over with the rest of the app and a test can pin it;
+     * the default — the system clock — is for the composables and widgets that have nothing to
+     * inject. Every "today" function in this object takes it the same way.
      */
-    fun today(offsetDays: Int = 0): HijriDate =
-        toHijri(LocalDate.now().plusDays(offsetDays.toLong()))
+    fun today(offsetDays: Int = 0, today: LocalDate = LocalDate.now()): HijriDate =
+        toHijri(today.plusDays(offsetDays.toLong()))
 
     /**
      * Check if a given Hijri date falls in Ramadan.
@@ -160,7 +165,7 @@ object HijriDateCalculator {
     /**
      * Check if today is in Ramadan.
      */
-    fun isTodayRamadan(): Boolean = isRamadan(LocalDate.now())
+    fun isTodayRamadan(today: LocalDate = LocalDate.now()): Boolean = isRamadan(today)
 
     /**
      * Get the first day of Ramadan for a given Hijri year.
@@ -194,11 +199,14 @@ object HijriDateCalculator {
     /**
      * Get days until next Ramadan from today.
      */
-    fun daysUntilNextRamadan(): Int {
-        val today = LocalDate.now()
+    fun daysUntilNextRamadan(today: LocalDate = LocalDate.now()): Int {
         val hijriToday = toHijri(today)
 
-        val targetYear = if (hijriToday.month >= 9) hijriToday.year + 1 else hijriToday.year
+        // On the first of Ramadan the answer is today (0), not next year's: only a day already
+        // into Ramadan — or past it — makes the next one next year's. Unpinnable until this took
+        // a date, so the suite only ever checked it on whatever day it happened to run.
+        val ramadanHasBegun = hijriToday.month > 9 || (hijriToday.month == 9 && hijriToday.day > 1)
+        val targetYear = if (ramadanHasBegun) hijriToday.year + 1 else hijriToday.year
         val firstRamadan = getFirstDayOfRamadan(targetYear)
 
         return ChronoUnit.DAYS.between(today, firstRamadan).toInt()
@@ -208,8 +216,7 @@ object HijriDateCalculator {
      * Get days remaining in Ramadan (if currently in Ramadan).
      * Returns -1 if not in Ramadan.
      */
-    fun daysRemainingInRamadan(): Int {
-        val today = LocalDate.now()
+    fun daysRemainingInRamadan(today: LocalDate = LocalDate.now()): Int {
         val hijriToday = toHijri(today)
 
         if (hijriToday.month != 9) return -1
@@ -291,8 +298,8 @@ object HijriDateCalculator {
     /**
      * Get upcoming Islamic events from today.
      */
-    fun getUpcomingEvents(limit: Int = 5): List<IslamicEvent> {
-        val today = toHijri(LocalDate.now())
+    fun getUpcomingEvents(limit: Int = 5, from: LocalDate = LocalDate.now()): List<IslamicEvent> {
+        val today = toHijri(from)
         val thisYearEvents = getIslamicEvents(today.year)
         val nextYearEvents = getIslamicEvents(today.year + 1)
 

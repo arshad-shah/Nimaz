@@ -13,6 +13,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.TestScope
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,7 +59,13 @@ class QuranAudioServiceTest {
             every { getPlayer() } returns null
         }
         TestEntryPointApplication.Injector.reset()
-        TestEntryPointApplication.Injector.quranAudio = { it.audioManager = audioManager }
+        TestEntryPointApplication.Injector.quranAudio = {
+            it.audioManager = audioManager
+            it.applicationScope = TestScope()
+            // The real main dispatcher, which Robolectric runs on the main looper — these tests
+            // drive it with `idleMainLooper()`.
+            it.mainDispatcher = Dispatchers.Main
+        }
     }
 
     private fun create(): ServiceController<QuranAudioService> =

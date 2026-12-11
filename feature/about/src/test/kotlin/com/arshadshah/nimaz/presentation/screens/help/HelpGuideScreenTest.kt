@@ -9,9 +9,9 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.HelpGuideDetail
 import com.arshadshah.nimaz.domain.model.HelpStep
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpEvent
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideUiState
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpDocumentEvent
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpDocumentUiState
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -46,20 +46,19 @@ class HelpGuideScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val guideState = MutableStateFlow(HelpGuideUiState())
-    private val events = mutableListOf<HelpEvent>()
+    private val guideState = MutableStateFlow(HelpDocumentUiState<HelpGuideDetail>())
+    private val events = mutableListOf<HelpDocumentEvent>()
 
-    private val viewModel: HelpViewModel = mockk(relaxed = true) {
-        every { this@mockk.guideState } returns this@HelpGuideScreenTest.guideState
-        every { onEvent(any()) } answers { events += firstArg<HelpEvent>() }
+    private val viewModel: HelpGuideViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@HelpGuideScreenTest.guideState
+        every { onEvent(any()) } answers { events += firstArg<HelpDocumentEvent>() }
     }
 
     private val deepLinks = mutableListOf<String>()
 
-    private fun setContent(guideId: String = "set-alert") {
+    private fun setContent() {
         composeRule.setThemedContent {
             HelpGuideScreen(
-                guideId = guideId,
                 onNavigateBack = {},
                 onDeepLink = { deepLinks += it },
                 viewModel = viewModel,
@@ -96,17 +95,9 @@ class HelpGuideScreenTest {
     )
 
     @Test
-    fun `opening the screen asks for the guide it was routed to`() {
-        guideState.value = HelpGuideUiState(guide = guide(listOf(step("s1", "Open settings"))), isLoading = false)
-        setContent(guideId = "fix-qibla")
-
-        assertThat(events).contains(HelpEvent.LoadGuide("fix-qibla"))
-    }
-
-    @Test
     fun `every step is numbered and rendered in order`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(
+        guideState.value = HelpDocumentUiState(
+            content = guide(
                 listOf(
                     step("s1", "Open Settings", body = "From the More menu."),
                     step("s2", "Choose a prayer"),
@@ -129,8 +120,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a one-step guide renders without a trailing connector`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(listOf(step("s1", "Tap the bell"))),
+        guideState.value = HelpDocumentUiState(
+            content = guide(listOf(step("s1", "Tap the bell"))),
             isLoading = false,
         )
         setContent()
@@ -142,8 +133,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `the hero counts the steps and reports the estimate`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(listOf(step("s1", "One"), step("s2", "Two")), minutes = 4),
+        guideState.value = HelpDocumentUiState(
+            content = guide(listOf(step("s1", "One"), step("s2", "Two")), minutes = 4),
             isLoading = false,
         )
         setContent()
@@ -155,8 +146,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a guide with no estimate reports only its step count`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(listOf(step("s1", "One")), minutes = null),
+        guideState.value = HelpDocumentUiState(
+            content = guide(listOf(step("s1", "One")), minutes = null),
             isLoading = false,
         )
         setContent()
@@ -166,8 +157,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a step with a deeplink takes the reader there`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(
+        guideState.value = HelpDocumentUiState(
+            content = guide(
                 listOf(
                     step(
                         "s1", "Open prayer settings",
@@ -189,8 +180,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a breadcrumb with no route is inert rather than a dead control`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(
+        guideState.value = HelpDocumentUiState(
+            content = guide(
                 listOf(
                     step(
                         "s1", "Find the widget tray",
@@ -212,8 +203,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a step with no breadcrumb renders no chip at all`() {
-        guideState.value = HelpGuideUiState(
-            guide = guide(listOf(step("s1", "Wait for dawn", deeplinkRoute = "prayer_times"))),
+        guideState.value = HelpDocumentUiState(
+            content = guide(listOf(step("s1", "Wait for dawn", deeplinkRoute = "prayer_times"))),
             isLoading = false,
         )
         setContent()
@@ -224,8 +215,8 @@ class HelpGuideScreenTest {
 
     @Test
     fun `a failed load says the load failed, not that the guide is missing`() {
-        guideState.value = HelpGuideUiState(
-            guide = null,
+        guideState.value = HelpDocumentUiState(
+            content = null,
             isLoading = false,
             error = UiError(message = R.string.help_guide_load_failed),
         )
@@ -237,7 +228,7 @@ class HelpGuideScreenTest {
 
     @Test
     fun `the failed load can be retried`() {
-        guideState.value = HelpGuideUiState(
+        guideState.value = HelpDocumentUiState(
             isLoading = false,
             error = UiError(message = R.string.help_guide_load_failed),
         )
@@ -245,12 +236,12 @@ class HelpGuideScreenTest {
 
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
 
-        assertThat(events).contains(HelpEvent.Retry)
+        assertThat(events).contains(HelpDocumentEvent.Retry)
     }
 
     @Test
     fun `a guide that is genuinely absent says so`() {
-        guideState.value = HelpGuideUiState(guide = null, isLoading = false, error = null)
+        guideState.value = HelpDocumentUiState(content = null, isLoading = false, error = null)
         setContent()
 
         composeRule.onNodeWithText(string(R.string.help_guide_unavailable)).assertExists()
@@ -260,7 +251,7 @@ class HelpGuideScreenTest {
     fun `a guide still loading shows neither content nor an absence`() {
         // The spinner animates forever; pin the clock before composing or `waitForIdle` hangs.
         composeRule.mainClock.autoAdvance = false
-        guideState.value = HelpGuideUiState(guide = null, isLoading = true)
+        guideState.value = HelpDocumentUiState(content = null, isLoading = true)
         setContent()
 
         composeRule.onNodeWithText(string(R.string.help_guide_unavailable)).assertDoesNotExist()

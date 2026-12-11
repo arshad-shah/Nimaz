@@ -118,8 +118,9 @@ fun QaidaReaderScreen(
     }
 
     fun openAt(cell: QaidaCell?) {
-        viewModel.onEvent(QaidaReaderEvent.OpenCell(cell))
+        viewModel.onEvent(QaidaReaderEvent.StopAudio)
         openCellId = cell?.id
+        cell?.let { viewModel.onEvent(QaidaReaderEvent.SavePosition(it)) }
     }
 
     BackHandler(celebration != null) { viewModel.onEvent(QaidaReaderEvent.DismissCelebration) }

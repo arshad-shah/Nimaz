@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
@@ -31,11 +32,11 @@ import org.robolectric.annotation.Config
  * The menu every feature that is not a bottom-nav tab is reached from.
  *
  * Two properties are worth a test here and nothing else in the repository asserts either on the
- * JVM. The first is that **each row dispatches its own destination**: twenty rows built from
- * twenty lambdas of identical type is exactly the shape where a copy-paste sends "Fasting" to the
- * qibla, and neither the compiler nor `FeatureNavigationTest` — which taps a row and checks a tag
- * appears — can see a swap between two rows whose screens both exist. Each callback here is a
- * separate counter, so a swap fails on the row it was made in.
+ * JVM. The first is that **each row dispatches its own destination**: twenty rows each naming a
+ * `Route` is exactly the shape where a copy-paste sends "Fasting" to the qibla, and neither the
+ * compiler nor `FeatureNavigationTest` — which taps a row and checks a tag appears — can see a
+ * swap between two rows whose screens both exist. The routes are asserted in tap order, so a swap
+ * fails on the row it was made in.
  *
  * The second is that **a subtitle is a claim about the app right now**, and the screen is where
  * `MoreSubtitles` meets the state that feeds it. `MoreSubtitlesTest` pins what each mapper
@@ -63,34 +64,11 @@ class MoreMenuScreenTest {
         every { onEvent(any()) } answers { events += firstArg<MoreEvent>() }
     }
 
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<Route>()
 
     private fun setContent() {
         composeRule.setThemedContent {
-            MoreMenuScreen(
-                onNavigateToSettings = { opened += "settings" },
-                onNavigateToCalendar = { opened += "calendar" },
-                onNavigateToAbout = { opened += "about" },
-                onNavigateToHelp = { opened += "help" },
-                onShareApp = { opened += "share" },
-                onRateApp = { opened += "rate" },
-                onNavigateToHadith = { opened += "hadith" },
-                onNavigateToFasting = { opened += "fasting" },
-                onNavigateToZakat = { opened += "zakat" },
-                onNavigateToDuas = { opened += "duas" },
-                onNavigateToTafseer = { opened += "tafseer" },
-                onNavigateToPrayerTracker = { opened += "tracker" },
-                onNavigateToNightWorship = { opened += "worship" },
-                onNavigateToPrayerTimes = { opened += "times" },
-                onNavigateToMonthlyPrayerTimes = { opened += "monthly" },
-                onNavigateToKhatam = { opened += "khatam" },
-                onNavigateToNames = { opened += "names" },
-                onNavigateToQaida = { opened += "qaida" },
-                onNavigateToLearnToPray = { opened += "learn_pray" },
-                onNavigateToTasbih = { opened += "tasbih" },
-                onNavigateToQibla = { opened += "qibla" },
-                viewModel = viewModel,
-            )
+            MoreMenuScreen(onNavigate = { opened += it }, viewModel = viewModel)
         }
     }
 
@@ -130,32 +108,36 @@ class MoreMenuScreenTest {
         setContent()
 
         // Tapped in menu order, and asserted as a sequence: a row wired to its neighbour's
-        // lambda still records *something*, and only the order shows it up.
+        // route still records *something*, and only the order shows it up.
         listOf(
-            R.string.prayer_tracker to "tracker",
-            R.string.fasting to "fasting",
-            R.string.night_worship_title to "worship",
-            R.string.khatam_quran to "khatam",
-            R.string.learn_pray_title to "learn_pray",
-            R.string.qaida to "qaida",
-            R.string.names_title to "names",
-            R.string.hadith to "hadith",
-            R.string.duas to "duas",
-            R.string.tafseer to "tafseer",
-            R.string.calendar to "calendar",
-            R.string.prayer_times to "times",
-            R.string.monthly_prayer_times to "monthly",
-            R.string.zakat to "zakat",
-            R.string.about_nimaz to "about",
-            R.string.help_support to "help",
-            R.string.share_app to "share",
-            R.string.rate_us to "rate",
-        ).forEach { (res, _) -> composeRule.onNodeWithText(string(res)).performClick() }
+            R.string.prayer_tracker, R.string.fasting, R.string.night_worship_title,
+            R.string.khatam_quran, R.string.learn_pray_title, R.string.qaida, R.string.names_title,
+            R.string.hadith, R.string.duas, R.string.tafseer, R.string.calendar,
+            R.string.prayer_times, R.string.monthly_prayer_times, R.string.zakat,
+            R.string.about_nimaz, R.string.help_support,
+        ).forEach { composeRule.onNodeWithText(string(it)).performClick() }
 
         assertThat(opened).containsExactly(
-            "tracker", "fasting", "worship", "khatam", "learn_pray", "qaida", "names", "hadith", "duas",
-            "tafseer", "calendar", "times", "monthly", "zakat", "about", "help", "share", "rate",
+            Route.PrayerTracker, Route.FastingHome, Route.NightWorship, Route.KhatamList,
+            Route.LearnToPray, Route.QaidaHome, Route.Names(), Route.HadithHome, Route.DuaHome,
+            Route.TafseerChapters, Route.IslamicCalendar, Route.PrayerTimes,
+            Route.MonthlyPrayerTimes, Route.ZakatCalculator, Route.SettingsAbout,
+            Route.SettingsHelp,
         ).inOrder()
+    }
+
+    @Test
+    fun `share opens the invite sheet and rate stays on the menu`() {
+        // Neither is a destination: the invite is built and shared in place, and the review flow
+        // is Play's own surface. A route here would be an empty screen.
+        state.value = MoreUiState(pinnedShortcuts = emptyList())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.rate_us)).performClick()
+        composeRule.onNodeWithText(string(R.string.share_app)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.share_app_title)).assertIsDisplayed()
+        assertThat(opened).isEmpty()
     }
 
     @Test
@@ -164,7 +146,7 @@ class MoreMenuScreenTest {
 
         composeRule.onNodeWithContentDescription(string(R.string.settings)).performClick()
 
-        assertThat(opened).containsExactly("settings")
+        assertThat(opened).containsExactly(Route.Settings)
     }
 
     @Test
@@ -220,9 +202,7 @@ class MoreMenuScreenTest {
 
         composeRule.onNodeWithText(string(R.string.more_pin_qibla)).performClick()
 
-        // A pill is a *view* of the menu's own lambdas — a pin with navigation of its own would
-        // be the second place a destination is reached from, and the two would drift.
-        assertThat(opened).containsExactly("qibla")
+        assertThat(opened).containsExactly(Route.Qibla)
     }
 
     @Test

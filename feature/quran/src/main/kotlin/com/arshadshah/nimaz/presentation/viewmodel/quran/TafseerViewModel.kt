@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.time.Clock
 
 @HiltViewModel
 class TafseerViewModel @Inject constructor(
@@ -31,6 +32,12 @@ class TafseerViewModel @Inject constructor(
     private val quranUseCases: QuranUseCases,
     private val quranSettings: QuranPreferences,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     init {
@@ -300,7 +307,7 @@ class TafseerViewModel @Inject constructor(
                 highlight.copy(
                     color = color,
                     note = note?.takeIf { it.isNotBlank() },
-                    updatedAt = System.currentTimeMillis()
+                    updatedAt = clock.millis()
                 )
             )
         }
