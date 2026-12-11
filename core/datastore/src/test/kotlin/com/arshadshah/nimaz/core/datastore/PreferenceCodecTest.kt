@@ -35,12 +35,14 @@ import java.io.File
 class PreferenceCodecTest {
 
     @Test
-    fun `the six keys the heuristic mistyped now round-trip`() {
-        assertRoundTrip("tasbih_preset_seed_version", 3)
-        assertRoundTrip("content_patch_version", 12)
-        // ai_consent_timestamp was the sixth; it no longer travels at all (NOT_SYNCED).
-        assertRoundTrip("tasbih_selected_preset", 42L)
-        assertRoundTrip("current_location_id", 7L)
+    fun `the six keys the heuristic mistyped are declared with their stored type`() {
+        // Five of the six turned out to be device-local and no longer travel at all
+        // (NOT_SYNCED), but the registry still has to type them right for everything else.
+        assertThat(PreferenceCodec.typeOf("tasbih_preset_seed_version")).isEqualTo(PrefType.INT)
+        assertThat(PreferenceCodec.typeOf("content_patch_version")).isEqualTo(PrefType.INT)
+        assertThat(PreferenceCodec.typeOf("ai_consent_timestamp")).isEqualTo(PrefType.LONG)
+        assertThat(PreferenceCodec.typeOf("tasbih_selected_preset")).isEqualTo(PrefType.LONG)
+        assertThat(PreferenceCodec.typeOf("current_location_id")).isEqualTo(PrefType.LONG)
         assertRoundTrip("tasbih_favorites", setOf("11", "12"))
     }
 
@@ -48,8 +50,37 @@ class PreferenceCodecTest {
     fun `every declared type round-trips`() {
         assertRoundTrip("dynamic_color", true)
         assertRoundTrip("theme_mode", "dark")
-        assertRoundTrip("latitude", 53.349805)
+        assertRoundTrip("zakat_gold_price_per_gram", 72.5)
         assertRoundTrip("quran_arabic_font_size", 28f)
+        assertRoundTrip("fajr_adjustment", -3)
+    }
+
+    @Test
+    fun `the sender's prayer location is dropped, not imported`() {
+        // PrayerRepositoryImpl computes prayer times from latitude/longitude, so importing them
+        // moved the receiver's prayer times to wherever the sender happened to be.
+        assertThat(PreferenceCodec.decode("latitude", "53.349805")).isNull()
+        assertThat(PreferenceCodec.decode("longitude", "-6.26031")).isNull()
+        assertThat(PreferenceCodec.decode("location_name", "Dublin")).isNull()
+        // A Room row id: a different place, or none, on this device.
+        assertThat(PreferenceCodec.decode("current_location_id", "7")).isNull()
+    }
+
+    @Test
+    fun `per-install bookkeeping and local row ids are dropped`() {
+        // An older peer's migration version would re-run the one-shot notification migration
+        // over settings the person has since chosen.
+        assertThat(PreferenceCodec.decode("notification_prefs_migration_version", "0")).isNull()
+        assertThat(PreferenceCodec.decode("tasbih_preset_seed_version", "3")).isNull()
+        assertThat(PreferenceCodec.decode("content_patch_version", "12")).isNull()
+        assertThat(PreferenceCodec.decode("tasbih_selected_preset", "100004")).isNull()
+    }
+
+    @Test
+    fun `every device-local key is still a declared key`() {
+        // A typo here would make the exclusion a no-op, and the key would sync after all.
+        val undeclared = PreferenceCodec.NOT_SYNCED.filter { PreferenceCodec.typeOf(it) == null }
+        assertThat(undeclared).isEmpty()
     }
 
     @Test
@@ -82,10 +113,11 @@ class PreferenceCodecTest {
     }
 
     @Test
-    fun `an unknown key from a newer sender is kept as a string rather than dropped`() {
-        val (key, value) = PreferenceCodec.decode("some_future_setting", "hello")!!
-        assertThat(key.name).isEqualTo("some_future_setting")
-        assertThat(value).isEqualTo("hello")
+    fun `an unknown key from a newer sender is dropped rather than stored as a string`() {
+        // Stored as a String, it becomes a ClassCastException on the day this install upgrades
+        // to a build that declares the key as an Int — DataStore keys are typed by the reader.
+        assertThat(PreferenceCodec.decode("some_future_setting", "hello")).isNull()
+        assertThat(PreferenceCodec.decode("some_future_count", "3")).isNull()
     }
 
     @Test
