@@ -12,7 +12,10 @@ interface AnnouncementRepository {
      */
     fun observeCurrentAnnouncement(): Flow<Announcement?>
 
-    /** Store [announcement] as the current one (from FCM receipt or a notification tap). */
+    /**
+     * Store [announcement] as the current one. Called from the FCM delivery only — never from a
+     * notification tap, whose intent any installed app can forge.
+     */
     suspend fun setAnnouncement(announcement: Announcement)
 
     /** Permanently dismiss the announcement with [id] — it never resurfaces. */

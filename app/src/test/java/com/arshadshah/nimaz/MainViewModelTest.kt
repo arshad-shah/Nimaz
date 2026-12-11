@@ -1,7 +1,9 @@
 package com.arshadshah.nimaz
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
+import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.google.common.truth.Truth.assertThat
@@ -50,9 +52,56 @@ class MainViewModelTest {
         override val appLanguage: Flow<String> = MutableStateFlow("en")
     }
 
+    private class FakeAppSettings(completed: Boolean = true) : AppSettings {
+        override val onboardingCompleted = MutableStateFlow(completed)
+        override suspend fun setOnboardingCompleted(completed: Boolean) {
+            onboardingCompleted.value = completed
+        }
+        override val appLanguage: Flow<String> = MutableStateFlow("en")
+        override suspend fun setAppLanguage(language: String) = Unit
+    }
+
+    @Test
+    fun `the start destination is unknown until the first-run flag is read`() {
+        val app = object : AppSettings by FakeAppSettings() {
+            override val onboardingCompleted: Flow<Boolean> = flow { kotlinx.coroutines.awaitCancellation() }
+        }
+        val vm = MainViewModel(FakeChromeSettings(), app, RecordingTelemetry())
+
+        assertThat(vm.startDestination.value).isNull()
+    }
+
+    @Test
+    fun `a completed first run starts on home, a fresh install on onboarding`() =
+        runTest(dispatcher) {
+            val done = MainViewModel(FakeChromeSettings(), FakeAppSettings(true), RecordingTelemetry())
+            val fresh = MainViewModel(FakeChromeSettings(), FakeAppSettings(false), RecordingTelemetry())
+            backgroundScope.launch { done.startDestination.collect {} }
+            backgroundScope.launch { fresh.startDestination.collect {} }
+
+            assertThat(done.startDestination.value).isEqualTo(Route.Home)
+            assertThat(fresh.startDestination.value).isEqualTo(Route.Onboarding)
+        }
+
+    /**
+     * A `NavHost` handed a new start destination rebuilds its graph and loses the back stack, so
+     * finishing onboarding must not move it — Onboarding pops itself onto Home instead.
+     */
+    @Test
+    fun `the start destination is decided once and does not follow the flag`() =
+        runTest(dispatcher) {
+            val app = FakeAppSettings(false)
+            val vm = MainViewModel(FakeChromeSettings(), app, RecordingTelemetry())
+            backgroundScope.launch { vm.startDestination.collect {} }
+
+            app.setOnboardingCompleted(true)
+
+            assertThat(vm.startDestination.value).isEqualTo(Route.Onboarding)
+        }
+
     @Test
     fun `before anything is collected the state is the pre-load default`() {
-        val vm = MainViewModel(FakeChromeSettings(), RecordingTelemetry())
+        val vm = MainViewModel(FakeChromeSettings(), FakeAppSettings(), RecordingTelemetry())
 
         assertThat(vm.state.value).isEqualTo(AppChromeState())
     }
@@ -71,7 +120,7 @@ class MainViewModelTest {
         val settingsWithLanguage = object : AppChromeSettings by settings {
             override val appLanguage: Flow<String> = MutableStateFlow("fr")
         }
-        val vm = MainViewModel(settingsWithLanguage, RecordingTelemetry())
+        val vm = MainViewModel(settingsWithLanguage, FakeAppSettings(), RecordingTelemetry())
         backgroundScope.launch { vm.state.collect {} }
 
         assertThat(vm.state.value).isEqualTo(
@@ -93,7 +142,7 @@ class MainViewModelTest {
     fun `each stored theme string maps to its mode, and anything else is the system theme`() =
         runTest(dispatcher) {
             val settings = FakeChromeSettings()
-            val vm = MainViewModel(settings, RecordingTelemetry())
+            val vm = MainViewModel(settings, FakeAppSettings(), RecordingTelemetry())
             backgroundScope.launch { vm.state.collect {} }
 
             settings.themeMode.value = "light"
@@ -109,7 +158,7 @@ class MainViewModelTest {
     @Test
     fun `turning patterns off wins over the stored style`() = runTest(dispatcher) {
         val settings = FakeChromeSettings().apply { patternStyle.value = "CORNER_MEDALLION" }
-        val vm = MainViewModel(settings, RecordingTelemetry())
+        val vm = MainViewModel(settings, FakeAppSettings(), RecordingTelemetry())
         backgroundScope.launch { vm.state.collect {} }
 
         assertThat(vm.state.value.patternStyle).isEqualTo(NimazPatternStyle.CORNER_MEDALLION)
@@ -124,7 +173,7 @@ class MainViewModelTest {
     fun `an unknown stored style falls back to the default style rather than throwing`() =
         runTest(dispatcher) {
             val settings = FakeChromeSettings().apply { patternStyle.value = "RETIRED_STYLE" }
-            val vm = MainViewModel(settings, RecordingTelemetry())
+            val vm = MainViewModel(settings, FakeAppSettings(), RecordingTelemetry())
             backgroundScope.launch { vm.state.collect {} }
 
             assertThat(vm.state.value.patternStyle).isEqualTo(NimazPatternStyle.CORNER_MEDALLION)
@@ -138,7 +187,7 @@ class MainViewModelTest {
                 override val themeMode: Flow<String> = flow { throw failure }
             }
             val telemetry = RecordingTelemetry()
-            val vm = MainViewModel(broken, telemetry)
+            val vm = MainViewModel(broken, FakeAppSettings(), telemetry)
             backgroundScope.launch { vm.state.collect {} }
 
             assertThat(vm.state.value).isEqualTo(AppChromeState())

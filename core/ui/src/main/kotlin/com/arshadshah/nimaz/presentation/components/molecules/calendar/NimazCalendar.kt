@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDot
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarDayState
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarHeaderAlignment
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarLegendItem
@@ -114,7 +116,9 @@ fun NimazCalendar(
     selectionStyle: SelectionStyle = SelectionStyle.BACKGROUND,
     headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START
 ) {
-    val today = remember { LocalDate.now() }
+    // The shared ticker's date, not `remember { LocalDate.now() }`: read once, the "today" ring
+    // stayed on the day the calendar was opened, so one left open past midnight marked yesterday.
+    val today by rememberToday()
     val haptic = rememberNimazHaptics()
     val locale = LocalLocale.current.platformLocale
     val weekStart = remember(locale) { firstDayOfWeek(locale) }

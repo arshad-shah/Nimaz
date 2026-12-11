@@ -158,6 +158,8 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
     }
     val errorText = state.error?.let { stringResource(it) }
     LaunchedEffect(errorText) {
+        // A failed save must leave Begin usable, or the reader is stuck on the last page.
+        if (errorText != null) completing = false
         errorText?.let { snackbar.showSnackbar(it); viewModel.onEvent(OnboardingEvent.DismissError) }
     }
     // Report settled pages only. Swiping through a partial page is not a completed funnel step.
@@ -169,8 +171,14 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
         if (!completing) {
             completing = true
             viewModel.onEvent(OnboardingEvent.CompleteOnboarding)
-            onComplete()
         }
+    }
+    // Leave only once the flag is on disk. Navigating straight after dispatching popped this
+    // destination while the write was still running: popping clears the entry's ViewModel, and
+    // with it the viewModelScope the write ran in — so a slow disk could lose the write and show
+    // onboarding again on the next launch.
+    LaunchedEffect(completing, state.onboardingCompleted) {
+        if (completing && state.onboardingCompleted) onComplete()
     }
     val moveTo: (Int) -> Unit = { page ->
         if (navigationJob?.isActive != true && !pager.isScrollInProgress) {

@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.catchAndReport
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
+import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,7 +14,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
 
 /**
  * Everything the composition root needs to draw the app's chrome — the theme, the ornament,
@@ -46,8 +50,36 @@ data class AppChromeState(
 @HiltViewModel
 class MainViewModel @Inject constructor(
     settings: AppChromeSettings,
+    appSettings: AppSettings,
     telemetry: Telemetry,
 ) : ViewModel() {
+
+    /**
+     * The `NavHost`'s start destination: null until the first-run flag has been read, then
+     * [Route.Home] or [Route.Onboarding] — **decided once** and never changed for the life of
+     * this ViewModel (which outlives configuration changes).
+     *
+     * Once, because a `NavHost` handed a different start destination rebuilds its graph and
+     * throws away the back stack. Finishing onboarding therefore does *not* move the start
+     * destination: Onboarding pops itself onto Home, and the tab switches pop to `Route.Home`
+     * by name (`navigateToTab`) rather than to the graph's start, which is what used to stack
+     * every tab through the whole first session.
+     *
+     * It replaces an activity-scoped `OnboardingViewModel` that `NavGraph` used only for this
+     * read — a second instance of the screen's own ViewModel, which re-ran its permission checks
+     * and could never hear the onboarding screen's instance finish.
+     *
+     * `Lazily` rather than `WhileSubscribed`: the upstream is `take(1)`, and a re-subscription
+     * after the app sat in the background would re-read the flag and could hand a running
+     * `NavHost` a new start destination.
+     */
+    val startDestination: StateFlow<Route?> = appSettings.onboardingCompleted
+        .take(1)
+        .map<Boolean, Route?> { completed -> if (completed) Route.Home else Route.Onboarding }
+        // An unreadable preference file shows onboarding again rather than a blank screen —
+        // the same fallback the old OnboardingViewModel read had.
+        .catchAndReport(telemetry, "app", "load_onboarding_status") { emit(Route.Onboarding) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     val state: StateFlow<AppChromeState> = combine(
         combine(

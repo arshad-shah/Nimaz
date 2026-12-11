@@ -5,14 +5,14 @@ import com.arshadshah.nimaz.domain.model.PinnedShortcut
 sealed interface MoreEvent {
 
     /**
-     * Replace the pinned row with [pins], in this order.
+     * Pin [shortcut] if it is not pinned, unpin it if it is.
      *
-     * The whole list rather than a pin/unpin pair: order is part of what is being set, and a
-     * two-event pin/unpin API would need a third to express a reorder. The cap is enforced by
-     * `PinnedShortcut.encode` on the way to disk, so an over-long list is truncated rather than
-     * rejected — the sheet is what stops it happening, this is what makes it harmless.
+     * A toggle rather than the whole list: the sheet used to send `SetPins(list)` computed from
+     * the snapshot it had drawn, so two taps before the store re-emitted both started from the
+     * same list and the second silently undid the first. The new list is now computed from what
+     * is *stored*, inside one DataStore edit, which is also where the cap is enforced.
      */
-    data class SetPins(val pins: List<PinnedShortcut>) : MoreEvent
+    data class TogglePin(val shortcut: PinnedShortcut) : MoreEvent
 
     /**
      * Re-resolve the snapshot figures.

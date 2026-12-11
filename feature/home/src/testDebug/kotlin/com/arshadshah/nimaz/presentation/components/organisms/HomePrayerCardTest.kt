@@ -1,9 +1,12 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.getOrNull
 import android.app.Application
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -235,6 +238,23 @@ class HomePrayerCardTest {
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
         composeRule.onNodeWithText(string(R.string.on_time)).assertDoesNotExist()
+    }
+
+    /** The row opens a picker; a screen reader has to hear what a tap does and whether it is open. */
+    @Test
+    fun `a prayer row says what tapping it does and whether it is open`() {
+        render()
+        val row = composeRule.onNode(hasText(PrayerType.DHUHR.displayName) and hasClickAction())
+
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.cd_state_collapsed)))
+        row.assert(SemanticsMatcher("click label is Expand") {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == string(R.string.cd_expand)
+        })
+
+        row.performClick()
+
+        composeRule.onNode(hasText(PrayerType.DHUHR.displayName) and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.cd_state_expanded)))
     }
 
     // ── P8: Sunrise ─────────────────────────────────────────────────────────────

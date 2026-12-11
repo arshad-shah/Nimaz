@@ -43,6 +43,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordionStyl
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -287,9 +289,13 @@ private fun HelpPathChip(
 ) {
     Row(
         modifier = modifier
+            // A 30dp-tall tap target that announced itself as plain text: TalkBack gave no hint it
+            // could be activated, and it fell short of the 48dp minimum. The chip draws at its
+            // own size; the touch target around it is padded out to 48dp.
+            .then(if (enabled) Modifier.minimumInteractiveComponentSize() else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .then(if (enabled) Modifier.clickable { onClick() } else Modifier)
+            .then(if (enabled) Modifier.clickable(role = Role.Button) { onClick() } else Modifier)
             .padding(horizontal = 9.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)

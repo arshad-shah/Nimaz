@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.core.navigation
 
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 
 /**
  * The bottom-bar tab a route *is*, when it is one — including the two routes that duplicate a
@@ -23,12 +22,20 @@ fun Route.asTab(): Route? = when (this) {
 }
 
 /**
- * Switch to [tab] exactly as tapping it in the bottom bar does: back to the start destination,
- * the tab's own back stack saved and restored, and never two copies on top of each other.
+ * Switch to [tab] exactly as tapping it in the bottom bar does: back to Home, the tab's own back
+ * stack saved and restored, and never two copies on top of each other.
+ *
+ * **Home, by name — not `graph.findStartDestination()`.** On a first run the graph's start
+ * destination is `Onboarding`, and it stays `Onboarding` for the whole session: finishing
+ * onboarding pops it (`popUpTo(Onboarding) { inclusive = true }`) but does not rebuild the graph.
+ * Popping up to a destination that is no longer on the back stack pops nothing, so every tab tap
+ * of that first session *pushed* — `[Home, Quran, Tasbih, Home]`, a second `HomeViewModel`, and a
+ * Back that walked every tab ever touched. Home is the root of the tabs whatever the graph started
+ * on.
  */
 fun NavController.navigateToTab(tab: Route) {
     navigate(tab) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(Route.Home) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
@@ -57,7 +64,8 @@ fun NavController.navigateFromOutside(route: Route) {
         // tab's saved stack — and since everything pushed on top of Home belongs to Home's, a
         // `home` link opened over Settings restored Settings. A link names a place; land there.
         navigate(tab) {
-            popUpTo(graph.findStartDestination().id)
+            // Home by name, for the reason navigateToTab gives.
+            popUpTo(Route.Home)
             launchSingleTop = true
         }
         return

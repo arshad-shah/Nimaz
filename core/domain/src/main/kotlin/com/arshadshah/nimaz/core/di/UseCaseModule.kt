@@ -15,7 +15,11 @@ import com.arshadshah.nimaz.domain.repository.QuranRepository
 import com.arshadshah.nimaz.domain.repository.TafseerRepository
 import com.arshadshah.nimaz.domain.repository.TasbihRepository
 import com.arshadshah.nimaz.domain.repository.ZakatRepository
+import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.AbandonKhatamUseCase
+import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
+import com.arshadshah.nimaz.domain.usecase.ObserveEventCardsUseCase
+import com.arshadshah.nimaz.domain.usecase.ObserveLocalEventsUseCase
 import com.arshadshah.nimaz.domain.usecase.AddHighlightUseCase
 import com.arshadshah.nimaz.domain.usecase.AddNoteUseCase
 import com.arshadshah.nimaz.domain.usecase.AsmaUlHusnaUseCases
@@ -592,4 +596,25 @@ object UseCaseModule {
             eventsForDate = eventsForDate,
         )
     }
+
+    /**
+     * Home's occasion cards. Moved from `:app`'s `AnnouncementModule`, which needed neither
+     * `BuildConfig` nor anything else `:app` owns for these two; `AnnouncementUseCases` — which
+     * *does* read `BuildConfig` — is still provided there and injected here.
+     */
+    @Provides
+    @Singleton
+    fun provideObserveLocalEventsUseCase(
+        settingsRepository: SettingsRepository,
+    ): ObserveLocalEventsUseCase = ObserveLocalEventsUseCase(settingsRepository)
+
+    @Provides
+    @Singleton
+    fun provideObserveEventCardsUseCase(
+        observeLocalEvents: ObserveLocalEventsUseCase,
+        announcementUseCases: AnnouncementUseCases,
+    ): ObserveEventCardsUseCase = ObserveEventCardsUseCase(
+        local = { observeLocalEvents() },
+        observe = { announcementUseCases.observeActiveAnnouncement() },
+    )
 }
