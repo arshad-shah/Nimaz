@@ -81,6 +81,7 @@ update it in its header block.
 | [`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md) | how CI and local builds authenticate to the private content repository | review |
 | [`FONT_LICENSES.md`](FONT_LICENSES.md) | attribution and shipping sign-off for every bundled font | review |
 | [`STORE_LISTING.md`](STORE_LISTING.md) | the Play Store screenshots and the one-command pipeline that regenerates them from the app | review |
+| [`system-map/SYSTEM_MAP.md`](system-map/SYSTEM_MAP.md) | **generated** — the module graph, health signals, entry points, Hilt bindings and every ViewModel's data path, parsed from the code; `system-map.json` and the `index.html` viewer sit beside it. Regenerate, never edit — [`ARCHITECTURE.md` §2.2](ARCHITECTURE.md#22-the-generated-system-map) | `generate.py --check` |
 
 ### Not source of truth
 
@@ -99,11 +100,13 @@ python3 scripts/check_docs.py            # all 23 checks — no dependencies, no
 python3 scripts/check_docs.py --only NAV # one family: NAV | SUB | DOC
 python3 scripts/check_docs.py --list     # what each check guards
 
+python3 scripts/system_map/generate.py --check   # docs/system-map/ still matches the code
+
 npm install --no-save mermaid jsdom      # every diagram actually parses
 node scripts/check_mermaid.mjs
 ```
 
-Both run on every PR via `.github/workflows/docs_check.yml`. A failure names the check, what the
+All three run on every PR via `.github/workflows/docs_check.yml`. A failure names the check, what the
 code says, what the doc says, and which file to edit. See
 [`DOCUMENTATION.md` §4](DOCUMENTATION.md#4-the-drift-checks) for the full list and for how to add
 a check when you introduce a new list-shaped claim.
