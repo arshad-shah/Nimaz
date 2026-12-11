@@ -83,8 +83,9 @@ class QaidaLessonLinesTest {
     @Test
     fun `columns follow the width, the longest word and the text size`() {
         val syllables = (1..6).map { cell(it, "بَ", "ba") }
-        // Short syllables get the 72dp floor: four across a 340dp line…
-        assertThat(qaidaLineColumns(340.dp, syllables, 1f)).isEqualTo(4)
+        // Short syllables get the 72dp floor: four fit a 340dp line, so six take two rows — of
+        // three each, not four and two.
+        assertThat(qaidaLineColumns(340.dp, syllables, 1f)).isEqualTo(3)
         // …six on a tablet's wider pane.
         assertThat(qaidaLineColumns(600.dp, syllables, 1.3f)).isEqualTo(6)
         // …and never more columns than cells, never fewer than one.
@@ -93,5 +94,16 @@ class QaidaLessonLinesTest {
         assertThat(qaidaLineColumns(340.dp, longWord, 1.3f)).isEqualTo(1)
         assertThat(qaidaLineColumns(40.dp, syllables, 1f)).isEqualTo(1)
         assertThat(qaidaLineColumns(340.dp, emptyList(), 1f)).isEqualTo(1)
+    }
+
+    @Test
+    fun `rows are balanced, so no cell is left alone on a row`() {
+        val six = (1..6).map { cell(it, "بَ", "ba") }
+        // 420dp fits five 72dp cells: the six of "The Letters" used to wrap as five and one.
+        assertThat(qaidaLineColumns(420.dp, six, 1f)).isEqualTo(3)
+        // Seven where five fit: four and three, not five and two.
+        assertThat(qaidaLineColumns(420.dp, (1..7).map { cell(it, "بَ", "ba") }, 1f)).isEqualTo(4)
+        // Everything fits in one row: unchanged.
+        assertThat(qaidaLineColumns(600.dp, six, 1f)).isEqualTo(6)
     }
 }
