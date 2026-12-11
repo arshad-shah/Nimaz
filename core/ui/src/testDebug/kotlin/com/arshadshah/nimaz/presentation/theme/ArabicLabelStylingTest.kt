@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.theme
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextStyle
@@ -61,6 +62,7 @@ class ArabicLabelStylingTest {
         assertThat(label.fontFamily).isEqualTo(AmiriFontFamily)
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun `a top bar draws an Arabic subtitle in the style it is given`() {
         composeRule.setThemedContent {
