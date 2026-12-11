@@ -76,13 +76,32 @@ val ANDROID_COMPONENT_GROUPS = listOf(
  * #551 until PR 13: until the first `:feature:*` module existed there was nothing to
  * misclassify, because a `:core:` path matches neither `:app` nor `:feature:`. It failed on that
  * module's very first `check`.
+ *
+ * **A feature never depends on the data layer.** `:core:database`, `:core:datastore` and
+ * `:core:data` are implementations; a feature reaches them through a `:core:domain` interface,
+ * and `:core:rail` only through `:core:ui`'s `NimazScrollbarBox`. This is a rule on the *target*,
+ * so it covers a new feature module the day it is created, which an allowlist would not. Before it
+ * existed, three such edges (`:feature:quran` and `:feature:widget` → `:core:data`,
+ * `:feature:widget` → `:core:datastore`) sat in build files with no source using them.
+ * [DATA_LAYER_EXCEPTIONS] names the one edge that is real and documented.
  */
 fun isForbiddenModuleDependency(from: String, to: String): Boolean = when {
     from == to -> false
     from.startsWith(":core:") -> to == ":app" || to.startsWith(":feature:")
-    from.startsWith(":feature:") -> to == ":app" || to.startsWith(":feature:")
+    from.startsWith(":feature:") -> to == ":app" || to.startsWith(":feature:") ||
+        (to in FEATURE_FORBIDDEN_CORE && (from to to) !in DATA_LAYER_EXCEPTIONS)
     else -> false
 }
+
+/** Core modules a feature may not depend on: implementations, reached through interfaces. */
+val FEATURE_FORBIDDEN_CORE = setOf(":core:data", ":core:datastore", ":core:database", ":core:rail")
+
+/**
+ * Feature → data-layer edges that are real and documented. `:feature:settings` holds
+ * `AdhanAudioManager` and the peer-sync session (`docs/ARCHITECTURE.md` §9). Adding a pair here is
+ * a decision on the record, not a way to make the build pass.
+ */
+val DATA_LAYER_EXCEPTIONS = setOf(":feature:settings" to ":core:data")
 
 /**
  * Makes Robolectric-executed code count toward coverage.

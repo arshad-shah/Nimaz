@@ -20,6 +20,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import io.mockk.coVerify
+import io.mockk.coEvery
+import com.arshadshah.nimaz.domain.usecase.TafseerNoteActions
+import com.arshadshah.nimaz.domain.model.TafseerNoteItem
 
 /**
  * `TafseerChaptersViewModel` had **zero instrumentation** — neither `AppAnalytics`
@@ -94,5 +98,62 @@ class TafseerChaptersViewModelTest {
         assertThat(telemetry.errors).isEmpty()
         assertThat(telemetry.exceptions).isEmpty()
         assertThat(telemetry.featureUsages.map { it.action }).containsExactly("open")
+    }
+
+    private val note = TafseerNoteItem(
+        highlightId = 7, surahNumber = 2, ayahNumber = 255, sourceLabel = "Ibn Kathir",
+        color = "", note = "Ayat al-Kursi",
+    )
+
+    private fun eventViewModel(actions: TafseerNoteActions): TafseerChaptersViewModel {
+        every { quranUseCases.getSurahList() } returns flowOf(emptyList())
+        every { tafseerUseCases.getTafseerNotes() } returns flowOf(emptyList())
+        return TafseerChaptersViewModel(quranUseCases, tafseerUseCases, telemetry, actions)
+    }
+
+    @Test
+    fun `edit then save writes the note and closes the editor`() = runTest {
+        val actions = mockk<TafseerNoteActions>(relaxed = true)
+        val vm = eventViewModel(actions)
+
+        vm.onEvent(TafseerChaptersEvent.Edit(note))
+        assertThat(vm.state.value.editing).isEqualTo(note)
+        vm.onEvent(TafseerChaptersEvent.Save("A reflection"))
+        advanceUntilIdle()
+
+        coVerify { actions.save(note, "A reflection") }
+        assertThat(vm.state.value.editing).isNull()
+        assertThat(vm.state.value.writing).isFalse()
+    }
+
+    @Test
+    fun `delete offers undo, and undo restores the note`() = runTest {
+        val actions = mockk<TafseerNoteActions>(relaxed = true)
+        val vm = eventViewModel(actions)
+
+        vm.onEvent(TafseerChaptersEvent.Delete(note))
+        advanceUntilIdle()
+        assertThat(vm.state.value.deleted).isEqualTo(note)
+
+        vm.onEvent(TafseerChaptersEvent.Undo)
+        advanceUntilIdle()
+        coVerify { actions.restore(note) }
+        assertThat(vm.state.value.deleted).isNull()
+    }
+
+    @Test
+    fun `a failed write is shown and can be dismissed`() = runTest {
+        val actions = mockk<TafseerNoteActions>(relaxed = true)
+        coEvery { actions.delete(any()) } throws IllegalStateException("disk full")
+        val vm = eventViewModel(actions)
+
+        vm.onEvent(TafseerChaptersEvent.Delete(note))
+        advanceUntilIdle()
+        assertThat(vm.state.value.writeError).isNotNull()
+
+        vm.onEvent(TafseerChaptersEvent.DismissWriteError)
+        assertThat(vm.state.value.writeError).isNull()
+        vm.onEvent(TafseerChaptersEvent.DismissUndo)
+        assertThat(vm.state.value.deleted).isNull()
     }
 }

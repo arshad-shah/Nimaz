@@ -34,9 +34,8 @@ class TafseerChaptersViewModel @Inject constructor(
     val state: StateFlow<TafseerChaptersUiState> = _state.asStateFlow()
 
     init {
-        // A read-only ViewModel has no `onEvent` to hang this on, so construction *is* the
-        // action: this screen is reached by an explicit tap and nothing else builds it. Every
-        // sibling reader logs an open; this one logged nothing at all.
+        // Construction *is* the open: this screen is reached by an explicit tap and nothing else
+        // builds it. Every sibling reader logs an open; this one logged nothing at all.
         telemetry.featureUsed(AppAnalytics.Feature.TAFSEER_CHAPTERS, "open")
         combine(
             quranUseCases.getSurahList(),
@@ -59,11 +58,22 @@ class TafseerChaptersViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    fun edit(note: TafseerNoteItem?) {
+    fun onEvent(event: TafseerChaptersEvent) {
+        when (event) {
+            is TafseerChaptersEvent.Edit -> edit(event.note)
+            is TafseerChaptersEvent.Save -> save(event.text)
+            is TafseerChaptersEvent.Delete -> delete(event.note)
+            TafseerChaptersEvent.Undo -> undo()
+            TafseerChaptersEvent.DismissUndo -> dismissUndo()
+            TafseerChaptersEvent.DismissWriteError -> dismissWriteError()
+        }
+    }
+
+    private fun edit(note: TafseerNoteItem?) {
         if (!_state.value.writing) _state.update { it.copy(editing = note, writeError = null) }
     }
 
-    fun save(text: String) {
+    private fun save(text: String) {
         val target = _state.value.editing ?: return
         if (text.isBlank()) return
         write(R.string.tafseer_note_save_failed) {
@@ -72,12 +82,12 @@ class TafseerChaptersViewModel @Inject constructor(
         }
     }
 
-    fun delete(note: TafseerNoteItem) = write(R.string.tafseer_note_delete_failed) {
+    private fun delete(note: TafseerNoteItem) = write(R.string.tafseer_note_delete_failed) {
         noteActions.delete(note)
         _state.update { it.copy(deleted = note) }
     }
 
-    fun undo() {
+    private fun undo() {
         val deleted = _state.value.deleted ?: return
         write(R.string.tafseer_note_save_failed) {
             noteActions.restore(deleted)
@@ -85,8 +95,8 @@ class TafseerChaptersViewModel @Inject constructor(
         }
     }
 
-    fun dismissUndo() { _state.update { it.copy(deleted = null) } }
-    fun dismissWriteError() { _state.update { it.copy(writeError = null) } }
+    private fun dismissUndo() { _state.update { it.copy(deleted = null) } }
+    private fun dismissWriteError() { _state.update { it.copy(writeError = null) } }
 
     private fun write(message: Int, operation: suspend () -> Unit) {
         if (_state.value.writing) return

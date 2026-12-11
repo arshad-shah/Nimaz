@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
 import androidx.compose.ui.test.*
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.*
@@ -25,9 +26,12 @@ class TafseerNotesDialogTest {
     private val state = MutableStateFlow(TafseerChaptersUiState(isLoading = false, notes = listOf(note)))
     private val vm = mockk<TafseerChaptersViewModel>(relaxed = true) {
         every { this@mockk.state } returns this@TafseerNotesDialogTest.state
-        every { edit(any()) } answers {
-            val ui = this@TafseerNotesDialogTest.state
-            ui.value = ui.value.copy(editing = firstArg())
+        every { onEvent(any()) } answers {
+            val event = firstArg<TafseerChaptersEvent>()
+            if (event is TafseerChaptersEvent.Edit) {
+                val ui = this@TafseerNotesDialogTest.state
+                ui.value = ui.value.copy(editing = event.note)
+            }
         }
     }
     private fun render() {
@@ -48,7 +52,7 @@ class TafseerNotesDialogTest {
         composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         composeRule.onNodeWithText(str(R.string.tafseer_tab_notes)).assertDoesNotExist()
         composeRule.onNodeWithText(str(R.string.save)).performClick()
-        verify { vm.save(note.note) }
+        verify { vm.onEvent(TafseerChaptersEvent.Save(note.note)) }
     }
     @Test fun `write error keeps the draft visible`() {
         state.value = state.value.copy(editing = note,
