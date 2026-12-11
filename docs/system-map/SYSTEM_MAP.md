@@ -12,10 +12,10 @@
 | `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 31 | 6319 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 19 | 2113 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 43 | 8342 | 0.80 | 0.80 | 0 |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8467 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6564 | 0.80 | 0.80 | — |
-| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1610 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 132 | 13022 | 0.80 | 0.80 | — |
+| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1636 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 132 | 13032 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1015 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 160 | 33034 | 0.80 | 0.80 | — |
@@ -783,7 +783,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `HadithDao` [room · :core:database] ↑
     - `KhatamDao` [room · :core:database] ↑
     - `LocationDao` [room · :core:database] ↑
-    - `NimazDatabase` [room · :core:database]
     - `PrayerDao` [room · :core:database] ↑
     - `PreferencesDataStore` [datastore · :core:datastore] ↑
     - `ProgressDao` [room · :core:database] ↑
@@ -795,6 +794,8 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `TafseerUserDao` [room · :core:database] ↑
     - `TasbihDao` [room · :core:database] ↑
     - `TasbihSessionDao` [room · :core:database] ↑
+    - `UserDatabaseTransaction` [engine · :core:data]
+      - `NimazUserDatabase` [room · :core:database]
     - `ZakatDao` [room · :core:database] ↑
 - **`ZakatSettingsViewModel`** — screens: `ZakatSettingsScreen`
   - `ZakatSettings` [port · :core:domain]

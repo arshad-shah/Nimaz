@@ -8498,10 +8498,6 @@
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.NimazDatabase"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
       "com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao"
      ],
      [
@@ -8581,6 +8577,14 @@
       "com.arshadshah.nimaz.data.local.user.TasbihSessionDao"
      ],
      [
+      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
+      "com.arshadshah.nimaz.data.sync.UserDatabaseTransaction"
+     ],
+     [
+      "com.arshadshah.nimaz.data.sync.UserDatabaseTransaction",
+      "com.arshadshah.nimaz.data.local.user.NimazUserDatabase"
+     ],
+     [
       "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
       "com.arshadshah.nimaz.data.sync.NearbyConnectionsManager"
      ],
@@ -8601,12 +8605,6 @@
       "kind": "datastore",
       "module": ":core:datastore",
       "name": "PreferencesDataStore"
-     },
-     {
-      "id": "com.arshadshah.nimaz.data.local.database.NimazDatabase",
-      "kind": "room",
-      "module": ":core:database",
-      "name": "NimazDatabase"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao",
@@ -8705,6 +8703,12 @@
       "name": "CustomPresetDao"
      },
      {
+      "id": "com.arshadshah.nimaz.data.local.user.NimazUserDatabase",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "NimazUserDatabase"
+     },
+     {
       "id": "com.arshadshah.nimaz.data.local.user.ProgressDao",
       "kind": "room",
       "module": ":core:database",
@@ -8745,6 +8749,12 @@
       "kind": "engine",
       "module": ":core:data",
       "name": "SyncDataImporter"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.sync.UserDatabaseTransaction",
+      "kind": "engine",
+      "module": ":core:data",
+      "name": "UserDatabaseTransaction"
      },
      {
       "id": "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
@@ -9498,8 +9508,8 @@
    },
    "dir": "core/data",
    "kind": "core",
-   "ktFiles": 43,
-   "lines": 8342,
+   "ktFiles": 44,
+   "lines": 8467,
    "manifest": {
     "components": 0,
     "present": true
@@ -9544,7 +9554,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 8,
-   "lines": 1610,
+   "lines": 1636,
    "manifest": {
     "components": 0,
     "present": false
@@ -9567,7 +9577,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 132,
-   "lines": 13022,
+   "lines": 13032,
    "manifest": {
     "components": 0,
     "present": false

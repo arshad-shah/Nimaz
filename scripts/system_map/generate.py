@@ -1347,6 +1347,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="regenerate in memory; exit 1 naming any stale output")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    # A Windows console is often cp1252; a message must never crash the check it reports.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     root = args.root.resolve()
     out_dir = root / OUTPUT_DIR
     rendered = render_all(root)
@@ -1357,10 +1361,10 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists() or normalise(read(path)) != text:
                 stale.append((OUTPUT_DIR / name).as_posix())
         if stale:
-            print("System map is stale — the wiring changed but these outputs were not regenerated:")
+            print("System map is stale - the wiring changed but these outputs were not regenerated:")
             for s in stale:
                 print(f"  - {s}")
-            print("→ run `python3 scripts/system_map/generate.py` and commit the result.")
+            print("-> run `python3 scripts/system_map/generate.py` and commit the result.")
             return 1
         print(f"System map is up to date ({len(rendered)} outputs).")
         return 0
