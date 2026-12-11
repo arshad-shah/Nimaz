@@ -14,6 +14,7 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -129,6 +130,7 @@ class PrayerNotificationSchedulerTest {
         fridayReminderEnabled: Boolean = false,
         fridayReminderMinutes: Int = 30,
         target: PrayerNotificationScheduler = scheduler(),
+        highLatitudeRule: HighLatitudeRule? = null,
     ) = target.scheduleTodaysPrayerNotifications(
         latitude = latitude,
         longitude = longitude,
@@ -137,7 +139,7 @@ class PrayerNotificationSchedulerTest {
         preReminders = preReminders,
         calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
         asrCalculation = AsrCalculation.STANDARD,
-        highLatitudeRule = null,
+        highLatitudeRule = highLatitudeRule,
         adjustments = emptyMap(),
         fridayReminderEnabled = fridayReminderEnabled,
         fridayReminderMinutes = fridayReminderMinutes,
@@ -699,5 +701,38 @@ class PrayerNotificationSchedulerTest {
             .isEqualTo("Gebetszeiten (lautlos)")
         assertThat(byId.getValue(PrayerNotificationScheduler.CHANNEL_ID_DAILY_SUMMARY).name.toString())
             .isEqualTo("Tägliche Gebetsübersicht")
+    }
+
+    /**
+     * London at midsummer under the middle-of-the-night rule: Isha is about 01:00. The 00:01
+     * re-arm used to cancel that night's still-pending Isha by type and arm only the next one,
+     * so on these nights Isha never sounded.
+     */
+    @Test
+    fun `an Isha still ahead after midnight is armed by the 00_01 pass, not replaced`() {
+        val justAfterMidnight = Clock.fixed(
+            LocalDate.of(2026, 6, 21).atTime(0, 1).atZone(london).toInstant(),
+            london,
+        )
+        val target = PrayerNotificationScheduler(context, calculator, settings) { justAfterMidnight }
+        schedule(
+            target = target,
+            enabledPrayers = setOf(PrayerType.ISHA),
+            highLatitudeRule = HighLatitudeRule.MIDDLE_OF_THE_NIGHT,
+        )
+
+        val yesterdaysIsha = calculator.getPrayerTimes(
+            latitude = LONDON_LAT,
+            longitude = LONDON_LON,
+            date = LocalDate.of(2026, 6, 20),
+            calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+            asrCalculation = AsrCalculation.STANDARD,
+            highLatitudeRule = HighLatitudeRule.MIDDLE_OF_THE_NIGHT,
+            adjustments = emptyMap(),
+        ).single { it.type == PrayerType.ISHA }.time.toEpochMilliseconds()
+        // The premise: that Isha really is after this pass.
+        assertThat(yesterdaysIsha).isGreaterThan(justAfterMidnight.millis())
+
+        assertThat(scheduledAlarms().map { it.triggerAtTime }).contains(yesterdaysIsha)
     }
 }
