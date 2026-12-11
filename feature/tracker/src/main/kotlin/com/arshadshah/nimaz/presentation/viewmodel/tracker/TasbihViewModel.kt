@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import java.time.Clock
 
 /** How the counter is presented: the classic tap-circle or the tasbih beads. */
 enum class TasbihCounterStyle { CLASSIC, BEADS }
@@ -33,6 +34,12 @@ class TasbihViewModel @Inject constructor(
     private val feedback: CounterFeedback,
     private val todayProvider: TodayProvider,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _presetsState = MutableStateFlow(TasbihPresetsUiState())
@@ -265,7 +272,7 @@ class TasbihViewModel @Inject constructor(
             _counterState.value.count + (_counterState.value.laps * _counterState.value.targetCount)
 
         if (currentSession != null && currentCount > 0) {
-            val completedAt = System.currentTimeMillis()
+            val completedAt = clock.millis()
             val duration = completedAt - currentSession.startedAt
 
             launchSafely(telemetry, DOMAIN, "clear_preset") {
@@ -371,7 +378,7 @@ class TasbihViewModel @Inject constructor(
 
         if (currentSession != null && currentCount > 0 && currentSession.presetId != preset.id) {
             // Complete the current session before switching
-            val completedAt = System.currentTimeMillis()
+            val completedAt = clock.millis()
             val duration = completedAt - currentSession.startedAt
 
             launchSafely(telemetry, DOMAIN, "select_preset") {
@@ -480,7 +487,7 @@ class TasbihViewModel @Inject constructor(
         val preset = _counterState.value.selectedPreset
 
         telemetry.featureUsed(DOMAIN, "session_started")
-        sessionStartTime = System.currentTimeMillis()
+        sessionStartTime = clock.millis()
 
         launchSafely(
             telemetry,
@@ -591,7 +598,7 @@ class TasbihViewModel @Inject constructor(
     private fun completeSession() {
 
         _counterState.value.currentSession?.let { session ->
-            val completedAt = System.currentTimeMillis()
+            val completedAt = clock.millis()
             val duration = completedAt - session.startedAt
 
             launchSafely(telemetry, DOMAIN, "complete_session") {

@@ -363,6 +363,19 @@ path also catches `CancellationException`.
   `LibraryRepositoryImpl`; `grep -rn "Thread.sleep" --include=*.kt app/src/test core/*/src/test feature/*/src/test`
   — empty.
 
+### AP-7.19 · Reading the system clock where a `Clock` should be injected
+
+- [x] ~~**No seam for "now".** ViewModels called `System.currentTimeMillis()` /
+  `LocalDateTime.now()` directly (Dua, Home, Qibla, Quran, Tafseer, Ask, SearchSettings, Sync,
+  Zakat, Fasting, PrayerTracker, Tasbih, plus Khatam through a model default), domain models
+  defaulted their timestamps to the system clock, and `HijriDateCalculator` read `LocalDate.now()`
+  internally.~~ **Resolved** (audit PR C, fix 11): the ViewModels inject the `Clock` `TimeModule`
+  binds; `Khatam`, `ZakatCalculation`, `CompassData` and `ActivityLogEntry` have no time default;
+  `HijriDateCalculator`'s "today" functions take the date (the Hijri widgets pass
+  `TodayProvider.today()`). See `ARCHITECTURE.md` §6, *"Now comes from the injected `Clock`"*.
+  **Detect:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main $(grep -rl @HiltViewModel feature --include=*.kt)`
+  — every hit is a default parameter value (or KDoc).
+
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
 A ViewModel holding the application `Context` can reach the entire platform — system services,

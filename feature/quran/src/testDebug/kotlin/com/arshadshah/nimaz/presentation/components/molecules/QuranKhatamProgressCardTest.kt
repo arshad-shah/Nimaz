@@ -44,7 +44,7 @@ class QuranKhatamProgressCardTest {
         val khatam = Khatam(
             id = 7,
             name = "Ramadan Khatam",
-            totalAyahsRead = 1500
+            totalAyahsRead = 1500, createdAt = 0L, updatedAt = 0L
         )
         composeRule.setThemedContent {
             KhatamProgressCard(
@@ -67,7 +67,7 @@ class QuranKhatamProgressCardTest {
 
     @Test
     fun `active khatam shows the next juz and remaining days`() {
-        val khatam = Khatam(id = 3, name = "My Khatam", totalAyahsRead = 1500)
+        val khatam = Khatam(id = 3, name = "My Khatam", totalAyahsRead = 1500, createdAt = 0L, updatedAt = 0L)
         composeRule.setThemedContent {
             KhatamProgressCard(
                 activeKhatam = khatam,
@@ -85,7 +85,7 @@ class QuranKhatamProgressCardTest {
         val khatam = Khatam(
             id = 42,
             name = "My Khatam",
-            totalAyahsRead = 100
+            totalAyahsRead = 100, createdAt = 0L, updatedAt = 0L
         )
         var clickedId: Long? = null
         composeRule.setThemedContent {
@@ -104,7 +104,7 @@ class QuranKhatamProgressCardTest {
     @Test
     fun `null insights still render without crashing`() {
         // Home may emit the khatam a frame before its insights arrive.
-        val khatam = Khatam(id = 1, name = "Pending", totalAyahsRead = 0)
+        val khatam = Khatam(id = 1, name = "Pending", totalAyahsRead = 0, createdAt = 0L, updatedAt = 0L)
         composeRule.setThemedContent {
             KhatamProgressCard(
                 activeKhatam = khatam,

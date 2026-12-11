@@ -2,7 +2,8 @@ package com.arshadshah.nimaz.domain.model
 
 data class ZakatCalculation(
     val id: Long = 0,
-    val calculatedAt: Long = System.currentTimeMillis(),
+    /** No default: the caller stamps it from an injected `Clock` — see [ZakatCalculator.calculate]. */
+    val calculatedAt: Long,
     val totalAssets: Double,
     val totalLiabilities: Double,
     val netWorth: Double,
@@ -157,7 +158,9 @@ object ZakatCalculator {
         nisabType: NisabType,
         goldPricePerGram: Double,
         silverPricePerGram: Double,
-        currency: String
+        currency: String,
+        /** When the calculation was made. A parameter, so the calculator stays a pure function. */
+        calculatedAt: Long,
     ): ZakatCalculation {
         val goldValue = assets.goldGrams * goldPricePerGram
         val silverValue = assets.silverGrams * silverPricePerGram
@@ -180,7 +183,7 @@ object ZakatCalculator {
         val zakatDue = if (isAboveNisab) netWorth * ZAKAT_RATE else 0.0
 
         return ZakatCalculation(
-            calculatedAt = System.currentTimeMillis(),
+            calculatedAt = calculatedAt,
             totalAssets = totalAssets,
             totalLiabilities = totalLiabilities,
             netWorth = netWorth,

@@ -913,6 +913,34 @@ Anything scoped to a day takes the date as a **parameter** rather than reading t
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
 same call can be re-issued for the new day.
 
+#### "Now" comes from the injected `Clock`; a domain model never stamps itself
+
+`TodayProvider` answers *what day it is*; nothing answered *what instant it is*, so ViewModels and
+the domain read the system clock directly — 26 sites in 15 ViewModels, plus domain models that
+stamped themselves on construction (`Khatam.createdAt/updatedAt`, `ZakatCalculation.calculatedAt`,
+`CompassData.timestamp` all defaulted to `System.currentTimeMillis()`). Two models built in one
+test differed by milliseconds, and no test could assert *what* time was written.
+
+- **`java.time.Clock` is the seam.** `TimeModule` binds `Clock.systemDefaultZone()`; it is the same
+  clock `SystemTodayProvider` reads, so "today" and "now" cannot disagree. A ViewModel that stamps
+  or measures time injects it and calls `clock.millis()` / `LocalDateTime.now(clock)`. (Those
+  ViewModels declare it as a **last, defaulted** constructor parameter, so existing test
+  constructions keep compiling — Hilt always passes the bound one; a test that cares passes
+  `Clock.fixed(...)`, as `ZakatPersistenceTest` does.)
+- **A domain model has no time default.** `Khatam`, `ZakatCalculation`, `CompassData` and Sync's
+  `ActivityLogEntry` take the time as a required parameter; `ZakatCalculator.calculate` takes
+  `calculatedAt`. Whoever creates one passes the time from its `Clock`.
+- **A domain function that needs "now" or "today" takes it as a parameter.** A default of the system
+  clock is acceptable (`now: Long = System.currentTimeMillis()`, `HijriDateCalculator.today(…, today
+  = LocalDate.now())`) — it is a seam a test can use — but a caller that has a `TodayProvider` or a
+  `Clock` passes it. `HijriDateCalculator` was the one that mattered: it read `LocalDate.now()`
+  inside, so the Hijri widgets' date could disagree with the Gregorian half they drew from
+  `TodayProvider` across midnight, and `daysUntilNextRamadan` answered next year on 1 Ramadan with
+  no way to pin a test to that day.
+
+**Detect a regression:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main`
+plus every `@HiltViewModel` file — each hit must be a default parameter value.
+
 #### A persisted preference is read from the repository, never off the UI state
 
 A `UiState` field that mirrors a preference is a **cache of it, not the value**. It holds a

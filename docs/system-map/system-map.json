@@ -9702,7 +9702,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 134,
-   "lines": 13277,
+   "lines": 13294,
    "manifest": {
     "components": 0,
     "present": false
@@ -9835,7 +9835,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 68,
-   "lines": 11373,
+   "lines": 11380,
    "manifest": {
     "components": 0,
     "present": false
@@ -9857,7 +9857,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 20,
-   "lines": 4787,
+   "lines": 4794,
    "manifest": {
     "components": 0,
     "present": false
@@ -9899,7 +9899,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 30,
-   "lines": 5838,
+   "lines": 5846,
    "manifest": {
     "components": 0,
     "present": false
@@ -9920,7 +9920,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 86,
-   "lines": 23794,
+   "lines": 23822,
    "manifest": {
     "components": 0,
     "present": false
@@ -9943,7 +9943,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2301,
+   "lines": 2308,
    "manifest": {
     "components": 0,
     "present": false
@@ -9964,7 +9964,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13205,
+   "lines": 13220,
    "manifest": {
     "components": 0,
     "present": false
@@ -9986,7 +9986,7 @@
    "dir": "feature/tools",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 2083,
+   "lines": 2091,
    "manifest": {
     "components": 0,
     "present": false
@@ -10007,7 +10007,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 34,
-   "lines": 10118,
+   "lines": 10139,
    "manifest": {
     "components": 0,
     "present": false

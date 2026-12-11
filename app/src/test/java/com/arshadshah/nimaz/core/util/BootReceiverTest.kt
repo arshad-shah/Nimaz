@@ -691,7 +691,7 @@ class BootReceiverTest {
         isActive = true,
         dailyTarget = dailyTarget,
         totalAyahsRead = totalAyahsRead,
-        startedAt = startedAt,
+        startedAt = startedAt, createdAt = 0L, updatedAt = 0L,
     )
 
     // ── Keeping the process alive (S4) ──────────────────────────────────────────

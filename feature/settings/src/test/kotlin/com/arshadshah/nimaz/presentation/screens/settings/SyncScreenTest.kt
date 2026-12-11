@@ -354,7 +354,7 @@ class SyncScreenTest {
             SyncUiState(
                 mode = SyncMode.SEND,
                 connectionState = ConnectionState.Cancelled(CancelReason.BY_USER),
-                activityLog = listOf(ActivityLogEntry("Started sending mode")),
+                activityLog = listOf(ActivityLogEntry("Started sending mode", timestamp = 0L)),
             )
         )
 
@@ -399,7 +399,7 @@ class SyncScreenTest {
             SyncUiState(
                 mode = SyncMode.RECEIVE,
                 error = UiError(message = R.string.sync_failed),
-                activityLog = listOf(ActivityLogEntry("Received 2 KB of data")),
+                activityLog = listOf(ActivityLogEntry("Received 2 KB of data", timestamp = 0L)),
             )
         )
 

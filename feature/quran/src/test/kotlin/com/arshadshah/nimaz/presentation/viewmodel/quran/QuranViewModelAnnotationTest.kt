@@ -291,7 +291,7 @@ class QuranViewModelAnnotationTest {
 
     @Test
     fun `marking a surah read goes to the active khatam`() = runTest {
-        activeKhatam.value = Khatam(id = 3, name = "Ramadan")
+        activeKhatam.value = Khatam(id = 3, name = "Ramadan", createdAt = 0L, updatedAt = 0L)
         val vm = viewModel()
         advanceUntilIdle()
 
