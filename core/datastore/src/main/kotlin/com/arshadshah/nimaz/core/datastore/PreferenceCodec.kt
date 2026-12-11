@@ -25,9 +25,11 @@ internal enum class PrefType { BOOLEAN, INT, LONG, FLOAT, DOUBLE, STRING, STRING
  * exactly, and `PreferenceCodecTest` reads those declarations out of the source file and fails
  * if the two ever drift.
  *
- * A key that is *not* in [TYPES] comes from a newer sender, and is kept as a string rather than
- * dropped: an unknown preference is worth nothing to this build anyway, and a future build that
- * learns the key can re-type it.
+ * A key that is *not* in [TYPES] (or [PATTERNS]) comes from a newer sender, and is **dropped**.
+ * It used to be stored as a String, on the theory that a future build could re-type it — but no
+ * build can: DataStore keys are typed by the reader, so the day this install upgrades to a
+ * build that declares that key as an Int or a Boolean, reading the stored String throws a
+ * ClassCastException. An unknown preference is worth nothing to this build anyway.
  */
 internal object PreferenceCodec {
 
@@ -37,9 +39,6 @@ internal object PreferenceCodec {
      * why `tasbih_favorites` could not survive a sync at all.
      */
     private const val SET_SEPARATOR = "\u001F"
-
-    /** Never taken from the wire: it would drop the receiver into, or out of, onboarding. */
-    private const val ONBOARDING_COMPLETED = "onboarding_completed"
 
     val TYPES: Map<String, PrefType> = mapOf(
         "onboarding_completed" to PrefType.BOOLEAN,
@@ -109,6 +108,8 @@ internal object PreferenceCodec {
         "zakat_silver_price_per_gram" to PrefType.DOUBLE,
         "zakat_currency" to PrefType.STRING,
         "zakat_nisab_type" to PrefType.STRING,
+        "zakat_gold_price_currency" to PrefType.STRING,
+        "zakat_silver_price_currency" to PrefType.STRING,
         "continuous_reading" to PrefType.BOOLEAN,
         "keep_screen_on" to PrefType.BOOLEAN,
         "show_tajweed" to PrefType.BOOLEAN,
@@ -147,6 +148,7 @@ internal object PreferenceCodec {
         // A delimited string of PinnedShortcut keys, not a STRING_SET: the row's order is what
         // the user arranged, and a Set discards it.
         "more_pinned_shortcuts" to PrefType.STRING,
+        "location_picker_tab" to PrefType.STRING,
         "notification_prefs_migration_version" to PrefType.INT
     )
 
@@ -172,6 +174,46 @@ internal object PreferenceCodec {
     fun typeOf(key: String): PrefType? =
         TYPES[key] ?: PATTERNS.firstOrNull { (pattern, _) -> pattern.matches(key) }?.second
 
+    /**
+     * Keys that never travel in a peer sync, in either direction: they describe **this
+     * device**, not the person's preferences. Filtered on export, and refused again on import so
+     * a peer on an older build cannot push them.
+     *
+     *  - **AI consent and history.** "Ask with Proof" is off by default and turned on by this
+     *    device's consent sheet (`docs/ai-ask-with-proof.md`). Syncing these copied consent — and
+     *    the network-facing feature with it — onto a device where nobody had accepted anything,
+     *    and carried the question history along too.
+     *  - **The prayer location.** `PrayerRepositoryImpl.observeCalculationSettings` computes
+     *    prayer times from `latitude`/`longitude`, so importing them moved the receiver's prayer
+     *    times to wherever the sender was — while `SyncDataImporter` promised a sync never
+     *    touches the current location. `location_name` is its label, and `current_location_id`
+     *    is a Room row id, which names a different place (or none) on another device.
+     *  - **Other local row ids.** `tasbih_selected_preset` is a preset's id; a custom preset is
+     *    re-keyed when it is imported, so the sender's id selects the wrong dhikr here.
+     *  - **Per-install bookkeeping.** `notification_prefs_migration_version` records that this
+     *    install ran its one-shot notification migration: a value from an older peer re-runs it
+     *    over settings the person has since chosen. `tasbih_preset_seed_version` records which
+     *    shipped presets this install has seeded, and `content_patch_version` (retired) which
+     *    content patches it applied.
+     *  - **Onboarding.** `onboarding_completed` would drop the receiver into, or out of,
+     *    onboarding on someone else's say-so.
+     */
+    val NOT_SYNCED: Set<String> = setOf(
+        "ai_ask_enabled",
+        "ai_consent_timestamp",
+        "ai_history_enabled",
+        "ai_question_history",
+        "latitude",
+        "longitude",
+        "location_name",
+        "current_location_id",
+        "tasbih_selected_preset",
+        "notification_prefs_migration_version",
+        "tasbih_preset_seed_version",
+        "content_patch_version",
+        "onboarding_completed",
+    )
+
     /** A preference value as it travels on the wire. */
     fun encode(value: Any): String = when (value) {
         is Set<*> -> value.joinToString(SET_SEPARATOR)
@@ -182,10 +224,12 @@ internal object PreferenceCodec {
      * The typed key and value to write, or null when the entry must not be imported.
      *
      * A value that will not parse as its declared type is dropped rather than coerced: writing
-     * a wrong-typed entry is what this class exists to prevent.
+     * a wrong-typed entry is what this class exists to prevent. So is a key this build does not
+     * declare — see the class KDoc.
      */
     fun decode(key: String, value: String): Pair<Preferences.Key<*>, Any>? {
-        if (key == ONBOARDING_COMPLETED) return null
+        // Checked on the way in as well as out, so a peer on an older build cannot push them.
+        if (key in NOT_SYNCED) return null
         // `Pair(...)` rather than `to`: on a Preferences.Key the infix `to` resolves to
         // DataStore's own operator, which builds a Preferences.Pair, not a Kotlin Pair.
         return when (typeOf(key)) {
@@ -198,7 +242,9 @@ internal object PreferenceCodec {
             PrefType.DOUBLE -> value.toDoubleOrNull()?.let { Pair(doublePreferencesKey(key), it) }
             PrefType.STRING -> Pair(stringPreferencesKey(key), value)
             PrefType.STRING_SET -> Pair(stringSetPreferencesKey(key), decodeSet(value))
-            null -> Pair(stringPreferencesKey(key), value)
+            // Unknown to this build: storing it as a String would become a ClassCastException
+            // when an upgrade declares the key with its real type.
+            null -> null
         }
     }
 

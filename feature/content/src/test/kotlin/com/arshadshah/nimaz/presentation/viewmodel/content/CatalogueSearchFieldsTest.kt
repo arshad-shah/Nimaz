@@ -114,6 +114,46 @@ class CatalogueSearchFieldsTest {
     }
 
     @Test
+    fun `a divine name stored with vowel marks is found by plain Arabic (C7)`() = runTest {
+        // The catalogue stores ٱلرَّحْمَٰنُ — alef wasla, shadda, superscript alef — and a
+        // keyboard types الرحمن. A plain `contains` could never match the two.
+        val vocalised = rahman.copy(nameArabic = "ٱلرَّحْمَٰنُ", nameTransliteration = "Ar-Raḥmān")
+        val useCases: AsmaUlHusnaUseCases = mockk(relaxed = true)
+        every { useCases.getAllNames() } returns MutableStateFlow(listOf(vocalised, aziz))
+        every { useCases.getFavorites() } returns flowOf(emptyList())
+        val vm = AsmaUlHusnaViewModel(useCases, RecordingTelemetry())
+        advanceUntilIdle()
+
+        vm.onEvent(CatalogEvent.Search("الرحمن"))
+        assertThat(vm.listState.value.filteredItems).containsExactly(vocalised)
+
+        // ...and the Latin side folds the same way: "rahman" finds "Ar-Raḥmān".
+        vm.onEvent(CatalogEvent.Search("rahman"))
+        assertThat(vm.listState.value.filteredItems).containsExactly(vocalised)
+    }
+
+    @Test
+    fun `a name of the Prophet and a prophet stored with vowel marks are found by plain Arabic`() = runTest {
+        val nabi: AsmaUnNabiUseCases = mockk(relaxed = true)
+        val vocalisedAmin = amin.copy(nameArabic = "ٱلْأَمِينُ")
+        every { nabi.getAllNames() } returns MutableStateFlow(listOf(mustafa, vocalisedAmin))
+        every { nabi.getFavorites() } returns flowOf(emptyList())
+        val nabiVm = AsmaUnNabiViewModel(nabi, RecordingTelemetry())
+
+        val prophets: ProphetUseCases = mockk(relaxed = true)
+        val vocalisedIbrahim = ibrahim.copy(nameArabic = "إِبْرَاهِيمُ")
+        every { prophets.getAllProphets() } returns MutableStateFlow(listOf(vocalisedIbrahim, musa))
+        every { prophets.getFavorites() } returns flowOf(emptyList())
+        val prophetVm = ProphetViewModel(prophets, RecordingTelemetry())
+        advanceUntilIdle()
+
+        nabiVm.onEvent(CatalogEvent.Search("الامين"))
+        assertThat(nabiVm.listState.value.filteredItems).containsExactly(vocalisedAmin)
+        prophetVm.onEvent(CatalogEvent.Search("ابراهيم"))
+        assertThat(prophetVm.listState.value.filteredItems).containsExactly(vocalisedIbrahim)
+    }
+
+    @Test
     fun `starring a divine name re-reads the open item, by its own id`() = runTest {
         val useCases: AsmaUlHusnaUseCases = mockk(relaxed = true)
         val (vm, _) = allahViewModel(useCases)

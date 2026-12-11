@@ -209,7 +209,7 @@ class QaidaProgressUseCasesTest {
         coVerify(exactly = 0) { repository.upsertLessonProgress(any<QaidaLessonProgress>()) }
     }
 
-    // ── GetCourseProgressUseCase / GetLessonProgressUseCase ─────────
+    // ── GetCourseProgressUseCase ─────────
 
     @Test
     fun `getCourseProgress derives gated statuses and resume pointer`() = runTest {
@@ -229,36 +229,6 @@ class QaidaProgressUseCasesTest {
             ).inOrder()
             assertThat(course.nextLessonId).isEqualTo(2)
             assertThat(course.totalStars).isEqualTo(2)
-            awaitComplete()
-        }
-    }
-
-    @Test
-    fun `getLessonProgress restores exact position and status for a lesson`() = runTest {
-        every { repository.getLessons() } returns flowOf(listOf(lesson(1), lesson(2)))
-        every { repository.getAllProgress() } returns flowOf(
-            listOf(
-                QaidaLessonProgress(1, LessonStatus.IN_PROGRESS, 1, 7, 6, 10, now)
-            )
-        )
-
-        GetLessonProgressUseCase(repository)(lessonId = 1).test {
-            val state = awaitItem()
-            assertThat(state).isNotNull()
-            assertThat(state!!.status).isEqualTo(LessonStatus.IN_PROGRESS)
-            assertThat(state.lastCellId).isEqualTo(7)
-            assertThat(state.completedCells).isEqualTo(6)
-            awaitComplete()
-        }
-    }
-
-    @Test
-    fun `getLessonProgress emits null for an unknown lesson`() = runTest {
-        every { repository.getLessons() } returns flowOf(listOf(lesson(1)))
-        every { repository.getAllProgress() } returns flowOf(emptyList())
-
-        GetLessonProgressUseCase(repository)(lessonId = 99).test {
-            assertThat(awaitItem()).isNull()
             awaitComplete()
         }
     }

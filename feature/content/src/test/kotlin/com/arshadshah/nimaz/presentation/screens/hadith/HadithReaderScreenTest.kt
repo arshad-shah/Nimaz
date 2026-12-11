@@ -2,9 +2,12 @@ package com.arshadshah.nimaz.presentation.screens.hadith
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -207,7 +210,24 @@ class HadithReaderScreenTest {
     }
 
     @Test
-    fun `the chapter's name and number title the reader`() {
+    fun `the book titles the reader, with the chapter's number and name underneath`() {
+        // The chapter's name used to be the title. It is now the line under the book's.
+        readerState.value = HadithReaderUiState(
+            book = book(nameEnglish = "Sahih al-Bukhari"),
+            chapter = chapter(chapterNumber = 2, nameEnglish = "Belief"),
+            hadiths = listOf(hadith()),
+            isLoading = false,
+        )
+
+        setContent()
+
+        composeRule.onNodeWithText("Sahih al-Bukhari").assertExists()
+        composeRule.onNodeWithText(string(R.string.hadith_chapter_titled_format, 2, "Belief"))
+            .assertExists()
+    }
+
+    @Test
+    fun `before the book arrives the chapter alone titles the reader, once`() {
         readerState.value = HadithReaderUiState(
             chapter = chapter(chapterNumber = 2, nameEnglish = "Belief"),
             hadiths = listOf(hadith()),
@@ -216,8 +236,78 @@ class HadithReaderScreenTest {
 
         setContent()
 
-        composeRule.onNodeWithText("Belief").assertExists()
-        composeRule.onNodeWithText(string(R.string.hadith_chapter_format, 2)).assertExists()
+        composeRule.onAllNodesWithText(string(R.string.hadith_chapter_titled_format, 2, "Belief"))
+            .assertCountEquals(1)
+    }
+
+    @Test
+    fun `a reference from a collection this app does not ship is shown as it came`() {
+        loaded(hadith(reference = "riyad:12"))
+
+        setContent()
+
+        composeRule.onNodeWithText("riyad:12").assertExists()
+    }
+
+    @Test
+    fun `copying cites the hadith the way the page shows it`() {
+        loaded(hadith(reference = "muslim:2564"))
+
+        setContent()
+        composeRule.onNodeWithContentDescription(string(R.string.cd_copy)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(clipboardText()).contains("Muslim 2564")
+        assertThat(clipboardText()).doesNotContain("muslim:2564")
+    }
+
+    @Test
+    fun `a chapter whose name is only its number is not titled twice`() {
+        // The user's screenshot: "Chapter 1" as the title and "Chapter 1" again under it. Some
+        // collections ship a chapter whose English name is just its number.
+        readerState.value = HadithReaderUiState(
+            chapter = chapter(chapterNumber = 1, nameEnglish = "Chapter 1"),
+            hadiths = listOf(hadith()),
+            isLoading = false,
+        )
+
+        setContent()
+
+        composeRule.onAllNodesWithText(string(R.string.hadith_chapter_format, 1)).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a raw collection reference is shown as the book's short name and the number`() {
+        // The data carries "bukhari:299"; the chip used to print it verbatim.
+        loaded(hadith(reference = "bukhari:299"))
+
+        setContent()
+
+        composeRule.onNodeWithText("Bukhari 299").assertExists()
+        composeRule.onNodeWithText("bukhari:299").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `at the start the first line of a long hadith sits below the top bar`() {
+        // The user's screenshot showed the first Arabic line cut by the bar. On a phone-height
+        // window, with a narration long enough to scroll at a large Arabic size, the text must
+        // open below the bar rather than under it.
+        val long = List(12) { "كَانَ يُخْرِجُ رَأْسَهُ إِلَىَّ وَهُوَ مُعْتَكِفٌ" }.joinToString(" ")
+        readerState.value = HadithReaderUiState(
+            book = book(),
+            chapter = chapter(),
+            hadiths = listOf(hadith(textArabic = long, grade = null, narratorName = null)),
+            isLoading = false,
+            arabicFontSize = 34f,
+        )
+
+        setContent()
+
+        val bar = composeRule.onNodeWithContentDescription(string(R.string.hadith_settings))
+            .getUnclippedBoundsInRoot()
+        val arabic = composeRule.onNodeWithText(long).getUnclippedBoundsInRoot()
+        assertThat(arabic.top).isAtLeast(bar.bottom)
     }
 
     @Test

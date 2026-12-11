@@ -235,9 +235,14 @@ curl -s http://localhost:8787/v1/health | jq
 ## Tests & typecheck
 
 ```bash
-npm test              # vitest (Cloudflare Workers pool)
+npm test              # vitest 5 inside workerd (@cloudflare/vitest-plugin)
 npm run typecheck     # tsc --noEmit
+npx wrangler deploy --dry-run --outdir dist   # build the bundle, publish nothing
 ```
+
+Outbound requests in tests go through `test/fetch-mock.ts` (the plugin no longer
+ships `fetchMock`): an unmatched request throws, and an unused interceptor fails
+the test.
 
 ## Deploy
 

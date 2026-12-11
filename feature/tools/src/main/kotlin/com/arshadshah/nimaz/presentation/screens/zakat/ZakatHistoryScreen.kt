@@ -1,6 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,12 +26,17 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -49,7 +60,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
@@ -62,6 +72,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,9 +84,29 @@ fun ZakatHistoryScreen(
 ) {
     val historyState by viewModel.historyState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Delete acted at once with no way back (C14); it now offers Undo.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val deletedMessage = stringResource(R.string.zakat_calculation_deleted)
+    val undoLabel = stringResource(R.string.undo)
+    val onDelete: (Long) -> Unit = { id ->
+        viewModel.onEvent(ZakatEvent.DeleteCalculation(id))
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = deletedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(ZakatEvent.UndoDelete)
+            }
+        }
+    }
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(R.string.zakat_history_title),
@@ -121,43 +153,52 @@ fun ZakatHistoryScreen(
                     .padding(paddingValues)
             )
         } else {
-            LazyColumn(
+            val scrollbarState = rememberLazyListState()
+            NimazScrollbarBox(
+                state = scrollbarState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Summary Card
-                item {
-                    TotalPaidSummaryCard(
-                        totalPaid = historyState.totalZakatPaid,
-                        totalEntries = historyState.history.size
-                    )
-                }
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                    contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Summary Card
+                    item {
+                        TotalPaidSummaryCard(
+                            paidByCurrency = historyState.paidByCurrency,
+                            currency = historyState.currency,
+                            totalEntries = historyState.history.size
+                        )
+                    }
 
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.zakat_history_calculation_history),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.zakat_history_calculation_history),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
 
-                items(
-                    items = historyState.history,
-                    key = { it.id }
-                ) { entry ->
-                    HistoryEntryCard(
-                        entry = entry,
-                        onMarkAsPaid = { viewModel.onEvent(ZakatEvent.MarkAsPaid(entry.id)) },
-                        onDelete = { viewModel.onEvent(ZakatEvent.DeleteCalculation(entry.id)) }
-                    )
-                }
+                    items(
+                        items = historyState.history,
+                        key = { it.id }
+                    ) { entry ->
+                        HistoryEntryCard(
+                            entry = entry,
+                            currency = historyState.currencyOf(entry),
+                            onMarkAsPaid = { viewModel.onEvent(ZakatEvent.MarkAsPaid(entry.id)) },
+                            onDelete = { onDelete(entry.id) }
+                        )
+                    }
 
-                item {
-                    Spacer(modifier = Modifier.height(80.dp))
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
         }
@@ -166,7 +207,8 @@ fun ZakatHistoryScreen(
 
 @Composable
 private fun TotalPaidSummaryCard(
-    totalPaid: Double,
+    paidByCurrency: List<Pair<String, Double>>,
+    currency: String,
     totalEntries: Int,
     modifier: Modifier = Modifier
 ) {
@@ -175,7 +217,12 @@ private fun TotalPaidSummaryCard(
     ZakatSummaryHero(
         modifier = modifier,
         label = stringResource(R.string.zakat_history_total_paid),
-        amount = formatCurrency(totalPaid),
+        // In the currency each was paid in (C3) — it always said dollars.
+        amount = if (paidByCurrency.isEmpty()) {
+            formatCurrency(0.0, currency)
+        } else {
+            paidByCurrency.joinToString(" + ") { (code, amount) -> formatCurrency(amount, code) }
+        },
         subtitle = pluralStringResource(
             R.plurals.zakat_calculations_recorded,
             totalEntries,
@@ -187,6 +234,7 @@ private fun TotalPaidSummaryCard(
 @Composable
 private fun HistoryEntryCard(
     entry: ZakatHistoryEntry,
+    currency: String,
     onMarkAsPaid: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -251,7 +299,7 @@ private fun HistoryEntryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = formatCurrency(entry.netWorth),
+                        text = formatCurrency(entry.netWorth, currency),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -264,7 +312,7 @@ private fun HistoryEntryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = formatCurrency(entry.zakatDue),
+                        text = formatCurrency(entry.zakatDue, currency),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = NimazColors.ZakatColors.Gold
@@ -279,7 +327,7 @@ private fun HistoryEntryCard(
                 text = stringResource(
                     R.string.nisab_label_format,
                     entry.nisabType.name.lowercase().replaceFirstChar { it.uppercase() },
-                    formatCurrency(entry.nisabValue)
+                    formatCurrency(entry.nisabValue, currency)
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -317,13 +365,12 @@ private fun HistoryEntryCard(
                     Spacer(modifier = Modifier.width(8.dp))
                 }
 
-                IconButton(onClick = onDelete) {
-                    NimazIcon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete),
-                        variant = NimazIconVariant.ERROR
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.Default.Delete,
+                    onClick = onDelete,
+                    contentDescription = stringResource(R.string.cd_delete),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                )
             }
         }
     }

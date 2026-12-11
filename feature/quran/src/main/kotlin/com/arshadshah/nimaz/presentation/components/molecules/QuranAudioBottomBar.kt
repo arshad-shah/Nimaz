@@ -1,14 +1,9 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,19 +14,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,41 +38,55 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSlider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressLine
+import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
 
 /**
- * The Qur'an reader's recitation player.
+ * The Qur'an reader's recitation player (Q15, approved designs Nimaz-player-compact and
+ * Nimaz-player-proposal-2).
  *
- * It was a collapsed "now playing" strip: a play button, a surah name, a progress bar you could
- * look at but not touch. The manager has been able to seek across the whole surah since the
- * playlist work — `seekToTotal` — and has published position, duration and download counts all
- * along; the bar simply never offered any of it. Everything added here is state the manager
- * already keeps, except repeat and speed, which are dispatched as events like everything else.
+ * **Phone: one slim bar**, about 68dp instead of three rows: a thin progress line across the
+ * top, a 48dp play/pause, the surah and "Ayah n / N · -time" (or the repeat and speed that are
+ * on), then previous, next and recitation settings. A dot on settings means repeat or speed is
+ * on. Tapping the bar opens the recitation sheet, which carries the seek bar, the clocks and the
+ * transport at its top. Long names end in "…"; the controls never move.
  *
- * Four rows, in the order a reader needs them: a full-bleed violet **download strip** (only
- * while fetching, so a tap on play with nothing cached visibly does something), **now playing**
- * with the transport — previous, play/pause, next, recitation settings — then the **seek rail**
- * between elapsed and remaining, and the **meta** line: reciter and speed on the left, the
- * repeat mode in the accent on the right.
+ * **Tablet (600dp and wider): one centred row, at most 900dp** — what is playing on the left,
+ * previous / play / next in the middle, the repeat and speed chips and settings on the right —
+ * with the seek bar on its own full-width row beneath and the reciter under that.
  *
- * It draws nothing at all until audio is active or preparing. A player is a thing you summoned;
- * a permanent strip with a play button at the foot of the reader is furniture.
+ * Every control is a 48dp design-system button; the old bar's 38dp plain IconButtons were under
+ * the minimum. No waveform: nothing here moves except the progress.
+ *
+ * It draws nothing at all until audio is active or preparing.
  *
  * @param positionMs / [durationMs] whole-surah coordinates, the same ones [onSeek] speaks.
- * @param onExpand opens the recitation sheet — reciter, repeat, speed, follow-along.
+ * @param onExpand opens the recitation sheet.
  */
 @Composable
 internal fun AudioBottomBar(
@@ -98,162 +109,426 @@ internal fun AudioBottomBar(
     reciterName: String = "",
     speedLabel: String? = null,
     repeatLabel: String? = null,
+    /** The repeat in a word or two for the compact line and the chip: "3×", "1–7". */
+    repeatShort: String? = null,
     onSeek: (Long) -> Unit = {},
     onNextAyah: () -> Unit = {},
     onPreviousAyah: () -> Unit = {},
     onExpand: () -> Unit = {},
 ) {
-    // Nothing to show until there is something to control. The bar used to sit at the foot of
-    // the reader permanently, offering a play button for audio nobody had asked for and eating
-    // the bottom of every page — recitation starts from the ayah sheet's "Play here" or from
-    // surah info's "Listen", and the player appears when it does.
     if (!isAudioActive && !isPreparing) return
 
-    val isBusy = isDownloading || isPreparing
+    val state = PlayerBarState(
+        isPlaying = isPlaying,
+        isBusy = isDownloading || isPreparing,
+        showDownload = isPreparing && totalToDownload > 0,
+        downloadProgress = downloadProgress,
+        downloadedCount = downloadedCount,
+        totalToDownload = totalToDownload,
+        surahName = surahName,
+        currentAyah = currentAyahInSurah,
+        totalAyahs = totalAyahsInSurah,
+        pageNumber = pageNumber,
+        juzNumber = juzNumber,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        reciterName = reciterName,
+        speedLabel = speedLabel,
+        repeatLabel = repeatLabel,
+        repeatShort = repeatShort,
+    )
 
-    NimazCard(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        if (maxWidth >= TabletBarMinWidth) {
+            TabletPlayerBar(
+                state = state,
+                onPlayClick = onPlayClick,
+                onPreviousAyah = onPreviousAyah,
+                onNextAyah = onNextAyah,
+                onSeek = onSeek,
+                onExpand = onExpand,
+                modifier = Modifier.widthIn(max = TabletBarMaxWidth),
+            )
+        } else {
+            CompactPlayerBar(
+                state = state,
+                onPlayClick = onPlayClick,
+                onPreviousAyah = onPreviousAyah,
+                onNextAyah = onNextAyah,
+                onExpand = onExpand,
+            )
+        }
+    }
+}
+
+/** Below this the bar is the phone's compact one. */
+private val TabletBarMinWidth = 600.dp
+
+/** The tablet bar's row stays readable as one line of controls on a wide screen. */
+private val TabletBarMaxWidth = 900.dp
+
+/** Everything the bar shows, passed as one value to the two layouts. */
+private data class PlayerBarState(
+    val isPlaying: Boolean,
+    val isBusy: Boolean,
+    val showDownload: Boolean,
+    val downloadProgress: Float,
+    val downloadedCount: Int,
+    val totalToDownload: Int,
+    val surahName: String,
+    val currentAyah: Int,
+    val totalAyahs: Int,
+    val pageNumber: Int,
+    val juzNumber: Int,
+    val positionMs: Long,
+    val durationMs: Long,
+    val reciterName: String,
+    val speedLabel: String?,
+    val repeatLabel: String?,
+    val repeatShort: String?,
+) {
+    val hasSettingsOn: Boolean get() = repeatLabel != null || speedLabel != null
+    val progress: Float
+        get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+}
+
+@Composable
+private fun CompactPlayerBar(
+    state: PlayerBarState,
+    onPlayClick: () -> Unit,
+    onPreviousAyah: () -> Unit,
+    onNextAyah: () -> Unit,
+    onExpand: () -> Unit,
+) {
+    val openLabel = stringResource(R.string.audio_open_controls)
+    NimazCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { onClick(label = openLabel) { onExpand(); true } },
         style = NimazCardStyle.ELEVATED,
+        onClick = onExpand,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // The download strip is full-bleed across the top of the card, tinted violet — a
-            // colour used nowhere else in the reader, so "audio is being fetched" is never
-            // confused with progress through the surah (accent) or with a warning (amber).
-            if (isPreparing && totalToDownload > 0) {
+            if (state.showDownload) {
                 DownloadStrip(
-                    downloadedCount = downloadedCount,
-                    totalToDownload = totalToDownload,
-                    progress = downloadProgress,
+                    downloadedCount = state.downloadedCount,
+                    totalToDownload = state.totalToDownload,
+                    progress = state.downloadProgress,
                 )
+            } else {
+                // The shared edge line; decorative here, because "-24:31" beside it already says
+                // how far in, and the compact bar must not expose a seek bar of its own.
+                NimazProgressLine(progress = state.progress)
             }
-
-            // Now playing on the left, transport on the right — the shape of a compact player,
-            // and the shape of the prototype.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+                    .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                PlayPauseButton(isPlaying = state.isPlaying, isBusy = state.isBusy, onClick = onPlayClick)
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = surahName,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (isPlaying) {
-                            PlayingEqualizer(color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
                     Text(
-                        // Juz and page are dropped when they are not known — a verse being
-                        // recited from a surah the reader is not looking at cannot be located
-                        // in the list on screen, and "Juz 0 · p. 0" is worse than silence.
-                        text = listOfNotNull(
-                            stringResource(
-                                R.string.audio_position_ayah_format,
-                                currentAyahInSurah,
-                                totalAyahsInSurah
-                            ),
-                            juzNumber.takeIf { it > 0 }
-                                ?.let { stringResource(R.string.audio_position_juz_format, it) },
-                            pageNumber.takeIf { it > 0 }
-                                ?.let { stringResource(R.string.audio_position_page_format, it) },
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
+                        text = state.surahName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    CompactSubline(state)
+                }
+                TransportButton(
+                    icon = Icons.Default.SkipPrevious,
+                    description = stringResource(R.string.cd_previous_ayah_audio),
+                    onClick = onPreviousAyah,
+                )
+                TransportButton(
+                    icon = Icons.Default.SkipNext,
+                    description = stringResource(R.string.cd_next_ayah_audio),
+                    onClick = onNextAyah,
+                )
+                SettingsButton(isOn = state.hasSettingsOn, onClick = onExpand)
+            }
+        }
+    }
+}
+
+/**
+ * "Ayah 2 / 118 · -24:31", or — when repeat or speed is on — "13 / 13 · [repeat] 3× · [speed]
+ * 1.25×", so the dot on settings is explained without opening anything.
+ */
+@Composable
+private fun CompactSubline(state: PlayerBarState) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val style = MaterialTheme.typography.labelMedium
+        Text(
+            text = if (state.hasSettingsOn) {
+                stringResource(R.string.audio_position_short_format, state.currentAyah, state.totalAyahs)
+            } else {
+                stringResource(R.string.audio_position_ayah_format, state.currentAyah, state.totalAyahs)
+            },
+            style = style,
+            color = muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (state.hasSettingsOn) {
+            if (state.repeatLabel != null) {
+                InlineSetting(
+                    icon = Icons.Default.Repeat,
+                    text = state.repeatShort,
+                    description = state.repeatLabel,
+                )
+            }
+            if (state.speedLabel != null) {
+                InlineSetting(
+                    icon = Icons.Default.Speed,
+                    text = state.speedLabel,
+                    description = state.speedLabel,
+                )
+            }
+        } else if (state.durationMs > 0) {
+            Text(
+                text = "· " + stringResource(
+                    R.string.audio_time_remaining,
+                    formatClock(state.durationMs - state.positionMs),
+                ),
+                style = style,
+                color = muted,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** A setting that is on, in the accent: its icon and a word. */
+@Composable
+private fun InlineSetting(icon: ImageVector, text: String?, description: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+    ) {
+        NimazIcon(
+            imageVector = icon,
+            contentDescription = null,
+            variant = NimazIconVariant.PRIMARY,
+            iconSize = 14.dp,
+        )
+        if (!text.isNullOrBlank()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabletPlayerBar(
+    state: PlayerBarState,
+    onPlayClick: () -> Unit,
+    onPreviousAyah: () -> Unit,
+    onNextAyah: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NimazCard(
+        modifier = modifier.fillMaxWidth(),
+        style = NimazCardStyle.ELEVATED,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (state.showDownload) {
+                DownloadStrip(
+                    downloadedCount = state.downloadedCount,
+                    totalToDownload = state.totalToDownload,
+                    progress = state.downloadProgress,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Equal weights either side keep the transport in the middle of the bar
+                // whatever the name and the chips measure.
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = state.surahName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = positionLine(state),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    IconButton(onClick = onPreviousAyah, modifier = Modifier.size(38.dp)) {
-                        NimazIcon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = stringResource(R.string.cd_previous_ayah_audio),
-                            variant = NimazIconVariant.MUTED,
-                            iconSize = 20.dp,
-                        )
-                    }
-                    // The one big control. Filled and 46dp, because it is the button a reader
-                    // hits without looking away from the page.
-                    FilledIconButton(
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TransportButton(
+                        icon = Icons.Default.SkipPrevious,
+                        description = stringResource(R.string.cd_previous_ayah_audio),
+                        onClick = onPreviousAyah,
+                    )
+                    PlayPauseButton(
+                        isPlaying = state.isPlaying,
+                        isBusy = state.isBusy,
                         onClick = onPlayClick,
-                        modifier = Modifier.size(46.dp),
-                        shape = RoundedCornerShape(15.dp),
-                    ) {
-                        if (isBusy) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            NimazIcon(
-                                imageVector = if (isPlaying) Icons.Default.Pause
-                                else Icons.Default.PlayArrow,
-                                contentDescription = stringResource(
-                                    if (isPlaying) R.string.cd_pause else R.string.cd_play
-                                ),
-                                variant = NimazIconVariant.ON_ACCENT,
-                                iconSize = 24.dp
-                            )
-                        }
-                    }
-                    IconButton(onClick = onNextAyah, modifier = Modifier.size(38.dp)) {
-                        NimazIcon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = stringResource(R.string.cd_next_ayah_audio),
-                            variant = NimazIconVariant.MUTED,
-                            iconSize = 20.dp,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    TransportButton(
+                        icon = Icons.Default.SkipNext,
+                        description = stringResource(R.string.cd_next_ayah_audio),
+                        onClick = onNextAyah,
+                    )
+                }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    state.repeatLabel?.let {
+                        NimazBadge(
+                            text = state.repeatShort ?: it,
+                            icon = Icons.Default.Repeat,
+                            tone = NimazTone.ACCENT,
+                            modifier = Modifier.semantics { contentDescription = it },
                         )
                     }
-                    // Tinted while a repeat mode is on, so a loop the reader set two sheets ago
-                    // is visible without opening anything. Stop lives inside that sheet: a
-                    // one-tap end-playback button beside next/previous is a mis-tap waiting to
-                    // happen, and the bar disappearing is itself the confirmation.
-                    IconButton(onClick = onExpand, modifier = Modifier.size(38.dp)) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.recitation_settings),
-                            variant = if (repeatLabel != null) NimazIconVariant.PRIMARY
-                            else NimazIconVariant.MUTED,
-                            iconSize = 20.dp,
-                        )
+                    state.speedLabel?.let {
+                        NimazBadge(text = it, icon = Icons.Default.Speed, tone = NimazTone.ACCENT)
                     }
+                    SettingsButton(isOn = false, onClick = onExpand)
                 }
             }
-
-            // Elapsed · rail · remaining, on one line. The rail is the whole width between the
-            // two clocks, which is what makes it draggable at all.
-            if (durationMs > 0 && !isPreparing) {
+            if (state.durationMs > 0 && !state.isBusy) {
                 SeekRow(
-                    positionMs = positionMs,
-                    durationMs = durationMs,
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
                     onSeek = onSeek,
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
+            if (state.reciterName.isNotBlank()) {
+                Row(
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NimazIcon(
+                        imageVector = Icons.Default.RecordVoiceOver,
+                        contentDescription = null,
+                        variant = NimazIconVariant.MUTED,
+                        iconSize = 16.dp,
+                    )
+                    Text(
+                        text = state.reciterName,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
 
-            MetaRow(
-                reciterName = reciterName,
-                speedLabel = speedLabel,
-                repeatLabel = repeatLabel,
+/** "Ayah 13 / 13 · Juz 28 · p. 552", dropping what is not known. */
+@Composable
+private fun positionLine(state: PlayerBarState): String = listOfNotNull(
+    stringResource(R.string.audio_position_ayah_format, state.currentAyah, state.totalAyahs),
+    state.juzNumber.takeIf { it > 0 }
+        ?.let { stringResource(R.string.audio_position_juz_format, it) },
+    state.pageNumber.takeIf { it > 0 }
+        ?.let { stringResource(R.string.audio_position_page_format, it) },
+).joinToString(" · ")
+
+/** The one big control: a filled 48dp circle. */
+@Composable
+internal fun PlayPauseButton(
+    isPlaying: Boolean,
+    isBusy: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (isBusy) {
+        Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            NimazLoadingState(variant = NimazLoadingVariant.INLINE, spinnerSize = 24.dp)
+        }
+    } else {
+        NimazIconButton(
+            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+            onClick = onClick,
+            contentDescription = stringResource(
+                if (isPlaying) R.string.cd_pause else R.string.cd_play
+            ),
+            style = NimazIconButtonStyle.FILLED,
+            size = NimazIconButtonSize.LARGE,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+internal fun TransportButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    NimazIconButton(
+        icon = icon,
+        onClick = onClick,
+        contentDescription = description,
+        size = NimazIconButtonSize.LARGE,
+    )
+}
+
+/** Recitation settings, with a dot while repeat or speed is on. */
+@Composable
+private fun SettingsButton(isOn: Boolean, onClick: () -> Unit) {
+    Box {
+        NimazIconButton(
+            icon = Icons.Default.Tune,
+            onClick = onClick,
+            contentDescription = stringResource(
+                if (isOn) R.string.recitation_settings_active else R.string.recitation_settings
+            ),
+            size = NimazIconButtonSize.LARGE,
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = if (isOn) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
+        if (isOn) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
             )
         }
     }
@@ -320,10 +595,11 @@ private fun DownloadStrip(downloadedCount: Int, totalToDownload: Int, progress: 
  * rather than the middle of whichever file happens to be playing.
  */
 @Composable
-private fun SeekRow(
+internal fun SeekRow(
     positionMs: Long,
     durationMs: Long,
     onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // While a finger is down the rail follows the finger, not the player: publishing position
     // every 400 ms would otherwise yank the thumb back under it between drags.
@@ -331,26 +607,25 @@ private fun SeekRow(
     val fraction = scrubbing ?: (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 6.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ClockText(text = formatClock((fraction * durationMs).toLong()))
-        Slider(
+        NimazSlider(
             value = fraction,
             onValueChange = { scrubbing = it },
             onValueChangeFinished = {
                 scrubbing?.let { onSeek((it * durationMs).toLong()) }
                 scrubbing = null
             },
-            modifier = Modifier
-                .weight(1f)
-                .height(22.dp),
+            modifier = Modifier.weight(1f),
         )
         ClockText(
-            text = "-" + formatClock(durationMs - (fraction * durationMs).toLong()),
+            text = stringResource(
+                R.string.audio_time_remaining,
+                formatClock(durationMs - (fraction * durationMs).toLong()),
+            ),
             alignEnd = true,
         )
     }
@@ -365,51 +640,8 @@ private fun ClockText(text: String, alignEnd: Boolean = false) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
         maxLines = 1,
-        modifier = Modifier.width(34.dp),
+        modifier = Modifier.widthIn(min = 40.dp),
     )
-}
-
-/**
- * Who is reciting on the left, and — pushed to the right in the accent — the repeat mode.
- *
- * The repeat label earns the accent and the far edge because it is the one line here that
- * changes what happens next; the reciter and the speed only say what is already happening.
- */
-@Composable
-private fun MetaRow(reciterName: String, speedLabel: String?, repeatLabel: String?) {
-    val left = listOfNotNull(
-        reciterName.takeIf { it.isNotBlank() },
-        speedLabel,
-    )
-    if (left.isEmpty() && repeatLabel == null) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = left.joinToString(" · "),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        repeatLabel?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
 }
 
 /** `m:ss`, or `h:mm:ss` for the long surahs. Not a duration a locale formats differently. */
@@ -422,37 +654,6 @@ internal fun formatClock(millis: Long): String {
         "%d:%02d:%02d".format(hours, minutes, seconds)
     } else {
         "%d:%02d".format(minutes, seconds)
-    }
-}
-
-/** Three bars that bob while audio plays — a lightweight "now playing" cue. */
-@Composable
-private fun PlayingEqualizer(color: Color, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "equalizer")
-    val durations = listOf(420, 560, 480, 420, 560, 480, 420, 560, 480)
-    Row(
-        modifier = modifier.height(14.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        durations.forEach { duration ->
-            val fraction by transition.animateFloat(
-                initialValue = 0.3f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = duration, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "bar"
-            )
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight(fraction)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(color)
-            )
-        }
     }
 }
 

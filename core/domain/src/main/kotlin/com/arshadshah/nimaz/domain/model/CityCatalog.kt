@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.domain.model
 
+import java.text.Normalizer
+
 data class SearchLocation(
     val name: String,
     val country: String,
@@ -70,6 +72,8 @@ val defaultPopularCities: List<SearchLocation> = listOf(
     // Europe
     SearchLocation("London", "United Kingdom", 51.5074, -0.1278, CityRegion.EUROPE, "🇬🇧"),
     SearchLocation("Birmingham", "United Kingdom", 52.4862, -1.8904, CityRegion.EUROPE, "🇬🇧"),
+    // The app's own fallback location (`FallbackLocation`), so it can be found by name too.
+    SearchLocation("Dublin", "Ireland", 53.3498, -6.2603, CityRegion.EUROPE, "🇮🇪"),
     SearchLocation("Paris", "France", 48.8566, 2.3522, CityRegion.EUROPE, "🇫🇷"),
     SearchLocation("Berlin", "Germany", 52.5200, 13.4050, CityRegion.EUROPE, "🇩🇪"),
     SearchLocation("Amsterdam", "Netherlands", 52.3676, 4.9041, CityRegion.EUROPE, "🇳🇱"),
@@ -100,3 +104,60 @@ fun groupCitiesByRegion(cities: List<SearchLocation>): List<Pair<CityRegion, Lis
 fun citiesForRegion(cities: List<SearchLocation>, region: CityRegion?): List<SearchLocation> =
     if (region == null) cities else cities.filter { it.region == region }
 
+
+/**
+ * [text] lower-cased with its accents dropped — "Türkiye" reads as "turkiye" — one character for
+ * one character, so an index found in the folded text is the same index in the original (the
+ * search highlight relies on that).
+ */
+fun foldForSearch(text: String): String = buildString(text.length) {
+    text.forEach { c ->
+        val base = if (c.code < 0x80) c else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0]
+        append(base.lowercaseChar())
+    }
+}
+
+/**
+ * The curated cities that [query] could be the start of, best first.
+ *
+ * A city matches when the query, ignoring case and accents, starts its name or its country, or
+ * any word in either ("lum" finds Kuala Lumpur, "turk" finds Istanbul through Türkiye). Cities
+ * whose *name* matches come before those matched only through their country; otherwise the
+ * catalogue's order is kept. A blank query matches nothing.
+ *
+ * This is what makes search work offline and on a partial word: the device Geocoder answers
+ * "dub" with nothing, while the catalogue holds Dubai and Dublin.
+ */
+fun searchCuratedCities(cities: List<SearchLocation>, query: String): List<SearchLocation> {
+    val needle = foldForSearch(query.trim())
+    if (needle.isEmpty()) return emptyList()
+    // The whole field first, so a query with a space in it ("kuala l") still matches.
+    fun matches(field: String): Boolean {
+        val folded = foldForSearch(field)
+        return folded.startsWith(needle) ||
+            folded.split(' ', '-', '\'', '’').any { it.startsWith(needle) }
+    }
+    val byName = cities.filter { matches(it.name) }
+    val byCountry = cities.filter { it !in byName && matches(it.country) }
+    return byName + byCountry
+}
+
+/**
+ * [local] followed by those of [remote] that are not already in it. A remote place is the same as
+ * a local one when the names agree (ignoring case and accents) and either the countries agree or
+ * the two points are within about 50 km — the Geocoder's "Dublin" is a few hundred metres from
+ * the catalogue's, while Dublin, Ohio is another city.
+ */
+fun mergeSearchResults(local: List<SearchLocation>, remote: List<SearchLocation>): List<SearchLocation> =
+    local + remote.filterNot { r ->
+        local.any { l ->
+            foldForSearch(l.name) == foldForSearch(r.name) && (
+                foldForSearch(l.country) == foldForSearch(r.country) ||
+                    (kotlin.math.abs(l.latitude - r.latitude) < SAME_PLACE_DEGREES &&
+                        kotlin.math.abs(l.longitude - r.longitude) < SAME_PLACE_DEGREES)
+                )
+        }
+    }
+
+/** About 50 km of latitude: two places of one name this close are the same place. */
+private const val SAME_PLACE_DEGREES = 0.5

@@ -348,7 +348,7 @@ private fun DayFooter(
             else -> {
                 record.exemptionReason?.let { reason ->
                     NimazChip(
-                        text = reason.displayName(),
+                        text = stringResource(reason.labelRes()),
                         onClick = {},
                         variant = NimazChipVariant.ASSIST,
                         enabled = false,

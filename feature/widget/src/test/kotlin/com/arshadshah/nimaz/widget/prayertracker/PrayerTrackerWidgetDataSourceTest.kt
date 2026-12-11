@@ -12,7 +12,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+import org.junit.After
 
 /**
  * What the prayer-tracker widget shows.
@@ -135,11 +139,34 @@ class PrayerTrackerWidgetDataSourceTest {
         assertThat(data.prayedCount).isEqualTo(5)
     }
 
+    private val originalLocale: Locale = Locale.getDefault()
+
+    @After
+    fun restoreLocale() = Locale.setDefault(originalLocale)
+
     @Test
     fun `the date label is the day abbreviation, capitalised`() = runTest {
+        Locale.setDefault(Locale.US)
         given()
 
         assertThat(dataSource().load().dateLabel).isEqualTo("Wed")
+    }
+
+    /**
+     * D7: the label used to be `DayOfWeek.name` cut to three letters, so it read "Mon" in every
+     * language. It now comes from the locale, the way the Hijri date widget's weekday already did.
+     */
+    @Test
+    fun `the date label follows the device locale`() = runTest {
+        Locale.setDefault(Locale.GERMANY)
+        val monday = LocalDate.of(2026, 8, 10)
+        every { todayProvider.today() } returns monday
+        coEvery { prayerRepository.getPrayerRecordsForDate(any()) } returns flowOf(emptyList())
+
+        val label = dataSource().load().dateLabel
+
+        assertThat(label).isEqualTo(DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.GERMANY))
+        assertThat(label).isEqualTo("Mo.")
     }
 
     /**

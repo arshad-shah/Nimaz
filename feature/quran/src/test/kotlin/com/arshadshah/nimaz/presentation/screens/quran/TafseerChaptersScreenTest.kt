@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
@@ -205,7 +206,7 @@ class TafseerChaptersScreenTest {
         composeRule.onNodeWithText(str(R.string.tafseer_tab_notes) + " · 1").performClick()
         composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
         composeRule.onNodeWithText(str(R.string.edit_note)).performClick()
-        io.mockk.verify { viewModel.edit(note) }
+        io.mockk.verify { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) }
     }
 
 }

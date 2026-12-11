@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,6 +55,57 @@ class NimazNumberStepperVariantsTest {
     }
 
     @Test
+    fun `an inline label keeps the room the controls leave, and the value box stays small`() {
+        // The value field is a text field, and a text field takes every pixel a row offers. In
+        // "Adjust Hijri date" that left the label jammed against the minus button while a "0"
+        // sat centred in a box half the width of the screen.
+        composeRule.setThemedContent {
+            NimazNumberStepper(
+                value = 0,
+                onValueChange = {},
+                label = "Adjust Hijri date",
+                minValue = -2,
+                maxValue = 2,
+            )
+        }
+
+        val label = composeRule.onNodeWithText("Adjust Hijri date").getUnclippedBoundsInRoot()
+        val minus = composeRule.onNodeWithContentDescription("Decrease", substring = true).getUnclippedBoundsInRoot()
+        val plus = composeRule.onNodeWithContentDescription("Increase", substring = true).getUnclippedBoundsInRoot()
+        val gap = minus.left - label.right
+        val controls = plus.right - minus.left
+        assertThat(gap.value).isAtLeast(8f)
+        // Two 48dp buttons, two 4dp gaps and a value box no wider than SMALL's maxFieldWidth.
+        assertThat(controls.value).isAtMost(
+            NimazNumberStepperSize.SMALL.buttonSize.value * 2 + 4f * 2 + NimazNumberStepperSize.SMALL.maxFieldWidth.value + 1f
+        )
+    }
+
+    @Test
+    fun `a signed range keeps its plus sign`() {
+        // The Hijri offset runs -2..+2: there "+1" says "one day later", which a bare 1 does not.
+        composeRule.setThemedContent {
+            NimazNumberStepper(value = 1, onValueChange = {}, minValue = -2, maxValue = 2, label = "Offset")
+        }
+
+        composeRule.onNodeWithText("+1").assertExists()
+    }
+
+    @Test
+    fun `the value box is wide enough for the largest value it can show`() {
+        // "+200" was clipped to "+2": the box was sized by the text field's intrinsic width,
+        // which leaves out the decoration's padding. It is measured now, against the bounds.
+        composeRule.setThemedContent {
+            NimazNumberStepper(value = 200, onValueChange = {}, minValue = 10, maxValue = 200, step = 10, label = "Results per source")
+        }
+
+        val box = composeRule.onNodeWithText("200").getUnclippedBoundsInRoot()
+        // Padding a side round three bold digits of titleMedium: over SMALL's floor.
+        assertThat((box.right - box.left).value).isAtLeast(NimazNumberStepperSize.SMALL.minFieldWidth.value)
+        composeRule.onNodeWithText("Results per source").assertExists()
+    }
+
+    @Test
     fun `stepping up and down moves by the step it is given`() {
         val reported = mutableListOf<Int>()
         composeRule.setThemedContent {
@@ -67,12 +119,12 @@ class NimazNumberStepperVariantsTest {
             )
         }
 
-        // The default formatter signs the value, so 10 reads "+10" — an adjustment of ten minutes
-        // *later*, which is the only reading that makes sense on a prayer-time row.
-        composeRule.onNodeWithText("+10").assertExists()
+        // 0..60 is a count, not a signed offset, so the default formatter leaves it unsigned:
+        // "+200 results" read as an increment rather than a quantity.
+        composeRule.onNodeWithText("10").assertExists()
 
-        composeRule.onNodeWithContentDescription("Increase").performClick()
-        composeRule.onNodeWithContentDescription("Decrease").performClick()
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Decrease", substring = true).performClick()
 
         assertThat(reported).containsExactly(15, 5).inOrder()
     }

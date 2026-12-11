@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.arshadshah.nimaz.domain.model.ZakatDefaults
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.NisabType
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
@@ -21,14 +22,16 @@ import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.arshadshah.nimaz.domain.model.MatchStrictness
 import com.arshadshah.nimaz.domain.model.SearchPreferences
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nimaz_preferences")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "nimaz_preferences",
+    corruptionHandler = resetOnCorruption("nimaz_preferences"),
+)
 
 @Singleton
 class PreferencesDataStore @Inject constructor(
@@ -165,6 +168,10 @@ class PreferencesDataStore @Inject constructor(
         // NisabType enum name ("GOLD"/"SILVER"). It used to live only in the calculator's
         // SavedStateHandle, so the basis a user follows was forgotten on every cold start.
         val ZAKAT_NISAB_TYPE = stringPreferencesKey("zakat_nisab_type")
+
+        // The currency each metal price was typed in, so a currency change can flag them (C4).
+        val ZAKAT_GOLD_PRICE_CURRENCY = stringPreferencesKey("zakat_gold_price_currency")
+        val ZAKAT_SILVER_PRICE_CURRENCY = stringPreferencesKey("zakat_silver_price_currency")
         val CONTINUOUS_READING = booleanPreferencesKey("continuous_reading")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val SHOW_TAJWEED = booleanPreferencesKey("show_tajweed")
@@ -218,6 +225,9 @@ class PreferencesDataStore @Inject constructor(
         // stringSetPreferencesKey: the row's order is what the user arranged, and a Set
         // discards it. PinnedShortcut owns the encoding.
         val MORE_PINNED_SHORTCUTS = stringPreferencesKey("more_pinned_shortcuts")
+
+        // The location picker's last tab, a LocationPickerTab name ("PLACES"/"BROWSE").
+        val LOCATION_PICKER_TAB = stringPreferencesKey("location_picker_tab")
     }
 
     override suspend fun clearAllData() {
@@ -237,9 +247,6 @@ class PreferencesDataStore @Inject constructor(
     override suspend fun setThemeMode(mode: String) = put(PreferencesKeys.THEME_MODE, mode)
 
     override val dynamicColor: Flow<Boolean> = preference(PreferencesKeys.DYNAMIC_COLOR, false)
-
-    override suspend fun setDynamicColor(enabled: Boolean) =
-        put(PreferencesKeys.DYNAMIC_COLOR, enabled)
 
     // Appearance
     override val showIslamicPatterns: Flow<Boolean> =
@@ -352,9 +359,6 @@ class PreferencesDataStore @Inject constructor(
     override val arabicFontSize: Flow<String> =
         preference(PreferencesKeys.ARABIC_FONT_SIZE, "medium")
 
-    override suspend fun setArabicFontSize(size: String) =
-        put(PreferencesKeys.ARABIC_FONT_SIZE, size)
-
     // Prayer Settings
     override val calculationMethod: Flow<String> =
         preference(PreferencesKeys.CALCULATION_METHOD, "MUSLIM_WORLD_LEAGUE")
@@ -375,9 +379,6 @@ class PreferencesDataStore @Inject constructor(
         put(PreferencesKeys.HIGH_LATITUDE_RULE, rule)
 
     override val currentLocationId: Flow<Long?> = preference(PreferencesKeys.CURRENT_LOCATION_ID)
-
-    override suspend fun setCurrentLocationId(id: Long) =
-        put(PreferencesKeys.CURRENT_LOCATION_ID, id)
 
     // Prayer Adjustments
     override val fajrAdjustment: Flow<Int> = preference(PreferencesKeys.FAJR_ADJUSTMENT, 0)
@@ -459,36 +460,6 @@ class PreferencesDataStore @Inject constructor(
         preference(PreferencesKeys.MAGHRIB_ADHAN_ENABLED, true)
     override val ishaAdhanEnabled: Flow<Boolean> =
         preference(PreferencesKeys.ISHA_ADHAN_ENABLED, true)
-
-    override suspend fun setPrayerAdhanEnabled(prayer: String, enabled: Boolean) {
-        dataStore.edit { prefs ->
-            val key = when (prayer.lowercase()) {
-                "fajr" -> PreferencesKeys.FAJR_ADHAN_ENABLED
-                "dhuhr" -> PreferencesKeys.DHUHR_ADHAN_ENABLED
-                "asr" -> PreferencesKeys.ASR_ADHAN_ENABLED
-                "maghrib" -> PreferencesKeys.MAGHRIB_ADHAN_ENABLED
-                "isha" -> PreferencesKeys.ISHA_ADHAN_ENABLED
-                else -> return@edit
-            }
-            prefs[key] = enabled
-        }
-    }
-
-    /**
-     * Check if adhan is enabled for a specific prayer.
-     * Sunrise always returns false (uses beep only).
-     */
-    override fun isAdhanEnabledForPrayer(prayer: String): Flow<Boolean> {
-        return when (prayer.lowercase()) {
-            "fajr" -> fajrAdhanEnabled
-            "dhuhr" -> dhuhrAdhanEnabled
-            "asr" -> asrAdhanEnabled
-            "maghrib" -> maghribAdhanEnabled
-            "isha" -> ishaAdhanEnabled
-            "sunrise" -> flowOf(false) // Sunrise never gets adhan
-            else -> flowOf(false)
-        }
-    }
 
     override val adhanRespectDnd: Flow<Boolean> =
         preference(PreferencesKeys.ADHAN_RESPECT_DND, true)
@@ -739,6 +710,18 @@ class PreferencesDataStore @Inject constructor(
     override suspend fun setZakatNisabType(type: String) =
         put(PreferencesKeys.ZAKAT_NISAB_TYPE, type)
 
+    override val zakatGoldPriceCurrency: Flow<String> =
+        preference(PreferencesKeys.ZAKAT_GOLD_PRICE_CURRENCY, "")
+
+    override suspend fun setZakatGoldPriceCurrency(currency: String) =
+        put(PreferencesKeys.ZAKAT_GOLD_PRICE_CURRENCY, currency)
+
+    override val zakatSilverPriceCurrency: Flow<String> =
+        preference(PreferencesKeys.ZAKAT_SILVER_PRICE_CURRENCY, "")
+
+    override suspend fun setZakatSilverPriceCurrency(currency: String) =
+        put(PreferencesKeys.ZAKAT_SILVER_PRICE_CURRENCY, currency)
+
     override val continuousReading: Flow<Boolean> =
         preference(PreferencesKeys.CONTINUOUS_READING, true)
 
@@ -852,8 +835,10 @@ class PreferencesDataStore @Inject constructor(
     override suspend fun setTasbihVibrationEnabled(enabled: Boolean) =
         put(PreferencesKeys.TASBIH_VIBRATION_ENABLED, enabled)
 
+    // Off by default: until P14 nothing read this key, and the counter shipped with sound off.
+    // A default of `true` would have turned the click on for everyone the day it was wired.
     override val tasbihSoundEnabled: Flow<Boolean> =
-        preference(PreferencesKeys.TASBIH_SOUND_ENABLED, true)
+        preference(PreferencesKeys.TASBIH_SOUND_ENABLED, false)
 
     override suspend fun setTasbihSoundEnabled(enabled: Boolean) =
         put(PreferencesKeys.TASBIH_SOUND_ENABLED, enabled)
@@ -876,9 +861,10 @@ class PreferencesDataStore @Inject constructor(
     // Export all preferences as key-value map for sync
     override suspend fun exportAllPreferences(): Map<String, String> {
         val preferences = dataStore.data.first()
-        return preferences.asMap().map { (key, value) ->
-            key.name to PreferenceCodec.encode(value)
-        }.toMap()
+        return preferences.asMap()
+            .filterKeys { it.name !in PreferenceCodec.NOT_SYNCED }
+            .map { (key, value) -> key.name to PreferenceCodec.encode(value) }
+            .toMap()
     }
 
     // Import preferences from sync payload
@@ -966,6 +952,23 @@ class PreferencesDataStore @Inject constructor(
 
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) =
         put(PreferencesKeys.MORE_PINNED_SHORTCUTS, PinnedShortcut.encode(shortcuts))
+
+    // One edit {} — DataStore serialises edits, so the read and the write cannot interleave with
+    // another toggle's.
+    override suspend fun togglePinnedShortcut(shortcut: PinnedShortcut) {
+        dataStore.edit { prefs ->
+            val current = PinnedShortcut.decode(prefs[PreferencesKeys.MORE_PINNED_SHORTCUTS])
+            prefs[PreferencesKeys.MORE_PINNED_SHORTCUTS] =
+                PinnedShortcut.encode(PinnedShortcut.toggle(current, shortcut))
+        }
+    }
+
+    // Stored by name; LocationPickerTab.fromName maps an empty or unknown value to the default.
+    override val locationPickerTab: Flow<LocationPickerTab> =
+        preference(PreferencesKeys.LOCATION_PICKER_TAB, "").map(LocationPickerTab::fromName)
+
+    override suspend fun setLocationPickerTab(tab: LocationPickerTab) =
+        put(PreferencesKeys.LOCATION_PICKER_TAB, tab.name)
 
     // Combined user preferences
     override val userPreferences: Flow<UserPreferences> = dataStore.data.map { preferences ->

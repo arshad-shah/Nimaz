@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,8 +32,10 @@ enum class NavArrowDirection { PREVIOUS, NEXT }
 /**
  * The single, standard prev/next navigation button used across the app (readers, the
  * Quran Mushaf page bar, and the month steppers/calendar header). A circular bordered
- * chevron that tints [MaterialTheme.colorScheme.primary] when enabled and dims to
- * `outlineVariant` at the ends of a range.
+ * chevron that tints [MaterialTheme.colorScheme.primary]. At the end of a range it keeps exactly
+ * that drawing at 0.38 opacity — the Material disabled level — rather than switching to
+ * `outlineVariant`, which on the dark theme left the ring and chevron all but invisible: a first
+ * page looked like it had no Back arrow rather than one that does nothing yet.
  *
  * Replaces the previously duplicated private `NavChevron` / `PageNavChevron` chevrons
  * and the ad-hoc `IconButton` / `FilledTonalIconButton` steppers. See GitHub issue #227.
@@ -50,22 +53,16 @@ fun NimazNavArrowButton(
         NavArrowDirection.PREVIOUS -> NimazIcons.Previous
         NavArrowDirection.NEXT -> NimazIcons.Next
     }
-    val tint = if (enabled) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
+    val tint = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        ),
-        modifier = modifier.size(size)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+        modifier = modifier
+            .size(size)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
     ) {
         Box(contentAlignment = Alignment.Center) {
             NimazIcon(
@@ -77,6 +74,9 @@ fun NimazNavArrowButton(
         }
     }
 }
+
+/** Material's disabled-content level. */
+private const val DISABLED_ALPHA = 0.38f
 
 // ==================== PREVIEWS ====================
 

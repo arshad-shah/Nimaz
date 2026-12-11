@@ -26,11 +26,12 @@ android {
 }
 
 // **2 GB for this module's unit-test JVM, where every other module keeps Gradle's 512 MB default.**
-// `QaidaVisualCheckTest` renders 358 full-screen captures under `GraphicsMode.NATIVE` — each an
-// ARGB bitmap plus Roborazzi's AWT copy of it — and the Qaida screens decode two 1536×1024
-// raster illustrations. On its own (`scripts/record_qaida_previews.sh`) that fits in 512 MB; in
-// the same JVM as the rest of the module's Robolectric suite it does not. PR #647's `check` died
-// with `OutOfMemoryError at DataBufferInt` in `QaidaReaderScreenTest`, every later class in the
+// `QaidaVisualCheckTest` renders 300 full-screen captures under `GraphicsMode.NATIVE` — each an
+// ARGB bitmap plus Roborazzi's AWT copy of it. (The Qaida screens no longer decode raster
+// illustrations; those were removed, and this limit was set while they still shipped — it has
+// not been re-measured without them.) On its own (`scripts/record_qaida_previews.sh`) that fits
+// in 512 MB; in the same JVM as the rest of the module's Robolectric suite it does not. PR #647's
+// `check` died with `OutOfMemoryError at DataBufferInt` in `QaidaReaderScreenTest`, every later class in the
 // fork failed the same way, and the JVM then thrashed in GC until the job's 45-minute timeout.
 // The captures stay in the suite on purpose: they are what drives the Qaida states the screen
 // tests no longer enumerate, so taking them out would move this module's coverage, not its heap.
@@ -52,7 +53,9 @@ nimazCoverage {
 
 // **80/80, and the branch number was not free.** This is the seventh Compose module to hold the
 // standard branch floor, and the closest any of them has come to missing it: the module reports
-// **80.4% branches**, four above the gate. That margin is thin on purpose rather than by
+// **80.0% branches** (1589/1986). It did miss it once — 76.6% on PR #672 — because the Qaida
+// reader's journey and lesson-audio wiring had no test that built the ViewModel *with* those
+// stores; `QaidaReaderJourneyTest` is that test (docs/TESTING.md has the account). That margin is thin on purpose rather than by
 // accident — the alternative was the softened 0.60 floor, and the arithmetic does not justify it
 // here. Of the 255 branches still missing, **125 are the Compose compiler's `$dirty` bitmask**:
 // one per parameter of every restartable composable, on the signature line and its closing

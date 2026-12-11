@@ -50,8 +50,11 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
+import com.arshadshah.nimaz.presentation.theme.asArabicLabel
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +77,7 @@ fun HadithChaptersScreen(
             NimazBackTopAppBar(
                 title = state.book?.nameEnglish ?: stringResource(R.string.hadith_chapters_title),
                 subtitle = state.book?.nameArabic,
+                subtitleStyle = MaterialTheme.typography.bodySmall.asArabicLabel(),
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior
             )
@@ -115,27 +119,34 @@ fun HadithChaptersScreen(
             }
 
             else -> {
-                LazyColumn(
+                val scrollbarState = rememberLazyListState()
+                NimazScrollbarBox(
+                    state = scrollbarState,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    state.book?.let { book ->
-                        item(key = "header") {
-                            BookHeaderCard(book = book, chapterCount = state.chapters.size)
-                            Spacer(modifier = Modifier.height(8.dp))
+                    LazyColumn(
+                        state = scrollbarState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        state.book?.let { book ->
+                            item(key = "header") {
+                                BookHeaderCard(book = book, chapterCount = state.chapters.size)
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
                         }
-                    }
-                    items(
-                        items = state.filteredChapters,
-                        key = { it.id }
-                    ) { chapter ->
-                        ChapterItem(
-                            chapter = chapter,
-                            onClick = { onNavigateToChapter(bookId, chapter.id) }
-                        )
+                        items(
+                            items = state.filteredChapters,
+                            key = { it.id }
+                        ) { chapter ->
+                            ChapterItem(
+                                chapter = chapter,
+                                onClick = { onNavigateToChapter(bookId, chapter.id) }
+                            )
+                        }
                     }
                 }
             }

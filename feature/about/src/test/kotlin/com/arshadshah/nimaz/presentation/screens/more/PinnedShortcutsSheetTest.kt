@@ -1,7 +1,14 @@
 package com.arshadshah.nimaz.presentation.screens.more
 
+import androidx.compose.ui.test.assert
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -25,9 +32,10 @@ import org.robolectric.annotation.Config
  * cannot touch — a dead end with no way out except clearing app data, and one that only appears
  * for people who used the feature enough to fill it.
  *
- * Order is the other property. A new pin is **appended**, never inserted, so adding a sixth
- * favourite does not reshuffle the arrangement someone already has; the sheet hands back the
- * whole list precisely so order is part of what is being set.
+ * The sheet reports *which* shortcut was tapped; the new list — appended, never inserted, and
+ * capped — is computed from what is stored by `PinnedShortcut.toggle` (see `PinnedShortcutCodecTest`),
+ * inside one DataStore edit. Handing back a whole list built from the drawn snapshot let two quick
+ * taps undo each other.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h2200dp")
@@ -38,14 +46,14 @@ class PinnedShortcutsSheetTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val changes = mutableListOf<List<PinnedShortcut>>()
+    private val changes = mutableListOf<PinnedShortcut>()
     private var dismissals = 0
 
     private fun setContent(pinned: List<PinnedShortcut>) {
         composeRule.setThemedContent {
             PinnedShortcutsSheet(
                 pinned = pinned,
-                onPinnedChange = { changes += it },
+                onToggle = { changes += it },
                 onDismiss = { dismissals++ },
             )
         }
@@ -68,25 +76,33 @@ class PinnedShortcutsSheetTest {
     }
 
     @Test
-    fun `pinning appends rather than inserting`() {
+    fun `tapping an unpinned row asks to pin that shortcut`() {
         setContent(listOf(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM))
 
         composeRule.onNodeWithText(label(PinnedShortcut.QIBLA)).performClick()
 
-        assertThat(changes).containsExactly(
-            listOf(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM, PinnedShortcut.QIBLA),
-        )
+        assertThat(changes).containsExactly(PinnedShortcut.QIBLA)
     }
 
     @Test
-    fun `unpinning removes only that shortcut and keeps the rest in order`() {
+    fun `tapping a pinned row asks to unpin that shortcut`() {
         setContent(listOf(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM, PinnedShortcut.QIBLA))
 
         composeRule.onNodeWithText(label(PinnedShortcut.KHATAM)).performClick()
 
-        assertThat(changes).containsExactly(
-            listOf(PinnedShortcut.TASBIH, PinnedShortcut.QIBLA),
-        )
+        assertThat(changes).containsExactly(PinnedShortcut.KHATAM)
+    }
+
+    /** The box in the row is display-only, so the row itself must say it is a checkbox, and which way. */
+    @Test
+    fun `each row is a checkbox that says whether it is pinned`() {
+        setContent(listOf(PinnedShortcut.TASBIH))
+
+        composeRule.onNode(hasText(label(PinnedShortcut.TASBIH)) and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+        composeRule.onNode(hasText(label(PinnedShortcut.QIBLA)) and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
     }
 
     @Test
@@ -107,9 +123,7 @@ class PinnedShortcutsSheetTest {
 
         composeRule.onNodeWithText(label(PinnedShortcut.TASBIH)).performClick()
 
-        assertThat(changes).hasSize(1)
-        assertThat(changes.single()).doesNotContain(PinnedShortcut.TASBIH)
-        assertThat(changes.single()).hasSize(PinnedShortcut.MAX_PINS - 1)
+        assertThat(changes).containsExactly(PinnedShortcut.TASBIH)
     }
 
     @Test

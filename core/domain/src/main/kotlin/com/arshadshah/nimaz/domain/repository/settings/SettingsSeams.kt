@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.domain.repository.settings
 
+import com.arshadshah.nimaz.domain.model.LocationPickerTab
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -125,6 +126,16 @@ interface ZakatSettings {
     suspend fun setZakatCurrency(currency: String)
     val zakatNisabType: Flow<String>
     suspend fun setZakatNisabType(type: String)
+
+    /**
+     * The currency each metal price was last entered in (C4), or `""` when never recorded —
+     * which means "the same as [zakatCurrency]", so an install from before this existed is
+     * not flagged. Switching currency used to keep a dollar gold price and read it as rupees.
+     */
+    val zakatGoldPriceCurrency: Flow<String>
+    suspend fun setZakatGoldPriceCurrency(currency: String)
+    val zakatSilverPriceCurrency: Flow<String>
+    suspend fun setZakatSilverPriceCurrency(currency: String)
 }
 
 /**
@@ -159,6 +170,20 @@ interface LocationSettings {
 }
 
 /**
+ * The location picker's own memory: which of its two tabs it was last left on.
+ *
+ * Separate from [LocationSettings] on purpose. That seam is the user's *place*, read by
+ * onboarding, Qibla, Home and the alarm use case; a picker's tab is none of their business, and
+ * every fake of it would have had to grow a member it never reads.
+ */
+interface LocationPickerSettings {
+    /** The tab last shown, [LocationPickerTab.DEFAULT] until one is chosen. */
+    val locationPickerTab: Flow<LocationPickerTab>
+
+    suspend fun setLocationPickerTab(tab: LocationPickerTab)
+}
+
+/**
  * What the More screen persists — today just the pinned-shortcut row.
  *
  * A seam of one member looks thin, and it is still the right shape: More is the only reader, and
@@ -172,6 +197,40 @@ interface MoreSettings {
 
     /** Persists [shortcuts] in order. Over-long lists are capped, not rejected. */
     suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>)
+
+    /**
+     * Pins or unpins [shortcut] against what is **stored**, in one atomic read-modify-write —
+     * see [PinnedShortcut.toggle] for the rule.
+     *
+     * The More sheet used to compute the whole new list from the snapshot it had drawn and hand
+     * it to [setPinnedShortcuts]. Two taps before the store re-emitted both started from the same
+     * snapshot, so the second write silently undid the first.
+     */
+    suspend fun togglePinnedShortcut(shortcut: PinnedShortcut)
+}
+
+/**
+ * The preferences the app's chrome is drawn from — theme, colour, ornament, feedback, clock and
+ * language — read once, at the composition root, by `MainViewModel`.
+ *
+ * `MainActivity` used to inject the whole `SettingsRepository` and collect nine of its flows
+ * straight into `setContent`, without lifecycle awareness and with no way to test the mapping
+ * from stored strings to a theme. This is the slice it needed. [appLanguage] is also on
+ * [AppSettings]; both seams declare it, and the one implementation serves both.
+ */
+interface AppChromeSettings {
+    /** "light", "dark", or anything else for the system theme. */
+    val themeMode: Flow<String>
+    val dynamicColor: Flow<Boolean>
+    val hapticFeedback: Flow<Boolean>
+    val animationsEnabled: Flow<Boolean>
+    val use24HourFormat: Flow<Boolean>
+    val useHijriPrimary: Flow<Boolean>
+    val showIslamicPatterns: Flow<Boolean>
+
+    /** The ornament style, as a `NimazPatternStyle` name; "NONE" means off. */
+    val patternStyle: Flow<String>
+    val appLanguage: Flow<String>
 }
 
 /** First-run state and the app's language, read outside the settings screen. */

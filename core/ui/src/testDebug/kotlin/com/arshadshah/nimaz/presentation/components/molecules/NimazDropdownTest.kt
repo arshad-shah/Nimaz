@@ -2,7 +2,13 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,9 +21,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Covers the consolidated dropdown system in one place: the shared [NimazDropdownRow]
- * (selection + action), the [NimazDropdownMenu] action menu, and the [NimazDropdownField]
- * selector built from both.
+ * Covers the consolidated dropdown system in one place: the [NimazDropdownRow] action row,
+ * the [NimazDropdownChoiceRow] pick-one row, the [NimazDropdownMenu] they sit in, and the
+ * [NimazDropdownField] selector, which opens a sheet of choice cards.
  */
 @RunWith(RobolectricTestRunner::class)
 class NimazDropdownTest {
@@ -37,18 +43,28 @@ class NimazDropdownTest {
         assertThat(clicked).isTrue()
     }
 
+    // ── NimazDropdownChoiceRow ─────────────────────────────────────────────
+
     @Test
-    fun `selected row renders its description`() {
+    fun `a choice row in a menu is a compact choice card - a radio, selected or not`() {
+        var clicked: String? = null
         composeRule.setThemedContent {
-            NimazDropdownRow(
-                text = "Scheherazade New",
-                selected = true,
-                description = "Classic naskh typeface",
-                onClick = {}
-            )
+            NimazDropdownMenu(expanded = true, onDismissRequest = {}) {
+                NimazDropdownChoiceList(items = listOf("Newest first", "Oldest first")) { label ->
+                    NimazDropdownChoiceRow(
+                        text = label,
+                        selected = label == "Newest first",
+                        description = if (label == "Oldest first") "From the first you saved" else null,
+                        onClick = { clicked = label },
+                    )
+                }
+            }
         }
-        composeRule.onNodeWithText("Scheherazade New").assertExists()
-        composeRule.onNodeWithText("Classic naskh typeface").assertExists()
+        composeRule.onNode(radio("Newest first")).assertIsSelected()
+        composeRule.onNode(radio("Oldest first")).assertIsNotSelected()
+        composeRule.onNodeWithText("From the first you saved").assertExists()
+        composeRule.onNodeWithText("Oldest first").performClick()
+        assertThat(clicked).isEqualTo("Oldest first")
     }
 
     @Test
@@ -136,7 +152,22 @@ class NimazDropdownTest {
     }
 
     @Test
-    fun `tapping the field opens the menu and selecting reports the value`() {
+    fun `tapping the field opens a sheet of choice cards with the current one chosen`() {
+        composeRule.setThemedContent {
+            NimazDropdownField(
+                label = "Arabic Font",
+                items = fontItems,
+                selected = "amiri",
+                onSelected = {}
+            )
+        }
+        composeRule.onNodeWithText("Amiri").performClick()
+        composeRule.onNode(radio("Amiri")).assertIsSelected()
+        composeRule.onNode(radio("Scheherazade New")).assertIsNotSelected()
+    }
+
+    @Test
+    fun `tapping the field opens the picker and selecting reports the value and closes it`() {
         var selected: String? = null
         composeRule.setThemedContent {
             NimazDropdownField(
@@ -148,5 +179,10 @@ class NimazDropdownTest {
         composeRule.onNodeWithText("Amiri").performClick()
         composeRule.onNodeWithText("Scheherazade New").performClick()
         assertThat(selected).isEqualTo("scheherazade")
+        composeRule.waitForIdle()
+        composeRule.onNode(radio("Scheherazade New")).assertDoesNotExist()
     }
+
+    private fun radio(text: String) =
+        hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 }

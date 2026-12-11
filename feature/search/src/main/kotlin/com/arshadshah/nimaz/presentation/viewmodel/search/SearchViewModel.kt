@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
+import com.arshadshah.nimaz.core.monitoring.launchBestEffort
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.LibrarySearchResults
 import com.arshadshah.nimaz.domain.model.LibrarySource
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class SearchFilter {
@@ -76,7 +76,8 @@ class SearchViewModel @Inject constructor(
     private var filterChosenForThisScreen = false
 
     init {
-        viewModelScope.launch {
+        // Best effort: without the stored default the screen simply opens on "All".
+        launchBestEffort(telemetry, DOMAIN, "default_scope") {
             val defaultScope = searchPreferences().first().defaultScope
             if (!filterChosenForThisScreen && defaultScope != null) {
                 setFilter(defaultScope.asFilter())

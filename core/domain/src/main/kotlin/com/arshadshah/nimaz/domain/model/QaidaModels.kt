@@ -108,7 +108,15 @@ data class QaidaLessonProgress(
     val lastCellId: Int?,
     val completedCells: Int,
     val totalCells: Int,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /**
+     * When the lesson was first completed (every cell read), or null while it is not. The third
+     * star is for reviewing it on a later calendar day than this. Stored in the `progress` row's
+     * `created_at`, which no lesson row used for anything else, so no schema change; a row
+     * written by an older version or by a sync import carries its last update there, which only
+     * ever moves the review day later, never earlier.
+     */
+    val completedAt: Long? = null,
 )
 
 /**
@@ -136,7 +144,9 @@ data class QaidaLessonState(
     val completedCells: Int,
     val totalCells: Int,
     val completionFraction: Float,
-    val lastCellId: Int?
+    val lastCellId: Int?,
+    /** When the lesson was first completed; see [QaidaLessonProgress.completedAt]. */
+    val completedAt: Long? = null,
 )
 
 /**

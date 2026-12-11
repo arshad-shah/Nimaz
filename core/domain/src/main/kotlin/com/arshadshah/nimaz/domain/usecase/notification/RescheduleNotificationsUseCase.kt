@@ -8,7 +8,10 @@ import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.enabledPrayerTypes
 import com.arshadshah.nimaz.domain.repository.preReminderMinutesByPrayer
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -35,10 +38,22 @@ import javax.inject.Inject
  * Reading DataStore here closes both, and being a use case means no ViewModel can reintroduce
  * either by passing its own state in — there is nothing to pass.
  */
-class RescheduleNotificationsUseCase @Inject constructor(
+class RescheduleNotificationsUseCase internal constructor(
     private val settingsRepository: SettingsRepository,
     private val scheduler: PrayerAlarmScheduler,
+    /**
+     * Where the scheduler call runs. It is blocking — `AlarmManager` IPC per alarm, and the
+     * khatam/worship preference reads inside it — and the settings screens call this from the
+     * main thread, so toggling a switch stalled a frame for every rebuild (S11).
+     */
+    private val dispatcher: CoroutineDispatcher,
 ) {
+
+    @Inject
+    constructor(
+        settingsRepository: SettingsRepository,
+        scheduler: PrayerAlarmScheduler,
+    ) : this(settingsRepository, scheduler, Dispatchers.IO)
 
     suspend operator fun invoke() {
         val prefs = settingsRepository.userPreferences.first()
@@ -52,26 +67,28 @@ class RescheduleNotificationsUseCase @Inject constructor(
             PrayerType.ISHA to settingsRepository.ishaAdjustment.first(),
         )
 
-        scheduler.scheduleTodaysPrayerNotifications(
-            latitude = prefs.latitude,
-            longitude = prefs.longitude,
-            notificationsEnabled = settingsRepository.prayerNotificationsEnabled.first(),
-            // `enabledPrayerTypes()` already existed beside `preReminderMinutesByPrayer()` and
-            // reads the same six flags off the repository — BootReceiver has been using it all
-            // along. The ViewModel built its own set from state instead.
-            enabledPrayers = settingsRepository.enabledPrayerTypes(),
-            preReminders = settingsRepository.preReminderMinutesByPrayer(),
-            calculationMethod = CalculationMethod.fromString(prefs.calculationMethod),
-            asrCalculation = AsrCalculation.fromString(prefs.asrCalculation),
-            // The domain's own parser, which accepts both the "MIDDLE_OF_NIGHT" and
-            // "MIDDLE_OF_THE_NIGHT" spellings. It replaces a hand-rolled string remap wrapped
-            // in `catch (_: Exception) { null }` — so a persisted value the remap did not cover
-            // silently dropped the high-latitude correction the user had chosen. At 60°N that
-            // moves Fajr and Isha by hours, with no report and nothing on screen to explain it.
-            highLatitudeRule = HighLatitudeRule.fromString(settingsRepository.highLatitudeRule.first()),
-            adjustments = adjustments,
-            fridayReminderEnabled = settingsRepository.fridayReminderEnabled.first(),
-            fridayReminderMinutes = settingsRepository.fridayReminderMinutes.first(),
-        )
+        withContext(dispatcher) {
+            scheduler.scheduleTodaysPrayerNotifications(
+                latitude = prefs.latitude,
+                longitude = prefs.longitude,
+                notificationsEnabled = settingsRepository.prayerNotificationsEnabled.first(),
+                // `enabledPrayerTypes()` already existed beside `preReminderMinutesByPrayer()` and
+                // reads the same six flags off the repository — BootReceiver has been using it all
+                // along. The ViewModel built its own set from state instead.
+                enabledPrayers = settingsRepository.enabledPrayerTypes(),
+                preReminders = settingsRepository.preReminderMinutesByPrayer(),
+                calculationMethod = CalculationMethod.fromString(prefs.calculationMethod),
+                asrCalculation = AsrCalculation.fromString(prefs.asrCalculation),
+                // The domain's own parser, which accepts both the "MIDDLE_OF_NIGHT" and
+                // "MIDDLE_OF_THE_NIGHT" spellings. It replaces a hand-rolled string remap wrapped
+                // in `catch (_: Exception) { null }` — so a persisted value the remap did not cover
+                // silently dropped the high-latitude correction the user had chosen. At 60°N that
+                // moves Fajr and Isha by hours, with no report and nothing on screen to explain it.
+                highLatitudeRule = HighLatitudeRule.fromString(settingsRepository.highLatitudeRule.first()),
+                adjustments = adjustments,
+                fridayReminderEnabled = settingsRepository.fridayReminderEnabled.first(),
+                fridayReminderMinutes = settingsRepository.fridayReminderMinutes.first(),
+            )
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.data.local.user
 
 import android.database.sqlite.SQLiteDatabase
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.arshadshah.nimaz.data.local.database.entity.FastRecordEntity
@@ -21,7 +22,12 @@ import com.arshadshah.nimaz.data.local.database.dao.LocationDao
 import com.arshadshah.nimaz.data.local.database.dao.PrayerDao
 import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
 
-const val NIMAZ_USER_DATABASE_VERSION = 1
+/**
+ * v2 (C3): `zakat_history.currency`, so a calculation made in pounds is not read back in
+ * dollars. Added by Room's auto-migration — one `ALTER TABLE … ADD COLUMN` with a default —
+ * so every existing row keeps its data and gets `""`.
+ */
+const val NIMAZ_USER_DATABASE_VERSION = 2
 
 /**
  * Everything the user made. Created by Room on the device, never shipped, never
@@ -65,6 +71,7 @@ const val NIMAZ_USER_DATABASE_VERSION = 1
     ],
     version = NIMAZ_USER_DATABASE_VERSION,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class NimazUserDatabase : RoomDatabase() {
 
@@ -191,6 +198,32 @@ object LegacyUserDataImport {
             if (isNeeded(db)) copy(db) else 0
         } finally {
             // Closing detaches both; the in-memory database itself never held anything.
+            db.close()
+        }
+    }
+
+    /**
+     * Copy the presets a person made out of the content database, whatever [isNeeded] says.
+     *
+     * [run] stops for good once the user database has a bookmark or any progress, and builds
+     * before the Dec 2026 audit kept writing new custom presets to the content table after
+     * that — so for nearly everyone they were never copied, and the next content release
+     * deleted them. `INSERT OR IGNORE` keeps the ids, which sessions and the selected-preset
+     * preference refer to, and makes a repeat harmless.
+     */
+    fun rescueCustomPresets(userPath: String, legacyPath: String): Int {
+        if (!java.io.File(legacyPath).exists()) return 0
+        val db = SQLiteDatabase.create(null)
+        return try {
+            db.execSQL("ATTACH DATABASE ? AS user", arrayOf<Any?>(userPath))
+            db.execSQL("ATTACH DATABASE ? AS legacy", arrayOf<Any?>(legacyPath))
+            db.beginTransactionNonExclusive()
+            try {
+                customPresets(db).also { db.setTransactionSuccessful() }
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
             db.close()
         }
     }
@@ -415,14 +448,32 @@ object LegacyUserDataImport {
     }
 
     /**
-     * The columns the *new* database declares, so a legacy extra column is left behind.
+     * The columns the *new* database declares, so a legacy extra column is left behind —
+     * except a column the new database added later **with a default** (`zakat_history.currency`,
+     * v2), which the legacy table never had: selecting it would fail the whole copy with "no
+     * such column", so it is left to take its default instead.
+     *
+     * A missing column *without* a default stays in the list on purpose. The copy then fails
+     * loudly and is retried, rather than `INSERT OR IGNORE` quietly skipping every row that
+     * violates its `NOT NULL`.
      *
      * Also the guard for a table the new database does not have at all: `PRAGMA table_info`
      * on a missing table returns no rows, which [straightCopies] reads as "skip".
      */
-    private fun columnsOf(db: SQLiteDatabase, table: String): List<String> =
-        db.rawQuery("PRAGMA user.table_info(`$table`)", null).use { cursor ->
-            val index = cursor.getColumnIndex("name")
-            buildList { while (cursor.moveToNext()) add(cursor.getString(index)) }
+    private fun columnsOf(db: SQLiteDatabase, table: String): List<String> {
+        val legacy = columns(db, "legacy", table).map { it.first }.toSet()
+        return columns(db, "user", table)
+            .filter { (name, hasDefault) -> name in legacy || !hasDefault }
+            .map { it.first }
+    }
+
+    /** Each column's name, and whether it declares a default. */
+    private fun columns(db: SQLiteDatabase, schema: String, table: String): List<Pair<String, Boolean>> =
+        db.rawQuery("PRAGMA $schema.table_info(`$table`)", null).use { cursor ->
+            val name = cursor.getColumnIndex("name")
+            val default = cursor.getColumnIndex("dflt_value")
+            buildList {
+                while (cursor.moveToNext()) add(cursor.getString(name) to !cursor.isNull(default))
+            }
         }
 }

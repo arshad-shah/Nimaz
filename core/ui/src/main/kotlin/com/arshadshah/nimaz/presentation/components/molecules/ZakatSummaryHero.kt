@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import android.content.res.Configuration
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -169,7 +174,7 @@ fun ZakatSummaryHero(
 
                 val displaySmall = MaterialTheme.typography.displaySmall
                 val titleLarge = MaterialTheme.typography.titleLarge
-                Text(
+                FittedLine(
                     text = amount,
                     style = displaySmall.copy(
                         fontWeight = FontWeight.Bold,
@@ -181,6 +186,7 @@ fun ZakatSummaryHero(
                     } else {
                         ZakatSurfaceColors.plinthInk
                     },
+                    minFontSize = 18.sp,
                 )
 
                 // The subtitle is the first thing to go: it explains how the figure is derived,
@@ -235,16 +241,19 @@ private fun StatTile(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
+            FittedLine(
                 text = stat.value,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                ),
                 color = if (stat.accented) {
                     ZakatSurfaceColors.nisabInk
                 } else {
                     ZakatSurfaceColors.tileInk
                 },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
+                // "PKR" over "1,234,567.89" rather than either line cut short.
+                maxLines = 2,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -253,9 +262,45 @@ private fun StatTile(
                 color = ZakatSurfaceColors.tileLabelInk,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
+}
+
+/**
+ * One line of figures that is shown in full or shrunk to fit, never cut (U23).
+ *
+ * A 9-digit PKR amount in a third-of-the-width tile used to lose its last digits with nothing to
+ * say any were missing. It now steps the font down to [minFontSize] (and, in a tile, may break
+ * after the currency onto a second line); only a figure that still does not fit ends in "…".
+ */
+@Composable
+internal fun FittedLine(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    minFontSize: TextUnit = 11.sp,
+    maxLines: Int = 1,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+) {
+    val max = if (style.fontSize.isSpecified) style.fontSize else 14.sp
+    Text(
+        text = text,
+        modifier = modifier,
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = minFontSize,
+            maxFontSize = max,
+            stepSize = 1.sp,
+        ),
+        onTextLayout = onTextLayout,
+    )
 }
 
 // ==================== PREVIEWS ====================

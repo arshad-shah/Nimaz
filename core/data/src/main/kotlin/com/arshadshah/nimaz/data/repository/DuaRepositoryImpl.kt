@@ -7,6 +7,8 @@ import com.arshadshah.nimaz.data.local.user.BookmarkKind
 import com.arshadshah.nimaz.data.local.user.ProgressDao
 import com.arshadshah.nimaz.data.local.user.ProgressEntity
 import com.arshadshah.nimaz.data.local.user.ProgressKind
+import com.arshadshah.nimaz.domain.search.SearchMatch
+import com.arshadshah.nimaz.domain.search.isArabicScript
 import kotlinx.coroutines.flow.map
 import com.arshadshah.nimaz.data.local.database.dao.DuaDao
 import com.arshadshah.nimaz.data.local.database.entity.DuaCategoryEntity
@@ -86,14 +88,19 @@ class DuaRepositoryImpl @Inject constructor(
      * `LIKE`: the Arabic is vocalised and the transliteration is full of macrons and
      * dots. Both are folded into the shipped index.
      */
-    override fun searchDuas(query: String): Flow<List<DuaSearchResult>> = deferredFlow {
+    override fun searchDuas(query: String, match: SearchMatch): Flow<List<DuaSearchResult>> = deferredFlow {
+        // An Arabic query matched the Arabic text, so that is the text to show it against.
+        val arabicQuery = query.any { it.isArabicScript() }
         combine(
             duaDao.getAllCategories(),
             flow {
                 if (searchIndex.isAvailable()) {
-                    val ids = searchIndex.refs(query, SearchKind.DUA)
+                    val ids = searchIndex.refs(query, SearchKind.DUA, match = match)
                         .mapNotNull(String::toIntOrNull)
-                    emit(duaDao.getDuasByIds(ids))
+                    // `getDuasByIds` sorts by id; the index ranked them.
+                    emit(duaDao.getDuasByIds(ids).inOrderOf(ids) { it.id })
+                } else if (match == SearchMatch.ALL_WORDS) {
+                    emit(emptyList())
                 } else {
                     emitAll(duaDao.searchDuas(query))
                 }
@@ -106,7 +113,11 @@ class DuaRepositoryImpl @Inject constructor(
                 DuaSearchResult(
                     dua = dua.toDomain(),
                     categoryName = categoryMap[dua.categoryId] ?: "",
-                    matchedText = dua.translation
+                    matchedText = if (arabicQuery && dua.textArabic.isNotBlank()) {
+                        dua.textArabic
+                    } else {
+                        dua.translation
+                    }
                 )
             }
         }
@@ -121,15 +132,6 @@ class DuaRepositoryImpl @Inject constructor(
 
     override fun getFavoriteDuas(): Flow<List<DuaBookmark>> {
         return bookmarkDao.favourites(BookmarkKind.DUA).mapItems { it.toDuaBookmark() }
-    }
-
-    override suspend fun getBookmarkByDuaId(duaId: String): DuaBookmark? {
-        return bookmarkDao.find(BookmarkKind.DUA, duaId.toIntOrNull() ?: return null)
-            ?.toDuaBookmark()
-    }
-
-    override fun isDuaBookmarked(duaId: String): Flow<Boolean> {
-        return bookmarkDao.observeIsBookmarked(BookmarkKind.DUA, duaId.toIntOrNull() ?: 0)
     }
 
     override fun isDuaFavorite(duaId: String): Flow<Boolean> {
@@ -172,31 +174,8 @@ class DuaRepositoryImpl @Inject constructor(
         bookmarkDao.delete(BookmarkKind.DUA, duaId.toIntOrNull() ?: return)
     }
 
-    override suspend fun getProgressForDuaOnDate(duaId: String, date: Long): DuaProgress? {
-        return progressDao.find(ProgressKind.DUA, duaId.toIntOrNull() ?: return null, date)
-            ?.toDuaProgress()
-    }
-
     override fun getProgressForDate(date: Long): Flow<List<DuaProgress>> {
         return progressDao.onDate(ProgressKind.DUA, date).mapItems { it.toDuaProgress() }
-    }
-
-    override fun getProgressHistoryForDua(duaId: String): Flow<List<DuaProgress>> {
-        val target = duaId.toIntOrNull() ?: 0
-        return progressDao.ofKind(ProgressKind.DUA)
-            .map { rows -> rows.filter { it.targetId == target }.map { it.toDuaProgress() } }
-    }
-
-    override suspend fun incrementDuaProgress(duaId: String, date: Long, targetCount: Int) {
-        progressDao.increment(ProgressKind.DUA, duaId.toIntOrNull() ?: return, date, targetCount)
-    }
-
-    override suspend fun decrementDuaProgress(duaId: String, date: Long) {
-        progressDao.decrement(ProgressKind.DUA, duaId.toIntOrNull() ?: return, date)
-    }
-
-    override suspend fun isDataInitialized(): Boolean {
-        return duaDao.getAllCategories().first().isNotEmpty()
     }
 
     // Mapping functions

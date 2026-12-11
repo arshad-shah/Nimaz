@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -156,6 +159,17 @@ class AboutScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.developer_name)).assertExists()
+        // S15: labelled, 48dp targets — they were 34dp boxes TalkBack called "button".
+        listOf(
+            R.string.about_github_profile to "https://github.com/arshad-shah",
+            R.string.about_linkedin_profile to "https://linkedin.com/in/arshadshah",
+        ).forEach { (label, uri) ->
+            composeRule.onNodeWithContentDescription(string(label))
+                .assertTouchHeightIsEqualTo(48.dp)
+                .assertTouchWidthIsEqualTo(48.dp)
+                .performClick()
+            assertThat(openedUris.last()).isEqualTo(uri)
+        }
     }
 
     @Test

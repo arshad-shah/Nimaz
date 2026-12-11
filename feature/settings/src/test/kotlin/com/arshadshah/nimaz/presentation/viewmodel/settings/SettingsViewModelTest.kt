@@ -21,6 +21,7 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.ClearAllUserDataUseCase
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -37,6 +38,11 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.Flow
+import com.arshadshah.nimaz.domain.model.UserPreferences
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +65,9 @@ class SettingsViewModelTest {
     }
 
     private lateinit var viewModel: SettingsViewModel
+
+    /** Read when the flow is collected, not when it is built, so one test can make it throw. */
+    private var userPreferencesSource: Flow<UserPreferences> = emptyFlow()
 
     @Before
     fun setUp() {
@@ -102,6 +111,7 @@ class SettingsViewModelTest {
             every { repo.showTajweed } returns flowOf(false)
             every { repo.tajweedUnderline } returns flowOf(false)
             every { repo.hijriDayOffset } returns flowOf(0)
+            every { repo.userPreferences } returns flow { emitAll(userPreferencesSource) }
         }
 
         val adhanAudioManager = mockk<AdhanAudioManager>(relaxed = true).also { mgr ->
@@ -123,6 +133,7 @@ class SettingsViewModelTest {
             prayerAlarmScheduler = prayerAlarmScheduler,
             prayerNotificationTester = prayerNotificationTester,
             rescheduleNotificationsUseCase = rescheduleNotificationsUseCase,
+            changeLocation = ChangeLocationUseCase(settingsRepository, rescheduleNotificationsUseCase),
             telemetry = telemetry,
             adhanAudioManager = adhanAudioManager,
             quranPlayback = quranPlayback,
@@ -208,5 +219,17 @@ class SettingsViewModelTest {
     fun `shouldRestart starts as false`() = runTest {
         advanceUntilIdle()
         assertThat(viewModel.shouldRestart.value).isFalse()
+    }
+
+    @Test
+    fun `a failing preferences store is reported and the widget previews fall back`() = runTest {
+        userPreferencesSource = flow { throw IllegalStateException("prefs gone") }
+
+        viewModel.widgetPreviewPreferences.test {
+            assertThat(awaitItem()).isNull()
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertThat(telemetry.exceptions.map { it.message }).contains("prefs gone")
     }
 }

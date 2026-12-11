@@ -1,7 +1,19 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.organisms.NimazTopBarActions
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -29,18 +42,18 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,10 +87,11 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAmountField
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatHeroStat
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatHeroStatus
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatSummaryHero
@@ -89,6 +103,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatCalculatorUiState
 import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatViewModel
 import kotlinx.coroutines.launch
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,37 +116,59 @@ fun ZakatCalculatorScreen(
 ) {
     val state by viewModel.calculatorState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Reset cleared up to thirteen figures in one tap with no way back (C14).
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val clearedMessage = stringResource(R.string.zakat_form_cleared)
+    val undoLabel = stringResource(R.string.undo)
+    val onReset: () -> Unit = {
+        viewModel.onEvent(ZakatEvent.ClearAll)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = clearedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(ZakatEvent.UndoClear)
+            }
+        }
+    }
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(R.string.zakat_calculator),
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(ZakatEvent.ClearAll) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.cd_reset)
+                    // At most two icons (U22): history stays an icon; settings and reset go in ⋮.
+                    NimazTopBarActions(
+                        listOf(
+                            NimazMenuAction(
+                                text = stringResource(R.string.cd_history),
+                                icon = Icons.Default.History,
+                                onClick = onNavigateToHistory,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(R.string.zakat_settings),
+                                icon = Icons.Default.Tune,
+                                onClick = onNavigateToSettings,
+                            ),
+                            NimazMenuAction(
+                                text = stringResource(R.string.cd_reset),
+                                icon = Icons.Default.Refresh,
+                                onClick = onReset,
+                            ),
                         )
-                    }
-                    IconButton(onClick = onNavigateToHistory) {
-                        NimazIcon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = stringResource(R.string.cd_history)
-                        )
-                    }
+                    )
                     // The nisab basis, the metal prices and the currency used to be an
                     // accordion in the middle of this form. They are persisted preferences,
                     // not figures typed per calculation, so they live on their own screen —
                     // reachable from here the same way the Quran reader reaches its settings.
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.zakat_settings)
-                        )
-                    }
                 }
             )
         }
@@ -141,28 +179,36 @@ fun ZakatCalculatorScreen(
             ZakatCompactContent(
                 state = state,
                 viewModel = viewModel,
+                onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
             )
         } else {
             ZakatTabletContent(
                 state = state,
                 viewModel = viewModel,
+                onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ZakatCompactContent(
     state: ZakatCalculatorUiState,
     viewModel: ZakatViewModel,
+    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -215,88 +261,102 @@ private fun ZakatCompactContent(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
 
-        LazyColumn(
+        NimazScrollbarBox(
             state = listState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Each accordion header carries its running subtotal, so the shape of the
-            // calculation is legible before anything is opened.
-            item {
-                NimazAccordion(
-                    title = stringResource(R.string.assets),
-                    subtitle = stringResource(R.string.zakat_section_assets_subtitle),
-                    initiallyExpanded = true,
-                    trailing = {
-                        SubtotalLabel(
-                            amount = state.assetsTotal(),
-                            currency = state.currency,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                ) {
-                    AssetInputCards(state = state, viewModel = viewModel)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.stalePricesCurrency?.let { stale ->
+                    item { StalePricesBanner(stale, state.currency, onNavigateToSettings) }
                 }
-            }
-            item {
-                NimazAccordion(
-                    title = stringResource(R.string.zakat_section_deducted),
-                    subtitle = stringResource(R.string.zakat_section_deducted_subtitle),
-                    trailing = {
-                        SubtotalLabel(
-                            amount = state.liabilities.total,
-                            currency = state.currency,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    },
-                ) {
-                    LiabilityInputCards(state = state, viewModel = viewModel)
-                }
-            }
-
-            // INLINE, and above the result rather than in place of the form: every figure the
-            // user typed is still on screen and still valid, and losing an afternoon of asset
-            // entries to report a failed sum would be far worse than the failure.
-            state.error?.let { error ->
+                // Each accordion header carries its running subtotal, so the shape of the
+                // calculation is legible before anything is opened.
                 item {
-                    NimazErrorState(
-                        title = stringResource(error.message),
-                        kind = error.kind,
-                        variant = NimazErrorVariant.INLINE,
-                        primaryAction = NimazErrorDefaults.retry(
-                            onRetry = { viewModel.onEvent(ZakatEvent.Recalculate) },
-                            label = stringResource(R.string.try_again),
-                        ),
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
+                    NimazAccordion(
+                        title = stringResource(R.string.assets),
+                        subtitle = stringResource(R.string.zakat_section_assets_subtitle),
+                        initiallyExpanded = true,
+                        trailing = {
+                            SubtotalLabel(
+                                amount = state.assetsTotal(),
+                                currency = state.currency,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    ) {
+                        AssetInputCards(state = state, viewModel = viewModel)
+                    }
                 }
-            }
-
-            state.calculation?.let { calculation ->
                 item {
-                    BreakdownCard(
-                        totalAssets = calculation.totalAssets,
-                        totalLiabilities = calculation.totalLiabilities,
-                        netWorth = calculation.netWorth,
-                        nisabValue = calculation.nisabValue,
-                        isAboveNisab = calculation.isAboveNisab,
-                        zakatDue = calculation.zakatDue,
-                        currency = state.currency,
-                        expanded = state.showBreakdown,
-                        onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
-                    )
+                    NimazAccordion(
+                        title = stringResource(R.string.zakat_section_deducted),
+                        subtitle = stringResource(R.string.zakat_section_deducted_subtitle),
+                        trailing = {
+                            SubtotalLabel(
+                                amount = state.liabilities.total,
+                                currency = state.currency,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                    ) {
+                        LiabilityInputCards(state = state, viewModel = viewModel)
+                    }
                 }
+
+                // INLINE, and above the result rather than in place of the form: every figure the
+                // user typed is still on screen and still valid, and losing an afternoon of asset
+                // entries to report a failed sum would be far worse than the failure.
+                state.error?.let { error ->
+                    item {
+                        NimazErrorState(
+                            title = stringResource(error.message),
+                            kind = error.kind,
+                            variant = NimazErrorVariant.INLINE,
+                            primaryAction = NimazErrorDefaults.retry(
+                                onRetry = { viewModel.onEvent(ZakatEvent.Recalculate) },
+                                label = stringResource(R.string.try_again),
+                            ),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                }
+
+                state.calculation?.let { calculation ->
+                    item {
+                        BreakdownCard(
+                            totalAssets = calculation.totalAssets,
+                            totalLiabilities = calculation.totalLiabilities,
+                            netWorth = calculation.netWorth,
+                            nisabValue = calculation.nisabValue,
+                            isAboveNisab = calculation.isAboveNisab,
+                            zakatDue = calculation.zakatDue,
+                            currency = state.currency,
+                            expanded = state.showBreakdown,
+                            onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
+                        )
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(8.dp)) }
             }
-            item { Spacer(modifier = Modifier.height(8.dp)) }
         }
 
         // Save and share live here because the screen had nowhere good for them, and the
         // keyboard covering them is fine: they are pressed *after* typing, not during. The
         // total deliberately is not repeated here — showing €1,284.50 twice means the eye
         // never settles, and a bottom bar is exactly where the keyboard would hide it.
-        ZakatActionBar(
+        //
+        // The screen makes room for the keyboard itself (imePadding above: the window no longer
+        // pans, 3.0.160), so "covered" is spelled "hidden while the keyboard is up" — the bar
+        // would otherwise ride on the keyboard and take the list's space while typing.
+        if (!WindowInsets.isImeVisible) ZakatActionBar(
             enabled = state.calculation != null,
+            isSaved = state.isSaved,
+            isSaving = state.isSaving,
             onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
             onShare = onShareCalculation,
         )
@@ -368,6 +428,22 @@ private fun rememberZakatShareAction(state: ZakatCalculatorUiState): () -> Unit 
     }
 }
 
+/**
+ * The metal prices are still in the currency used before the last switch (C4), so the nisab
+ * this screen judges against is wrong until they are re-entered on the settings screen.
+ */
+@Composable
+private fun StalePricesBanner(staleCurrency: String, currency: String, onOpenSettings: () -> Unit) {
+    NimazBanner(
+        title = stringResource(R.string.zakat_prices_stale_title),
+        message = stringResource(R.string.zakat_prices_stale_message, staleCurrency, currency),
+        variant = NimazBannerVariant.WARNING,
+        actionLabel = stringResource(R.string.zakat_settings),
+        onAction = onOpenSettings,
+        maxMessageLines = Int.MAX_VALUE,
+    )
+}
+
 /** A running subtotal in an accordion header. */
 @Composable
 private fun SubtotalLabel(amount: Double, currency: String, color: Color) {
@@ -387,6 +463,8 @@ private fun SubtotalLabel(amount: Double, currency: String, color: Color) {
 @Composable
 private fun ZakatActionBar(
     enabled: Boolean,
+    isSaved: Boolean,
+    isSaving: Boolean,
     onSave: () -> Unit,
     onShare: () -> Unit,
 ) {
@@ -403,10 +481,14 @@ private fun ZakatActionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // "Saved" with a tick once this calculation is in the history, so a second tap
+            // neither looks like it did nothing nor writes a duplicate (C14).
             NimazButton(
-                text = stringResource(R.string.zakat_save_this_year),
+                text = stringResource(if (isSaved) R.string.saved else R.string.zakat_save_this_year),
                 onClick = onSave,
-                enabled = enabled,
+                enabled = enabled && !isSaved,
+                loading = isSaving,
+                leadingIcon = if (isSaved) Icons.Default.Check else null,
                 modifier = Modifier.weight(1f),
             )
             NimazIconButton(
@@ -420,101 +502,117 @@ private fun ZakatActionBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ZakatTabletContent(
     state: ZakatCalculatorUiState,
     viewModel: ZakatViewModel,
+    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val onShareCalculation = rememberZakatShareAction(state)
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    val scrollbarScrollState = rememberScrollState()
+    NimazScrollbarBox(
+        state = scrollbarScrollState,
+        modifier = modifier,
     ) {
-        // Result card spans full width
-        ZakatResultSummaryCard(
-            zakatDue = state.calculation?.zakatDue ?: 0.0,
-            // Falls back to the derived threshold, not zero: `nisabValue` is computed on the
-            // state even with an empty form, and "Nisab · Gold — 0.00" tells the reader nothing
-            // about why their total is zero. This fallback came from the basis row that used to
-            // sit on the form; it moved here rather than being dropped with it.
-            nisabValue = state.calculation?.nisabValue ?: state.nisabValue,
-            netWealth = state.calculation?.netWorth ?: 0.0,
-            isAboveNisab = state.calculation?.isAboveNisab ?: false,
-            nisabType = state.nisabType,
-            currency = state.currency
-        )
-
-        // Two columns: Assets left, Liabilities right
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
+        // Capped at the content width and centred (U9): the two columns stretched across the
+        // whole tablet.
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(scrollbarScrollState)
+                .padding(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp)
+                .nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Assets column
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NimazSectionHeader(
-                    title = stringResource(R.string.assets),
-                    trailingContent = {
-                        SubtotalLabel(
-                            amount = state.assetsTotal(),
-                            currency = state.currency,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                )
-                AssetInputCards(state = state, viewModel = viewModel)
-            }
-
-            // Liabilities column
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NimazSectionHeader(
-                    title = stringResource(R.string.liabilities),
-                    trailingContent = {
-                        SubtotalLabel(
-                            amount = state.liabilities.total,
-                            currency = state.currency,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                )
-                LiabilityInputCards(state = state, viewModel = viewModel)
-            }
-        }
-
-        // Breakdown spans full width
-        state.calculation?.let { calculation ->
-            BreakdownCard(
-                totalAssets = calculation.totalAssets,
-                totalLiabilities = calculation.totalLiabilities,
-                netWorth = calculation.netWorth,
-                nisabValue = calculation.nisabValue,
-                isAboveNisab = calculation.isAboveNisab,
-                zakatDue = calculation.zakatDue,
-                currency = state.currency,
-                expanded = state.showBreakdown,
-                onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
+            // Result card spans full width
+            ZakatResultSummaryCard(
+                zakatDue = state.calculation?.zakatDue ?: 0.0,
+                // Falls back to the derived threshold, not zero: `nisabValue` is computed on the
+                // state even with an empty form, and "Nisab · Gold — 0.00" tells the reader nothing
+                // about why their total is zero. This fallback came from the basis row that used to
+                // sit on the form; it moved here rather than being dropped with it.
+                nisabValue = state.calculation?.nisabValue ?: state.nisabValue,
+                netWealth = state.calculation?.netWorth ?: 0.0,
+                isAboveNisab = state.calculation?.isAboveNisab ?: false,
+                nisabType = state.nisabType,
+                currency = state.currency
             )
+
+            state.stalePricesCurrency?.let { stale ->
+                StalePricesBanner(stale, state.currency, onNavigateToSettings)
+            }
+
+            // Two columns: Assets left, Liabilities right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // Assets column
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NimazSectionHeader(
+                        title = stringResource(R.string.assets),
+                        trailingContent = {
+                            SubtotalLabel(
+                                amount = state.assetsTotal(),
+                                currency = state.currency,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    )
+                    AssetInputCards(state = state, viewModel = viewModel)
+                }
+
+                // Liabilities column
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NimazSectionHeader(
+                        title = stringResource(R.string.liabilities),
+                        trailingContent = {
+                            SubtotalLabel(
+                                amount = state.liabilities.total,
+                                currency = state.currency,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    )
+                    LiabilityInputCards(state = state, viewModel = viewModel)
+                }
+            }
+
+            // Breakdown spans full width
+            state.calculation?.let { calculation ->
+                BreakdownCard(
+                    totalAssets = calculation.totalAssets,
+                    totalLiabilities = calculation.totalLiabilities,
+                    netWorth = calculation.netWorth,
+                    nisabValue = calculation.nisabValue,
+                    isAboveNisab = calculation.isAboveNisab,
+                    zakatDue = calculation.zakatDue,
+                    currency = state.currency,
+                    expanded = state.showBreakdown,
+                    onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
+                )
+            }
+
+            // The tablet layout does not collapse its hero — there is no scroll pressure on a wide
+            // screen where the whole form fits — but save and share live in the same bar, so there is
+            // one place to look for them whatever the size class.
+            if (!WindowInsets.isImeVisible) ZakatActionBar(
+                enabled = state.calculation != null,
+                isSaved = state.isSaved,
+                isSaving = state.isSaving,
+                onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
+                onShare = onShareCalculation,
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
-
-        // The tablet layout does not collapse its hero — there is no scroll pressure on a wide
-        // screen where the whole form fits — but save and share live in the same bar, so there is
-        // one place to look for them whatever the size class.
-        ZakatActionBar(
-            enabled = state.calculation != null,
-            onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
-            onShare = onShareCalculation,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -866,7 +964,7 @@ private fun BreakdownCard(
                         valueColor = MaterialTheme.colorScheme.error
                     )
 
-                    HorizontalDivider(
+                    NimazDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )
@@ -894,7 +992,7 @@ private fun BreakdownCard(
                         }
                     )
 
-                    HorizontalDivider(
+                    NimazDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )

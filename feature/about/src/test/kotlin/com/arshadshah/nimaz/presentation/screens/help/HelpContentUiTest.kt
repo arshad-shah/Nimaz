@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.help
 
+import androidx.compose.ui.test.assert
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.MaterialTheme
@@ -96,5 +97,29 @@ class HelpContentUiTest {
         composeRule.waitForIdle()
 
         assertThat(unknown).isEqualTo(themePrimary)
+    }
+
+    /** A step's path chip opens the screen it names: it has to say it is a button, and be one a thumb can hit. */
+    @Test
+    fun `a linked path chip is a button at least 48dp tall`() {
+        val step = com.arshadshah.nimaz.domain.model.HelpStep(
+            id = "s1", order = 1, title = "Open settings", body = "Then notifications",
+            deeplinkRoute = "settings", pathLabels = listOf("Settings", "Notifications"),
+        )
+        composeRule.setThemedContent { HelpStepTimeline(steps = listOf(step), onPathChipClick = {}) }
+
+        val chip = composeRule.onNode(
+            androidx.compose.ui.test.hasText("Settings", substring = true) and
+                androidx.compose.ui.test.hasClickAction(),
+        )
+        chip.assert(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.Role,
+                androidx.compose.ui.semantics.Role.Button,
+            ),
+        )
+        val bounds = chip.fetchSemanticsNode().touchBoundsInRoot
+        val density = composeRule.density.density
+        assertThat(bounds.height / density).isAtLeast(48f)
     }
 }

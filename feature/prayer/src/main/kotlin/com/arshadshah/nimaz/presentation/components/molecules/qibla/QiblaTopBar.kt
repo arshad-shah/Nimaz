@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +30,9 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.CompassAccuracy
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.qibla.QiblaGreen
+import com.arshadshah.nimaz.presentation.foundation.tokens.accuracyVisuals
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 /**
  * Qibla screen top bar. Shows the screen title, active location + accuracy
@@ -53,7 +54,8 @@ fun QiblaTopBar(
         CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.secondary
         CompassAccuracy.HIGH -> QiblaGreen
     }
-    val accuracyLabel = accuracy.name.lowercase().replaceFirstChar { it.uppercase() }
+    // The translated label, not the enum name: "High" showed on every locale's compass.
+    val accuracyLabel = accuracyVisuals(accuracy).label
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -124,7 +126,7 @@ fun QiblaTopBar(
                     onClick = onCalibrate,
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NimazDivider()
         }
     }
 }

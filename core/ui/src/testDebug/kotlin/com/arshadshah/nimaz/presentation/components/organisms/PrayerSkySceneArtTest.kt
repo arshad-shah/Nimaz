@@ -320,9 +320,11 @@ class PrayerSkySceneArtTest {
                         timeLabel = "13:04",
                         statusLabel = "Dhuhr in 2 hours",
                         cloudsEnabled = false,
-                        locationName = "Abbeyleix",
-                        onBack = {},
-                        onSettings = {},
+                        navigation = PrayerSkyNavigation(
+                            locationName = "Abbeyleix",
+                            onBack = {},
+                            onSettings = {},
+                        ),
                     )
                 }
                 Box(Modifier.fillMaxWidth().height(200.dp)) {
@@ -331,7 +333,6 @@ class PrayerSkySceneArtTest {
                         timeLabel = "13:04",
                         statusLabel = "Dhuhr in 2 hours",
                         cloudsEnabled = false,
-                        locationName = "Abbeyleix",
                     )
                 }
             }

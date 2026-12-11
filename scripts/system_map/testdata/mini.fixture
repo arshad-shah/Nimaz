@@ -1,0 +1,349 @@
+# The miniature repo scripts/system_map/test_generate.py runs against, packed into one file.
+#
+# Why packed: :app's DaggerModuleProcessorTest and HiltWorkerProcessorTest walk the whole checkout
+# for build.gradle.kts files and inspect each one's src/main. Unpacked, this fixture's deliberately
+# processor-less modules would fail them. The tests expand it into a temp directory instead.
+#
+# Format: a line `=== <relative path>` starts a file; everything up to the next such line is its
+# content. Lines starting with `#` before the first `===` are this header.
+=== app/build.gradle.kts
+plugins {
+    // the application convention
+    id("nimaz.android.application")
+    alias(libs.plugins.kotlin.serialization)
+    jacoco
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
+android {
+    namespace = "com.example.app"
+}
+
+nimazCoverage {
+    lineFloor.set(0.80)
+    // no branchFloor on purpose
+}
+
+dependencies {
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":core:database"))
+    implementation(project(":feature:alpha"))
+    implementation(project(":feature:beta"))
+    // implementation(project(":core:ghost"))
+    /* implementation(project(":core:ghost2")) */
+    testImplementation(testFixtures(project(":core:domain")))
+}
+=== app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:name=".App">
+        <activity android:name=".MainActivity" android:exported="true" />
+        <service android:name="SyncService" android:exported="false" />
+        <receiver android:name="com.example.feature.beta.BetaReceiver" />
+        <provider android:name="androidx.core.content.FileProvider" android:exported="false" />
+    </application>
+</manifest>
+=== app/src/main/kotlin/com/example/app/App.kt
+package com.example.app
+
+import com.example.di.*
+import com.example.feature.alpha.AlphaScreen
+import com.example.feature.beta.BetaWorker
+
+class App
+
+class MainActivity
+
+class SyncService
+=== build-logic/convention/src/main/kotlin/com/arshadshah/nimaz/buildlogic/Conventions.kt
+package com.arshadshah.nimaz.buildlogic
+
+/** Fixture copy of the real rule; the sets differ so the tests prove they are parsed, not assumed. */
+fun isForbiddenModuleDependency(from: String, to: String): Boolean = when {
+    from == to -> false
+    from.startsWith(":core:") -> to == ":app" || to.startsWith(":feature:")
+    from.startsWith(":feature:") -> to == ":app" || to.startsWith(":feature:") ||
+        (to in FEATURE_FORBIDDEN_CORE && (from to to) !in DATA_LAYER_EXCEPTIONS)
+    else -> false
+}
+
+val FEATURE_FORBIDDEN_CORE = setOf(":core:data", ":core:database")
+
+val DATA_LAYER_EXCEPTIONS = setOf(
+    ":feature:alpha" to ":core:data",
+    ":feature:gone" to ":core:data",
+)
+=== core/data/build.gradle.kts
+plugins {
+    id("nimaz.android.library")
+}
+
+android {
+    namespace = "com.example.data"
+}
+
+dependencies {
+    api(project(":core:domain"))
+    implementation(project(":core:database"))
+    testImplementation(testFixtures(project(":core:domain")))
+}
+=== core/data/src/main/kotlin/com/example/data/SettingsStore.kt
+package com.example.data
+
+import android.content.Context
+import com.example.domain.ZakatSettings
+
+private val Context.store by preferencesDataStore(
+    name = "fixture_prefs"
+)
+
+class SettingsStore @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : ZakatSettings
+=== core/data/src/main/kotlin/com/example/data/ZakatRemote.kt
+package com.example.data
+
+import io.ktor.client.HttpClient
+
+class ZakatRemote @Inject constructor(
+    @Named("zakat") private val client: HttpClient,
+)
+=== core/data/src/main/kotlin/com/example/data/ZakatRepositoryImpl.kt
+package com.example.data
+
+import com.example.database.ZakatDao
+import com.example.domain.ZakatRepository
+import com.example.monitoring.Telemetry
+
+class ZakatRepositoryImpl @Inject constructor(
+    private val dao: ZakatDao,
+    private val telemetry: Telemetry,
+    private val remote: Lazy<ZakatRemote>,
+) : ZakatRepository {
+    override fun total(): Int = 0
+}
+=== core/data/src/main/kotlin/com/example/di/DataBindingsModule.kt
+package com.example.di
+
+import com.example.data.SettingsStore
+import com.example.data.ZakatRepositoryImpl
+import com.example.domain.ZakatRepository
+import com.example.domain.ZakatSettings
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DataBindingsModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindZakatRepository(impl: ZakatRepositoryImpl): ZakatRepository
+
+    @Provides
+    fun provideZakatSettings(store: SettingsStore): ZakatSettings = store
+}
+=== core/database/build.gradle.kts
+plugins {
+    id("nimaz.android.library")
+}
+
+android {
+    namespace = "com.example.database"
+}
+
+dependencies {
+    api(project(":core:domain"))
+}
+=== core/database/src/main/kotlin/com/example/database/AppDb.kt
+package com.example.database
+
+const val DB_VERSION = 7
+
+@Dao
+interface ZakatDao
+
+@Database(
+    entities = [
+        // two entities
+        ZakatEntity::class,
+        HistoryEntity::class,
+    ],
+    version = DB_VERSION,
+)
+abstract class AppDb : RoomDatabase() {
+    abstract fun zakatDao(): ZakatDao
+}
+
+class ZakatEntity
+class HistoryEntity
+=== core/domain/build.gradle.kts
+plugins {
+    id("nimaz.jvm.library")
+    `java-test-fixtures`
+}
+
+nimazCoverage {
+    lineFloor.set(0.80)
+    branchFloor.set(0.75)
+}
+=== core/domain/src/main/kotlin/com/example/di/UseCaseModule.kt
+package com.example.di
+
+import com.example.domain.GetTotalUseCase
+import com.example.domain.ZakatRepository
+import com.example.domain.ZakatUseCases
+
+@Module
+@InstallIn(SingletonComponent::class)
+object UseCaseModule {
+
+    @Provides
+    @Singleton
+    fun provideZakatUseCases(
+        repository: ZakatRepository
+    ): ZakatUseCases {
+        return ZakatUseCases(total = GetTotalUseCase(repository))
+    }
+}
+=== core/domain/src/main/kotlin/com/example/domain/Zakat.kt
+package com.example.domain
+
+interface ZakatRepository {
+    fun total(): Int
+}
+
+interface ZakatSettings
+
+data class ZakatUseCases(
+    val total: GetTotalUseCase,
+)
+
+class GetTotalUseCase(private val repository: ZakatRepository)
+=== core/domain/src/main/kotlin/com/example/navigation/Routes.kt
+package com.example.navigation
+
+sealed interface Route {
+    @Serializable
+    data object Home : Route
+
+    @Serializable
+    data class Detail(val id: Int) : Route
+}
+=== feature/alpha/build.gradle.kts
+plugins {
+    id("nimaz.android.feature")
+}
+
+android {
+    namespace = "com.example.feature.alpha"
+}
+
+nimazCoverage {
+    lineFloor.set(0.80)
+    branchFloor.set(0.60)
+}
+
+dependencies {
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+}
+=== feature/alpha/src/main/kotlin/com/example/feature/alpha/AlphaGraph.kt
+package com.example.feature.alpha
+
+fun NavGraphBuilder.alphaGraph() {
+    taggedComposable<Route.Home>(ScreenTags.HOME) { AlphaScreen(hiltViewModel<AlphaViewModel>()) }
+    // taggedComposable<Route.Detail>(ScreenTags.DETAIL) — commented, must not count
+}
+=== feature/alpha/src/main/kotlin/com/example/feature/alpha/AlphaScreen.kt
+package com.example.feature.alpha
+
+@Composable
+fun AlphaScreen(viewModel: AlphaViewModel = hiltViewModel()) {
+}
+
+@Composable
+fun UnrelatedScreen() {
+}
+=== feature/alpha/src/main/kotlin/com/example/feature/alpha/AlphaViewModel.kt
+package com.example.feature.alpha
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import com.example.data.SettingsStore
+import com.example.domain.ZakatSettings
+import com.example.domain.ZakatUseCases
+
+@HiltViewModel
+class AlphaViewModel @Inject constructor(
+    private val zakatUseCases: ZakatUseCases,
+    private val settings: ZakatSettings,
+    @ApplicationContext private val context: Context,
+    private val savedState: SavedStateHandle,
+    private val onDone: () -> Unit = {},
+) : ViewModel()
+=== feature/alpha/src/main/kotlin/com/example/feature/alpha/OtherScreen.kt
+package com.example.feature.alpha
+
+@Composable
+fun OtherScreen() {
+    Text("no view model here")
+}
+=== feature/beta/build.gradle.kts
+plugins {
+    id("nimaz.android.feature")
+}
+
+android {
+    namespace = "com.example.feature.beta"
+}
+
+dependencies {
+    implementation(project(":core:domain"))
+    implementation(project(":core:database"))
+    implementation(project(":feature:alpha"))
+}
+=== feature/beta/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name=".BetaWidgetReceiver" android:exported="true" />
+    </application>
+</manifest>
+=== feature/beta/src/main/kotlin/com/example/feature/beta/Beta.kt
+package com.example.feature.beta
+
+import com.example.domain.ZakatRepository
+import com.example.feature.alpha.AlphaScreen
+
+@HiltWorker
+class BetaWorker @AssistedInject constructor(
+    private val repository: ZakatRepository,
+)
+
+class BetaWidget : GlanceAppWidget() {
+}
+
+class BetaWidgetReceiver
+
+class BetaReceiver
+=== gradle/libs.versions.toml
+[versions]
+kotlin = "2.0.0"
+
+[plugins]
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version = "4.4.0" }
+=== settings.gradle.kts
+// A miniature Nimaz: just enough modules, build files and sources to exercise every section of
+// the system-map model. See scripts/system_map/test_generate.py.
+rootProject.name = "mini"
+include(":app")
+include(":core:domain")
+include(":core:data")
+include(":core:database")
+include(":feature:alpha")
+include(":feature:beta")
+// include(":core:ghost")  — commented out, must not count

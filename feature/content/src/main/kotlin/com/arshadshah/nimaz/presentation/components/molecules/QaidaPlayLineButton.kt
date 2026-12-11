@@ -14,22 +14,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
 /**
- * Master switch for the Qaida audio-playback UI. Temporarily `false` while the
- * lesson audio clips are being regenerated, so the reader and letter explorer
- * show text only (the Play-line pills and the letter play button are hidden).
- * Flip back to `true` once the new, higher-quality audio ships.
- */
-const val QAIDA_AUDIO_UI_ENABLED = false
-
-/**
- * Small "Play line" pill that plays a whole lesson line back-to-back. Tonal
- * teal so it reads as a secondary action next to the bigger cell tiles.
+ * "Play line": plays a whole lesson line back-to-back. Offered only when the lesson's
+ * recordings exist; a quiet secondary action next to the bigger cell tiles.
  */
 @Composable
 fun QaidaPlayLineButton(
@@ -42,8 +33,7 @@ fun QaidaPlayLineButton(
         text = label,
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = label },
-        variant = NimazButtonVariant.TONAL,
-        type = NimazButtonType.PILL,
+        variant = NimazButtonVariant.QUIET,
         leadingIcon = Icons.Filled.PlayArrow,
         enabled = enabled,
     )

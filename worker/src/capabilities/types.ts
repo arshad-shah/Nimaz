@@ -1,4 +1,4 @@
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 
 // ── Anthropic Messages API shapes (only the fields we use) ──────────────────
 
@@ -50,7 +50,8 @@ export interface Capability<I, O> {
   inputSchema: ZodType<I>;
   // The schema's input type is left open so output schemas may use defaults
   // (z.default(...)), where the pre-parse shape differs from the parsed O.
-  outputSchema: ZodType<O, ZodTypeDef, unknown>;
+  // (Zod 4 dropped the ZodTypeDef middle parameter: ZodType<Output, Input>.)
+  outputSchema: ZodType<O, unknown>;
   model: string;
   maxOutputTokens: number;
   buildRequest(input: I, env: Env): AnthropicMessagesRequest;

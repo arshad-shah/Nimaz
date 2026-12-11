@@ -3,8 +3,10 @@ package com.arshadshah.nimaz.presentation.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.arshadshah.nimaz.domain.model.QaidaMarkFamily
 
 /**
  * Visual states a lesson node (medallion) can be in on the Qaida course map.
@@ -62,5 +64,31 @@ fun rememberQaidaPalette(): QaidaPalette {
             onSurfaceVariant = c.onSurfaceVariant,
             outline = c.outline,
         )
+    }
+}
+
+/**
+ * The colour of each Qaida mark family — one colour, one meaning, on every Qaida screen.
+ *
+ * Red says "a" (fatha, fathatayn, the standing fatha), blue says "i", green says "u"; madd and
+ * leen are orange, sukoon purple, shadda amber. Only the mark a lesson teaches is painted, so a
+ * child reading lesson 4 sees three colours and nothing else (see `QaidaMarks` in the domain).
+ *
+ * Light and dark take different steps of the same hue: the 600s hold their contrast on a white
+ * card, the 400s on a dark one. Read through [LocalIsDarkTheme], like the Quran surfaces.
+ */
+object QaidaMarkColors {
+    @Composable
+    @ReadOnlyComposable
+    fun of(family: QaidaMarkFamily): Color {
+        val dark = LocalIsDarkTheme.current
+        return when (family) {
+            QaidaMarkFamily.A -> if (dark) NimazPalette.Red400 else NimazPalette.Red600
+            QaidaMarkFamily.I -> if (dark) NimazPalette.Blue400 else NimazPalette.Blue600
+            QaidaMarkFamily.U -> if (dark) NimazPalette.Green500 else NimazPalette.Green600
+            QaidaMarkFamily.MADD -> if (dark) NimazPalette.Orange400 else NimazPalette.Orange600
+            QaidaMarkFamily.SUKOON -> if (dark) NimazPalette.Purple400 else NimazPalette.Purple600
+            QaidaMarkFamily.SHADDA -> if (dark) NimazPalette.Amber300 else NimazPalette.Amber700
+        }
     }
 }

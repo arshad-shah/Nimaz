@@ -29,11 +29,13 @@ class TopLevelNavigationHostTest {
 
     private lateinit var nav: NavHostController
 
-    private fun host() {
+    private fun host(start: Route = Route.Home) {
         composeRule.setContent {
             nav = rememberNavController()
-            NavHost(navController = nav, startDestination = Route.Home) {
+            NavHost(navController = nav, startDestination = start) {
+                taggedComposable<Route.Onboarding>(ScreenTags.Onboarding) { Text("onboarding") }
                 taggedComposable<Route.Home>(ScreenTags.Home) { Text("home") }
+                taggedComposable<Route.Quran>(ScreenTags.Quran) { Text("quran tab") }
                 taggedComposable<Route.Tasbih>(ScreenTags.Tasbih) { Text("tasbih tab") }
                 taggedComposable<Route.TasbihHome>(ScreenTags.TasbihHome) { Text("tasbih copy") }
                 taggedComposable<Route.QiblaNav>(ScreenTags.QiblaNav) { Text("qibla tab") }
@@ -104,5 +106,33 @@ class TopLevelNavigationHostTest {
         go { navigateToTab(Route.Tasbih) }
         go { navigateToTab(Route.Tasbih) }
         assertThat(stack().count { it == "Tasbih" }).isEqualTo(1)
+    }
+
+    /**
+     * The first session after install. The graph starts on Onboarding and keeps that start
+     * destination after onboarding pops itself, so a tab switch that popped up to the *start
+     * destination* popped nothing and stacked every tab: `[Home, Quran, Tasbih, Home]`.
+     */
+    @Test
+    fun `after onboarding, switching tabs never stacks them`() {
+        host(start = Route.Onboarding)
+        go { navigate(Route.Home) { popUpTo(Route.Onboarding) { inclusive = true } } }
+
+        go { navigateToTab(Route.Quran) }
+        go { navigateToTab(Route.Tasbih) }
+        go { navigateToTab(Route.Home) }
+
+        assertThat(stack()).containsExactly("Home")
+    }
+
+    @Test
+    fun `after onboarding, a link to a tab replaces the tab rather than stacking it`() {
+        host(start = Route.Onboarding)
+        go { navigate(Route.Home) { popUpTo(Route.Onboarding) { inclusive = true } } }
+
+        go { navigateFromOutside(Route.Tasbih) }
+        go { navigateFromOutside(Route.QiblaNav) }
+
+        assertThat(stack()).containsExactly("Home", "QiblaNav").inOrder()
     }
 }

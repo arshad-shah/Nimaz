@@ -17,6 +17,8 @@ import com.arshadshah.nimaz.core.common.countdownTo
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Instant
 
 /**
@@ -123,6 +125,26 @@ fun rememberNow(resolution: TickResolution = TickResolution.SECONDS): State<Inst
     val source = LocalNowSource.current ?: rememberTickingInstant(resolution)
     return remember(source, resolution) {
         derivedStateOf { resolution.truncate(source.value) }
+    }
+}
+
+/**
+ * Today's local date, moving at local midnight.
+ *
+ * `remember { LocalDate.now() }` reads the date once (P9): Home's header, its moon and the fasting
+ * calendar's "today" all kept the day they were opened on, so a screen left open overnight still
+ * named yesterday. This reads the shared ticker at minute resolution, so it moves within a
+ * minute of midnight and a test can drive it through [ProvideNimazClock].
+ */
+@Composable
+fun rememberToday(): State<LocalDate> {
+    val now = rememberNow(TickResolution.MINUTES)
+    return remember(now) {
+        derivedStateOf {
+            java.time.Instant.ofEpochMilli(now.value.toEpochMilliseconds())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+        }
     }
 }
 

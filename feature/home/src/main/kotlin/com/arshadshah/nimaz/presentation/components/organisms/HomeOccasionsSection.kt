@@ -31,7 +31,7 @@ const val HomeOccasionsTestTag = "home_occasions"
 fun HomeOccasionsSection(
     cards: List<HomeEventCard>,
     onOpenRoute: (String) -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: (announcementId: String) -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 20.dp,
 ) {
@@ -52,11 +52,16 @@ fun HomeOccasionsSection(
  *
  * Direction A: compact card — name (eyebrow) + arabic + one body line + one action, matching the
  * Jumu'ah card's height.
+ *
+ * [onDismiss] is handed the card's own announcement id. It took no argument, and both layouts
+ * wired it to Home's *banner* dismissal — which acts on the banner's announcement, and the banner
+ * filters celebrations out. So the X on a pushed Eid card dismissed nothing (or, with a feature
+ * banner also showing, dismissed the banner instead).
  */
 fun occasionEventCards(
     cards: List<HomeEventCard>,
     onOpenRoute: (String) -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: (announcementId: String) -> Unit,
 ): List<EventCardUi> = cards.map { c ->
     EventCardUi(
         occasion = c.event.toOccasion(),
@@ -68,6 +73,6 @@ fun occasionEventCards(
         },
         // Only a *pushed* card can be dismissed — a local calendar occasion has no announcement
         // id to remember the dismissal against, so it would come straight back.
-        onDismiss = if (c.dismissable && c.announcementId != null) onDismiss else null,
+        onDismiss = c.announcementId?.takeIf { c.dismissable }?.let { id -> { onDismiss(id) } },
     )
 }

@@ -2,43 +2,14 @@
     <string name="app_name">Nimaz</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Welcome to Nimaz</string>
-    <string name="onboarding_welcome_description">Your complete Islamic companion app for prayer times, Quran, Hadith, and more</string>
-    <string name="onboarding_prayer_title">Prayer Times</string>
-    <string name="onboarding_prayer_description">Never miss a prayer with accurate times based on your location</string>
-    <string name="onboarding_quran_title">Quran &amp; Hadith</string>
-    <string name="onboarding_quran_description">Read and listen to the Quran with translations and explore authentic Hadith</string>
     <string name="onboarding_location_title">Location Access</string>
-    <string name="onboarding_location_description">Allow location access for accurate prayer times and Qibla direction</string>
     <string name="onboarding_notification_title">Notifications</string>
-    <string name="onboarding_notification_description">Get reminded for prayers with beautiful Adhan notifications</string>
     <string name="onboarding_battery_title">Battery Optimization</string>
-    <string name="onboarding_battery_description">Disable battery optimization for reliable prayer notifications</string>
-    <string name="onboarding_feature_prayer_times">Accurate prayer times</string>
-    <string name="onboarding_feature_quran">Complete Quran with audio</string>
-    <string name="onboarding_feature_hadith">Authentic Hadith collections</string>
-    <string name="onboarding_feature_duas">Daily duas and supplications</string>
-    <string name="onboarding_feature_calc_methods">Multiple calculation methods</string>
-    <string name="onboarding_feature_custom_adjustments">Custom adjustments</string>
-    <string name="onboarding_feature_tracking">Prayer tracking</string>
-    <string name="onboarding_feature_statistics">Statistics and streaks</string>
-    <string name="onboarding_feature_translations">Multiple translations</string>
-    <string name="onboarding_feature_audio">Audio recitations</string>
-    <string name="onboarding_feature_bookmarks">Bookmarks and notes</string>
-    <string name="onboarding_feature_search">Search functionality</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_back">Back</string>
-    <string name="onboarding_next">Next</string>
-    <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_location_granted">Location Access Granted</string>
     <string name="onboarding_notification_granted">Notifications Enabled</string>
     <string name="onboarding_battery_granted">Battery Optimization Disabled</string>
-    <string name="onboarding_grant_location">Grant Location Access</string>
-    <string name="onboarding_enable_notifications">Enable Notifications</string>
-    <string name="onboarding_disable_battery_opt">Disable Battery Optimization</string>
-    <string name="onboarding_permissions_title">Permissions</string>
-    <string name="onboarding_permissions_description">Nimaz needs a few permissions for the best experience</string>
-    <string name="onboarding_grant">Grant</string>
 
     <!-- Common / Shared -->
     <string name="all">All</string>
@@ -106,7 +77,6 @@
     <string name="home_worship_subtitle">Witr and Tahajjud tonight</string>
     <string name="home_read_al_kahf">Read Al-Kahf</string>
     <string name="home_recommended_on_fridays">Recommended on Fridays</string>
-    <string name="home_find_the_direction">Find the direction</string>
     <string name="hours">Hours</string>
     <string name="minutes">Minutes</string>
     <string name="seconds">Seconds</string>
@@ -140,15 +110,11 @@
     <!-- Settings Screen -->
     <string name="prayer_settings">Prayer Settings</string>
     <string name="calculation_method">Calculation Method</string>
-    <string name="calculation_method_subtitle">Prayer time calculation settings</string>
     <string name="location_subtitle">Manage prayer time locations</string>
-    <string name="notifications_subtitle">Adhan &amp; reminders</string>
     <string name="quran">Quran</string>
     <string name="quran_settings">Quran Settings</string>
     <string name="quran_settings_subtitle">Reading and audio preferences</string>
     <string name="app_settings">App Settings</string>
-    <string name="appearance_subtitle">Theme &amp; display</string>
-    <string name="language_subtitle">App language preferences</string>
     <string name="widgets_subtitle">Home screen widgets</string>
     <string name="data">Data</string>
     <string name="reset_settings">Reset Settings</string>
@@ -161,56 +127,36 @@
     <string name="more">More</string>
     <string name="daily_practice">Daily Practice</string>
     <string name="prayer_tracker">Prayer Tracker</string>
-    <string name="prayer_tracker_subtitle">Track your daily prayers &amp; qada</string>
-    <string name="fasting_subtitle">Fasting tracker and schedule</string>
     <string name="khatam_quran">Khatam Quran</string>
-    <string name="khatam_quran_subtitle">Track your Quran completion</string>
     <string name="learning">Learning</string>
-    <string name="allahs_99_names">Allah\'s 99 Names</string>
-    <string name="allahs_99_names_subtitle">Learn the beautiful names of Allah</string>
-    <string name="prophets_99_names">Prophet\'s 99 Names</string>
-    <string name="prophets_99_names_subtitle">Names and attributes of Prophet Muhammad (PBUH)</string>
-    <string name="prophets_of_islam">Prophets of Islam</string>
-    <string name="prophets_of_islam_subtitle">Stories and lessons from 25 prophets</string>
     <string name="hadith">Hadith</string>
-    <string name="hadith_subtitle">Authentic hadith collections</string>
     <string name="hadith_books_load_failed">The hadith collections couldn\'t be loaded</string>
     <string name="hadith_chapters_load_failed">This collection\'s chapters couldn\'t be loaded</string>
     <string name="hadith_load_failed">This chapter couldn\'t be loaded</string>
     <string name="hadith_not_found">That hadith isn\'t in the collection</string>
     <string name="hadith_load_failed_body">The hadith library is stored on your device, so trying again usually works.</string>
     <string name="duas">Duas</string>
-    <string name="duas_subtitle">Daily duas and supplications</string>
     <string name="tafseer">Tafseer</string>
     <string name="tafseer_load_failed">The commentary list couldn\'t be loaded</string>
     <string name="tafseer_load_failed_body">Commentary is stored on your device, so trying again usually works.</string>
     <string name="tafseer_note_save_failed">That note couldn\'t be saved</string>
     <string name="tafseer_note_delete_failed">That note couldn\'t be deleted</string>
-    <string name="tafseer_subtitle">Quran interpretation and commentary</string>
     <string name="tools">Tools</string>
     <string name="calendar">Calendar</string>
-    <string name="calendar_subtitle">Islamic calendar and events</string>
     <string name="monthly_prayer_times">Monthly Prayer Times</string>
-    <string name="monthly_prayer_times_subtitle">Prayer times for the month</string>
     <string name="qaida">Qaida</string>
-    <string name="qaida_subtitle">Learn to read the Qur\'an, letter by letter</string>
-    <string name="prayer_times_menu_subtitle">Daily prayer times with a month view</string>
     <string name="zakat">Zakat</string>
     <string name="zakat_calculate_failed">That calculation couldn\'t be completed</string>
     <string name="zakat_save_failed">That calculation couldn\'t be saved</string>
     <string name="zakat_mark_paid_failed">That couldn\'t be marked as paid</string>
     <string name="zakat_delete_failed">That calculation couldn\'t be deleted</string>
     <string name="zakat_history_load_failed">Your past calculations couldn\'t be loaded</string>
-    <string name="zakat_subtitle">Zakat calculator</string>
     <string name="support">Support</string>
     <string name="about_nimaz">About Nimaz</string>
-    <string name="about_nimaz_subtitle">Version, credits, and info</string>
     <string name="help_support">Help &amp; Support</string>
-    <string name="help_support_subtitle">FAQs and contact us</string>
     <string name="share_app">Share App</string>
     <string name="share_app_subtitle">Share Nimaz with friends</string>
     <string name="rate_us">Rate Us</string>
-    <string name="rate_us_subtitle">Rate Nimaz on the store</string>
     <string name="delete_all_data">Delete All Data</string>
     <string name="delete_all_data_subtitle">Permanently remove all your data</string>
     <string name="delete_all_data_dialog_title">Delete All Data</string>
@@ -273,7 +219,6 @@
 
     <!-- Qibla Screen -->
     <string name="compass">Compass</string>
-    <string name="ar">AR</string>
     <string name="facing_qibla">Facing Qibla</string>
     <string name="finding_direction">Finding direction…</string>
     <string name="hold_this_direction">Hold this direction</string>
@@ -287,18 +232,16 @@
     <string name="compass_accuracy">Compass Accuracy</string>
     <string name="calibrate">Calibrate</string>
     <string name="calibrate_compass">Calibrate Compass</string>
-    <string name="current_accuracy_format">Current accuracy: %s</string>
-    <string name="improve_accuracy">To improve compass accuracy:</string>
     <string name="calibration_step_1">Hold your phone away from metal objects and magnets</string>
     <string name="calibration_step_2">Slowly move your phone in a figure-8 pattern</string>
     <string name="calibration_step_3">Rotate the figure-8 in all three axes</string>
-    <string name="calibration_step_4">Repeat until accuracy improves to Medium or High</string>
-    <string name="calibration_tip">Tip: If accuracy remains low, try moving to a different location away from electronic devices.</string>
     <string name="calibration_sheet_subtitle">Keep this open while you move — the reading updates live</string>
     <string name="accuracy_now_label">Accuracy now</string>
     <string name="back_to_compass">Back to the compass</string>
     <string name="point_with_camera">Point with the camera</string>
     <string name="got_it">Got it</string>
+    <!-- The compass's top notch: "point the phone this way". Short, upper-case. -->
+    <string name="qibla_aim_notch">AIM</string>
     <string name="accuracy_high">High</string>
     <string name="accuracy_high_hint">Compass is accurate</string>
     <string name="accuracy_medium">Medium</string>
@@ -311,7 +254,6 @@
     <string name="camera_permission_message">Camera access is needed to show the AR Qibla view. The camera feed is used to overlay the Qibla direction on the real world. No images are captured or stored.</string>
     <string name="grant_permission">Grant Permission</string>
     <string name="not_now">Not Now</string>
-    <string name="unknown_error">Unknown error</string>
 
     <!-- Prayer Settings Screen -->
     <string name="prayer_settings_title">Prayer Settings</string>
@@ -330,8 +272,6 @@
     <string name="favourites_empty_message">Tap the heart on a name to keep it here.</string>
 
     <!-- Asma ul Husna -->
-    <string name="asma_ul_husna_title">Allah\'s 99 Names</string>
-    <string name="asma_ul_husna_search_hint">Search by name or meaning…</string>
     <string name="asma_ul_husna_no_names_found">No names found</string>
     <string name="asma_ul_husna_meaning">Meaning</string>
     <string name="asma_ul_husna_explanation">Explanation</string>
@@ -340,14 +280,10 @@
     <string name="asma_ul_husna_usage_in_dua">Usage in Dua</string>
 
     <!-- Asma un Nabi -->
-    <string name="asma_un_nabi_title">Prophet\'s 99 Names</string>
-    <string name="asma_un_nabi_search_hint">Search by name or meaning…</string>
     <string name="asma_un_nabi_no_names_found">No names found</string>
     <string name="asma_un_nabi_source">Source</string>
 
     <!-- Prophets -->
-    <string name="prophets_title">Prophets of Islam</string>
-    <string name="prophets_search_hint">Search prophets…</string>
     <string name="prophets_no_found">No prophets found</string>
     <string name="prophets_story">Story</string>
     <string name="prophets_key_lessons">Key Lessons</string>
@@ -373,7 +309,6 @@
     <string name="khatam_new">New Khatam</string>
     <string name="khatam_name_label">Khatam Name</string>
     <string name="khatam_name_placeholder">e.g., Ramadan Khatam 2026</string>
-    <string name="khatam_notes_label">Notes (Optional)</string>
     <string name="khatam_notes_placeholder">Any personal notes…</string>
     <string name="khatam_detail">Khatam Detail</string>
     <string name="khatam_continue_reading">Continue Reading</string>
@@ -402,13 +337,14 @@
     <string name="khatam_section_journey">Your journey</string>
     <string name="khatam_journey_progress">%1$d / %2$d</string>
     <string name="khatam_stat_streak">Day streak</string>
-    <string name="khatam_stat_juz_done">Juz done</string>
     <string name="khatam_edit">Edit</string>
     <string name="khatam_not_found">This khatam is no longer available</string>
     <string name="khatam_a11y_juz_complete">Juz %1$d, complete</string>
     <string name="khatam_a11y_juz_current">Juz %1$d, in progress</string>
     <string name="khatam_a11y_juz_locked">Juz %1$d, not started</string>
     <string name="khatam_a11y_progress_ring" tools:ignore="PluralsCandidate">%1$d percent complete</string>
+    <string name="quran_khatam_progress_cd">Khatam %1$d%% complete</string>
+    <string name="quran_khatam_progress_percent">%1$d%%</string>
 
     <!-- Khatam: create and edit form -->
     <string name="khatam_edit_title">Edit Khatam</string>
@@ -523,10 +459,8 @@
 
     <!-- Worship reminders settings subscreen -->
     <string name="worship_settings_title">Worship reminders</string>
-    <string name="worship_settings_subtitle">Tahajjud, Suhoor, Iftar, adhkar &amp; more</string>
     <string name="worship_settings_section_night">Night worship</string>
     <string name="worship_settings_section_ramadan">Ramadan</string>
-    <string name="worship_settings_section_ramadan_note">Shown during Ramadan</string>
     <string name="worship_settings_section_fasting">Fasting &amp; Dhikr</string>
     <string name="worship_settings_timing">Timing</string>
     <string name="worship_settings_minutes">%d min</string>
@@ -591,7 +525,6 @@
     <string name="notif_sunrise_subtitle">A beep when Fajr\'s window closes</string>
 
     <string name="notif_sound_voice">Adhan voice</string>
-    <string name="prayer_settings_fajr_reminder">Fajr reminder</string>
     <string name="worship_settings_ramadan_notice">Ramadan reminders stay quiet until Ramadan begins. Set them up now and they will start on their own.</string>
 
     <!-- Diagnostics: every row states something read from the device. -->
@@ -612,11 +545,7 @@
 
     <!-- Home "Next Worship" card labels -->
     <string name="worship_card_begins">Begins</string>
-    <string name="worship_card_begins_in">Begins in</string>
-    <string name="worship_card_at">At</string>
     <string name="worship_card_in">In</string>
-    <string name="worship_card_tonight">Tonight</string>
-    <string name="worship_card_tomorrow">Tomorrow</string>
     <string name="worship_card_now">Now</string>
     <!-- Home "Next Worship" card CTAs (per reminder type) -->
     <string name="worship_action_duas">Open du\'as</string>
@@ -657,7 +586,6 @@
     <!-- Widget Names -->
 
     <!-- Prayer Tracker Screen -->
-    <string name="qada">Qada</string>
     <string name="prayer_tracker_title">Prayer Tracker</string>
     <string name="view_statistics">View Statistics</string>
     <string name="all_caught_up">All Caught Up!</string>
@@ -707,8 +635,6 @@
     <string name="tap_to_count">Tap to count</string>
     <string name="free_count_label">Free Count</string>
     <string name="reset_action">Reset</string>
-    <string name="toggle_sound">Toggle Sound</string>
-    <string name="toggle_vibration">Toggle Vibration</string>
 
     <!-- Tasbih History Screen -->
     <string name="tasbih_history">Tasbih History</string>
@@ -725,7 +651,6 @@
     <string name="all_time">All Time</string>
 
     <!-- Add Preset Screen -->
-    <string name="name_required">Name *</string>
     <string name="name_required_error">Name is required</string>
     <string name="preset_name_placeholder">e.g., SubhanAllah wa Bihamdihi</string>
     <string name="arabic_text">Arabic Text</string>
@@ -771,7 +696,6 @@
     <string name="sort_categories_default">Switch to default order</string>
 
     <!-- Bookmarks Screen -->
-    <string name="bookmarks_title">Bookmarks</string>
     <string name="bookmarks_load_failed">Your bookmarks couldn\'t be loaded</string>
     <string name="bookmarks_load_failed_body">Bookmarks are stored on your device, so trying again usually works.</string>
     <string name="bookmarks_delete_failed">That bookmark couldn\'t be removed</string>
@@ -785,10 +709,8 @@
     <string name="quran_type">Quran</string>
     <string name="hadith_type">Hadith</string>
     <string name="dua_type">Dua</string>
-    <string name="favorite_type">Favorite</string>
     <string name="bookmarks_count" tools:ignore="PluralsCandidate">%1$d saved</string>
     <string name="bookmark_removed">Bookmark removed</string>
-    <string name="favorite_removed">Favorite removed</string>
     <string name="undo">Undo</string>
     <string name="edit_note">Edit note</string>
     <string name="note_hint">Add a note…</string>
@@ -818,6 +740,9 @@
     <string name="search_ask_button">Ask</string>
     <string name="search_try_asking">Try asking</string>
     <string name="search_recent">Recent</string>
+    <string name="search_remove_recent_format">Remove “%1$s” from recent</string>
+    <string name="ask_answer_for_format">Answer for “%1$s”</string>
+    <string name="ask_again">Ask again</string>
     <string name="search_typing_hint">Results update as you type · Enter to ask for an answer with sources</string>
     <plurals name="search_matches_format">
         <item quantity="one">%d match</item>
@@ -832,7 +757,6 @@
     <string name="recent_searches">Recent Searches</string>
     <string name="no_results_format">No results for \"%s\"</string>
     <string name="no_results_hint">Try different keywords or filters</string>
-    <string name="remove">Remove</string>
     <plurals name="surah_ayahs_format">
         <item quantity="one">%1$s • %2$d ayah</item>
         <item quantity="other">%1$s • %2$d ayahs</item>
@@ -877,6 +801,11 @@
 
     <!-- Detail screen fallbacks -->
     <string name="name_detail">Name Detail</string>
+    <string name="catalog_entry_not_found_title">Not found</string>
+    <string name="catalog_entry_not_found_message">This entry isn’t in your library any more.</string>
+    <string name="catalog_entry_load_failed">Couldn’t open this entry</string>
+    <string name="catalog_back_to_list">Back to list</string>
+    <string name="catalog_open_verse_format">Open %1$s in the Quran</string>
     <string name="prophet_detail">Prophet Detail</string>
 
     <!-- Language Screen -->
@@ -930,12 +859,9 @@
     <!-- Quran Home Screen -->
     <string name="quran_home_title">Quran</string>
     <string name="quran_home_search">Search</string>
-    <string name="quran_home_bookmarks">Bookmarks</string>
     <string name="quran_home_quran_settings">Quran Settings</string>
-    <string name="quran_home_tab_home">Home</string>
     <string name="quran_home_tab_browse">Browse</string>
     <string name="quran_home_tab_favorites">Favorites</string>
-    <string name="quran_home_tab_surah">Surah</string>
     <string name="quran_home_tab_juz">Juz</string>
     <string name="quran_home_tab_page">Page</string>
     <string name="quran_home_start_reading">Start Reading</string>
@@ -943,18 +869,10 @@
     <string name="quran_home_see_all">See All</string>
     <string name="see_more">See more</string>
     <string name="see_less">See less</string>
-    <string name="quran_home_no_favorite_ayahs">No favorite ayahs yet</string>
-    <string name="quran_home_favorite_hint">Tap the heart icon on any ayah to add it here</string>
-    <string name="quran_home_no_bookmarks">No bookmarks yet</string>
-    <string name="quran_home_bookmark_hint">Tap the bookmark icon on any ayah to add it here</string>
-    <string name="quran_home_jump_to_page">Jump to Page (1–604)</string>
-    <string name="quran_home_enter_page_number">Enter page number</string>
-    <string name="quran_home_go_to_page">Go to page</string>
     <string name="quran_home_verse_format">Verse %1$d</string>
     <string name="quran_home_juz_format">Juz %1$d</string>
     <string name="quran_home_page_format">Page %1$d</string>
     <string name="quran_home_surah_fallback">Surah %1$d</string>
-    <string name="quran_home_page_range_format">p. %1$d–%2$d</string>
     <string name="quran_home_juz_indicator">Juz %1$d</string>
     <string name="quran_home_continue_reading">CONTINUE READING</string>
     <string name="quran_home_resume">Resume</string>
@@ -965,11 +883,6 @@
         <item quantity="one">%1$d Verse</item>
         <item quantity="other">%1$d Verses</item>
     </plurals>
-    <plurals name="quran_home_ruku_count">
-        <item quantity="one">%1$d Ruku</item>
-        <item quantity="other">%1$d Ruku</item>
-    </plurals>
-    <string name="quran_home_surah_info">Surah Info</string>
     <string name="quran_home_verse_of_the_day">VERSE OF THE DAY</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
     <!-- Recommended surah card metadata: verse count and starting juz, e.g. "110 Verses · Juz 15" -->
@@ -1013,9 +926,6 @@
     <string name="dua_settings_preview_translation">O Allah, I ask You for beneficial knowledge</string>
 
     <!-- Fasting Tracker Screen -->
-    <string name="fasting_tab_tracker">Tracker</string>
-    <string name="fasting_tab_ramadan">Ramadan</string>
-    <string name="fasting_tab_makeup">Makeup</string>
     <string name="fasting_title">Fasting</string>
     <string name="fasting_current">CURRENT</string>
     <string name="fasting_ramadan_day">Ramadan - Day %1$d</string>
@@ -1029,15 +939,9 @@
     <string name="fasting_unlogged_days">Unlogged Days</string>
     <string name="fasting_log_calendar_hint">Tap on calendar dates to log your fasts</string>
     <string name="fasting_today">Today</string>
-    <string name="fasting_status_fasting">Fasting</string>
-    <string name="fasting_status_not_fasting">Not Fasting</string>
-    <string name="fasting_status_exempted">Exempted</string>
-    <string name="fasting_status_makeup_due">Makeup Due</string>
     <string name="fasting_suhoor_ends">Suhoor ends</string>
     <string name="fasting_iftar">Iftar</string>
     <string name="fasting_completed">Completed</string>
-    <string name="fasting_waiting">Waiting</string>
-    <string name="fasting_recommended_fasts">Recommended Fasts</string>
     <string name="fasting_monday">Monday Fasting</string>
     <string name="fasting_thursday">Thursday Fasting</string>
     <string name="fasting_sunnah_desc">Sunnah of the Prophet \uFDFA</string>
@@ -1049,7 +953,6 @@
         <item quantity="one">In %1$d day</item>
         <item quantity="other">In %1$d days</item>
     </plurals>
-    <string name="fasting_log_today">Log today\'s fast</string>
     <string name="fasting_no_makeup">No Makeup Fasts</string>
     <string name="fasting_all_up_to_date">All your fasts are up to date!</string>
     <string name="fasting_fasts_to_makeup">Fasts to Make Up</string>
@@ -1073,12 +976,17 @@
 
     <!-- Fast Management Bottom Sheet -->
     <string name="fasting_sheet_status">Status</string>
-    <string name="fasting_sheet_type">Fast Type</string>
     <string name="fasting_sheet_note">Note</string>
     <string name="fasting_sheet_save">Save</string>
-    <string name="fasting_sheet_delete">Delete</string>
-    <string name="fasting_sheet_exemption_reason">Exemption Reason</string>
-    <string name="fasting_sheet_select_reason">Select reason</string>
+    <string name="fasting_reason_missed_ramadan">Missed Ramadan fast</string>
+    <string name="fasting_exemption_travel">Travel</string>
+    <string name="fasting_exemption_illness">Illness</string>
+    <string name="fasting_exemption_menstruation">Menstruation</string>
+    <string name="fasting_exemption_pregnancy">Pregnancy</string>
+    <string name="fasting_exemption_breastfeeding">Breastfeeding</string>
+    <string name="fasting_exemption_elderly">Elderly</string>
+    <string name="fasting_exemption_other">Other</string>
+    <string name="tasbih_session_start_failed">That count couldn\'t be saved. Tap to try again.</string>
     <string name="fasting_sheet_edit_makeup">Edit Makeup Fast</string>
     <string name="fasting_sheet_reason">Reason</string>
     <string name="fasting_sheet_fidya_amount">Fidya Amount</string>
@@ -1178,13 +1086,7 @@
     <string name="notification_settings_test_all_sent">Testing all prayer notifications…</string>
     <string name="notification_settings_reset">Reset and reschedule</string>
     <string name="notification_settings_reset_success">Notifications reset successfully</string>
-    <string name="notification_settings_battery_section">BATTERY OPTIMIZATION</string>
-    <string name="notification_settings_battery_title">Battery Optimization</string>
-    <string name="notification_settings_battery_disabled">Disabled (recommended)</string>
-    <string name="notification_settings_battery_enabled">Enabled — may delay notifications</string>
-    <string name="notification_settings_battery_exempted">Exempted</string>
     <string name="notification_settings_battery_explanation">When battery optimization is enabled, Android may delay or skip prayer notifications to save battery. Disabling it ensures notifications arrive on time.</string>
-    <string name="notification_settings_disable_battery">Disable Battery Optimization</string>
     <string name="notification_settings_preview">Preview</string>
 
     <!-- Prayer notification copy (non-scripture UI strings) -->
@@ -1220,16 +1122,13 @@
     <string name="cd_back">Back</string>
     <string name="cd_tafseer">Tafseer</string>
     <string name="cd_stop">Stop</string>
-    <string name="cd_selected">Selected</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
     <string name="cd_filter">Filter</string>
-    <string name="cd_favorite">Favorite</string>
     <string name="cd_delete">Delete</string>
     <string name="cd_copy">Copy</string>
     <string name="cd_translation">Translation</string>
-    <string name="cd_stop_audio">Stop audio</string>
     <string name="cd_reset">Reset</string>
     <string name="cd_previous_page">Previous page</string>
     <string name="cd_preview">Preview</string>
@@ -1240,13 +1139,13 @@
     <string name="cd_new_calculation">New Calculation</string>
     <string name="cd_increase">Increase</string>
     <string name="cd_history">History</string>
-    <string name="cd_edit">Edit</string>
     <string name="cd_dismiss">Dismiss</string>
     <string name="cd_decrease">Decrease</string>
+    <string name="cd_decrease_named">Decrease %1$s</string>
+    <string name="cd_increase_named">Increase %1$s</string>
     <string name="cd_close">Close</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_clear">Clear</string>
-    <string name="cd_item_selected">%1$s selected</string>
 
     <!-- Qaida journey reset -->
     <string name="qaida_reset_journey">Reset journey</string>
@@ -1258,10 +1157,7 @@
     <string name="qaida_lesson_complete">Lesson complete!</string>
     <string name="qaida_lesson_learned">You learned %1$s.</string>
     <string name="qaida_new_lesson_unlocked">New lesson: %1$s</string>
-    <string name="qaida_map">Map</string>
     <string name="qaida_next_lesson">Next lesson</string>
-    <string name="qaida_previous_lesson">Previous</string>
-    <string name="qaida_resume_lesson">Continue</string>
     <string name="qaida_play_line">Play line</string>
 
     <!-- Quran Settings Screen -->
@@ -1384,7 +1280,6 @@
     <!-- Select Reciter Screen -->
     <string name="select_reciter_title">Select Reciter</string>
     <string name="select_reciter_search_hint">Search reciters…</string>
-    <string name="select_reciter_currently_selected">CURRENTLY SELECTED</string>
     <string name="select_translation_currently_selected">CURRENTLY SELECTED</string>
     <string name="select_translation_search_hint">Search translations or languages</string>
     <string name="select_translation_all">All translations</string>
@@ -1393,13 +1288,9 @@
     <string name="recitation_style_mujawwad">Mujawwad</string>
 
     <!-- Surah Info Screen — the thematic layer (schemaVersion 24) -->
-    <string name="surah_info_go_deeper">Go deeper</string>
-    <string name="surah_info_read_more">Read more</string>
-    <string name="surah_info_read_less">Show less</string>
     <string name="surah_info_background">Background</string>
     <string name="surah_info_background_subtitle">%1$d sections</string>
     <string name="surah_info_passages">Passages</string>
-    <string name="surah_info_passages_subtitle">%1$d passages in this surah</string>
     <plurals name="surah_info_passages_row_subtitle">
         <item quantity="one">%1$d passage across %2$d verses</item>
         <item quantity="other">%1$d passages across %2$d verses</item>
@@ -1462,14 +1353,11 @@
     <string name="quran_topics_scope_thematic">A curated outline — doctrine, worship, stories</string>
     <string name="quran_topics_scope_ontology">By kind of thing — people, places, events</string>
     <string name="quran_topics_scope_index">The shape of a printed concordance</string>
-    <string name="cd_topic_up">Up one level</string>
     <string name="cd_tree_expand">Show what is under %1$s</string>
     <string name="cd_tree_collapse">Hide what is under %1$s</string>
     <string name="quran_ayah_topics">Topics</string>
 
     <!-- Quran Reader Screen -->
-    <string name="cd_switch_to_list_view">Switch to list view</string>
-    <string name="cd_switch_to_page_view">Switch to page view</string>
     <string name="quran_continue_next_surah">Continue to next surah</string>
     <string name="quran_mark_all_read">Mark all ayahs in this surah as read</string>
 
@@ -1539,14 +1427,18 @@
 
     <!-- Location Screen -->
     <string name="location_search_hint">Search city or address…</string>
-    <string name="location_search_results">Search Results</string>
+    <string name="location_search_results">Search results</string>
     <string name="location_recent">Recent</string>
-    <string name="location_browse_by_region">Browse by Region</string>
+    <string name="location_browse_by_region">Browse by region</string>
     <string name="location_region_all">All</string>
     <string name="location_detecting">Detecting…</string>
     <string name="location_not_set">Not set</string>
     <string name="location_using_default">Default location</string>
-    <string name="location_current">Current</string>
+    <string name="location_tab_places">Your places</string>
+    <string name="location_tab_browse">Browse</string>
+    <string name="location_section_yours">Your location</string>
+    <string name="location_use_gps_subtitle">Find me with GPS</string>
+    <string name="location_set_to">Location set to %1$s</string>
 
     <!-- Prayer stats chart -->
     <string name="completed">Completed</string>
@@ -1583,10 +1475,7 @@
     <string name="sajdah_wajib">Sajdah (Wajib)</string>
     <string name="sajdah_recommended">Sajdah (Recommended)</string>
     <string name="action_play">Play</string>
-    <string name="action_favorite">Favorite</string>
     <string name="action_copy">Copy</string>
-    <string name="action_tafseer">Tafseer</string>
-    <string name="unread">Unread</string>
     <string name="listen">Listen</string>
     <plurals name="days_count_format">
         <item quantity="one">%1$d day</item>
@@ -1594,22 +1483,19 @@
     </plurals>
 
     <!-- Quran surah info labels -->
-    <string name="quran_order_label">Order</string>
     <string name="quran_juz_label">Juz</string>
     <string name="quran_verses_label">Verses</string>
     <string name="quran_page_label">Page</string>
-    <string name="quran_makki">Makki</string>
-    <string name="quran_madani">Madani</string>
     <string name="quran_meccan">Meccan</string>
     <string name="quran_medinan">Medinan</string>
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
     <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
+    <string name="mushaf_page_progress_description" tools:ignore="PluralsCandidate">Page %1$d of %2$d in the mushaf</string>
 
     <!-- Common nav labels -->
     <string name="previous">Previous</string>
     <string name="next">Next</string>
-    <string name="today_uppercase">TODAY</string>
     <string name="unknown_date">Unknown date</string>
 
     <!-- Hadith Reader Screen -->
@@ -1645,15 +1531,9 @@
     <string name="ramadan_month_label">RAMADAN MONTH</string>
 
     <!-- Prayer Times Screen -->
-    <string name="cd_previous_day">Previous day</string>
-    <string name="cd_pick_date">Pick a date</string>
-    <string name="cd_next_day">Next day</string>
     <string name="prayer_info_daylight">Daylight</string>
     <string name="prayer_info_sun">Sunrise / Sunset</string>
     <string name="prayer_info_method">Method</string>
-
-    <!-- Qaida -->
-    <string name="qaida_lesson_progress">Lesson %1$d of %2$d</string>
 
     <!-- Common actions / content descriptions -->
     <string name="save">Save</string>
@@ -1669,7 +1549,6 @@
     <string name="tafseer_commentary_range_single">Commentary on %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Commentary on %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Highlight</string>
-    <string name="tafseer_highlight_notes">Highlight Notes</string>
     <string name="tafseer_no_notes">No notes yet. Long-press the commentary to highlight and add a note.</string>
     <string name="tafseer_read_in_format">Read in %1$s</string>
     <string name="tafseer_no_commentary_format">No %1$s commentary for this ayah</string>
@@ -1678,10 +1557,12 @@
     <string name="tafseer_note_location">%1$s · Ayah %2$d</string>
     <string name="tafseer_add_note">Add a note…</string>
     <string name="tafseer_highlight_hint">Long-press the commentary to highlight</string>
-    <string name="tafseer_add_highlight">Add highlight</string>
-    <string name="tafseer_selection_active">Text selected</string>
-    <string name="tafseer_clear">Clear</string>
     <string name="tafseer_colour">Colour</string>
+    <string name="tafseer_colour_yellow">Yellow</string>
+    <string name="tafseer_colour_green">Green</string>
+    <string name="tafseer_colour_blue">Blue</string>
+    <string name="tafseer_colour_pink">Pink</string>
+    <string name="tafseer_colour_orange">Orange</string>
     <string name="tafseer_note_optional">Note (optional)</string>
     <string name="tafseer_delete_highlight_title">Delete highlight?</string>
     <string name="tafseer_delete_highlight_message">This removes the highlight and any note attached to it. This can\'t be undone.</string>
@@ -1698,8 +1579,6 @@
     <string name="middle_of_night">Middle of the Night</string>
     <string name="seventh_of_night">Seventh of the Night</string>
     <string name="twilight_angle">Twilight Angle</string>
-    <string name="manual_adjustments">Manual Adjustments (Minutes)</string>
-    <string name="adhan_notifications">Adhan Notifications</string>
     <!-- Prayer Settings summary subtitles that mirror the Notification Settings screen -->
     <string name="prayer_settings_notifications_off">Notifications off</string>
     <string name="prayer_settings_all_prayers_enabled">All prayers enabled</string>
@@ -1843,7 +1722,6 @@
 
     <!-- Qaida screens -->
     <string name="qaida_letter_explorer">Letter explorer</string>
-    <string name="qaida_toggle_transliteration">Toggle transliteration</string>
     <string name="qaida_arabic_letters">The Arabic Letters</string>
     <string name="qaida_made_with_format">Made with %1$s</string>
     <string name="qaida_play_letter">Play letter</string>
@@ -1900,7 +1778,6 @@
     <string name="audio_preparing">Preparing Audio</string>
     <string name="audio_downloading_format" tools:ignore="PluralsCandidate">Downloading %1$d of %2$d ayahs</string>
     <string name="audio_ayah_progress_format">Ayah %1$d of %2$d</string>
-    <string name="audio_downloading_short_format">Downloading %1$d / %2$d…</string>
     <string name="audio_position_ayah_format">Ayah %1$d / %2$d</string>
     <string name="audio_position_page_format">p. %1$d</string>
     <string name="audio_position_juz_format">Juz %1$d</string>
@@ -1983,11 +1860,11 @@
     <string name="cd_dismiss_announcement">Dismiss announcement</string>
     <string name="cd_page_read">Page read</string>
     <string name="cd_mark_page_as_read">Mark page as read</string>
+    <string name="cd_mark_page_unread">Mark page as unread</string>
+    <string name="cd_page_unread">Page not read</string>
+    <string name="quran_page_marked_unread">Page marked as unread</string>
     <string name="picker_no_matches">No matches</string>
     <plurals name="qaida_a11y_stars_format"><item quantity="one">%1$d of %2$d star</item><item quantity="other">%1$d of %2$d stars</item></plurals>
-    <string name="qaida_continue_format">Continue · %1$s</string>
-    <string name="qaida_a11y_cell_format">%1$s, tap to hear</string>
-    <string name="qaida_a11y_cell_done_format">%1$s, tap to hear, done</string>
     <string name="qaida_a11y_letter_format">Letter %1$s</string>
     <string name="qaida_a11y_letter_heard_format">Letter %1$s, heard</string>
     <plurals name="qaida_a11y_lesson_complete_format"><item quantity="one">Lesson %1$d, %2$s, complete, %3$d of 3 star</item><item quantity="other">Lesson %1$d, %2$s, complete, %3$d of 3 stars</item></plurals>
@@ -2005,7 +1882,6 @@
     <string name="audio_percent_complete_format">%1$d%% complete</string>
     <string name="audio_now_playing">Now Playing</string>
     <string name="audio_paused">Paused</string>
-    <plurals name="surah_ayah_count_format"><item quantity="one">%1$d Ayah</item><item quantity="other">%1$d Ayahs</item></plurals>
     <string name="calendar_a11y_day_format">%1$s, %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s, %2$d %3$s %4$d, today</string>
     <string name="quran_copy_reference_format">- Surah %1$d, Ayah %2$d</string>
@@ -2042,11 +1918,8 @@
     <string name="monthly_fast_length_format">%1$s fast</string>
     <string name="stats_this_month">This Month</string>
     <string name="stats_this_year">This Year</string>
-    <string name="language_english">English</string>
-    <string name="location_detecting_location">Detecting Location…</string>
-    <string name="location_use_current_location">Use Current Location</string>
-    <string name="prayer_settings_your_location">Your location</string>
-    <string name="prayer_settings_high_latitude_notice_format">%1$s may be at a high latitude. Prayer times may vary significantly during summer months. Consider using Angle Based or One Seventh methods.</string>
+    <string name="location_detecting_location">Detecting location…</string>
+    <string name="location_use_current_location">Use current location</string>
     <string name="version_unknown">Unknown</string>
     <string name="sync_preparing">Preparing…</string>
     <string name="sync_transferred_format">%1$d%% transferred</string>
@@ -2065,14 +1938,11 @@
     <plurals name="help_guide_steps_format"><item quantity="one">%1$d step</item><item quantity="other">%1$d steps</item></plurals>
     <string name="error_generic">An error occurred</string>
     <string name="dua_repeat_count_format">%1$dx</string>
-    <string name="qaida_journey_title">My Qaida Journey</string>
-    <string name="qaida_lesson">Lesson</string>
     <string name="ai_retry_minutes_format">%1$d min</string>
     <string name="ai_retry_hours_format">%1$d h</string>
 
     <!-- Night worship hub (Tahajjud / Witr destination) -->
     <string name="night_worship_title">Night Worship</string>
-    <string name="night_worship_subtitle">Tahajjud, Witr and the last third of the night</string>
     <string name="night_worship_last_third">Last third of the night</string>
     <string name="night_worship_open_now">Open now</string>
     <string name="night_worship_opens_in">Opens in</string>
@@ -2099,10 +1969,11 @@
     <string name="zakat_settings">Zakat Settings</string>
     <string name="zakat_settings_subtitle">Nisab basis, metal prices and currency</string>
     <string name="zakat_metal_prices">Metal prices</string>
+    <string name="zakat_prices_stale_title">Update gold and silver prices</string>
+    <string name="zakat_prices_stale_message">These prices were entered in %1$s. Enter today’s prices in %2$s, or the nisab will be wrong.</string>
+    <string name="zakat_form_cleared">Form cleared</string>
+    <string name="zakat_calculation_deleted">Calculation deleted</string>
     <string name="zakat_settings_nisab_hint">Choose the basis your school of thought follows — the silver nisab works out lower than the gold one, so it applies to more people.</string>
-    <string name="fasting_log_on_subtitle">Logged — tap to undo</string>
-    <string name="fasting_log_off_subtitle">Not logged yet</string>
-    <string name="fasting_log_managed_in_sheet">Managed in the day\'s details</string>
     <string name="bookmarks_search_placeholder">Search saved</string>
     <string name="bookmarks_sort">Sort</string>
     <string name="bookmarks_sort_newest">Newest first</string>
@@ -2118,11 +1989,7 @@
     <string name="ai_error_consent_title">Ask with Proof is off</string>
     <string name="ai_error_consent">Turn it on in Search settings to ask a question. Keyword search across the Qur\'an, Hadith and duas works offline either way.</string>
     <string name="ai_consent_save_failed">That setting couldn\'t be saved. Please try again.</string>
-    <string name="tafseer_notes">Notes</string>
     <string name="tafseer_note_add">Add note</string>
-    <string name="tafseer_note_hint">Your reflection on this passage</string>
-    <string name="tafseer_note_edit">Edit</string>
-    <string name="quran_search_surahs">Search surahs</string>
     <string name="zakat_currency">Currency</string>
     <!-- Unit suffix on the gold/silver weight fields. Grams, abbreviated. -->
     <string name="zakat_unit_grams">g</string>
@@ -2176,20 +2043,6 @@
       Fasting — the "Go deeper" group. Same rule as More: these report, they do not restate the
       row's own title, and a row with nothing true to say gets no subtitle at all.
     -->
-    <string name="fasting_go_deeper">Go deeper</string>
-    <string name="fasting_log_a_fast">Log a fast</string>
-    <string name="fasting_row_calendar">Fasting calendar</string>
-    <plurals name="fasting_row_calendar_fasted">
-        <item quantity="one">%1$d fasted this month</item>
-        <item quantity="other">%1$d fasted this month</item>
-    </plurals>
-    <string name="fasting_row_recommended">Recommended fasts</string>
-    <string name="fasting_row_recommended_today">The next one is today</string>
-    <string name="fasting_row_recommended_tomorrow">The next one is tomorrow</string>
-    <plurals name="fasting_row_recommended_in_days">
-        <item quantity="one">The next one is in %1$d day</item>
-        <item quantity="other">The next one is in %1$d days</item>
-    </plurals>
     <string name="fasting_row_makeup">Makeup fasts</string>
     <plurals name="fasting_row_makeup_pending">
         <item quantity="one">%1$d still to make up</item>
@@ -2197,13 +2050,6 @@
     </plurals>
     <string name="fasting_row_makeup_none">Nothing outstanding</string>
     <string name="fasting_row_makeup_fidya">Nothing outstanding · %1$s fidya paid</string>
-    <string name="fasting_row_ramadan">Ramadan</string>
-    <string name="fasting_row_ramadan_day">Day %1$d</string>
-    <string name="fasting_row_ramadan_today">Begins today</string>
-    <plurals name="fasting_row_ramadan_in_days">
-        <item quantity="one">Begins in %1$d day</item>
-        <item quantity="other">Begins in %1$d days</item>
-    </plurals>
 
     <!-- More — the pinned shortcut row. -->
     <string name="more_pinned_title">Pinned</string>
@@ -2254,17 +2100,30 @@
     <string name="saved_kind_note">Note</string>
     <string name="khatam">Khatam</string>
     <string name="quran_browse_search_hint">Surah, juz 15, page 299</string>
-    <string name="quran_browse_page_start">p. %1$d</string>
-    <string name="quran_browse_juz_span">Juz %1$d–%2$d</string>
+    <string name="quran_browse_page_one">page %1$d</string>
+    <string name="quran_browse_pages_span">pages %1$d–%2$d</string>
+    <string name="quran_browse_about_surah">About %1$s</string>
     <string name="quran_browse_load_failed">The surah list couldn\'t be loaded</string>
     <string name="quran_browse_open_juz">Open juz %1$d</string>
     <string name="quran_browse_open_page">Open page %1$d</string>
     <string name="quran_browse_no_matches">Nothing matches that</string>
+    <string name="quran_browse_juz_header_cd">Juz %1$d, opens the juz</string>
+    <plurals name="quran_browse_verses">
+        <item quantity="one">%1$d verse</item>
+        <item quantity="other">%1$d verses</item>
+    </plurals>
+    <string name="quran_browse_verses_of">verses %1$d–%2$d of %3$d</string>
+    <string name="quran_browse_surah_continued">%1$s continued</string>
     <string name="quran_home_destination_browse_subtitle">All 114 surahs, by juz</string>
     <string name="quran_home_destination_saved_subtitle">Bookmarks, favourites and notes</string>
     <string name="quran_home_destination_khatam_subtitle">Read the Qur\'an to a plan</string>
     <string name="quran_home_recently_saved">Recently saved</string>
-    <string name="surah_info_revealed_in">Revealed in</string>
+    <string name="surah_info_revealed_in_makkah">Revealed in Makkah</string>
+    <string name="surah_info_revealed_in_madinah">Revealed in Madinah</string>
+    <string name="surah_info_sajdah">Sajdah</string>
+    <string name="surah_info_pages_label">Pages</string>
+    <string name="surah_info_rukus_label">Rukūʿ</string>
+    <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Read surah</string>
 
     <!-- Qur'an redesign: the ayah action sheet, the anchor bar, reading modes -->
@@ -2310,6 +2169,10 @@
     <string name="recitation_repeat_summary_surah">Repeat surah</string>
     <string name="recitation_speed_label">%1$s×</string>
     <string name="audio_downloading">Downloading %1$d of %2$d</string>
+    <string name="recitation_settings_active">Recitation settings, repeat or speed is on</string>
+    <string name="audio_position_short_format">%1$d / %2$d</string>
+    <string name="audio_time_remaining">-%1$s</string>
+    <string name="audio_open_controls">Open recitation controls</string>
 
     <!-- Qur'an redesign: today's khatam portion -->
     <string name="khatam_portion_within">%1$s %2$d–%3$d</string>
@@ -2339,9 +2202,11 @@
         <item quantity="other">%1$d-day streak</item>
     </plurals>
     <!-- Prayer Times: the solar day card -->
-    <string name="prayer_arc_cd">The sun\'s day: sunrise %1$s, sunset %2$s</string>
     <string name="prayer_window_lede">You are in the window of</string>
-    <string name="prayer_window_until">until %1$s</string>
+    <string name="picker_how_it_works">How it works</string>
+    <string name="prayer_window_until_left">until %1$s · %2$s left</string>
+    <string name="prayer_strip_times_cd">Prayer times: %1$s</string>
+    <string name="prayer_strip_window_cd">%1$s. You are in the window of %2$s, until %3$s.</string>
     <string name="prayer_daylight_lede">The day\'s arc</string>
     <string name="prayer_daylight_amount">%1$s of daylight</string>
     <string name="prayer_jumuah">Jumu\'ah</string>
@@ -2366,4 +2231,135 @@
     <string name="khatam_reading_activity">Reading activity</string>
     <string name="khatam_form_intro">A little, every day.</string>
     <string name="khatam_form_intro_detail">Choose a pace that works for you.</string>
+    <string name="notif_channel_adhan_name">Adhan</string>
+    <string name="notif_channel_adhan_no_vibration_name">Adhan (no vibration)</string>
+    <string name="notif_channel_adhan_description">Shown while the adhan plays at prayer time</string>
+    <string name="notif_channel_prayer_name">Prayer times</string>
+    <string name="notif_channel_prayer_description">Notifications for prayer times with Islamic reminders</string>
+    <string name="notif_channel_prayer_no_vibration_name">Prayer times (no vibration)</string>
+    <string name="notif_channel_prayer_no_vibration_description">Prayer time notifications without vibration</string>
+    <string name="notif_channel_prayer_silent_name">Prayer times (silent)</string>
+    <string name="notif_channel_prayer_silent_description">Prayer time notifications with no sound and no vibration</string>
+    <string name="notif_channel_daily_summary_name">Daily prayer summary</string>
+    <string name="notif_channel_daily_summary_description">Nightly summary of your daily prayer completion</string>
+    <string name="notif_channel_quran_audio_name">Quran audio</string>
+    <string name="notif_channel_quran_audio_description">Quran audio playback controls</string>
+    <string name="notif_quran_downloading">Downloading ayahs: %1$d of %2$d</string>
+    <string name="notif_adhan_fallback_title">%1$s adhan</string>
+    <string name="notif_adhan_tap_to_stop">Tap to stop</string>
+    <string name="notif_adhan_stop">Stop adhan</string>
+    <string name="notif_reflection_generic">It\'s time for %1$s prayer.</string>
+    <string name="notif_summary_big_all_done">You\'ve completed all %1$d prayers today.\n\nKeep up this beautiful consistency!\n\"Those who maintain their prayers will have light, proof, and salvation on the Day of Resurrection.\"</string>
+    <string name="notif_summary_big_all_missed">Today\'s prayers have passed.\n\nDon\'t lose hope - Allah\'s mercy is vast.\nConsider making up missed prayers (Qada).\n\n\"Say: O My servants who have transgressed against themselves, do not despair of the mercy of Allah.\" - Quran 39:53</string>
+    <string name="notif_summary_big_progress">Today\'s progress: %1$d/%2$d prayers</string>
+    <string name="notif_summary_big_missed">Missed: %1$s</string>
+    <string name="notif_summary_big_closing">May tomorrow be a better day, insha\'Allah.</string>
+    <string-array name="notif_reflections_fajr">
+        <item>\"Prayer is better than sleep.\" Start your day blessed.</item>
+        <item>The angels witness Fajr. Be among those who answer the call.</item>
+        <item>Wake up to Allah\'s mercy. The early morning holds special blessings.</item>
+        <item>\"The two rakats of Fajr are better than the world and all it contains.\"</item>
+        <item>Begin your day in remembrance of Allah. Success follows those who pray.</item>
+    </string-array>
+    <string-array name="notif_reflections_dhuhr">
+        <item>Pause from your work and connect with your Creator.</item>
+        <item>The midday prayer brings tranquility to a busy day.</item>
+        <item>Take a moment to recharge your soul with Dhuhr.</item>
+        <item>\"Indeed, prayer prohibits immorality and wrongdoing.\"</item>
+        <item>A few minutes with Allah can transform your entire day.</item>
+    </string-array>
+    <string-array name="notif_reflections_asr">
+        <item>\"Guard strictly the prayers, especially the middle prayer.\"</item>
+        <item>The afternoon prayer - don\'t let it pass unnoticed.</item>
+        <item>Asr: A moment of reflection as the day progresses.</item>
+        <item>The Prophet (PBUH) emphasized the importance of Asr. Answer the call.</item>
+        <item>Pause and pray. Allah awaits your conversation.</item>
+    </string-array>
+    <string-array name="notif_reflections_maghrib">
+        <item>As the sun sets, rise in worship of the Most High.</item>
+        <item>End your day\'s work with gratitude to Allah.</item>
+        <item>The night begins with Maghrib. Start it right.</item>
+        <item>\"Whoever prays the two cool prayers will enter Paradise.\"</item>
+        <item>Witness the beauty of sunset and thank your Creator.</item>
+    </string-array>
+    <string-array name="notif_reflections_isha">
+        <item>Complete your daily prayers with Isha.</item>
+        <item>\"If they only knew what was in Isha and Fajr...\"</item>
+        <item>The night prayer - your final conversation with Allah today.</item>
+        <item>Isha: Seal your day with blessings and forgiveness.</item>
+        <item>Let your last act of the day be worship.</item>
+    </string-array>
+    <string-array name="notif_reflections_sunrise">
+        <item>Whoever prays Fajr, then remembers Allah until sunrise and prays two rak\'ahs, earns the reward of a Hajj and Umrah.</item>
+        <item>A new day of mercy and opportunity begins — seize its blessings.</item>
+        <item>The Duha prayer is a charity due for every joint of the body.</item>
+    </string-array>
+    <string-array name="notif_summary_all_done_messages">
+        <item>Masha\'Allah! You\'ve completed all your prayers today.</item>
+        <item>Alhamdulillah! A perfect day of prayer.</item>
+        <item>Well done! All 5 prayers completed today.</item>
+        <item>Allah is pleased with those who maintain their prayers.</item>
+        <item>Barakallahu feek! You\'ve fulfilled your duty today.</item>
+    </string-array>
+    <string-array name="notif_summary_some_missed_messages">
+        <item>Remember, it\'s never too late to make up missed prayers.</item>
+        <item>Don\'t lose hope in Allah\'s mercy. Make qada for missed prayers.</item>
+        <item>Tomorrow is a new opportunity to maintain all prayers.</item>
+        <item>Seek Allah\'s forgiveness and strive to do better.</item>
+    </string-array>
+    <string-array name="notif_summary_all_missed_messages">
+        <item>Today\'s prayers were missed, but Allah\'s door is always open.</item>
+        <item>Make tawbah and start fresh tomorrow, insha\'Allah.</item>
+        <item>Don\'t despair. Allah loves those who return to Him.</item>
+    </string-array>
+    <string name="error_location_permission">Allow location access to detect where you are.</string>
+    <string name="error_location_not_detected">Couldn\'t detect your location. Try again, or search for your city.</string>
+    <string name="error_location_search_failed">Couldn\'t search for places. Check your connection and try again.</string>
+    <string name="error_location_save_failed">Couldn\'t save this location. Please try again.</string>
+    <string name="error_onboarding_status">Couldn\'t read your setup. Please try again.</string>
+    <string name="error_onboarding_complete">Couldn\'t finish setup. Please try again.</string>
+    <string name="error_adhan_download_failed">Couldn\'t download the adhan. Check your internet connection.</string>
+    <string name="error_adhan_preview_failed">Couldn\'t play the adhan preview.</string>
+    <string name="location_unnamed">Your location</string>
+    <string name="notif_permission_blocked_title">Notifications are blocked</string>
+    <string name="notif_permission_blocked_message">Prayer alerts can\'t appear until you allow notifications for Nimaz.</string>
+    <string name="notif_permission_allow">Allow</string>
+    <string name="cd_state_expanded">Expanded</string>
+    <string name="cd_state_collapsed">Collapsed</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="calendar_no_events_title">No events</string>
+    <string name="calendar_no_events_message">There are no Islamic events on this day or coming up soon.</string>
+    <string name="calendar_day_no_events">No events on this day</string>
+    <string name="calendar_selected_day_format">%1$s · %2$s</string>
+    <string name="detail_placeholder_message">It opens here.</string>
+    <string name="detail_placeholder_dua">Choose a category</string>
+    <string name="detail_placeholder_hadith">Choose a collection</string>
+    <string name="detail_placeholder_name">Choose a name</string>
+    <string name="detail_placeholder_surah">Choose a surah</string>
+    <string name="detail_placeholder_khatam">Choose a khatam</string>
+    <string name="detail_placeholder_more">Choose a page</string>
+    <string name="detail_placeholder_setting">Choose a setting</string>
+    <string name="about_github_profile">GitHub profile</string>
+    <string name="about_linkedin_profile">LinkedIn profile</string>
+    <string name="notif_channel_announcements_name">Updates &amp; Announcements</string>
+    <string name="notif_channel_announcements_description">Feature announcements, changelog highlights and policy updates</string>
+    <!-- Batch 4: tasbih controls and Choose dhikr (P14, U17) -->
+    <string name="tasbih_sound">Sound</string>
+    <string name="tasbih_vibration">Vibration</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="tasbih_count_reset">Count reset</string>
+    <string name="tasbih_favourites_empty_hint">Tap the star on a dhikr to keep it here.</string>
+    <string name="tasbih_mine_empty_title">No dhikr of your own yet</string>
+    <string name="tasbih_mine_empty_hint">Make one with New tasbih below.</string>
+    <string name="tasbih_tab_empty_title">Nothing here yet</string>
+    <string name="tasbih_recent">Recent</string>
+    <string name="tasbih_target_and_today">Target and today\'s count</string>
+    <string name="qaida_path_unlock_hint">Finish lesson %1$d</string>
+    <string name="qaida_path_you_are_here">You are here</string>
+    <string name="qaida_path_lesson_title" translatable="false">%1$d · %2$s</string>
+    <!-- The bottom bar / navigation rail. `quran` and `more` are reused for the other two tabs. -->
+    <string name="nav_tab_home">Home</string>
+    <string name="nav_tab_tasbih">Tasbih</string>
+    <string name="nav_tab_qibla">Qibla</string>
 </resources>

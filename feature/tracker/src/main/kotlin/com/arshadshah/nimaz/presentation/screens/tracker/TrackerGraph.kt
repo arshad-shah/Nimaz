@@ -59,7 +59,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     taggedComposable<Route.Tasbih>(ScreenTags.Tasbih) {
         TasbihScreen(
             onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onNavigateToChooseDhikr = { navController.navigate(Route.TasbihPresets) },
+            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
             onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
             onNavigateToSettings = { navController.navigate(Route.Settings) }
         )
@@ -100,7 +100,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     taggedComposable<Route.TasbihHome>(ScreenTags.TasbihHome) {
         TasbihScreen(
             onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onNavigateToChooseDhikr = { navController.navigate(Route.TasbihPresets) },
+            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
             onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
             onNavigateToSettings = { navController.navigate(Route.Settings) }
         )
@@ -110,7 +110,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
         val route = backStackEntry.toRoute<Route.TasbihCounter>()
         TasbihScreen(
             onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onNavigateToChooseDhikr = { navController.navigate(Route.TasbihPresets) },
+            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
             onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
             onNavigateToSettings = { navController.navigate(Route.Settings) },
             openPresetId = route.presetId,

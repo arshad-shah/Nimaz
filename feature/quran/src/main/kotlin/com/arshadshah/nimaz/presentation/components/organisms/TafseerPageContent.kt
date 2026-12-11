@@ -10,13 +10,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +24,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.EditNote
@@ -50,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +81,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.QuranOrnamentalDivider
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceTile
 import com.arshadshah.nimaz.presentation.components.molecules.NimazConfirmDialog
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
@@ -95,6 +96,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.parseColor
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.theme.asTranslationText
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 
 /**
  * What the highlight editor sheet is currently working on: a brand-new highlight
@@ -155,6 +157,16 @@ fun TafseerPageContent(
     onNotesClick: () -> Unit = {},
     onSelectionActive: (Boolean) -> Unit = {},
     textSize: Float = 16f,
+    /**
+     * The verse's place in the surah, for verse-by-verse arrows. With [ayahCount] > 0 the bar's
+     * arrows step through this commentary's pages and then on to the neighbouring verse
+     * ([onPreviousAyah]/[onNextAyah]), and its position reads "255 / 286". Left at 0 the arrows
+     * page the commentary only, as they did before.
+     */
+    ayahIndex: Int = 0,
+    ayahCount: Int = 0,
+    onPreviousAyah: () -> Unit = {},
+    onNextAyah: () -> Unit = {},
 ) {
     var editorTarget by remember { mutableStateOf<EditorTarget?>(null) }
 
@@ -204,175 +216,213 @@ fun TafseerPageContent(
 
         // ── Scrollable Content ──
         Box(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 16.dp)
+            val scrollbarScrollState = rememberScrollState()
+            // A new page, or a new block, starts at its top. The scroll position used to carry
+            // over, so reading to the end of a page and tapping Next opened the next one at its
+            // end.
+            LaunchedEffect(safeContentPage, tafseer?.id) { scrollbarScrollState.scrollTo(0) }
+            NimazScrollbarBox(
+                state = scrollbarScrollState,
+                modifier = Modifier.fillMaxSize(),
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
+                    modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)
+                        .padding(bottom = 16.dp)
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                        // Arabic ayah text on first content page
-                        if (safeContentPage == 0) {
-                            ArabicText(
-                                text = ayah.textArabic,
-                                size = ArabicTextSize.LARGE,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp)
-                            )
-                            QuranOrnamentalDivider()
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                            val translation = ayah.translation
-                            if (!translation.isNullOrBlank()) {
-                                Text(
-                                    text = translation,
-                                    style = MaterialTheme.typography.bodyMedium
-                                        .asTranslationText(translationLanguage),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                            // Arabic ayah text on first content page
+                            if (safeContentPage == 0) {
+                                ArabicText(
+                                    text = ayah.textArabic,
+                                    size = ArabicTextSize.LARGE,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 8.dp)
+                                        .padding(vertical = 12.dp)
                                 )
                                 QuranOrnamentalDivider()
+
+                                val translation = ayah.translation
+                                if (!translation.isNullOrBlank()) {
+                                    Text(
+                                        text = translation,
+                                        style = MaterialTheme.typography.bodyMedium
+                                            .asTranslationText(translationLanguage),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp)
+                                    )
+                                    QuranOrnamentalDivider()
+                                }
+
+                                if (topics.isNotEmpty()) {
+                                    AyahTopicChips(
+                                        topics = topics,
+                                        onTopicClick = onTopicClick,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
                             }
 
-                            if (topics.isNotEmpty()) {
-                                AyahTopicChips(
-                                    topics = topics,
-                                    onTopicClick = onTopicClick,
-                                    modifier = Modifier.padding(bottom = 8.dp)
+                            if (safeContentPage > 0 && topics.isNotEmpty()) {
+                                var expanded by remember { mutableStateOf(false) }
+                                NimazButton(
+                                    text = stringResource(R.string.quran_ayah_topics),
+                                    onClick = { expanded = !expanded },
+                                    variant = NimazButtonVariant.TEXT,
                                 )
+                                if (expanded) AyahTopicChips(topics, onTopicClick)
                             }
-                        }
 
-                        if (safeContentPage > 0 && topics.isNotEmpty()) {
-                            var expanded by remember { mutableStateOf(false) }
-                            NimazButton(
-                                text = stringResource(R.string.quran_ayah_topics),
-                                onClick = { expanded = !expanded },
-                                variant = NimazButtonVariant.TEXT,
-                            )
-                            if (expanded) AyahTopicChips(topics, onTopicClick)
-                        }
-
-                        // Tafseer text
-                        if (tafseerPages.isNotEmpty() && tafseer != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            // Says what it's showing: a block covers a contiguous ayah
-                            // range, not just the ayah currently on screen (#329).
-                            Text(
-                                text = if (tafseer.ayahStart == tafseer.ayahEnd) {
-                                    stringResource(
-                                        R.string.tafseer_commentary_range_single,
-                                        tafseer.surahNumber,
-                                        tafseer.ayahStart
-                                    )
-                                } else {
-                                    stringResource(
-                                        R.string.tafseer_commentary_range_span,
-                                        tafseer.surahNumber,
-                                        tafseer.ayahStart,
-                                        tafseer.ayahEnd
-                                    )
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(bottom = 6.dp)
-                            )
-                            AnimatedContent(
-                                targetState = safeContentPage,
-                                transitionSpec = {
-                                    if (targetState > initialState) {
-                                        androidx.compose.animation.slideInHorizontally { it } togetherWith
-                                                androidx.compose.animation.slideOutHorizontally { -it }
+                            // Tafseer text
+                            if (tafseerPages.isNotEmpty() && tafseer != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                // Says what it's showing: a block covers a contiguous ayah
+                                // range, not just the ayah currently on screen (#329).
+                                Text(
+                                    text = if (tafseer.ayahStart == tafseer.ayahEnd) {
+                                        stringResource(
+                                            R.string.tafseer_commentary_range_single,
+                                            tafseer.surahNumber,
+                                            tafseer.ayahStart
+                                        )
                                     } else {
-                                        androidx.compose.animation.slideInHorizontally { -it } togetherWith
-                                                androidx.compose.animation.slideOutHorizontally { it }
-                                    }
-                                },
-                                label = "tafseer_page"
-                            ) { pageIndex ->
-                                val animPage =
-                                    tafseerPages[pageIndex.coerceIn(0, tafseerPages.lastIndex)]
-                                val animHighlights = highlightsForPage(highlights, animPage)
-
-                                TafseerHighlightableText(
-                                    text = animPage.text,
-                                    highlights = animHighlights,
-                                    onSelectionChange = { start, end ->
-                                        if (start < 0) {
-                                            selStart = -1; selEnd = -1
-                                        } else {
-                                            selStart = start; selEnd = end
-                                        }
-                                    },
-                                    onHighlightTapped = { tapped ->
-                                        // Remapped to page-local; resolve the full highlight by id.
-                                        val full = highlights.find { it.id == tapped.id }
-                                        if (full != null) {
-                                            val s =
-                                                full.startOffset.coerceIn(0, tafseerFullText.length)
-                                            val e =
-                                                full.endOffset.coerceIn(s, tafseerFullText.length)
-                                            editorTarget = EditorTarget.Existing(
-                                                highlight = full,
-                                                snippet = tafseerFullText.substring(s, e)
-                                            )
-                                            clearSelection()
-                                        }
-                                    },
-                                    clearSelectionToken = clearSelectionToken,
-                                    textSize = textSize,
-                                    onHighlightSelection = { start, end ->
-                                        val s = start.coerceIn(0, animPage.text.length)
-                                        val e = end.coerceIn(s, animPage.text.length)
-                                        if (s < e) editorTarget = EditorTarget.New(
-                                            animPage.globalStartOffset + s,
-                                            animPage.globalStartOffset + e,
-                                            animPage.text.substring(s, e),
+                                        stringResource(
+                                            R.string.tafseer_commentary_range_span,
+                                            tafseer.surahNumber,
+                                            tafseer.ayahStart,
+                                            tafseer.ayahEnd
                                         )
                                     },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(bottom = 6.dp)
+                                )
+                                // Discoverability hint for the long-press gesture. It sits above
+                                // the commentary, not after it: once the bar grew verse arrows,
+                                // a full page of commentary pushed a trailing hint off a phone's
+                                // first screen.
+                                if (highlights.isEmpty() && !hasSelection) {
+                                    TafseerHighlightHint()
+                                }
+                                AnimatedContent(
+                                    targetState = safeContentPage,
+                                    transitionSpec = {
+                                        if (targetState > initialState) {
+                                            androidx.compose.animation.slideInHorizontally { it } togetherWith
+                                                    androidx.compose.animation.slideOutHorizontally { -it }
+                                        } else {
+                                            androidx.compose.animation.slideInHorizontally { -it } togetherWith
+                                                    androidx.compose.animation.slideOutHorizontally { it }
+                                        }
+                                    },
+                                    label = "tafseer_page"
+                                ) { pageIndex ->
+                                    val animPage =
+                                        tafseerPages[pageIndex.coerceIn(0, tafseerPages.lastIndex)]
+                                    val animHighlights = highlightsForPage(highlights, animPage)
+
+                                    TafseerHighlightableText(
+                                        text = animPage.text,
+                                        highlights = animHighlights,
+                                        onSelectionChange = { start, end ->
+                                            if (start < 0) {
+                                                selStart = -1; selEnd = -1
+                                            } else {
+                                                selStart = start; selEnd = end
+                                            }
+                                        },
+                                        onHighlightTapped = { tapped ->
+                                            // Remapped to page-local; resolve the full highlight by id.
+                                            val full = highlights.find { it.id == tapped.id }
+                                            if (full != null) {
+                                                val s =
+                                                    full.startOffset.coerceIn(0, tafseerFullText.length)
+                                                val e =
+                                                    full.endOffset.coerceIn(s, tafseerFullText.length)
+                                                editorTarget = EditorTarget.Existing(
+                                                    highlight = full,
+                                                    snippet = tafseerFullText.substring(s, e)
+                                                )
+                                                clearSelection()
+                                            }
+                                        },
+                                        clearSelectionToken = clearSelectionToken,
+                                        textSize = textSize,
+                                        onHighlightSelection = { start, end ->
+                                            val s = start.coerceIn(0, animPage.text.length)
+                                            val e = end.coerceIn(s, animPage.text.length)
+                                            if (s < e) editorTarget = EditorTarget.New(
+                                                animPage.globalStartOffset + s,
+                                                animPage.globalStartOffset + e,
+                                                animPage.text.substring(s, e),
+                                            )
+                                        },
+                                    )
+                                }
+                            } else {
+                                TafseerEmptyState(
+                                    selectedSource = selectedSource,
+                                    availableSources = availableSources,
+                                    onSourceSwitch = onSourceSwitch
                                 )
                             }
-                        } else {
-                            TafseerEmptyState(
-                                selectedSource = selectedSource,
-                                availableSources = availableSources,
-                                onSourceSwitch = onSourceSwitch
-                            )
-                        }
 
-                        // Discoverability hint for the long-press gesture.
-                        if (tafseerPages.isNotEmpty() && highlights.isEmpty() && !hasSelection) {
-                            TafseerHighlightHint()
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
         }
 
         // ── Bottom bar (page nav + actions) — matches the Dua/Hadith readers ──
+        // With a surah to move through, the arrows are the reader's way through the tafseer:
+        // a long commentary's pages first, then on to the next verse, so a reader never has to
+        // go back to the Quran to read the following ayah's commentary.
+        val byAyah = ayahCount > 0
+        val pageBack = safeContentPage > 0
+        val pageOn = safeContentPage < totalContentPages - 1
+        val pagePosition = stringResource(R.string.quran_home_page_format, safeContentPage + 1)
         NimazReaderBottomBar(
-            currentPage = safeContentPage,
-            pageCount = totalContentPages,
-            onPrev = { if (safeContentPage > 0) onContentPageChanged(safeContentPage - 1) },
-            onNext = {
-                if (safeContentPage < totalContentPages - 1) onContentPageChanged(safeContentPage + 1)
+            currentPage = if (byAyah) ayahIndex else safeContentPage,
+            pageCount = if (byAyah) ayahCount else totalContentPages,
+            onPrev = {
+                when {
+                    pageBack -> onContentPageChanged(safeContentPage - 1)
+                    byAyah && ayahIndex > 0 -> onPreviousAyah()
+                }
             },
-            prevContentDescription = stringResource(R.string.cd_previous_page),
-            nextContentDescription = stringResource(R.string.cd_next_page)
+            onNext = {
+                when {
+                    pageOn -> onContentPageChanged(safeContentPage + 1)
+                    byAyah && ayahIndex < ayahCount - 1 -> onNextAyah()
+                }
+            },
+            prevContentDescription = stringResource(
+                if (!byAyah || pageBack) R.string.cd_previous_page else R.string.cd_previous_ayah_audio
+            ),
+            nextContentDescription = stringResource(
+                if (!byAyah || pageOn) R.string.cd_next_page else R.string.cd_next_ayah_audio
+            ),
+            canGoPrevious = pageBack || (byAyah && ayahIndex > 0),
+            canGoNext = pageOn || (byAyah && ayahIndex < ayahCount - 1),
+            indicator = if (byAyah) {
+                val verse = "${ayah.ayahNumber} / $ayahCount"
+                if (totalContentPages > 1) "$verse · $pagePosition" else verse
+            } else {
+                null
+            },
         ) {
             NimazPillActionButton(
                 icon = Icons.Outlined.EditNote,
@@ -457,7 +507,7 @@ private fun TafseerHighlightHint() {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)
+            .padding(bottom = 8.dp)
     ) {
         NimazIcon(
             imageVector = Icons.Outlined.TouchApp,
@@ -475,6 +525,7 @@ private fun TafseerHighlightHint() {
 
 // ── Highlight editor (one-step colour + note) ─────────────────────────────────
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HighlightEditorSheetContent(
     snippet: String,
@@ -513,38 +564,36 @@ internal fun HighlightEditorSheetContent(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Colour picker (the previously-separate step, now inline).
+        // Colour picker (the previously-separate step, now inline). A choice made by eye, so
+        // picture tiles: each colour a radio with its name under it, the chosen one outlined in
+        // primary with the filled mark in its corner — the app's one look for a chosen picture.
+        // Each tile is as wide as its name (64dp at least, so short names sit evenly) and the
+        // row wraps rather than squeezing: five equal fifths cut "Merah jambu" to "Mer…" on a
+        // 360dp phone at 130% text.
         NimazSheetSectionLabel(text = stringResource(R.string.tafseer_colour))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NimazChoiceDefaults.Gap),
+            verticalArrangement = Arrangement.spacedBy(NimazChoiceDefaults.Gap),
         ) {
             highlightColors.forEach { (hex, name) ->
-                val isSelected = hex == selectedColor
-                Box(
-                    contentAlignment = Alignment.Center,
+                NimazChoiceTile(
+                    label = stringResource(name),
+                    selected = hex == selectedColor,
+                    onClick = { selectedColor = hex },
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(parseColor(hex))
-                        .then(
-                            if (isSelected) Modifier.border(
-                                3.dp,
-                                MaterialTheme.colorScheme.primary,
-                                CircleShape
-                            ) else Modifier
-                        )
-                        .clickable { selectedColor = hex }
+                        .widthIn(min = 64.dp)
+                        .width(IntrinsicSize.Max),
+                    pictureModifier = Modifier.size(40.dp),
+                    pictureShape = CircleShape,
                 ) {
-                    if (isSelected) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = stringResource(R.string.cd_item_selected, name),
-                            tint = com.arshadshah.nimaz.presentation.theme.NimazColors.OnSurfaceLight,
-                            iconSize = 20.dp
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(parseColor(hex)),
+                    )
                 }
             }
         }

@@ -15,7 +15,7 @@ pluginManagement {
     includeBuild("build-logic")
 }
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -34,6 +34,7 @@ include(":core:datastore")
 include(":core:data")
 include(":core:ui")
 include(":core:navigation")
+include(":core:rail")
 include(":feature:widget")
 include(":feature:onboarding")
 include(":feature:about")

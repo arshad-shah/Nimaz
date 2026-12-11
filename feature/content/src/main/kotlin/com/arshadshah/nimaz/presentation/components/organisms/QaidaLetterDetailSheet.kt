@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +35,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.molecules.QaidaLetterForms
 import com.arshadshah.nimaz.presentation.components.molecules.QaidaMakhrajHelper
-import com.arshadshah.nimaz.presentation.components.molecules.QaidaArticulationDiagram
 import com.arshadshah.nimaz.presentation.theme.NimazCornerRadius
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -127,7 +127,6 @@ fun QaidaLetterDetailSheet(
         QaidaLetterForms(letter)
 
         SectionLabel(stringResource(R.string.qaida_where_made))
-        QaidaArticulationDiagram(glyph = letter.letterArabic, detail = letter.makhrajDetail)
         QaidaMakhrajHelper(area = letter.makhrajArea, detail = letter.makhrajDetail)
     }
 }
@@ -136,6 +135,8 @@ fun QaidaLetterDetailSheet(
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
+        // A heading, so TalkBack can jump between sections (U20).
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

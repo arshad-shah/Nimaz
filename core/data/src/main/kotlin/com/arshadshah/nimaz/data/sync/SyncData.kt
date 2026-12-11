@@ -377,5 +377,7 @@ data class SyncZakatHistory(
     val isPaid: Boolean,
     val paidAt: Long?,
     val notes: String?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** ISO 4217 code (C3). Defaulted so a payload from an older build still decodes. */
+    val currency: String = "",
 )

@@ -22,9 +22,6 @@ interface DuaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCategories(categories: List<DuaCategoryEntity>)
 
-    @Query("SELECT COUNT(*) FROM dua_categories")
-    suspend fun categoryCount(): Int
-
     @Query("DELETE FROM dua_categories")
     suspend fun deleteAllCategories()
 

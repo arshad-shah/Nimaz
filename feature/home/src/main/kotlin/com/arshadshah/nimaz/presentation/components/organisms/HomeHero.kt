@@ -43,12 +43,12 @@ import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.components.atoms.glassBackdropSource
 import com.arshadshah.nimaz.presentation.components.atoms.rememberGlassBackdrop
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.foundation.tokens.getArabicPrayerName
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import com.arshadshah.nimaz.presentation.theme.LocalUseHijriPrimary
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.time.Clock
@@ -88,9 +88,11 @@ fun HomeHero(
     val clock = formatClockTime(nowLocalTime.hour, nowLocalTime.minute, use24Hour)
 
     val backdrop = rememberGlassBackdrop()
-    val moonFraction = remember {
+    // Keyed on today's date: read once, the moon stayed on the night the screen was opened (P9).
+    val today by rememberToday()
+    val moonFraction = remember(today) {
         MoonPhase.fractionForEpochMillis(
-            LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
     }
     val useHijriPrimary = LocalUseHijriPrimary.current
@@ -186,7 +188,7 @@ fun HomeHero(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = nextPrayer?.displayName ?: "—",
+                            text = nextPrayer?.let { localizedPrayerName(it) } ?: "—",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -223,11 +225,6 @@ fun HomeHero(
             }
         }
     }
-}
-
-private fun minuteFractionNow(): Float {
-    val now = LocalTime.now()
-    return (now.hour * 60 + now.minute) / 1440f
 }
 
 /** Sky-banner height — matches the original hero's height. */

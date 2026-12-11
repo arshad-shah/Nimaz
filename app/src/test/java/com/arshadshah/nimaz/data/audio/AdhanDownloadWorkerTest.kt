@@ -14,6 +14,12 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
+import org.junit.Assert.assertThrows
+import kotlinx.coroutines.CancellationException
+import io.mockk.verify
+import io.mockk.unmockkObject
+import io.mockk.mockkObject
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -148,14 +154,31 @@ class AdhanDownloadWorkerTest {
     }
 
     @Test
-    fun `one variant failing does not abort the other`() {
+    fun `one variant failing does not abort the other, and the job retries for it`() {
         // Downloads are tolerated per variant: a bad Fajr URL must not cost the regular adhan.
         coEvery { audioManager.downloadAdhan(any(), eq(false), any(), any()) } returns true
         coEvery { audioManager.downloadAdhan(any(), eq(true), any(), any()) } returns false
 
         val result = runBlocking { worker().doWork() }
 
-        assertThat(result).isEqualTo(ListenableWorker.Result.success())
+        // A false return is a failure: it used to report success with the Fajr file missing.
+        assertThat(result).isEqualTo(ListenableWorker.Result.retry())
         coVerify { audioManager.downloadAdhan(AdhanSound.MISHARY, false, any(), any()) }
+    }
+
+    @Test
+    fun `being stopped by WorkManager is not reported as a crash or retried`() {
+        // WorkManager stops a job by cancelling its coroutine. The catch-all used to catch that
+        // CancellationException, record it as a crash and return Result.retry() — a normal stop
+        // reported as a failure and scheduled to run again.
+        coEvery { audioManager.downloadAdhan(any(), any(), any(), any()) } throws
+            CancellationException("stopped by WorkManager")
+        mockkObject(CrashReporter)
+        try {
+            assertThrows(CancellationException::class.java) { runBlocking { worker().doWork() } }
+            verify(exactly = 0) { CrashReporter.recordException(any()) }
+        } finally {
+            unmockkObject(CrashReporter)
+        }
     }
 }

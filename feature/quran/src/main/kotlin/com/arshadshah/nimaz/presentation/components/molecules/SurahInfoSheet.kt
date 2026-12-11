@@ -10,7 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,8 +102,14 @@ fun SurahInfoSheet(
     sectionCount: Int,
     passageCount: Int,
     subjectCount: Int,
-    startPage: Int,
-    juzNumber: Int,
+    /** The pages the surah is printed on in the active edition, first to last. */
+    pages: IntRange,
+    /** The juz it runs through. */
+    juz: IntRange,
+    /** How many rukūʿ it is divided into; null where the structure data has not loaded. */
+    rukuCount: Int?,
+    /** Whether one of its verses is a verse of prostration. */
+    hasSajdah: Boolean,
     onDismiss: () -> Unit,
     onReadSurah: () -> Unit,
     onListen: () -> Unit,
@@ -122,8 +128,11 @@ fun SurahInfoSheet(
         // differ the second one is worth showing; where they do not, saying it twice is not
         // extra information, and inventing an English meaning the data does not hold would be
         // worse than saying nothing.
-        subtitle = surah.nameTransliteration
-            .takeIf { it.isNotBlank() && !it.equals(surah.nameEnglish, ignoreCase = true) },
+        subtitle = listOfNotNull(
+            surah.nameTransliteration
+                .takeIf { it.isNotBlank() && !it.equals(surah.nameEnglish, ignoreCase = true) },
+            stringResource(R.string.surah_number_format, surah.number),
+        ).joinToString(" · "),
         icon = Icons.AutoMirrored.Filled.MenuBook,
         // The Arabic name is not a badge. A chip sets it in the UI's Latin face at label size,
         // where the diacritics collide and the ligatures break; it belongs in the Arabic face,
@@ -148,34 +157,17 @@ fun SurahInfoSheet(
                 )
             }
 
-            SurahMetaStrip(
-                stats = listOf(
-                    SurahMetaStat(
-                        icon = Icons.Default.FormatListNumbered,
-                        label = stringResource(R.string.quran_verses_label),
-                        value = surah.ayahCount.toString(),
-                    ),
-                    SurahMetaStat(
-                        icon = Icons.Default.Layers,
-                        label = stringResource(R.string.quran_juz_label),
-                        value = juzNumber.toString(),
-                    ),
-                    SurahMetaStat(
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        label = stringResource(R.string.quran_page_label),
-                        value = (if (startPage > 0) startPage else surah.startPage).toString(),
-                    ),
-                    SurahMetaStat(
-                        icon = Icons.Default.Mosque,
-                        label = stringResource(R.string.surah_info_revealed_in),
-                        value = if (surah.revelationType == RevelationType.MECCAN) {
-                            stringResource(R.string.quran_home_makkah)
-                        } else {
-                            stringResource(R.string.quran_home_madinah)
-                        },
-                    ),
+            // Option B: where it was revealed (and Sajdah, for the fourteen surahs with a verse
+            // of prostration) as chips, then the surah's whole span as one row of tiles. These
+            // used to say only where the surah starts — "Juz 1 · Page 2" for a surah that runs
+            // across juz 1–3 and pages 2–49.
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SurahFactChips(
+                    isMeccan = surah.revelationType == RevelationType.MECCAN,
+                    hasSajdah = hasSajdah,
                 )
-            )
+                SurahStatTiles(tiles = surahStatTiles(surah.ayahCount, pages, juz, rukuCount))
+            }
 
             summary?.takeIf { it.isNotBlank() }?.let { CollapsibleSummary(text = it) }
 
@@ -228,3 +220,52 @@ fun SurahInfoSheet(
         }
     }
 }
+
+/** The four Option B tiles: verses, juz, pages and rukūʿ (the last only where it is known). */
+@Composable
+private fun surahStatTiles(
+    verses: Int,
+    pages: IntRange,
+    juz: IntRange,
+    rukuCount: Int?,
+): List<SurahStatTile> = listOfNotNull(
+    SurahStatTile(
+        icon = Icons.Default.FormatListNumbered,
+        value = verses.toString(),
+        label = stringResource(R.string.quran_verses_label),
+    ),
+    // One juz reads "Juz 30", never "30–30".
+    if (juz.first == juz.last) {
+        SurahStatTile(
+            icon = Icons.Default.Layers,
+            value = stringResource(R.string.quran_home_juz_indicator, juz.first),
+            label = null,
+        )
+    } else {
+        SurahStatTile(
+            icon = Icons.Default.Layers,
+            value = stringResource(R.string.surah_info_number_range, juz.first, juz.last),
+            label = stringResource(R.string.quran_juz_label),
+        )
+    },
+    if (pages.first == pages.last) {
+        SurahStatTile(
+            icon = Icons.Default.Description,
+            value = pages.first.toString(),
+            label = stringResource(R.string.quran_page_label),
+        )
+    } else {
+        SurahStatTile(
+            icon = Icons.Default.Description,
+            value = stringResource(R.string.surah_info_number_range, pages.first, pages.last),
+            label = stringResource(R.string.surah_info_pages_label),
+        )
+    },
+    rukuCount?.takeIf { it > 0 }?.let {
+        SurahStatTile(
+            icon = Icons.AutoMirrored.Filled.MenuBook,
+            value = it.toString(),
+            label = stringResource(R.string.surah_info_rukus_label),
+        )
+    },
+)

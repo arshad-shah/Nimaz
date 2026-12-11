@@ -50,6 +50,41 @@ destinations, and none of them should need the `NavHost`.
 | `core/navigation/TopLevelNavigation.kt` | `asTab` / `navigateFromOutside` / `navigateInApp` — a link to a tab switches tabs | `TopLevelNavigation*Test` |
 | `app/…/core/navigation/LaunchEntries.kt` + `PendingEntryEffects.kt` | what an opening intent asks for, and where each entry lands | `LaunchEntriesTest`, `PendingEntryEffectsTest` |
 
+### The start destination, and the entries from outside
+
+**The start destination is decided once.** `MainViewModel.startDestination` reads the first-run
+flag (`AppSettings.onboardingCompleted`) a single time and latches `Route.Home` or
+`Route.Onboarding`; `NavGraph` shows a loading state until it has, and only then composes the
+`NavHost`. It must never change under a live host — a `NavHost` handed a new start destination
+rebuilds its graph and drops the back stack — so finishing onboarding does not move it:
+Onboarding pops itself onto Home (`popUpTo(Onboarding) { inclusive = true }`). That leaves a first
+session whose graph *starts* on a destination no longer on the back stack, which is why every tab
+switch — the bar, `navigateToTab`, and a link to a tab through `navigateFromOutside` — pops to
+**`Route.Home` by name**, never to `graph.findStartDestination()`. Popping to the start
+destination popped nothing on that first session and stacked every tab: `[Home, Quran, Tasbih,
+Home]`, two `HomeViewModel`s, a Back that walked every tab ever touched
+(`TopLevelNavigationHostTest`).
+
+**Outside entries wait for the graph.** `MainActivity` reads its opening intent into
+`LaunchEntries` and sets a pending value (`pendingRoute`, `pendingIslamicCalendar`,
+`pendingAnnouncementRoute`, `pendingQuranSurah`); `PendingEntryEffects` turns each into
+navigation. On a cold start those are set in `onCreate`, before the `NavHost` exists, so
+`PendingEntryEffects` is composed *after* the host in `NavGraph` and each effect also suspends
+until the controller has a graph. Composed above the loading gate, it navigated a controller with
+no graph and crashed the launch — every widget tap, worship reminder and announcement tap that
+had to start the process (`PendingEntryEffectsTest`, the cold-start cases).
+
+**An intent is read once.** `LaunchEntries.read` returns nothing when the activity is being
+recreated (`savedInstanceState != null` — a rotation or a process restore re-delivers the intent
+that opened it) or was launched from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), and strips
+the extras and action it consumed; `onNewIntent` calls `setIntent`. Before, a rotation re-ran the
+calendar widget's navigation over wherever the reader had gone since.
+
+**A tapped announcement is an id.** `MainActivity` is exported, so its extras can come from any
+app; it never stores an announcement from them, and follows only the route of the announcement
+`NimazMessagingService` stored, when the tapped id matches it — see §4 and
+[`SUBSYSTEMS.md` §12.1](SUBSYSTEMS.md#121-delivery-model).
+
 ### The graph is eleven files, not one
 
 `NavGraph.kt` was 1,420 lines: it imported 69 screen composables and registered all 94
@@ -92,7 +127,11 @@ build error.
 `private` inside `NavGraph.kt` and now lives in `core/navigation/TaggedComposable.kt`, because a
 helper every feature module must call cannot be private to the app —
 which wraps the screen in a full-size container carrying a stable `ScreenTags.X` tag; bottom-nav
-items carry `ScreenTags.bottomNav(label)`. Instrumented UI tests assert *which screen is shown*
+items carry `ScreenTags.bottomNav(BottomNavDestination.title)` — the destination's stable English
+key, **not** the label on screen, which is a `@StringRes` resolved in the reader's language
+(`nav_tab_home`, `quran`, `nav_tab_tasbih`, `nav_tab_qibla`, `more`). The labels were hard-coded
+English until the audit after #675; the icon carries no `contentDescription`, because the label
+beside it already names the tab. Instrumented UI tests assert *which screen is shown*
 by these tags rather than by on-screen text, so they survive copy and locale changes. A bare
 `composable<Route.X>` is a bug — `NAV-04` fails the build for it.
 
@@ -207,6 +246,7 @@ flowchart LR
 
     subgraph S["Settings"]
         Settings --> SettingsPrayerCalculation & SettingsAppearance & SettingsLanguage
+        SettingsPrayerCalculation --> PrayerTimesHelp
         Settings --> SettingsLocation & SettingsQuran & SettingsWidgets & SettingsSync
         Settings --> SettingsZakat
         Settings --> SettingsNotifications & SettingsHelp & SettingsAbout
@@ -230,14 +270,14 @@ flowchart LR
 
 All routes live in `core/navigation/Routes.kt` and are wired in the eleven feature graph
 extensions (`NavGraph.kt` calls them; it registers nothing itself)
-(95 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
+(96 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
 Every route below also has a `ScreenTags` entry of the same name.
 
 ### 3.1 Bottom navigation (`BottomNavDestination`)
 | Route | Args | Screen |
 |-------|------|--------|
 | `Home` | — | HomeScreen |
-| `Quran` | — | QuranHomeScreen |
+| `Quran` | — | QuranHomeScreen on a phone. On a tablet (`AdaptiveQuranScreen`) the list pane is Browse, which carries Quran home's ways out in its top bar (Search, then Saved, Khatam, Subjects and Quran settings in an overflow) and passes surah info's Background, Passages and Subjects on to `SurahBackground` / `SurahPassages` / `SurahSubjects` |
 | `Tasbih` | — | TasbihHomeScreen |
 | `QiblaNav` → `Qibla` | — | QiblaScreen |
 | `More` | — | MoreScreen (hub) |
@@ -249,7 +289,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | `QuranPage` | `pageNumber: Int` | QuranPageScreen (mushaf) |
 | `QuranJuz` | `juzNumber: Int` | QuranJuzScreen |
 | `QuranSearch` | — | QuranSearchScreen |
-| `QuranBrowse` | `infoForSurah: Int? = null` | QuranBrowseScreen — **the** way to find a place in the Qur'an: every surah in mushaf order under juz headers, and one field that parses a name, a number, `juz 15` and `page 299` alike (`QuranSearchQuery`). Replaces the Surah/Juz/Page sub-tabs that lived inside `Quran`; page stops being a browse tab because it was never an index, it was the door to a reading *mode*. `infoForSurah` raises the surah-info sheet on arrival, which is where the `quran/surah/{n}/info` announcement key lands now that surah info is a sheet rather than a screen |
+| `QuranBrowse` | `infoForSurah: Int? = null` | QuranBrowseScreen — **the** way to find a place in the Qur'an, **juz first**: the 30 juz in order (`QuranStructure.juzSections`, from the content database's `juzs` table via `GetJuzHeadingsUseCase`), each under a slim **sticky** heading — number tile, "Juz N", its opening words (the first two words of its first verse, juz 1 named by 2:1 as printed mushafs do) — that opens `QuranJuz` when tapped. Under it, a surah that *begins* in the juz gets its full row (medallion, names, Makkah/Madinah, "286 verses · pages 2–49" or "verses 1–141 of 286 · pages 2–21" when it runs on, the 48dp info button) and opens `QuranReader`; a surah carried over from the juz before gets a slim "continued" row ("2:253–286 · pages 42–49") that opens `QuranReader` **at that verse**. 135 rows over the whole Qur'an. The fast-scroll bubble names "Juz N · surah"; tablets keep the headings full width and set each juz's rows two to a line, the two rows of a line one height (the taller one's — a floor, never a cap, so nothing wraps out of view). One field that parses a name, a number, `juz 15` and `page 299` alike (`QuranSearchQuery`). Replaces the Surah/Juz/Page sub-tabs that lived inside `Quran`; page stops being a browse tab because it was never an index, it was the door to a reading *mode*. `infoForSurah` raises the surah-info sheet on arrival, which is where the `quran/surah/{n}/info` announcement key lands now that surah info is a sheet rather than a screen |
 | `QuranSaved` | — | SavedScreen — everything the user has marked, filtered on two axes: **what** (Qur'an / Hadith / Dua) and **how** (bookmarked / favourited / annotated). App-wide rather than Qur'an-scoped because the store always was — `bookmarks` is one table keyed by `(kind, target_id)` — so scoping it down would strand a reader's hadith and dua marks. Absorbs the retired `QuranBookmarks` and the Qur'an home's old Favorites tab |
 | `SurahBackground` | `surahNumber: Int` | SurahBackgroundScreen — the surah's long-form background, read continuously under a sticky index of `SurahOverviewGroup` pills. Its own destination because the longest is 47 KB of prose |
 | `SurahPassages` | `surahNumber: Int, currentAyah: Int? = null` | SurahPassagesScreen — the passage outline, up to 282 rows. `currentAyah` is supplied when it is opened **from the reader**, so the passage containing that verse is marked and scrolled to; null from surah info, where there is no such place to be |
@@ -326,7 +366,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `TasbihHome` | — | TasbihHomeScreen |
 | `TasbihCounter` | `presetId: Long? = null` | TasbihCounterScreen |
-| `TasbihPresets` | — | TasbihPresetsScreen |
+| `TasbihPresets` | — | TasbihPresetsScreen (`ChooseDhikrScreen`). The counter itself no longer navigates here: its dhikr header opens the same `ChooseDhikrContent` as a sheet over the counter (`ChooseDhikrSheet`), so choosing a dhikr never leaves Tasbih. The route stays for its deep link (`tasbih/presets`) and any other entry point |
 | `TasbihStats` | — | TasbihHistoryScreen (its stats header) |
 | `TasbihHistory` | — | TasbihHistoryScreen |
 | `TasbihAddPreset` | `presetId: Long? = null` | AddPresetScreen — creates a custom dhikr when `presetId` is null, edits that one when it is set. One destination rather than two near-identical forms |
@@ -376,6 +416,10 @@ hadiths all carry an `isFavorite`) adds a section rather than a screen.
 | `KhatamCreate` | — | KhatamFormScreen (`khatamId = null`) |
 | `KhatamEdit` | `khatamId: Long` | KhatamFormScreen (`khatamId = id`) |
 
+`KhatamDetail` is also opened from the Quran reader (`QuranReader`, `QuranPage`, `QuranJuz`, and
+the tablet's detail pane): the khatam pill in its top bar opens the active khatam
+(`onNavigateToKhatam`, Q13).
+
 `KhatamCreate` and `KhatamEdit` render the same `KhatamFormScreen`; a null id means create.
 `KhatamEdit` is reached from the edit row in the detail screen's top-bar menu, and also hosts
 archive/delete, which previously lived behind an undiscoverable long-press on the list.
@@ -390,6 +434,7 @@ active state updates, so marks are not accidentally attributed to a different pl
 |-------|------|--------|
 | `Settings` | — | SettingsScreen |
 | `SettingsPrayerCalculation` | — | PrayerCalculationSettingsScreen |
+| `PrayerTimesHelp` | `section: String? = null` | PrayerTimesHelpScreen — "How prayer times work": the calculation method, Asr and high-latitude settings explained, with the user's own choices marked "Yours" and the Fajr/Isha angle table read from the calculator (`methodTwilight`). Opened from each prayer picker's "How it works", which closes the picker first; `section` (`method`, `asr`, `high_latitude`) is where it scrolls to |
 | `SettingsNotifications` | — | NotificationSettingsScreen (hub → subscreens; #301) |
 | `SettingsNotificationsPrayers` | — | PrayerNotificationsScreen (5 prayers · pre-adhan · sunrise; #301) |
 | `SettingsWorshipReminders` | — | WorshipRemindersScreen (extended worship reminders: Tahajjud, Suhoor, Iftar, adhkar …; #300) |
@@ -404,10 +449,10 @@ active state updates, so marks are not accidentally attributed to a different pl
 | `SettingsSync` | — | SyncScreen |
 | `SettingsAbout` | — | AboutScreen |
 | `SettingsHelp` | — | HelpScreen |
-| `HelpTopicDetail` | `topicId: String` | HelpTopicDetailScreen |
+| `HelpTopicDetail` | `topicId: String, itemId: String? = null` | HelpTopicDetailScreen. `itemId` is one of the topic's questions to open already answered and scrolled into view (for a link about one question, e.g. `prayer_times`/`pt_q_highlat`); null from the Help list, which is every caller today |
 | `HelpGuide` | `guideId: String` | HelpGuideScreen |
 | `Licenses` | — | LicensesScreen |
-| `LicenseDetail` | `libraryHashCode: Int` | LicenseDetailScreen |
+| `LicenseDetail` | `coordinate: String` | LicenseDetailScreen — the library's Maven coordinate (`androidx.compose.ui:ui`), its unique key in the bundled catalogue. `LicenseDetailViewModel` reads it from its `SavedStateHandle` |
 
 ### 3.14 Search, bookmarks & onboarding
 | Route | Args | Screen |
@@ -435,6 +480,12 @@ Domain therefore never names a `Route` — but the two halves must agree, or a b
 that goes nowhere (or hides one that would have worked), so
 `AnnouncementCtaJourneyTest` asserts the predicate and the allowlist agree for **every** static key,
 reading the keys out of `AnnouncementRoutes.kt` rather than from a hand-copied list.
+
+**A tapped notification follows the stored route, not the intent's.** The `route` a
+notification tap acts on is read from the announcement `NimazMessagingService` stored from the FCM
+delivery, and only when the tap's `id` matches it (`LaunchEntries.routeForTappedAnnouncement`).
+The tap intent's own `route` extra is ignored: `MainActivity` is exported, and an https value
+there could have come from any installed app.
 
 ```mermaid
 flowchart TD

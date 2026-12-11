@@ -44,6 +44,83 @@ import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaFactsRo
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaInstructionRow
 import kotlin.math.abs
 
+/**
+ * The back camera's live feed, bound to the current lifecycle.
+ *
+ * P10: the provider arrives asynchronously, and the listener used to bind whenever it arrived.
+ * Switch AR off before CameraX finished initialising and the bind still happened — after this
+ * composable had left, so nothing would ever unbind it, and the green privacy dot stayed on
+ * until the reader left Qibla. [CameraBinding] refuses a provider that arrives after disposal.
+ */
+@Composable
+fun CameraXPreview(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val previewView = remember {
+        PreviewView(context).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        val binding = CameraBinding<ProcessCameraProvider>(
+            bind = { provider ->
+                val preview = Preview.Builder().build().also {
+                    it.surfaceProvider = previewView.surfaceProvider
+                }
+                provider.unbindAll()
+                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
+            },
+            unbind = { it.unbindAll() },
+        )
+
+        cameraProviderFuture.addListener({
+            // The `get()` is inside the `try`: a future that completes *exceptionally* — the
+            // provider failing to initialise at all — makes `get()` throw `ExecutionException`
+            // from a listener on the main executor, with nothing above it to catch.
+            try {
+                binding.onProviderReady(cameraProviderFuture.get())
+            } catch (_: Exception) {
+                // Camera may not be available: the overlay still draws over a blank frame,
+                // which is the same thing the reader sees while the preview is starting.
+            }
+        }, androidx.core.content.ContextCompat.getMainExecutor(context))
+
+        onDispose { binding.dispose() }
+    }
+
+    AndroidView(factory = { previewView }, modifier = modifier)
+}
+
+/**
+ * A camera bind that may be asked for after its owner has gone. [onProviderReady] after
+ * [dispose] binds nothing (P10); [dispose] after a bind unbinds it.
+ */
+internal class CameraBinding<P : Any>(
+    private val bind: (P) -> Unit,
+    private val unbind: (P) -> Unit,
+) {
+    private var disposed = false
+    private var bound: P? = null
+
+    fun onProviderReady(provider: P) {
+        if (disposed) return
+        bound = provider
+        bind(provider)
+    }
+
+    fun dispose() {
+        disposed = true
+        bound?.let(unbind)
+        bound = null
+    }
+}
+
 /** Half of the assumed camera horizontal field of view, in degrees. Beyond this
  *  the Qibla is off the screen and we switch from the beam to the edge arrow. */
 private const val HALF_FOV = 30f
@@ -69,58 +146,16 @@ fun ArQiblaView(
     compassAccuracy: CompassAccuracy,
     modifier: Modifier = Modifier,
     animatedAzimuth: Float,
+    cameraPreview: @Composable (Modifier) -> Unit = { CameraXPreview(it) },
 ) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
     val qiblaOffScreen = qiblaInfo != null && abs(rotationToQibla) > HALF_FOV
     val turnRight = rotationToQibla > 0
 
     Box(modifier = modifier.fillMaxSize()) {
         // ──────────────────────────── Camera Preview ────────────────────────────
-        val previewView = remember {
-            PreviewView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                scaleType = PreviewView.ScaleType.FILL_CENTER
-            }
-        }
-
-        DisposableEffect(lifecycleOwner) {
-            val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-            var cameraProvider: ProcessCameraProvider? = null
-
-            cameraProviderFuture.addListener({
-                // The `get()` is inside the `try`, not before it.
-                //
-                // It was outside, guarding only `bindToLifecycle`, and a future that completes
-                // *exceptionally* — the provider failing to initialise at all — makes `get()`
-                // throw `ExecutionException` from a listener running on the main executor, with
-                // nothing above it to catch: the app dies as the AR qibla opens, on exactly the
-                // devices whose camera stack is already unhappy. The bind was guarded because
-                // "camera may not be available"; the provider not arriving is the same fact,
-                // one step earlier.
-                try {
-                    cameraProvider = cameraProviderFuture.get()
-                    val preview = Preview.Builder().build().also {
-                        it.surfaceProvider = previewView.surfaceProvider
-                    }
-                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
-                    cameraProvider?.unbindAll()
-                    cameraProvider?.bindToLifecycle(lifecycleOwner, cameraSelector, preview)
-                } catch (_: Exception) {
-                    // Camera may not be available: the overlay still draws over a blank frame,
-                    // which is the same thing the reader sees while the preview is starting.
-                }
-            }, androidx.core.content.ContextCompat.getMainExecutor(context))
-
-            onDispose { cameraProvider?.unbindAll() }
-        }
-
-        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        // A slot, so a test can stand in for CameraX — which cannot bind under Robolectric and
+        // leaves a half-initialised provider behind for whichever test runs next.
+        cameraPreview(Modifier.fillMaxSize())
 
         // ──────────────────────────── AR Overlay (beam / arc + Kaaba) ────────────
         QiblaArOverlay(

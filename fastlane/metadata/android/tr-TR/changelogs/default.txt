@@ -1,8 +1,9 @@
 Yenilikler:
 
-• Kur'an: 15 meal, yenilenen okuyucu, Kur'an, hadis ve dualarda arama.
-• Yer imleri: arama, sıralama, geri alma. Tefsir: kendi notlarınız.
-• “Daha fazla” gerçeği bildirir — bugünün namazları, hatminizin cüzü, bu yılın zekâtı — artı beş sabit kısayol.
-• Zekât: yazarken toplam görünür kalır, tutarlar kendi para biriminizde ondalıklı.
-• Oruç: güncel sayılar, kaza oruçları rozet olarak.
-• Daha net yükleniyor, boş ve hata durumları.
+• Seçim yaptığınız her liste için tek ve net bir görünüm.
+• Yeni rehber: namaz vakitleri nasıl hesaplanır, ayarlarınız işaretli.
+• Namaz ayarları: bugünün vakitleriyle gün ışığı şeridi. Konum araması şehirleri çevrimdışı bulur.
+• Kur'an: cüze göre gezinme, ince oynatıcı, daha net ayet vurgusu ve hatim ilerlemesi.
+• Tesbih: gerçek 33 taneli tesbih. Kaide: yıldız kazanılan yeni dersler.
+• Zekât her hesabın para birimini korur, Geri Al ile.
+• Birçok düzeltme ve erişilebilirlik.

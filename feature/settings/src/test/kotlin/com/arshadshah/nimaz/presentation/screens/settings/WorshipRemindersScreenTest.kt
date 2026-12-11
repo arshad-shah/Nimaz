@@ -219,8 +219,9 @@ class WorshipRemindersScreenTest {
 
         composeRule.onNodeWithText(string(R.string.worship_witr_name)).performClick()
 
+        // The accordion's body is not a tap target, so a disabled row has nothing enabled around it.
         assertThat(composeRule.tappableAncestorCount(string(R.string.worship_witr_mode_title)))
-            .isEqualTo(1)
+            .isEqualTo(0)
     }
 
     @Test
@@ -234,7 +235,7 @@ class WorshipRemindersScreenTest {
 
         composeRule.onNodeWithText(string(R.string.worship_iftar_name)).performClick()
         composeRule
-            .onAllNodesWithContentDescription(string(R.string.cd_increase), useUnmergedTree = true)
+            .onAllNodesWithContentDescription(string(R.string.cd_increase), substring = true, useUnmergedTree = true)
             .onFirst()
             .performClick()
 

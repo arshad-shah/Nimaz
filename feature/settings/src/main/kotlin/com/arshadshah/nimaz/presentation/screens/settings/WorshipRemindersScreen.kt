@@ -1,9 +1,14 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +45,8 @@ import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSettingsUiState
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Worship reminders subscreen (spec §3). Data-driven off [WorshipReminderType]: rows are generated
@@ -69,74 +76,84 @@ fun WorshipRemindersScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
+            // The number fields open a keyboard and the window does not pan for it
+            // (MainActivity is adjustResize), so the list makes room itself.
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .consumeWindowInsets(padding)
+                .imePadding(),
         ) {
-            item { Spacer(Modifier.height(4.dp)) }
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item { Spacer(Modifier.height(4.dp)) }
 
-            item {
-                NimazBanner(
-                    title = stringResource(R.string.worship_settings_intro),
-                    variant = NimazBannerVariant.INFO,
-                    modifier = Modifier
-                )
-            }
-
-            val onToggle: (String, Boolean) -> Unit =
-                { key, enabled ->
-                    viewModel.onEvent(
-                        SettingsEvent.SetWorshipReminderEnabled(
-                            key,
-                            enabled
-                        )
-                    )
-                }
-            val onOffset: (String, Int) -> Unit =
-                { key, min -> viewModel.onEvent(SettingsEvent.SetWorshipReminderOffset(key, min)) }
-            val onMode: (String, String) -> Unit =
-                { key, mode -> viewModel.onEvent(SettingsEvent.SetWorshipReminderMode(key, mode)) }
-
-            worshipSection(
-                titleRes = R.string.worship_settings_section_night,
-                types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.NIGHT },
-                state = state, minutesFormat = minutesFormat,
-                onToggle = onToggle, onOffset = onOffset, onMode = onMode,
-            )
-
-            // Ramadan reminders are shown year-round rather than hidden. Hiding them made
-            // the app look like it had lost a feature outside Ramadan, and left no way to
-            // set them up in advance. Nothing depends on their absence — the scheduler
-            // gates them on the Hijri date itself (WorshipReminderCalculator), so one set
-            // outside Ramadan simply arms nothing until Ramadan arrives.
-            if (!isRamadan) {
-                item(key = "ramadan_notice") {
+                item {
                     NimazBanner(
-                        title = stringResource(R.string.worship_settings_ramadan_notice),
+                        title = stringResource(R.string.worship_settings_intro),
                         variant = NimazBannerVariant.INFO,
-                        icon = Icons.Default.Schedule,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
                     )
                 }
+
+                val onToggle: (String, Boolean) -> Unit =
+                    { key, enabled ->
+                        viewModel.onEvent(
+                            SettingsEvent.SetWorshipReminderEnabled(
+                                key,
+                                enabled
+                            )
+                        )
+                    }
+                val onOffset: (String, Int) -> Unit =
+                    { key, min -> viewModel.onEvent(SettingsEvent.SetWorshipReminderOffset(key, min)) }
+                val onMode: (String, String) -> Unit =
+                    { key, mode -> viewModel.onEvent(SettingsEvent.SetWorshipReminderMode(key, mode)) }
+
+                worshipSection(
+                    titleRes = R.string.worship_settings_section_night,
+                    types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.NIGHT },
+                    state = state, minutesFormat = minutesFormat,
+                    onToggle = onToggle, onOffset = onOffset, onMode = onMode,
+                )
+
+                // Ramadan reminders are shown year-round rather than hidden. Hiding them made
+                // the app look like it had lost a feature outside Ramadan, and left no way to
+                // set them up in advance. Nothing depends on their absence — the scheduler
+                // gates them on the Hijri date itself (WorshipReminderCalculator), so one set
+                // outside Ramadan simply arms nothing until Ramadan arrives.
+                if (!isRamadan) {
+                    item(key = "ramadan_notice") {
+                        NimazBanner(
+                            title = stringResource(R.string.worship_settings_ramadan_notice),
+                            variant = NimazBannerVariant.INFO,
+                            icon = Icons.Default.Schedule,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                worshipSection(
+                    titleRes = R.string.worship_settings_section_ramadan,
+                    types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.RAMADAN },
+                    state = state, minutesFormat = minutesFormat,
+                    onToggle = onToggle, onOffset = onOffset, onMode = onMode,
+                )
+
+                worshipSection(
+                    titleRes = R.string.worship_settings_section_fasting,
+                    types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.FASTING_DHIKR },
+                    state = state, minutesFormat = minutesFormat,
+                    onToggle = onToggle, onOffset = onOffset, onMode = onMode,
+                )
+
+                item { Spacer(Modifier.height(16.dp)) }
             }
-            worshipSection(
-                titleRes = R.string.worship_settings_section_ramadan,
-                types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.RAMADAN },
-                state = state, minutesFormat = minutesFormat,
-                onToggle = onToggle, onOffset = onOffset, onMode = onMode,
-            )
-
-            worshipSection(
-                titleRes = R.string.worship_settings_section_fasting,
-                types = WorshipReminderType.entries.filter { it.category == WorshipReminderCategory.FASTING_DHIKR },
-                state = state, minutesFormat = minutesFormat,
-                onToggle = onToggle, onOffset = onOffset, onMode = onMode,
-            )
-
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
@@ -226,7 +243,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.worshipSection(
                             maxValue = 60,
                             step = 5,
                             editable = enabled,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            // The accordion body is already inset 16dp; the stepper's own row inset
+                            // on top put the label 16dp in from the title above and, at 360dp and
+                            // font scale 1.3, left it too little room for one word.
+                            rowPadding = PaddingValues(vertical = 14.dp),
                         )
                     }
                 }

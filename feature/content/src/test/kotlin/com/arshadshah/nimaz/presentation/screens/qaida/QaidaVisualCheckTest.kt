@@ -43,46 +43,45 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 /** Native previews of every Qaida destination and important state, in both app themes. */
 class QaidaVisualCheckTest(private val screen: String, private val theme: ThemeMode, private val locale: String) {
     companion object {
+        /** Every flow in six languages and both themes, plus the small phone at 130% text and a tablet, in English. */
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}-{2}")
-        fun screens(): List<Array<Any>> = (listOf(
-            "journey", "chapters", "review", "review-empty", "audio", "audio-empty",
-            "clear-audio", "reset", "settings", "intro", "focus", "repeat", "practise", "self-check",
-            "all-cards", "due-review", "reward", "letters", "letter-detail", "loading",
-            "downloading", "audio-unavailable", "audio-error", "playback-error", "lesson-empty"
-        ) + (1..29).map { "articulation-%02d".format(it) }).flatMap { name -> (if (name.startsWith("articulation-")) listOf("en") else listOf("en", "tr", "id", "ms", "fr", "de")).flatMap { locale ->
+        fun screens(): List<Array<Any>> = listOf(
+            "journey", "journey-done", "settings", "reset", "lesson", "lesson-read", "cell", "cell-audio",
+            "letter-card", "celebration", "celebration-review", "review-tomorrow", "locked", "loading",
+            "downloading", "audio-error", "letters", "letter-detail",
+        ).flatMap { name -> listOf("en", "tr", "id", "ms", "fr", "de").flatMap { locale ->
             listOf(ThemeMode.LIGHT, ThemeMode.DARK).map { arrayOf<Any>(name, it, locale) }
-        } }
+        } } + listOf("journey", "lesson", "cell", "celebration").map { arrayOf<Any>("$it@small", ThemeMode.LIGHT, "en") } +
+            listOf("tablet").flatMap { name -> listOf(ThemeMode.LIGHT, ThemeMode.DARK).map { arrayOf<Any>(name, it, "en") } }
     }
 
     @get:Rule val rule = createComponentComposeRule()
     private var root: View? = null
-    private val lesson = qaidaLessonContent(4, "Short vowels", listOf(
-        qaidaCell(41, lessonId = 4, textArabic = "بَ", transliteration = "ba"),
-        qaidaCell(42, lessonId = 4, textArabic = "بِ", transliteration = "bi"),
-        qaidaCell(43, lessonId = 4, textArabic = "بُ", transliteration = "bu")), instructionEnglish = null).let {
-            it.copy(lesson = it.lesson.copy(description = "Learn the short vowel sounds (Harakaat).", titleArabic = "الحَرَكَات"))
-        }
+    private val lesson = QaidaLessonContent(
+        lesson = qaidaLesson(4, "Harakat (Short Vowels)"),
+        lines = listOf(2, 3, 20).mapIndexed { index, letterId ->
+            val letter = previewLetters().first { it.id == letterId }
+            QaidaLineContent(
+                QaidaLine(100 + index, 4, index + 1, LineType.PRACTICE, null, null, index + 1),
+                listOf("\u064F" to "u" to "damma", "\u0650" to "i" to "kasra", "\u064E" to "a" to "fatha").mapIndexed { n, (mark, group) ->
+                    val sound = mapOf(2 to "b", 3 to "t", 20 to "f").getValue(letterId)
+                    qaidaCell(id = (index + 1) * 10 + n, lineId = 100 + index, lessonId = 4, textArabic = letter.letterArabic + mark.first,
+                        transliteration = sound + mark.second, highlightGroup = group, letterId = letter.id)
+                },
+            )
+        },
+    )
     private val preferences = MutableStateFlow(QaidaLearningSettings())
-    private val vm: QaidaReaderViewModel = mockk(relaxed = true) {
-        every { settings } returns preferences
-        every { letters } returns MutableStateFlow(previewLetters())
-        every { courseProgress } returns MutableStateFlow(qaidaCourse(listOf("The Letters", "Joined Letters", "Disjoined Letters", "Harakat (Short Vowels)", "Tanween", "Harakat & Tanween Drills", "Standing Harakat", "Madd & Leen Letters", "Madd, Leen & Tanween Drills", "Sukoon (Jazm)", "Sukoon Drills", "Shadda (Tashdeed)", "Shadda Drills", "Shadda with Sukoon", "Words with Two Shaddas", "Madd, Shadda & Sukoon Together", "Comprehensive Revision").mapIndexed { index, title ->
-            qaidaLessonState(index + 1, title, if (index < 3) LessonStatus.COMPLETED else if (index == 3) LessonStatus.IN_PROGRESS else LessonStatus.LOCKED,
-                if (index < 3) 2 else 0, if (index < 3) 20 else 0, 20)
-        },3,6,4))
-        every { dueLessons } returns MutableStateFlow(emptySet())
-        every { todayCount } returns MutableStateFlow(3)
-        every { cacheBytes } returns MutableStateFlow(0L)
-        every { lessonContent } returns MutableStateFlow(lesson)
-        every { selectedLessonId } returns MutableStateFlow<Int?>(4)
-        every { sessionHeard } returns MutableStateFlow(emptySet())
-        every { completedCellIds } returns MutableStateFlow(emptySet())
-        every { download } returns MutableStateFlow(QaidaDownloadState(ready = true))
-        every { audioState } returns MutableStateFlow(QaidaAudioState())
-        every { resumeCell(any()) } returns null
-        every { dueCells(any()) } returns emptySet()
+    private val titles = listOf("The Letters", "Joined Letters", "Disjoined Letters", "Harakat (Short Vowels)", "Tanween", "Harakat & Tanween Drills", "Standing Harakat", "Madd & Leen Letters", "Madd, Leen & Tanween Drills", "Sukoon (Jazm)", "Sukoon Drills", "Shadda (Tashdeed)", "Shadda Drills", "Shadda with Sukoon", "Words with Two Shaddas", "Madd, Shadda & Sukoon Together", "Comprehensive Revision")
+    private val inProgress = qaidaCourse(titles.mapIndexed { index, title ->
+        qaidaLessonState(index + 1, title, if (index < 3) LessonStatus.COMPLETED else if (index == 3) LessonStatus.IN_PROGRESS else LessonStatus.LOCKED,
+            if (index == 0) 3 else if (index < 3) 2 else 0, if (index < 3) 20 else if (index == 3) 4 else 0, if (index <= 3) 20 else 0)
+    }, 3, 7, 4)
+    private val h = QaidaScreenHarness(initialContent = lesson, initialCourse = inProgress).apply {
+        letters.value = previewLetters()
     }
+    private val vm = h.viewModel
     @Composable
     private fun PreviewTheme(content: @Composable () -> Unit) {
         NimazTheme(themeMode = theme) { NimazPatternBackground(Modifier.fillMaxSize()) { content() } }
@@ -138,7 +137,7 @@ class QaidaVisualCheckTest(private val screen: String, private val theme: ThemeM
         val id = fields.firstOrNull { runCatching { english.getString(it.getInt(null)) == text }.getOrDefault(false) }?.getInt(null)
         return if (id == null) text else context.getString(id)
     }
-    private fun tap(text: String) = rule.onNodeWithText(local(text)).performScrollTo().performClick()
+    private fun tap(text: String) = rule.onNodeWithText(local(text)).performClick()
     private fun home() {
         rule.setContent { root = LocalView.current; PreviewTheme { QaidaHomeScreen({}, {}, {}, vm) } }
     }
@@ -146,72 +145,52 @@ class QaidaVisualCheckTest(private val screen: String, private val theme: ThemeM
         rule.setContent { root = LocalView.current; PreviewTheme { QaidaReaderScreen(4, {}, vm) } }
     }
     @Test fun render() {
-        org.robolectric.RuntimeEnvironment.setQualifiers("$locale-w411dp-h900dp-mdpi")
-        if (screen.startsWith("articulation-")) {
-            val letter = previewLetters().first { it.id == screen.substringAfter("articulation-").toInt() }
-            rule.setContent { root = LocalView.current; PreviewTheme { QaidaLettersScreen({}, vm) } }
-            // The illustrated header is grid item zero. Scroll by index before looking up
-            // a letter whose row may not have been composed yet (notably the final hamza).
-            rule.onNodeWithTag("qaida-letter-board").performScrollToIndex(previewLetters().indexOf(letter) + 1)
-            rule.onNodeWithText(letter.letterArabic).performClick()
-            capture()
-            return
+        val small = screen.endsWith("@small")
+        val flow = screen.removeSuffix("@small")
+        val size = when {
+            flow == "tablet" -> "w1280dp-h800dp"
+            small -> "w360dp-h740dp"
+            else -> "w411dp-h900dp"
         }
-        when (screen) {
-            "journey", "chapters", "review", "review-empty", "audio", "audio-empty", "clear-audio", "reset", "settings" -> {
-                if (screen == "review") every { vm.dueLessons } returns MutableStateFlow(setOf(1, 4))
-                if (screen == "audio" || screen == "clear-audio") every { vm.cacheBytes } returns MutableStateFlow(8L * 1024 * 1024)
+        org.robolectric.RuntimeEnvironment.setQualifiers("$locale-$size-mdpi")
+        if (small) org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        when (flow) {
+            "journey", "journey-done", "settings", "reset", "tablet" -> {
+                if (flow == "journey-done") h.course.value = qaidaCourse(titles.mapIndexed { index, title ->
+                    qaidaLessonState(index + 1, title, LessonStatus.COMPLETED, if (index % 3 == 0) 2 else 3, 20, 20)
+                }, 17, 46, null)
                 home()
-                when (screen) {
-                    "chapters" -> { tap("Letters & sounds"); rule.onNodeWithText("1 · The Letters").performScrollTo() }
-                    "review", "review-empty" -> rule.onNodeWithText(local("Review")).performClick()
-                    "audio", "audio-empty", "clear-audio" -> {
-                        rule.onNodeWithText(local("Audio")).performClick()
-                        if (screen == "clear-audio") tap("Remove downloaded audio")
-                    }
-                    "settings", "reset" -> {
-                        rule.onNodeWithContentDescription(local("Qaida settings")).performClick()
-                        if (screen == "reset") tap("Reset journey")
-                    }
+                if (flow == "settings" || flow == "reset") {
+                    rule.onNodeWithContentDescription(local("Qaida settings")).performClick()
+                    if (flow == "reset") tap("Reset journey")
                 }
             }
             "letters", "letter-detail" -> {
                 rule.setContent { root = LocalView.current; PreviewTheme { QaidaLettersScreen({}, vm) } }
-                if (screen == "letter-detail") rule.onNodeWithText("ب").performClick()
+                if (flow == "letter-detail") rule.onNodeWithText("ب").performClick()
             }
             else -> {
-                when (screen) {
-                    "loading" -> every { vm.lessonContent } returns MutableStateFlow<QaidaLessonContent?>(null)
-                    "lesson-empty" -> every { vm.lessonContent } returns MutableStateFlow<QaidaLessonContent?>(lesson.copy(lines = emptyList()))
-                    "downloading" -> every { vm.download } returns MutableStateFlow(QaidaDownloadState(loading = true, completed = 1, total = 3))
-                    "audio-unavailable" -> every { vm.download } returns MutableStateFlow(QaidaDownloadState())
-                    "audio-error" -> every { vm.download } returns MutableStateFlow(QaidaDownloadState(failed = true))
-                    "playback-error" -> every { vm.audioState } returns MutableStateFlow(QaidaAudioState(error = "Preview playback failure"))
-                    "due-review" -> every { vm.dueCells(4) } returns setOf(42)
+                when (flow) {
+                    "loading" -> h.content.value = null
+                    "lesson-read" -> h.completed.value = setOf(10, 11, 12, 20)
+                    "cell-audio" -> h.download.value = QaidaDownloadState(ready = true)
+                    "downloading" -> h.download.value = QaidaDownloadState(loading = true, completed = 4, total = 9)
+                    "audio-error" -> h.download.value = QaidaDownloadState(failed = true)
+                    "celebration" -> h.celebration.value = QaidaCelebration(4, 2, 87, 5, reviewed = false)
+                    "celebration-review" -> h.celebration.value = QaidaCelebration(4, 3, 87, 5, reviewed = true)
+                    "review-tomorrow" -> {
+                        h.completed.value = lesson.lines.flatMap { l -> l.cells.map { it.id } }.toSet()
+                        h.review.value = com.arshadshah.nimaz.domain.usecase.QaidaLessonReview(0, 5, open = false, earned = false)
+                    }
+                    "locked" -> h.course.value = inProgress.copy(lessons = inProgress.lessons.map {
+                        if (it.lesson.id == 4) it.copy(status = LessonStatus.LOCKED) else it
+                    })
                 }
                 reader()
-                when (screen) {
-                    "intro", "loading", "lesson-empty" -> Unit
-                    "downloading", "audio-unavailable", "audio-error", "playback-error" -> {
-                        rule.onNodeWithText(local(when (screen) {
-                            "downloading" -> org.robolectric.RuntimeEnvironment.getApplication().getString(com.arshadshah.nimaz.feature.content.R.string.qaida_download_progress, 1, 3)
-                            "audio-unavailable" -> "Recordings are not available yet. You can still read and practise with your teacher."
-                            "audio-error" -> "Couldn’t save this lesson’s audio. Check your connection and try again, or keep practising."
-                            else -> "This recording couldn’t play. Try downloading the lesson again."
-                        })).performScrollTo()
-                    }
-                    "due-review" -> tap("Review this lesson")
-                    else -> {
-                        tap("Begin practice")
-                        when (screen) {
-                            "repeat" -> tap("Repeat")
-                            "practise", "self-check", "reward" -> {
-                                tap("Practise")
-                                if (screen == "self-check") tap("Show reminder")
-                                if (screen == "reward") repeat(3) { tap("Show reminder"); tap("Feeling confident") }
-                            }
-                            "all-cards" -> tap("All")
-                        }
+                when (flow) {
+                    "cell", "cell-audio", "letter-card" -> {
+                        rule.onNodeWithText(lesson.lines[1].cells[2].transliteration).performClick()
+                        if (flow == "letter-card") rule.onNodeWithText(local("Letter: %1\$s").format("taa"), substring = true).performClick()
                     }
                 }
             }

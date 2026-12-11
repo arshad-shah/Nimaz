@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
@@ -60,6 +61,7 @@ class CalendarViewModelTest {
             FakeTodayProvider(LocalDate.now()),
             RecordingTelemetry(),
             dispatcher,
+            FakeHijriSettings(),
         )
     }
 

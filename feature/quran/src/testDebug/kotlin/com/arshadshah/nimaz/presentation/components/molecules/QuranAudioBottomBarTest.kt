@@ -66,10 +66,9 @@ class QuranAudioBottomBarTest {
         }
 
         composeRule.onNodeWithText("Al-Baqarah").assertExists()
-        // Position is a single combined line ("Ayah X / Y · Juz · p.").
+        // The phone's compact bar says where in the surah; juz and page are on the tablet bar
+        // and at the top of the recitation sheet (Q15, approved compact design).
         composeRule.onNodeWithText("Ayah 47 / 286", substring = true).assertExists()
-        composeRule.onNodeWithText("p. 8", substring = true).assertExists()
-        composeRule.onNodeWithText("Juz 1", substring = true).assertExists()
         composeRule.onNodeWithContentDescription("Play").assertExists()
         composeRule.onNodeWithContentDescription("Previous verse").assertExists()
         composeRule.onNodeWithContentDescription("Next verse").assertExists()

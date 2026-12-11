@@ -12,4 +12,13 @@ data class AskUiState(
      * round-trip), so the list dynamically reflects what the AI judged relevant.
      */
     val relatedTerms: List<String> = emptyList(),
-)
+) {
+    /**
+     * The answer on screen is for a question that has since been edited (C9) — reading the
+     * answer to one question over the results for another. Shown as out of date, with Ask again.
+     */
+    val isAnswerStale: Boolean
+        get() = (phase as? AskPhase.Answer)?.question
+            ?.let { answered -> answered.isNotEmpty() && question.trim() != answered }
+            ?: false
+}

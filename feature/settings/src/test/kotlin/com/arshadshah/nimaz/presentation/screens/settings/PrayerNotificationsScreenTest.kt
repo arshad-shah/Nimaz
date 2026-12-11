@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
@@ -77,11 +78,16 @@ class PrayerNotificationsScreenTest {
     private fun setContent(
         state: NotificationSettingsUiState = NotificationSettingsUiState(),
         prayerTimes: PrayerTimes? = times,
+        use24Hour: Boolean = true,
     ) {
         viewModel.notificationState.value = state
         viewModel.todayPrayerTimes.value = prayerTimes
         composeRule.setThemedContent {
-            PrayerNotificationsScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat provides use24Hour
+            ) {
+                PrayerNotificationsScreen(onNavigateBack = { backs++ }, viewModel = viewModel.mock)
+            }
         }
     }
 
@@ -121,6 +127,20 @@ class PrayerNotificationsScreenTest {
         composeRule.onNodeWithText("16:45").assertExists()
         composeRule.onNodeWithText("20:10").assertExists()
         composeRule.onNodeWithText("21:40").assertExists()
+    }
+
+    /**
+     * S13: the rows always used "HH:mm", so a 12-hour user saw 16:45 here and 4:45 PM on the
+     * prayer times screen one tap away.
+     */
+    @Test
+    fun `with the 12-hour clock, each row shows its time the way the rest of the app does`() {
+        setContent(use24Hour = false)
+
+        composeRule.onNodeWithText("4:30 AM").assertExists()
+        composeRule.onNodeWithText("4:45 PM").assertExists()
+        composeRule.onNodeWithText("9:40 PM").assertExists()
+        composeRule.onNodeWithText("16:45").assertDoesNotExist()
     }
 
     @Test
@@ -202,9 +222,9 @@ class PrayerNotificationsScreenTest {
         setContent()
 
         // Row order is Fajr, Dhuhr, Asr, Maghrib, Isha. The "all prayers" row is a
-        // `NimazSettingsItem`, whose switch defers its click to the enclosing row, so the only
-        // toggleable nodes on screen are the five accordion switches — in prayer order.
-        composeRule.onAllNodes(isToggleable())[1].performClick()
+        // `NimazSettingsItem` switch row — itself one toggleable node, announced as a switch —
+        // and comes first; after it the five accordion switches follow in prayer order.
+        composeRule.onAllNodes(isToggleable())[2].performClick()
 
         val event = viewModel.events.filterIsInstance<SettingsEvent.SetPrayerNotification>().single()
         assertThat(event.prayer).isEqualTo("dhuhr")
@@ -240,15 +260,16 @@ class PrayerNotificationsScreenTest {
 
         composeRule.onNodeWithText(string(R.string.prayer_fajr)).performClick()
 
-        // Only the accordion card encloses them — the rows themselves have dropped their
-        // `clickable`, which is how `NimazSettingsItem` expresses "disabled".
+        // Nothing enabled encloses them: the rows have dropped their `clickable`, which is how
+        // `NimazSettingsItem` expresses "disabled", and the accordion's body is not a tap target
+        // (only its header is).
         assertThat(composeRule.tappableAncestorCount(string(R.string.notif_alert_style)))
-            .isEqualTo(1)
+            .isEqualTo(0)
         assertThat(composeRule.tappableAncestorCount(string(R.string.notif_reminder_before)))
-            .isEqualTo(1)
+            .isEqualTo(0)
 
         // And tapping there opens nothing.
-        composeRule.accordionRow(string(R.string.notif_alert_style)).performClick()
+        composeRule.onNodeWithText(string(R.string.notif_alert_style)).performClick()
         composeRule.onNodeWithText(string(R.string.notif_alert_style_adhan_subtitle))
             .assertDoesNotExist()
     }
@@ -307,41 +328,31 @@ class PrayerNotificationsScreenTest {
     }
 
     @Test
-    fun `remind-me-before-every-prayer writes the app-wide pair and all five prayers`() {
-        // Seven events. The app-wide pair alone is what the control used to write, and it
-        // changes no notification; the five per-prayer events are what rearms the alarms.
+    fun `remind-me-before-every-prayer is one event for all five prayers`() {
+        // S11: it was twelve events — the app-wide pair plus five enabled and five minutes —
+        // and every one of them rescheduled all the alarms. One event now, armed once.
         setContent(
             NotificationSettingsUiState(showReminderBefore = false, reminderMinutes = 15)
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_reminder_title)).performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetShowReminderBefore>().enabled).isTrue()
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(15)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderEnabled>()
-                .map { it.prayer }
-        ).containsExactlyElementsIn(PrayerAlertStyle.PRAYER_KEYS)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>()
-                .map { it.minutes }
-        ).containsExactly(15, 15, 15, 15, 15)
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 15))
     }
 
     @Test
     fun `switching it off keeps the chosen lead time so switching back on restores it`() {
-        // The minutes are written even while turning the reminder off, deliberately: otherwise
-        // the next "on" silently reverts to the default rather than to what the user chose.
+        // The minutes travel even while turning the reminder off, deliberately: otherwise the
+        // next "on" silently reverts to the default rather than to what the user chose.
         setContent(
             NotificationSettingsUiState(showReminderBefore = true, reminderMinutes = 45)
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_reminder_title)).performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetShowReminderBefore>().enabled).isFalse()
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(45)
-        assertThat(viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>())
-            .isEmpty()
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = false, minutes = 45))
     }
 
     @Test
@@ -369,13 +380,11 @@ class PrayerNotificationsScreenTest {
         )
 
         composeRule.settingsRow(string(R.string.notif_all_prayers_lead_title)).performClick()
-        composeRule.onNodeWithText(minutesBefore(60)).performClick()
+        // The last of the choice cards sits below the sheet's fold; scroll the list to it.
+        composeRule.onNodeWithText(minutesBefore(60)).performScrollTo().performClick()
 
-        assertThat(viewModel.only<SettingsEvent.SetReminderMinutes>().minutes).isEqualTo(60)
-        assertThat(
-            viewModel.events.filterIsInstance<SettingsEvent.SetPrayerReminderMinutes>()
-                .map { it.minutes }
-        ).containsExactly(60, 60, 60, 60, 60)
+        assertThat(viewModel.events)
+            .containsExactly(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 60))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
 import android.content.ClipData
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -25,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,20 +71,18 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorAction
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesEvent
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel
 import kotlinx.coroutines.launch
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicenseDetailScreen(
-    libraryId: Int,
     onNavigateBack: () -> Unit,
-    viewModel: LicensesViewModel = hiltViewModel(),
+    viewModel: LicenseDetailViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.detailState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(libraryId) { viewModel.onEvent(LicensesEvent.LoadLibrary(libraryId)) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     NimazScreenScaffold(
         topBar = {
@@ -127,30 +125,37 @@ private fun LibraryDetailContent(
     library: OpenSourceLibrary,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
+    val scrollbarState = rememberLazyListState()
+    NimazScrollbarBox(
+        state = scrollbarState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header") { LibraryHeaderCard(library) }
+        LazyColumn(
+            state = scrollbarState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item(key = "header") { LibraryHeaderCard(library) }
 
-        // The summary is a string resource, so whether there is one can only be asked inside a
-        // composable — the item is always emitted and renders nothing for an unknown family.
-        item(key = "plain") {
-            PlainTermsCard(library)
-        }
+            // The summary is a string resource, so whether there is one can only be asked inside a
+            // composable — the item is always emitted and renders nothing for an unknown family.
+            item(key = "plain") {
+                PlainTermsCard(library)
+            }
 
-        library.licenses.forEach { license ->
-            item(key = "licence-${license.name}") { LicenseTextCard(license) }
-        }
+            library.licenses.forEach { license ->
+                item(key = "licence-${license.name}") { LicenseTextCard(license) }
+            }
 
-        item(key = "note") {
-            NimazBanner(
-                title = stringResource(R.string.license_detail_governs_note),
-                variant = NimazBannerVariant.INFO,
-            )
+            item(key = "note") {
+                NimazBanner(
+                    title = stringResource(R.string.license_detail_governs_note),
+                    variant = NimazBannerVariant.INFO,
+                )
+            }
+            item(key = "tail") { Spacer(modifier = Modifier.height(16.dp)) }
         }
-        item(key = "tail") { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 

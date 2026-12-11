@@ -1,14 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,16 +26,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +38,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.common.formatClockTime
+import com.arshadshah.nimaz.core.common.formatClockCompact
+import com.arshadshah.nimaz.core.common.formatDayMonth
+import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
+import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
+import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
@@ -61,7 +66,6 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
-import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayArc
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayPoint
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -76,7 +80,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import java.time.LocalDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.arshadshah.nimaz.feature.settings.R as SettingsR
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Latitude from which the summer sky can stay too light for Fajr and Isha, so the high-latitude
@@ -84,21 +89,22 @@ import com.arshadshah.nimaz.feature.settings.R as SettingsR
  */
 private const val HIGH_LATITUDE_DEGREES = 48.0
 
-/** The picker illustrations are 3:2; a wider banner keeps the sheet's options in view. */
-private const val ILLUSTRATION_ASPECT = 16f / 8.5f
+/** Where a picker's "How it works" goes: "How prayer times work", at that picker's section. */
+internal fun prayerHelpRoute(section: PrayerHelpSection): Route = Route.PrayerTimesHelp(section.key)
 
 /**
  * Prayer-time calculation: how the times are worked out, how far to shift them, and where their
  * reminders live — under a live preview of today's times, so every change shows what it does.
  *
  * The preview is [SettingsViewModel.prayerPreview], built from the same use cases reminders read,
- * so it cannot disagree with them. A time the latest change moved is highlighted on the arc.
+ * so it cannot disagree with them. A time the latest change moved turns gold on the strip.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrayerSettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToNotifications: () -> Unit = {},
+    onOpenHelp: (Route) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val prayerState by viewModel.prayerState.collectAsStateWithLifecycle()
@@ -123,104 +129,111 @@ fun PrayerSettingsScreen(
             )
         }
     ) { paddingValues ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(paddingValues),
         ) {
-            item { Spacer(modifier = Modifier.height(4.dp)) }
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item { Spacer(modifier = Modifier.height(4.dp)) }
 
-            item { TodayPreviewCard(preview, prayerState.calculationMethod) }
+                item { TodayPreviewCard(preview, prayerState.calculationMethod) }
 
-            item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_calculation)) }
-            item {
-                // Each row has its own icon — a globe for who calculates, a low sun for the
-                // afternoon shadow, a moon for the short summer night.
-                NimazMenuGroup {
-                    NimazSettingsItem(
-                        icon = Icons.Default.Public,
-                        tintIcon = true,
-                        title = stringResource(R.string.calculation_method),
-                        value = prayerState.calculationMethod.displayName(),
-                        onClick = { showMethodPicker = true }
-                    )
-                    NimazMenuDivider(inset = false)
-                    NimazSettingsItem(
-                        icon = Icons.Default.WbTwilight,
-                        tintIcon = true,
-                        title = stringResource(R.string.asr_calculation),
-                        value = asrLabel(prayerState.asrMethod),
-                        onClick = { showAsrPicker = true }
-                    )
-                    NimazMenuDivider(inset = false)
-                    NimazSettingsItem(
-                        icon = Icons.Outlined.Nightlight,
-                        tintIcon = true,
-                        title = stringResource(R.string.high_latitude_method),
-                        value = highLatitudeLabel(prayerState.highLatitudeRule),
-                        onClick = { showHighLatitudePicker = true }
-                    )
-                }
-            }
-
-            // Only where the rule actually matters, and only for a place the reader really has —
-            // naming a fallback city's latitude would be a claim about somewhere they are not.
-            val latitude = preview.latitude
-            val city = preview.locationName
-            if (latitude != null && city != null && abs(latitude) >= HIGH_LATITUDE_DEGREES) {
+                item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_calculation)) }
                 item {
-                    NimazBanner(
-                        title = stringResource(
-                            R.string.prayer_settings_high_lat_notice,
-                            city,
-                            abs(latitude).roundToInt(),
-                            stringResource(if (latitude >= 0) R.string.prayer_latitude_north else R.string.prayer_latitude_south),
-                            highLatitudeLabel(prayerState.highLatitudeRule),
-                        ),
-                        variant = NimazBannerVariant.INFO,
-                    )
+                    // Each row has its own icon — a globe for who calculates, a low sun for the
+                    // afternoon shadow, a moon for the short summer night.
+                    NimazMenuGroup {
+                        NimazSettingsItem(
+                            icon = Icons.Default.Public,
+                            tintIcon = true,
+                            title = stringResource(R.string.calculation_method),
+                            value = prayerState.calculationMethod.displayName(),
+                            onClick = { showMethodPicker = true }
+                        )
+                        NimazMenuDivider(inset = false)
+                        NimazSettingsItem(
+                            icon = Icons.Default.WbTwilight,
+                            tintIcon = true,
+                            title = stringResource(R.string.asr_calculation),
+                            value = asrLabel(prayerState.asrMethod),
+                            onClick = { showAsrPicker = true }
+                        )
+                        NimazMenuDivider(inset = false)
+                        NimazSettingsItem(
+                            icon = Icons.Outlined.Nightlight,
+                            tintIcon = true,
+                            title = stringResource(R.string.high_latitude_method),
+                            value = highLatitudeLabel(prayerState.highLatitudeRule),
+                            onClick = { showHighLatitudePicker = true }
+                        )
+                    }
                 }
-            }
 
-            item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_finetune)) }
-            item {
-                val adjusted = prayerState.adjustments().count { it.second != 0 }
-                NimazMenuGroup {
-                    NimazSettingsItem(
-                        icon = Icons.Default.Tune,
-                        tintIcon = true,
-                        title = stringResource(R.string.prayer_settings_adjust_title),
-                        value = if (adjusted == 0) {
-                            stringResource(R.string.prayer_settings_adjust_hint)
-                        } else {
-                            pluralStringResource(R.plurals.prayer_settings_adjusted_count, adjusted, adjusted)
-                        },
-                        onClick = { showAdjustments = true }
-                    )
+                // Only where the rule actually matters, and only for a place the reader really has —
+                // naming a fallback city's latitude would be a claim about somewhere they are not.
+                val latitude = preview.latitude
+                val city = preview.locationName
+                if (latitude != null && city != null && abs(latitude) >= HIGH_LATITUDE_DEGREES) {
+                    item {
+                        NimazBanner(
+                            title = stringResource(
+                                R.string.prayer_settings_high_lat_notice,
+                                city,
+                                abs(latitude).roundToInt(),
+                                stringResource(if (latitude >= 0) R.string.prayer_latitude_north else R.string.prayer_latitude_south),
+                                highLatitudeLabel(prayerState.highLatitudeRule),
+                            ),
+                            variant = NimazBannerVariant.INFO,
+                        )
+                    }
                 }
-            }
 
-            item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_reminders)) }
-            item {
-                NimazMenuGroup {
-                    NimazSettingsItem(
-                        icon = Icons.Default.NotificationsActive,
-                        tintIcon = true,
-                        title = stringResource(R.string.prayer_settings_reminders_title),
-                        value = remindersSummary(notificationSummary),
-                        onClick = onNavigateToNotifications
-                    )
+                item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_finetune)) }
+                item {
+                    val adjusted = prayerState.adjustments().count { it.second != 0 }
+                    NimazMenuGroup {
+                        NimazSettingsItem(
+                            icon = Icons.Default.Tune,
+                            tintIcon = true,
+                            title = stringResource(R.string.prayer_settings_adjust_title),
+                            value = if (adjusted == 0) {
+                                stringResource(R.string.prayer_settings_adjust_hint)
+                            } else {
+                                pluralStringResource(R.plurals.prayer_settings_adjusted_count, adjusted, adjusted)
+                            },
+                            onClick = { showAdjustments = true }
+                        )
+                    }
                 }
-            }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+                item { NimazSectionHeader(title = stringResource(R.string.prayer_settings_section_reminders)) }
+                item {
+                    NimazMenuGroup {
+                        NimazSettingsItem(
+                            icon = Icons.Default.NotificationsActive,
+                            tintIcon = true,
+                            title = stringResource(R.string.prayer_settings_reminders_title),
+                            value = remindersSummary(notificationSummary),
+                            onClick = onNavigateToNotifications
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+            }
         }
     }
 
-    // Pickers reuse NimazListPicker — type-safe in T, searchable for long lists — with an
-    // illustration above the options and, where it helps, today's resulting time beside each.
+    // Pickers reuse NimazListPicker: one grouped list where a tap chooses and closes, and today's
+    // resulting time beside each option. "How it works" closes the picker and opens "How prayer
+    // times work" at that picker's section — never a second sheet on top of this one.
     if (showMethodPicker) {
         NimazListPicker(
             title = stringResource(R.string.calculation_method),
@@ -234,21 +247,23 @@ fun PrayerSettingsScreen(
             selected = prayerState.calculationMethod,
             onSelected = { viewModel.onEvent(SettingsEvent.SetCalculationMethod(it)) },
             onDismiss = { showMethodPicker = false },
-            header = {
-                PickerIntro(SettingsR.drawable.prayer_settings_twilight_angle, R.string.prayer_method_picker_body)
-            },
+            intro = stringResource(R.string.prayer_method_picker_intro),
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.METHOD)) },
+            // Fajr and Isha are the two times methods disagree on, so they are what each row shows.
             trailingContent = { item ->
-                preview.methodFajr[item.value]?.let { fajr ->
-                    OptionTime(stringResource(R.string.prayer_picker_fajr_at, clock(fajr)))
-                }
+                OptionTimes(
+                    listOfNotNull(
+                        preview.methodFajr[item.value]?.let { PrayerType.FAJR to it },
+                        preview.methodIsha[item.value]?.let { PrayerType.ISHA to it },
+                    ),
+                )
             },
         )
     }
 
     if (showAsrPicker) {
-        // Stays open so the illustration can change with the choice: every tap applies, Done
-        // keeps it, Cancel puts back the rule the sheet opened with.
-        val openedWith = remember { prayerState.asrMethod }
+        val today = preview.locationName?.let { stringResource(R.string.prayer_preview_today, it) }
+            ?: stringResource(R.string.prayer_preview_today_plain)
         NimazListPicker(
             title = stringResource(R.string.asr_calculation),
             items = listOf(
@@ -256,63 +271,78 @@ fun PrayerSettingsScreen(
                     value = AsrCalculation.STANDARD,
                     title = stringResource(R.string.asr_standard),
                     description = stringResource(R.string.asr_standard_desc),
+                    group = today,
                 ),
                 NimazPickerItem(
                     value = AsrCalculation.HANAFI,
                     title = stringResource(R.string.asr_hanafi),
                     description = stringResource(R.string.asr_hanafi_desc),
+                    group = today,
                 ),
             ),
             selected = prayerState.asrMethod,
             onSelected = { viewModel.onEvent(SettingsEvent.SetAsrMethod(it)) },
             onDismiss = { showAsrPicker = false },
-            onCancel = {
-                if (prayerState.asrMethod != openedWith) viewModel.onEvent(SettingsEvent.SetAsrMethod(openedWith))
-                showAsrPicker = false
-            },
-            autoDismiss = false,
-            header = {
-                Column {
-                    Crossfade(targetState = prayerState.asrMethod, animationSpec = tween(600), label = "asr-illustration") { rule ->
-                        Illustration(
-                            if (rule == AsrCalculation.HANAFI) SettingsR.drawable.prayer_settings_asr_hanafi
-                            else SettingsR.drawable.prayer_settings_asr_standard,
-                        )
-                    }
-                    IntroText(R.string.prayer_asr_picker_body)
-                }
-            },
+            intro = stringResource(R.string.prayer_asr_picker_body),
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.ASR)) },
             trailingContent = { item ->
-                preview.asrTimes[item.value]?.let { OptionTime(clock(it)) }
+                preview.asrTimes[item.value]?.let { OptionTimes(listOf(PrayerType.ASR to it)) }
             },
         )
     }
 
     if (showHighLatitudePicker) {
+        // The rule only acts in summer, so each row shows what it does on the longest day here —
+        // unless every rule gives the same times there, which one line says instead. Under a
+        // method with its own seasonal limits the rules agree everywhere, because adhan2 never
+        // asks them; the line then says that, and no times, since all three would be identical.
+        val longestDay = preview.highLatitudeDate
+        val known = longestDay != null && preview.highLatitudeTimes.isNotEmpty()
+        val noEffect = preview.ruleHasNoEffect
+        val seasonal = preview.seasonalLimits
+        val latitude = preview.latitude
+        val label = if (known && !noEffect && !seasonal) {
+            val date = longestDay.formatDayMonth()
+            preview.locationName?.let { stringResource(R.string.prayer_high_lat_on_date_in, date, it) }
+                ?: stringResource(R.string.prayer_high_lat_on_date, date)
+        } else {
+            null
+        }
         NimazListPicker(
             title = stringResource(R.string.high_latitude_method),
             items = listOf(
+                HighLatitudeRule.MIDDLE_OF_THE_NIGHT to (R.string.middle_of_night to R.string.high_lat_middle_desc),
+                HighLatitudeRule.SEVENTH_OF_THE_NIGHT to (R.string.seventh_of_night to R.string.high_lat_seventh_desc),
+                HighLatitudeRule.TWILIGHT_ANGLE to (R.string.twilight_angle to R.string.high_lat_twilight_desc),
+            ).map { (rule, text) ->
                 NimazPickerItem(
-                    value = HighLatitudeRule.MIDDLE_OF_THE_NIGHT,
-                    title = stringResource(R.string.middle_of_night),
-                    description = stringResource(R.string.high_lat_middle_desc),
-                ),
-                NimazPickerItem(
-                    value = HighLatitudeRule.SEVENTH_OF_THE_NIGHT,
-                    title = stringResource(R.string.seventh_of_night),
-                    description = stringResource(R.string.high_lat_seventh_desc),
-                ),
-                NimazPickerItem(
-                    value = HighLatitudeRule.TWILIGHT_ANGLE,
-                    title = stringResource(R.string.twilight_angle),
-                    description = stringResource(R.string.high_lat_twilight_desc),
-                ),
-            ),
+                    value = rule,
+                    title = stringResource(text.first),
+                    description = stringResource(text.second),
+                    group = label,
+                )
+            },
             selected = prayerState.highLatitudeRule,
             onSelected = { viewModel.onEvent(SettingsEvent.SetHighLatitudeRule(it)) },
             onDismiss = { showHighLatitudePicker = false },
-            header = {
-                PickerIntro(SettingsR.drawable.prayer_settings_high_latitude, R.string.prayer_high_lat_picker_body)
+            intro = when {
+                seasonal -> stringResource(R.string.prayer_help_seasonal_note, prayerState.calculationMethod.displayName())
+                noEffect && latitude != null -> stringResource(
+                    R.string.prayer_high_lat_no_effect,
+                    abs(latitude).roundToInt(),
+                    stringResource(if (latitude >= 0) R.string.prayer_latitude_north else R.string.prayer_latitude_south),
+                )
+                else -> stringResource(R.string.prayer_high_lat_picker_body)
+            },
+            onHowItWorks = { onOpenHelp(prayerHelpRoute(PrayerHelpSection.HIGH_LATITUDE)) },
+            trailingContent = if (label != null) {
+                { item ->
+                    preview.highLatitudeTimes[item.value]?.let { (fajr, isha) ->
+                        OptionTimes(listOf(PrayerType.FAJR to fajr, PrayerType.ISHA to isha))
+                    }
+                }
+            } else {
+                null
             },
         )
     }
@@ -325,8 +355,9 @@ fun PrayerSettingsScreen(
             onClose = { showAdjustments = false },
         ) {
             // A sheet of its own, so scrolling the settings page can no longer land on a stepper
-            // and move a prayer time without the reader noticing.
-            NimazMenuGroup {
+            // and move a prayer time without the reader noticing. RAISED: the sheet is `surface`,
+            // and a BASE group would vanish into it.
+            NimazMenuGroup(level = NimazCardLevel.RAISED) {
                 prayerState.adjustments().forEachIndexed { index, (prayer, minutes) ->
                     if (index > 0) NimazMenuDivider(inset = false)
                     AdjustmentRow(
@@ -362,24 +393,34 @@ private fun PrayerSettingsUiState.adjustments(): List<Pair<AdjustedPrayer, Int>>
     AdjustedPrayer.ISHA to ishaAdjustment,
 )
 
-/** Today's six times on the sun's path, recomputed as the reader changes a setting. */
+/** Tag on the preview card, for the test that pins its height. */
+internal const val PrayerPreviewCardTag = "prayer_preview_card"
+
+/**
+ * Today's six times on the daylight strip, recomputed as the reader changes a setting. The times
+ * the latest change moved turn gold, and one line says by how much.
+ */
 @Composable
 private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationMethod) {
     val times = preview.times
     val sunrise = times[PrayerType.SUNRISE]
     val maghrib = times[PrayerType.MAGHRIB]
+    val use24 = LocalUse24HourFormat.current
     NimazCard(
         style = NimazCardStyle.FILLED,
         shape = RoundedCornerShape(20.dp),
         tone = NimazTone.NEUTRAL,
+        modifier = Modifier.testTag(PrayerPreviewCardTag),
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = preview.locationName?.let { stringResource(R.string.prayer_preview_today, it) }
                         ?: stringResource(R.string.prayer_preview_today_plain),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -388,6 +429,8 @@ private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationM
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
             if (sunrise != null && maghrib != null) {
@@ -397,17 +440,12 @@ private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationM
                         position = at.dayFraction(),
                         name = prayerLabel(type),
                         time = clock(at),
-                        isHorizon = type == PrayerType.SUNRISE || type == PrayerType.MAGHRIB,
-                        tone = when (type) {
-                            PrayerType.DHUHR -> NimazTone.PROMINENT
-                            PrayerType.ASR, PrayerType.MAGHRIB -> NimazTone.WARNING
-                            PrayerType.SUNRISE -> NimazTone.ACCENT
-                            else -> NimazTone.MUTED
-                        },
-                        highlighted = type in preview.changed,
+                        shortName = prayerShortLabel(type),
+                        shortTime = at.toLocalTime().formatClockCompact(use24),
+                        changed = type in preview.changed,
                     )
                 }
-                NimazPrayerDayArc(
+                NimazPrayerDayStrip(
                     points = points,
                     sunriseFraction = sunrise.dayFraction(),
                     sunsetFraction = maghrib.dayFraction(),
@@ -415,18 +453,31 @@ private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationM
                         R.string.prayer_preview_cd,
                         points.joinToString { "${it.name} ${it.time}" },
                     ),
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            val moved = PrayerType.entries.mapNotNull { type ->
+                val minutes = preview.moves[type]?.takeIf { it != 0 } ?: return@mapNotNull null
+                stringResource(
+                    if (minutes > 0) R.string.prayer_preview_moved_later else R.string.prayer_preview_moved_earlier,
+                    prayerLabel(type),
+                    abs(minutes),
+                )
+            }
+            if (moved.isNotEmpty()) {
+                Text(
+                    text = moved.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NimazPrayerDayStripDefaults.changedTextColor(),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
             Text(
-                text = stringResource(
-                    if (preview.changed.isEmpty()) R.string.prayer_preview_note_default
-                    else R.string.prayer_preview_note_changed,
-                ),
+                text = stringResource(R.string.prayer_preview_note_default),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (preview.changed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -443,6 +494,9 @@ private fun AdjustmentRow(
     NimazNumberStepper(
         value = minutes,
         onValueChange = onChange,
+        // The row's name is composed, so the buttons are told it: "Increase Fajr", not six
+        // identical "Increase"s.
+        accessibilityLabel = stringResource(prayer.label),
         labelContent = {
             Column {
                 Text(stringResource(prayer.label), style = MaterialTheme.typography.titleSmall)
@@ -451,7 +505,8 @@ private fun AdjustmentRow(
                         text = clock(result),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (changed) FontWeight.SemiBold else null,
-                        color = if (changed) MaterialTheme.colorScheme.primary
+                        // The same gold the preview strip marks a moved time with.
+                        color = if (changed) NimazPrayerDayStripDefaults.changedTextColor()
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -460,72 +515,48 @@ private fun AdjustmentRow(
     )
 }
 
-/** An illustration above a picker's options, then a sentence that says what the choice is. */
+/**
+ * Today's time under an option, at the row's end: the prayer's name muted, the time bold — one
+ * line per prayer, so a method's Fajr and Isha line up down the list for comparison.
+ */
 @Composable
-private fun PickerIntro(@DrawableRes art: Int, body: Int) {
-    Column {
-        Illustration(art)
-        IntroText(body)
+private fun OptionTimes(times: List<Pair<PrayerType, LocalDateTime>>) {
+    if (times.isEmpty()) return
+    Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
+        times.forEach { (type, at) ->
+            val label = prayerLabel(type)
+            val time = clock(at)
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(label) }
+                    append(" ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(time) }
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
     }
-}
-
-@Composable
-private fun Illustration(@DrawableRes art: Int) {
-    Image(
-        painter = painterResource(art),
-        // Decorative: the sentence under it says what it shows.
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        alignment = BiasAlignment(0f, 0.25f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(ILLUSTRATION_ASPECT)
-            .clip(RoundedCornerShape(16.dp)),
-    )
-}
-
-@Composable
-private fun IntroText(body: Int) {
-    Text(
-        text = stringResource(body),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 10.dp),
-    )
-}
-
-@Composable
-private fun OptionTime(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp),
-    )
 }
 
 /** A wall-clock time in the reader's 12/24-hour preference, like every other time in the app. */
 @Composable
-private fun clock(at: LocalDateTime): String =
+internal fun clock(at: LocalDateTime): String =
     formatClockTime(at.hour, at.minute, LocalUse24HourFormat.current)
 
 private fun LocalDateTime.dayFraction(): Float = (hour * 60 + minute) / 1440f
 
 @Composable
-private fun prayerLabel(type: PrayerType): String = stringResource(
-    when (type) {
-        PrayerType.FAJR -> R.string.prayer_fajr
-        PrayerType.SUNRISE -> R.string.prayer_sunrise
-        PrayerType.DHUHR -> R.string.prayer_dhuhr
-        PrayerType.ASR -> R.string.prayer_asr
-        PrayerType.MAGHRIB -> R.string.prayer_maghrib
-        PrayerType.ISHA -> R.string.prayer_isha
-    },
-)
+private fun prayerLabel(type: PrayerType): String = localizedPrayerName(type)
+
+/** The short name under the strip — "Rise", "Mgrb" — from the widgets' translated set. */
+@Composable
+private fun prayerShortLabel(type: PrayerType): String =
+    prayerShortNameRes(type.name)?.let { stringResource(it) } ?: prayerLabel(type)
 
 @Composable
-private fun asrLabel(rule: AsrCalculation): String = stringResource(
+internal fun asrLabel(rule: AsrCalculation): String = stringResource(
     when (rule) {
         AsrCalculation.STANDARD -> R.string.asr_standard
         AsrCalculation.HANAFI -> R.string.asr_hanafi
@@ -533,7 +564,7 @@ private fun asrLabel(rule: AsrCalculation): String = stringResource(
 )
 
 @Composable
-private fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
+internal fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
     when (rule) {
         HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> R.string.middle_of_night
         HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> R.string.seventh_of_night
@@ -548,7 +579,24 @@ private fun highLatitudeLabel(rule: HighLatitudeRule): String = stringResource(
  */
 @Composable
 private fun remindersSummary(summary: NotificationSummary): String {
-    val adhan = when {
+    val adhan = notificationsCountSummary(summary)
+    if (!summary.notificationsMasterEnabled) return adhan
+    val fajr = if (summary.reminderEnabled) {
+        stringResource(R.string.prayer_picker_fajr_at,
+            pluralStringResource(R.plurals.notif_reminder_minutes_before, summary.reminderMinutes, summary.reminderMinutes))
+    } else {
+        stringResource(R.string.prayer_settings_reminder_off)
+    }
+    return "$adhan · $fajr"
+}
+
+/**
+ * "Notifications off" / "All prayers enabled" / "3 of 5 prayers enabled" — shared by this
+ * screen's reminders row and the Settings list's Notifications row (S18).
+ */
+@Composable
+internal fun notificationsCountSummary(summary: NotificationSummary): String {
+    return when {
         !summary.notificationsMasterEnabled -> stringResource(R.string.prayer_settings_notifications_off)
         summary.enabledPrayerCount == NotificationSummary.TOTAL_PRAYER_COUNT ->
             stringResource(R.string.prayer_settings_all_prayers_enabled)
@@ -559,14 +607,6 @@ private fun remindersSummary(summary: NotificationSummary): String {
             NotificationSummary.TOTAL_PRAYER_COUNT,
         )
     }
-    if (!summary.notificationsMasterEnabled) return adhan
-    val fajr = if (summary.reminderEnabled) {
-        stringResource(R.string.prayer_picker_fajr_at,
-            pluralStringResource(R.plurals.notif_reminder_minutes_before, summary.reminderMinutes, summary.reminderMinutes))
-    } else {
-        stringResource(R.string.prayer_settings_reminder_off)
-    }
-    return "$adhan · $fajr"
 }
 
 /**

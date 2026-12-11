@@ -1,8 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
@@ -22,9 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,11 +30,14 @@ import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.components.molecules.CountdownTimer
 import com.arshadshah.nimaz.presentation.foundation.tokens.getArabicPrayerName
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.theme.LocalUseHijriPrimary
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlin.time.Clock
@@ -102,9 +100,13 @@ fun HomeHeader(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HeaderIconButton(
+                    // The design-system button, labelled: the hand-built box it replaces had no
+                    // content description, so TalkBack read it as "button" and nothing else (P15).
+                    NimazIconButton(
                         icon = Icons.Default.Settings,
-                        onClick = onSettingsClick
+                        onClick = onSettingsClick,
+                        contentDescription = stringResource(R.string.settings),
+                        style = NimazIconButtonStyle.OUTLINED,
                     )
                 }
             }
@@ -143,7 +145,7 @@ fun HomeHeader(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = nextPrayer?.displayName ?: "—",
+                    text = nextPrayer?.let { localizedPrayerName(it) } ?: "—",
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontWeight = FontWeight.Bold
                     ),
@@ -173,34 +175,6 @@ fun HomeHeader(
 
             Spacer(modifier = Modifier.height(30.dp))
         }
-    }
-}
-
-@Composable
-private fun HeaderIconButton(
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                RoundedCornerShape(12.dp)
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        NimazIcon(
-            imageVector = icon,
-            contentDescription = null,
-            variant = NimazIconVariant.MUTED,
-            size = NimazIconSize.MEDIUM
-        )
     }
 }
 

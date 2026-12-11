@@ -52,6 +52,7 @@ khatam_reminder_enabled	boolean
 khatam_reminder_time	string
 latitude	double
 location_name	string
+location_picker_tab	string
 longitude	double
 maghrib_adhan_enabled	boolean
 maghrib_adjustment	int
@@ -101,6 +102,8 @@ worship_${key}_enabled	boolean
 worship_${key}_mode	string
 worship_${key}_offset	int
 zakat_currency	string
+zakat_gold_price_currency	string
 zakat_gold_price_per_gram	double
 zakat_nisab_type	string
+zakat_silver_price_currency	string
 zakat_silver_price_per_gram	double

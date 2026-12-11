@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
 import com.arshadshah.nimaz.data.local.database.dao.DuaDao
@@ -47,7 +48,8 @@ class SyncDataExporter @Inject constructor(
     private val duaDao: DuaDao,
     private val qaidaDao: QaidaDao,
     private val locationDao: LocationDao,
-    private val preferencesDataStore: PreferencesDataStore
+    private val preferencesDataStore: PreferencesDataStore,
+    private val customPresetDao: CustomPresetDao,
 ) {
     /**
      * Exports everything, reporting `(stepIndex, total, label)` as it goes.
@@ -148,7 +150,9 @@ class SyncDataExporter @Inject constructor(
 
         // Tasbih
         report("Exporting tasbih data...")
-        val presets = tasbihDao.getAllPresetsSync().map {
+        // Shipped presets from content, the person's own from the user database. Both still
+        // travel, so an older peer that expects the whole list gets it.
+        val presets = tasbihDao.getAllPresetsSync().filter { it.isCustom == 0 }.map {
             SyncTasbihPreset(
                 it.id,
                 it.name,
@@ -159,6 +163,11 @@ class SyncDataExporter @Inject constructor(
                 it.isCustom,
                 it.displayOrder,
                 it.updatedAt
+            )
+        } + customPresetDao.all().map {
+            SyncTasbihPreset(
+                it.id, it.name, it.arabic, it.transliteration, it.translation, it.targetCount,
+                1, it.displayOrder, it.updatedAt,
             )
         }
         val sessions = sessionDao.getAllSessionsSync().map {
@@ -241,7 +250,8 @@ class SyncDataExporter @Inject constructor(
                 it.isPaid,
                 it.paidAt,
                 it.notes,
-                it.updatedAt
+                it.updatedAt,
+                it.currency,
             )
         }
 

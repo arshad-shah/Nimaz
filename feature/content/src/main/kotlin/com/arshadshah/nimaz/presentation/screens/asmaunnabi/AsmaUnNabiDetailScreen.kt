@@ -41,6 +41,7 @@ fun AsmaUnNabiDetailScreen(
             primaryLabel = { it.nameTransliteration },
             secondaryLabel = { it.nameEnglish },
         ),
+        onRetry = { viewModel.onEvent(CatalogEvent.LoadDetail(nameId)) },
     ) { name ->
         item {
             NameDetailSectionCard(

@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +44,7 @@ fun TajweedLegendSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
@@ -77,7 +77,7 @@ fun TajweedRuleSheet(
     modifier: Modifier = Modifier,
 ) {
     val rule = TajweedParser.resolveRule(ruleCode) ?: return
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,

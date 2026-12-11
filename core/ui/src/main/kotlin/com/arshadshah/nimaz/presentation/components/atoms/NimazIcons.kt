@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,4 +51,11 @@ object NimazIcons {
 
     /** Fold a revealed section away. */
     val Collapse: ImageVector = Icons.Default.KeyboardArrowUp
+
+    /**
+     * "This is the one you chose." The tick inside a chosen
+     * [com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard]'s mark, and in the
+     * badge on a chosen picture tile.
+     */
+    val Chosen: ImageVector = Icons.Default.Check
 }

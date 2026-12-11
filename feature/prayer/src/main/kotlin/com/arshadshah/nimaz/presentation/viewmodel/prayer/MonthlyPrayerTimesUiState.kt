@@ -28,6 +28,8 @@ data class MonthlyPrayerTimesUiState(
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val ramadanHijriYear: Int? = null,
+    /** The user's Hijri day adjustment, applied to every Hijri date this screen shows or exports. */
+    val hijriDayOffset: Int = 0,
     val isLoading: Boolean = true,
     val expandedDay: LocalDate? = null,
     /**

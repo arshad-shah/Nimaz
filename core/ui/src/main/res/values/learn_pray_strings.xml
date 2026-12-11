@@ -22,7 +22,6 @@
     <string name="learn_pray_recite">What to say</string>
     <string name="learn_pray_transliteration">Pronunciation guide</string>
     <string name="learn_pray_meaning">Meaning</string>
-    <string name="learn_pray_transition">As you move</string>
     <string name="learn_pray_guide_language">Recite the Arabic text. Transliterations and translated meanings are learning aids.</string>
     <string name="learn_pray_source_unavailable">Could not open this reference. Please try again with a browser installed.</string>
     <string name="learn_pray_takbir_title">Begin with takbir</string>
@@ -99,7 +98,6 @@
     <string name="learn_pray_dua_ar">اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ جَهَنَّمَ وَمِنْ عَذَابِ الْقَبْرِ وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ</string>
     <string name="learn_pray_dua_tr">Allahumma inni a‘udhu bika min ‘adhabi jahannam, wa min ‘adhabi al-qabr, wa min fitnati al-mahya wa al-mamat, wa min sharri fitnati al-masihi ad-dajjal.</string>
     <string name="learn_pray_dua_en">O Allah, protect me from Hell’s punishment, the punishment of the grave, the trials of living and dying, and the evil trial of the false messiah.</string>
-    <string name="learn_pray_illustrations">Illustrations</string>
     <string name="learn_pray_man">Man</string>
     <string name="learn_pray_woman">Woman</string>
     <string name="learn_pray_clothing">Clothing and differences</string>

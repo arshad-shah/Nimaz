@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.onboarding
 
+import com.arshadshah.nimaz.presentation.foundation.launchFirstAvailable
+import com.arshadshah.nimaz.presentation.foundation.SystemSettingsIntents
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -64,12 +66,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
@@ -80,7 +84,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazPager
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNimazPagerState
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
+import com.arshadshah.nimaz.presentation.theme.ArabicTextStyles
 import com.arshadshah.nimaz.presentation.theme.LightStatusBarIcons
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.OnboardingArtColors
@@ -89,6 +93,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.onboarding.OnboardingViewMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 
 internal const val ONBOARDING_PAGE_COUNT = 5
 internal const val ONBOARDING_MOTION_MS = 420
@@ -151,8 +156,11 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
     val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onEvent(OnboardingEvent.CheckBatteryOptimization)
     }
-    LaunchedEffect(state.error) {
-        state.error?.let { snackbar.showSnackbar(it); viewModel.onEvent(OnboardingEvent.DismissError) }
+    val errorText = state.error?.let { stringResource(it) }
+    LaunchedEffect(errorText) {
+        // A failed save must leave Begin usable, or the reader is stuck on the last page.
+        if (errorText != null) completing = false
+        errorText?.let { snackbar.showSnackbar(it); viewModel.onEvent(OnboardingEvent.DismissError) }
     }
     // Report settled pages only. Swiping through a partial page is not a completed funnel step.
     LaunchedEffect(pager) {
@@ -163,8 +171,14 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
         if (!completing) {
             completing = true
             viewModel.onEvent(OnboardingEvent.CompleteOnboarding)
-            onComplete()
         }
+    }
+    // Leave only once the flag is on disk. Navigating straight after dispatching popped this
+    // destination while the write was still running: popping clears the entry's ViewModel, and
+    // with it the viewModelScope the write ran in — so a slow disk could lose the write and show
+    // onboarding again on the next launch.
+    LaunchedEffect(completing, state.onboardingCompleted) {
+        if (completing && state.onboardingCompleted) onComplete()
     }
     val moveTo: (Int) -> Unit = { page ->
         if (navigationJob?.isActive != true && !pager.isScrollInProgress) {
@@ -179,7 +193,7 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
     val permissionRows: @Composable ColumnScope.() -> Unit = {
         PermissionRow(Icons.Default.LocationOn, stringResource(R.string.onboarding_location_title),
             stringResource(R.string.onboarding_location_reason), state.locationPermissionGranted,
-            if (state.locationDetected) state.locationName else stringResource(R.string.onboarding_location_granted)) {
+            if (state.locationDetected) state.locationName.ifEmpty { stringResource(R.string.location_unnamed) } else stringResource(R.string.onboarding_location_granted)) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         PermissionRow(Icons.Default.Notifications, stringResource(R.string.onboarding_notification_title),
@@ -192,8 +206,10 @@ fun OnboardingScreen(onComplete: () -> Unit, viewModel: OnboardingViewModel = hi
         PermissionRow(Icons.Default.BatteryChargingFull, stringResource(R.string.onboarding_battery_title),
             stringResource(R.string.onboarding_battery_reason), state.batteryOptimizationDisabled,
             stringResource(R.string.onboarding_battery_granted)) {
-            batteryLauncher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                .apply { data = "package:${context.packageName}".toUri() })
+            // Not every device has this screen; fall back rather than crash the permission page.
+            launchFirstAvailable(SystemSettingsIntents.batteryOptimization(context.packageName)) {
+                batteryLauncher.launch(it)
+            }
         }
     }
     val lastPage = ONBOARDING_PAGE_COUNT - 1
@@ -303,7 +319,18 @@ private fun IntroPageContent(page: IntroPage, insets: PaddingValues, offset: () 
                 .padding(bottom = insets.calculateBottomPadding() + FooterHeight + 20.dp),
         ) {
             Reveal(revealed, 0) {
-                Text(stringResource(page.arabic), fontFamily = AmiriFontFamily, fontSize = 30.sp, color = Champagne)
+                // Through ArabicText for RTL shaping and Arabic leading. The 30sp size is this
+                // page's own, so it rides in on the style rather than a preset; the text wraps its
+                // content, so the column still places it at the start, above the title.
+                ArabicText(
+                    text = stringResource(page.arabic),
+                    color = Champagne,
+                    style = ArabicTextStyles.duaArabic.copy(
+                        fontSize = 30.sp,
+                        lineHeight = 54.sp,
+                        textDirection = TextDirection.Rtl,
+                    ),
+                )
             }
             Spacer(Modifier.height(10.dp))
             Reveal(revealed, 1) {
@@ -331,42 +358,48 @@ private fun SetupPage(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val artHeight = maxHeight * 0.44f
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(bottom = insets.calculateBottomPadding() + FooterHeight + 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val scrollbarScrollState = rememberScrollState()
+        NimazScrollbarBox(
+            state = scrollbarScrollState,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Box(Modifier.fillMaxWidth().height(artHeight).clipToBounds()) {
-                Image(
-                    painter = painterResource(OnboardingIllustration.PERMISSIONS.resource),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = BiasAlignment(0f, -0.1f),
-                    modifier = Modifier.fillMaxSize().graphicsLayer { translationX = offset() * size.width * ART_PARALLAX },
-                )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0f to Floor.copy(alpha = 0.6f),
-                    0.25f to Floor.copy(alpha = 0f),
-                    0.7f to Floor.copy(alpha = 0.35f),
-                    1f to Floor,
-                )))
-            }
-            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = AdaptiveSpacing.screenPadding())) {
-                Reveal(revealed, 0) {
-                    Text(stringResource(R.string.onboarding_setup_title),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Light),
-                        color = Ivory, modifier = Modifier.semantics { heading() })
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)
+                    .padding(bottom = insets.calculateBottomPadding() + FooterHeight + 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(artHeight).clipToBounds()) {
+                    Image(
+                        painter = painterResource(OnboardingIllustration.PERMISSIONS.resource),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = BiasAlignment(0f, -0.1f),
+                        modifier = Modifier.fillMaxSize().graphicsLayer { translationX = offset() * size.width * ART_PARALLAX },
+                    )
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0f to Floor.copy(alpha = 0.6f),
+                        0.25f to Floor.copy(alpha = 0f),
+                        0.7f to Floor.copy(alpha = 0.35f),
+                        1f to Floor,
+                    )))
                 }
-                Spacer(Modifier.height(10.dp))
-                Reveal(revealed, 1) {
-                    Text(stringResource(R.string.onboarding_intro_setup_body), style = MaterialTheme.typography.bodyLarge,
-                        color = OnboardingArtColors.TextSoft.copy(alpha = 0.78f))
-                }
-                Spacer(Modifier.height(20.dp))
-                Reveal(revealed, 2) {
-                    Column {
-                        NimazDivider(color = Ivory.copy(alpha = 0.12f))
-                        rows()
+                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = AdaptiveSpacing.screenPadding())) {
+                    Reveal(revealed, 0) {
+                        Text(stringResource(R.string.onboarding_setup_title),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Light),
+                            color = Ivory, modifier = Modifier.semantics { heading() })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Reveal(revealed, 1) {
+                        Text(stringResource(R.string.onboarding_intro_setup_body), style = MaterialTheme.typography.bodyLarge,
+                            color = OnboardingArtColors.TextSoft.copy(alpha = 0.78f))
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Reveal(revealed, 2) {
+                        Column {
+                            NimazDivider(color = Ivory.copy(alpha = 0.12f))
+                            rows()
+                        }
                     }
                 }
             }

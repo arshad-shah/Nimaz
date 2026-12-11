@@ -2,6 +2,11 @@ package com.arshadshah.nimaz.presentation.screens.help
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -59,10 +64,11 @@ class HelpTopicDetailScreenTest {
 
     private val guidesOpened = mutableListOf<String>()
 
-    private fun setContent(topicId: String = "prayer") {
+    private fun setContent(topicId: String = "prayer", itemId: String? = null) {
         composeRule.setThemedContent {
             HelpTopicDetailScreen(
                 topicId = topicId,
+                expandedItemId = itemId,
                 onNavigateBack = {},
                 onOpenGuide = { guidesOpened += it },
                 viewModel = viewModel,
@@ -176,6 +182,22 @@ class HelpTopicDetailScreenTest {
     }
 
     @Test
+    fun `a question says whether its answer is open or closed (U28)`() {
+        topicState.value = HelpTopicUiState(
+            detail = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
+            isLoading = false,
+        )
+        setContent()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val row = composeRule.onNode(hasText("When is Fajr?") and hasClickAction())
+
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.cd_state_collapsed)))
+        row.performClick()
+        composeRule.onNode(hasText("When is Fajr?") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.cd_state_expanded)))
+    }
+
+    @Test
     fun `several questions each expand on their own`() {
         topicState.value = HelpTopicUiState(
             detail = detail(
@@ -193,6 +215,25 @@ class HelpTopicDetailScreenTest {
         composeRule.onNodeWithText("At dawn.").assertExists()
         // Opening one does not open the other: each row owns its own expansion.
         composeRule.onNodeWithText("Check the alert style.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `opened at a question, that answer is already showing and the others stay shut`() {
+        // A settings picker's "How it works" lands here with the answer it is about: the reader
+        // asked one question, so the page opens on that one rather than on a list to search.
+        topicState.value = HelpTopicUiState(
+            detail = detail(
+                questions = listOf(
+                    question("q1", "When is Fajr?", "At dawn."),
+                    question("q2", "Why are there two Asr times?", "Two shadow lengths."),
+                ),
+            ),
+            isLoading = false,
+        )
+        setContent(itemId = "q2")
+
+        composeRule.onNodeWithText("Two shadow lengths.").assertExists()
+        composeRule.onNodeWithText("At dawn.").assertDoesNotExist()
     }
 
     @Test

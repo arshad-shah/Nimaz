@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.animation.AnimatedVisibility
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +55,10 @@ fun MakeupFastEditBottomSheet(
 ) {
     if (!isVisible || makeupFast == null) return
 
-    var reason by remember(makeupFast.id) { mutableStateOf(makeupFast.reason) }
+    // The stored reason may be a key ("missed_ramadan"); the field shows its label, and an
+    // unedited label is saved back as the key so it stays translatable.
+    val reasonLabel = makeupFastReasonLabel(makeupFast.reason)
+    var reason by remember(makeupFast.id, reasonLabel) { mutableStateOf(reasonLabel) }
     var note by remember(makeupFast.id) { mutableStateOf(makeupFast.note ?: "") }
     var selectedStatus by remember(makeupFast.id) { mutableStateOf(makeupFast.status) }
     var fidyaAmount by remember(makeupFast.id) {
@@ -86,7 +89,7 @@ fun MakeupFastEditBottomSheet(
                         onPayFidya(makeupFast.id, amount)
                     } else {
                         val updated = makeupFast.copy(
-                            reason = reason,
+                            reason = if (reason == reasonLabel) makeupFast.reason else reason,
                             note = note.ifBlank { null },
                             status = selectedStatus,
                             completedDate = if (selectedStatus == MakeupFastStatus.COMPLETED)
@@ -139,18 +142,14 @@ fun MakeupFastEditBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 MakeupFastStatus.entries.forEach { status ->
-                    FilterChip(
+                    NimazFilterChip(
                         selected = selectedStatus == status,
                         onClick = { selectedStatus = status },
-                        label = {
-                            Text(
-                                when (status) {
-                                    MakeupFastStatus.PENDING -> stringResource(R.string.fasting_pending)
-                                    MakeupFastStatus.COMPLETED -> stringResource(R.string.fasting_completed_label)
-                                    MakeupFastStatus.FIDYA_PAID -> stringResource(R.string.fasting_fidya_paid)
-                                }
-                            )
-                        }
+                        label = when (status) {
+                            MakeupFastStatus.PENDING -> stringResource(R.string.fasting_pending)
+                            MakeupFastStatus.COMPLETED -> stringResource(R.string.fasting_completed_label)
+                            MakeupFastStatus.FIDYA_PAID -> stringResource(R.string.fasting_fidya_paid)
+                        },
                     )
                 }
             }

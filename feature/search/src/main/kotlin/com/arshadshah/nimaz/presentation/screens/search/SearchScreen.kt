@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +34,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +48,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,9 +59,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -68,7 +74,11 @@ import com.arshadshah.nimaz.domain.model.ContentTarget
 import com.arshadshah.nimaz.domain.model.NameCatalog
 import com.arshadshah.nimaz.domain.model.Proof
 import com.arshadshah.nimaz.domain.model.ProofSource
+import com.arshadshah.nimaz.domain.model.TranslationLanguage
 import com.arshadshah.nimaz.domain.model.UnifiedSearchResult
+import com.arshadshah.nimaz.domain.search.ArabicSearchNormaliser
+import com.arshadshah.nimaz.domain.search.isArabicScript
+import com.arshadshah.nimaz.domain.search.looksLikeUrdu
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
@@ -80,6 +90,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
@@ -87,8 +98,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -97,6 +109,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
+import com.arshadshah.nimaz.presentation.theme.asArabicLabel
+import com.arshadshah.nimaz.presentation.theme.asTranslationText
 import com.arshadshah.nimaz.presentation.viewmodel.ai.AskEvent
 import com.arshadshah.nimaz.presentation.viewmodel.ai.AskPhase
 import com.arshadshah.nimaz.presentation.viewmodel.ai.AskViewModel
@@ -104,6 +118,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.search.SearchEvent
 import com.arshadshah.nimaz.presentation.viewmodel.search.SearchFilter
 import com.arshadshah.nimaz.presentation.viewmodel.search.SearchViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.search.accepts
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -180,10 +196,10 @@ fun SearchScreen(
                                 expanded = filterMenuExpanded,
                                 onDismissRequest = { filterMenuExpanded = false },
                             ) {
-                                SearchFilter.entries.forEach { filter ->
+                                NimazDropdownChoiceList(items = SearchFilter.entries) { filter ->
                                     val count = state.allResults.count { filter.accepts(it) }
                                     val name = filterLabels.getValue(filter)
-                                    NimazDropdownRow(
+                                    NimazDropdownChoiceRow(
                                         text = if (count > 0) "$name  $count" else name,
                                         selected = state.selectedFilter == filter,
                                         onClick = {
@@ -195,13 +211,11 @@ fun SearchScreen(
                             }
                         }
                     }
-                    IconButton(onClick = onNavigateToSearchSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = stringResource(R.string.search_settings),
-                            size = NimazIconSize.MEDIUM
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Tune,
+                        onClick = onNavigateToSearchSettings,
+                        contentDescription = stringResource(R.string.search_settings),
+                    )
                 }
             )
         }
@@ -250,238 +264,266 @@ fun SearchScreen(
                 )
             }
 
-            LazyColumn(
+            val scrollbarState = rememberLazyListState()
+            NimazScrollbarBox(
+                state = scrollbarState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // AI-off discovery card — global search, resting state only.
-                if (enableAsk && !askState.aiEnabled && !askState.hintDismissed &&
-                    state.query.isEmpty()
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item(key = "ai_discover") {
-                        AskDiscoveryCard(
-                            onOpenSettings = onNavigateToSearchSettings,
-                            onDismiss = { askViewModel.onEvent(AskEvent.DismissHint) },
-                        )
-                    }
-                }
-
-                // The AI hero card for the current phase (thinking / answer / error).
-                if (askEnabled) {
-                    when (val phase = askState.phase) {
-                        AskPhase.Idle -> Unit
-                        AskPhase.Loading -> item(key = "ai_card") { AskLoadingCard() }
-                        is AskPhase.Answer -> item(key = "ai_card") {
-                            AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
-                        }
-
-                        is AskPhase.Error -> item(key = "ai_card") {
-                            AskErrorCard(
-                                error = phase.error,
-                                onRetry = { askViewModel.onEvent(AskEvent.Submit) },
-                            )
-                        }
-                    }
-                }
-
-                if (answerPhase != null) {
-                    // Answer state: ONE merged list scoped by the top-bar filter —
-                    // cited proofs first (marked "Cited"), then the related
-                    // results driven by the AI's terms. A related result that is
-                    // also cited is dropped so nothing appears twice. While the
-                    // AI-terms lookup is still running, the keyword results the
-                    // user was already looking at stay on screen below the cited
-                    // rows and are swapped in place when it lands — the list
-                    // never blanks into a separate loading stage.
-                    val citedVisible = answerPhase.proofs
-                        .filter { it.source.matchesFilter(state.selectedFilter) }
-                    val citedIds = answerPhase.proofs.map { it.citationId }.toSet()
-                    val related = state.filteredResults
-                        .filterNot { it.citationKey() in citedIds }
-
-                    if (!state.isSearching) {
-                        item {
-                            Text(
-                                text = stringResource(
-                                    R.string.search_answer_count_format,
-                                    citedVisible.size + related.size,
-                                    citedVisible.size
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    // AI-off discovery card — global search, resting state only.
+                    if (enableAsk && !askState.aiEnabled && !askState.hintDismissed &&
+                        state.query.isEmpty()
+                    ) {
+                        item(key = "ai_discover") {
+                            AskDiscoveryCard(
+                                onOpenSettings = onNavigateToSearchSettings,
+                                onDismiss = { askViewModel.onEvent(AskEvent.DismissHint) },
                             )
                         }
                     }
 
-                    items(citedVisible, key = { it.citationId }) { proof ->
-                        CitedProofCard(
-                            proof = proof,
-                            query = state.query,
-                            onClick = { onNavigateToProof(proof.target) }
-                        )
-                    }
-
-                    items(related, key = { it.key }) { result ->
-                        UnifiedResultCard(
-                            result = result,
-                            query = state.query,
-                            onNavigateToQuranAyah = onNavigateToQuranAyah,
-                            onNavigateToSurah = onNavigateToSurah,
-                            onNavigateToHadith = onNavigateToHadith,
-                            onNavigateToDua = onNavigateToDua,
-                            onNavigateToName = onNavigateToName,
-                        )
-                    }
-
-                    if (state.isSearching && related.isEmpty()) {
-                        item { SearchingIndicator() }
-                    }
-                } else if (state.query.isEmpty()) {
-                    // Resting: example questions to ask (AI on), then recent
-                    // searches and questions merged into one list.
+                    // The AI hero card for the current phase (thinking / answer / error).
                     if (askEnabled) {
-                        item {
-                            SectionHeader(title = stringResource(R.string.search_try_asking))
-                        }
-                        item {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf(
-                                    stringResource(R.string.ask_example_1),
-                                    stringResource(R.string.ask_example_2),
-                                    stringResource(R.string.ask_example_3),
-                                    stringResource(R.string.ask_example_4),
-                                ).forEach { example ->
-                                    NimazBadge(
-                                        text = example,
-                                        icon = Icons.Default.AutoAwesome,
-                                        shape = NimazBadgeShape.ROUNDED,
-                                        size = NimazBadgeSize.LARGE,
-                                        colors = NimazBadgeDefaults.colors(
-                                            tone = NimazTone.ACCENT,
-                                            emphasis = NimazBadgeEmphasis.OUTLINED
-                                        ),
-                                        onClick = {
-                                            viewModel.onEvent(SearchEvent.UpdateQuery(example))
-                                            askViewModel.onEvent(AskEvent.SelectRecent(example))
-                                        }
-                                    )
+                        when (val phase = askState.phase) {
+                            AskPhase.Idle -> Unit
+                            AskPhase.Loading -> item(key = "ai_card") { AskLoadingCard() }
+                            is AskPhase.Answer -> item(key = "ai_card") {
+                                // An edited question leaves this answer about the old one (C9):
+                                // say which question it answers, dim it, and offer to ask again.
+                                val stale = askState.isAnswerStale
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (stale) {
+                                        StaleAnswerNotice(
+                                            answeredQuestion = phase.question,
+                                            onAskAgain = { askViewModel.onEvent(AskEvent.Submit) },
+                                        )
+                                    }
+                                    Box(modifier = Modifier.alpha(if (stale) 0.55f else 1f)) {
+                                        AskAnswerCard(answer = phase.answer, confidence = phase.confidence)
+                                    }
                                 }
+                            }
+
+                            is AskPhase.Error -> item(key = "ai_card") {
+                                AskErrorCard(
+                                    error = phase.error,
+                                    onRetry = { askViewModel.onEvent(AskEvent.Submit) },
+                                )
                             }
                         }
                     }
 
-                    val mergedRecent =
+                    if (answerPhase != null) {
+                        // Answer state: ONE merged list scoped by the top-bar filter —
+                        // cited proofs first (marked "Cited"), then the related
+                        // results driven by the AI's terms. A related result that is
+                        // also cited is dropped so nothing appears twice. While the
+                        // AI-terms lookup is still running, the keyword results the
+                        // user was already looking at stay on screen below the cited
+                        // rows and are swapped in place when it lands — the list
+                        // never blanks into a separate loading stage.
+                        val citedVisible = answerPhase.proofs
+                            .filter { it.source.matchesFilter(state.selectedFilter) }
+                        val citedIds = answerPhase.proofs.map { it.citationId }.toSet()
+                        val related = state.filteredResults
+                            .filterNot { it.citationKey() in citedIds }
+
+                        if (!state.isSearching) {
+                            item {
+                                Text(
+                                    text = stringResource(
+                                        R.string.search_answer_count_format,
+                                        citedVisible.size + related.size,
+                                        citedVisible.size
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        items(citedVisible, key = { it.citationId }) { proof ->
+                            CitedProofCard(
+                                proof = proof,
+                                query = state.query,
+                                onClick = { onNavigateToProof(proof.target) }
+                            )
+                        }
+
+                        items(related, key = { it.key }) { result ->
+                            UnifiedResultCard(
+                                result = result,
+                                query = state.query,
+                                onNavigateToQuranAyah = onNavigateToQuranAyah,
+                                onNavigateToSurah = onNavigateToSurah,
+                                onNavigateToHadith = onNavigateToHadith,
+                                onNavigateToDua = onNavigateToDua,
+                                onNavigateToName = onNavigateToName,
+                            )
+                        }
+
+                        if (state.isSearching && related.isEmpty()) {
+                            item { SearchingIndicator() }
+                        }
+                    } else if (state.query.isEmpty()) {
+                        // Resting: example questions to ask (AI on), then recent
+                        // searches and questions merged into one list.
                         if (askEnabled) {
-                            (state.recentSearches + askState.recentQuestions).distinct().take(10)
-                        } else {
-                            state.recentSearches
-                        }
-                    if (mergedRecent.isNotEmpty()) {
-                        item {
-                            SectionHeader(
-                                title = stringResource(R.string.search_recent),
-                                actionLabel = stringResource(R.string.cd_clear),
-                                onAction = { viewModel.onEvent(SearchEvent.ClearRecentSearches) }
-                            )
-                        }
-                        items(mergedRecent, key = { it }) { recentSearch ->
-                            RecentSearchItem(
-                                query = recentSearch,
-                                onClick = {
-                                    viewModel.onEvent(SearchEvent.SelectRecentSearch(recentSearch))
-                                    if (enableAsk) {
-                                        askViewModel.onEvent(AskEvent.UpdateQuestion(recentSearch))
+                            item {
+                                SectionHeader(title = stringResource(R.string.search_try_asking))
+                            }
+                            item {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(
+                                        stringResource(R.string.ask_example_1),
+                                        stringResource(R.string.ask_example_2),
+                                        stringResource(R.string.ask_example_3),
+                                        stringResource(R.string.ask_example_4),
+                                    ).forEach { example ->
+                                        NimazBadge(
+                                            text = example,
+                                            icon = Icons.Default.AutoAwesome,
+                                            shape = NimazBadgeShape.ROUNDED,
+                                            size = NimazBadgeSize.LARGE,
+                                            colors = NimazBadgeDefaults.colors(
+                                                tone = NimazTone.ACCENT,
+                                                emphasis = NimazBadgeEmphasis.OUTLINED
+                                            ),
+                                            onClick = {
+                                                viewModel.onEvent(SearchEvent.UpdateQuery(example))
+                                                askViewModel.onEvent(AskEvent.SelectRecent(example))
+                                            }
+                                        )
                                     }
-                                },
-                                onRemove = {
-                                    viewModel.onEvent(SearchEvent.RemoveRecentSearch(recentSearch))
                                 }
+                            }
+                        }
+
+                        val mergedRecent =
+                            if (askEnabled) {
+                                (state.recentSearches + askState.recentQuestions).distinct().take(10)
+                            } else {
+                                state.recentSearches
+                            }
+                        if (mergedRecent.isNotEmpty()) {
+                            item {
+                                SectionHeader(
+                                    title = stringResource(R.string.search_recent),
+                                    actionLabel = stringResource(R.string.cd_clear),
+                                    onAction = {
+                                        viewModel.onEvent(SearchEvent.ClearRecentSearches)
+                                        // The list shows remembered AI questions too, so Clear
+                                        // has to forget those as well (C8).
+                                        if (enableAsk) askViewModel.onEvent(AskEvent.ClearRecentQuestions)
+                                    }
+                                )
+                            }
+                            items(mergedRecent, key = { it }) { recentSearch ->
+                                RecentSearchItem(
+                                    query = recentSearch,
+                                    onClick = {
+                                        viewModel.onEvent(SearchEvent.SelectRecentSearch(recentSearch))
+                                        if (enableAsk) {
+                                            askViewModel.onEvent(AskEvent.UpdateQuestion(recentSearch))
+                                        }
+                                    },
+                                    onRemove = {
+                                        viewModel.onEvent(SearchEvent.RemoveRecentSearch(recentSearch))
+                                        if (enableAsk) {
+                                            askViewModel.onEvent(AskEvent.RemoveRecentQuestion(recentSearch))
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        // Typing: keyword results as-you-type (also the fallback list
+                        // while an ask is loading or errored).
+                        if (askEnabled && askState.phase is AskPhase.Idle) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.search_typing_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        if (state.isSearching) {
+                            item { SearchingIndicator() }
+                        }
+
+                        // A failed search is a SECTION inside the list, not a screen: the query
+                        // box above it must stay usable, since trying different words is the
+                        // other thing a reader can do here. Before the no-results branch, which
+                        // is otherwise what a failure renders as.
+                        val searchError = state.error
+                        if (!state.isSearching && searchError != null) {
+                            item {
+                                NimazErrorState(
+                                    title = stringResource(searchError.message),
+                                    message = stringResource(R.string.search_failed_body),
+                                    kind = searchError.kind,
+                                    details = searchError.details,
+                                    variant = NimazErrorVariant.SECTION,
+                                    primaryAction = NimazErrorDefaults.retry(
+                                        onRetry = { viewModel.onEvent(SearchEvent.ExecuteSearch) },
+                                        label = stringResource(R.string.try_again),
+                                    ),
+                                )
+                            }
+                        }
+
+                        if (!state.isSearching && searchError == null &&
+                            state.filteredResults.isNotEmpty()
+                        ) {
+                            item {
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.search_matches_format,
+                                        statsState.totalResults,
+                                        statsState.totalResults
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        items(state.filteredResults, key = { it.key }) { result ->
+                            UnifiedResultCard(
+                                result = result,
+                                query = state.query,
+                                onNavigateToQuranAyah = onNavigateToQuranAyah,
+                                onNavigateToSurah = onNavigateToSurah,
+                                onNavigateToHadith = onNavigateToHadith,
+                                onNavigateToDua = onNavigateToDua,
+                                onNavigateToName = onNavigateToName,
                             )
                         }
-                    }
-                } else {
-                    // Typing: keyword results as-you-type (also the fallback list
-                    // while an ask is loading or errored).
-                    if (askEnabled && askState.phase is AskPhase.Idle) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.search_typing_hint),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
 
-                    if (state.isSearching) {
-                        item { SearchingIndicator() }
-                    }
-
-                    // A failed search is a SECTION inside the list, not a screen: the query
-                    // box above it must stay usable, since trying different words is the
-                    // other thing a reader can do here. Before the no-results branch, which
-                    // is otherwise what a failure renders as.
-                    val searchError = state.error
-                    if (!state.isSearching && searchError != null) {
-                        item {
-                            NimazErrorState(
-                                title = stringResource(searchError.message),
-                                message = stringResource(R.string.search_failed_body),
-                                kind = searchError.kind,
-                                details = searchError.details,
-                                variant = NimazErrorVariant.SECTION,
-                                primaryAction = NimazErrorDefaults.retry(
-                                    onRetry = { viewModel.onEvent(SearchEvent.ExecuteSearch) },
-                                    label = stringResource(R.string.try_again),
-                                ),
-                            )
-                        }
-                    }
-
-                    if (!state.isSearching && searchError == null &&
-                        state.filteredResults.isNotEmpty()
-                    ) {
-                        item {
-                            Text(
-                                text = pluralStringResource(
-                                    R.plurals.search_matches_format,
-                                    statsState.totalResults,
-                                    statsState.totalResults
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    items(state.filteredResults, key = { it.key }) { result ->
-                        UnifiedResultCard(
-                            result = result,
-                            query = state.query,
-                            onNavigateToQuranAyah = onNavigateToQuranAyah,
-                            onNavigateToSurah = onNavigateToSurah,
-                            onNavigateToHadith = onNavigateToHadith,
-                            onNavigateToDua = onNavigateToDua,
-                            onNavigateToName = onNavigateToName,
-                        )
-                    }
-
-                    if (!state.isSearching && searchError == null &&
-                        state.filteredResults.isEmpty()
-                    ) {
-                        item {
-                            NimazEmptyState(
-                                title = stringResource(R.string.no_results_format, state.query),
-                                message = stringResource(R.string.no_results_hint),
-                                icon = Icons.Default.Search,
-                                iconTint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        if (!state.isSearching && searchError == null &&
+                            state.filteredResults.isEmpty()
+                        ) {
+                            item {
+                                NimazEmptyState(
+                                    title = stringResource(R.string.no_results_format, state.query),
+                                    message = stringResource(R.string.no_results_hint),
+                                    icon = Icons.Default.Search,
+                                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -541,7 +583,10 @@ private fun SearchingIndicator(modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The shared [NimazSectionHeader] (U20) — it was a bare `Text` with no heading role — with its
+ * action as a design-system text button rather than a hand-made `Surface`.
+ */
 @Composable
 private fun SectionHeader(
     title: String,
@@ -549,31 +594,47 @@ private fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(
+    NimazSectionHeader(
+        title = title,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        if (actionLabel != null && onAction != null) {
-            Surface(
-                onClick = onAction,
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Transparent
-            ) {
-                Text(
+        trailingContent = if (actionLabel != null && onAction != null) {
+            {
+                NimazButton(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    onClick = onAction,
+                    variant = NimazButtonVariant.TEXT,
+                    size = NimazButtonSize.SMALL,
                 )
             }
-        }
+        } else {
+            null
+        },
+    )
+}
+
+/** "Answer for “…”" over an answer whose question has since been edited, with Ask again (C9). */
+@Composable
+private fun StaleAnswerNotice(answeredQuestion: String, onAskAgain: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.ask_answer_for_format, answeredQuestion),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        NimazButton(
+            text = stringResource(R.string.ask_again),
+            onClick = onAskAgain,
+            variant = NimazButtonVariant.QUIET,
+            size = NimazButtonSize.SMALL,
+            leadingIcon = Icons.Default.Refresh,
+        )
     }
 }
 
@@ -595,7 +656,7 @@ private fun RecentSearchItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NimazIcon(
@@ -610,16 +671,14 @@ private fun RecentSearchItem(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(
+            // A real 48dp button that names what it removes (U16). The 24dp one sat inside a
+            // tappable card, so a slightly-off tap ran the search instead.
+            NimazIconButton(
+                icon = Icons.Default.Close,
                 onClick = onRemove,
-                modifier = Modifier.size(24.dp)
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.remove),
-                    size = NimazIconSize.SMALL
-                )
-            }
+                contentDescription = stringResource(R.string.search_remove_recent_format, query),
+                size = NimazIconButtonSize.SMALL,
+            )
         }
     }
 }
@@ -703,6 +762,8 @@ private fun UnifiedResultCard(
             type = stringResource(nameCatalogLabel(result.result.catalog)),
             title = result.result.transliteration.ifBlank { result.result.english },
             subtitle = result.result.arabic,
+            // The Arabic name, in a face that has the glyphs for it.
+            subtitleStyle = MaterialTheme.typography.labelSmall.asArabicLabel(),
             highlightedText = result.result.meaning,
             query = query,
             onClick = { onNavigateToName(result.result.catalog, result.result.id) },
@@ -848,7 +909,8 @@ private fun SearchResultCard(
     query: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    cited: Boolean = false
+    cited: Boolean = false,
+    subtitleStyle: TextStyle = MaterialTheme.typography.labelSmall,
 ) {
     NimazCard(
         style = NimazCardStyle.FILLED,
@@ -926,7 +988,7 @@ private fun SearchResultCard(
                     if (subtitle != null) {
                         Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = subtitleStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -945,55 +1007,78 @@ private fun SearchResultCard(
     }
 }
 
+/**
+ * A result's matched text with every query word highlighted — and starting near the first one.
+ *
+ * Three things the old version got wrong, each of which made a correct result look like a
+ * wrong one:
+ *  - **It only found the whole query, as typed.** "patience hardship" highlighted nothing in a
+ *    verse with both words apart, and a plain-typed الله never matches the vowelled ٱللَّهُ in
+ *    the text. Matching now goes through the same folding and word forms as the index
+ *    ([ArabicSearchNormaliser.highlightRanges]), so what is highlighted is what matched.
+ *  - **It always showed the start.** With two lines visible, a match in the third sentence of
+ *    a long hadith was never on screen. The snippet now opens a little before the first hit.
+ *  - **It drew Arabic and Urdu in the Latin body face**, which has none of their glyphs. The
+ *    face now follows the script of the text.
+ */
 @Composable
 private fun HighlightedText(
     text: String,
     query: String,
-    style: androidx.compose.ui.text.TextStyle,
+    style: TextStyle,
     maxLines: Int = Int.MAX_VALUE
 ) {
-    // Nothing to highlight (and indexOf("") would loop forever) — plain text.
-    if (query.isBlank()) {
-        Text(
-            text = text,
-            style = style,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        return
+    val scriptStyle = when {
+        text.none { it.isArabicScript() } -> style
+        looksLikeUrdu(text) -> style.asTranslationText(TranslationLanguage.URDU)
+        else -> style.asArabicLabel()
     }
-
-    val annotatedString = buildAnnotatedString {
-        val lowerText = text.lowercase()
-        val lowerQuery = query.lowercase()
-        var startIndex = 0
-
-        while (true) {
-            val index = lowerText.indexOf(lowerQuery, startIndex)
-            if (index < 0) {
-                append(text.substring(startIndex))
-                break
+    val highlight = SpanStyle(
+        fontWeight = FontWeight.Bold,
+        background = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+    )
+    val annotated = remember(text, query, highlight) {
+        val ranges = ArabicSearchNormaliser.highlightRanges(text, query)
+        val from = snippetStart(text, ranges.firstOrNull()?.first ?: 0, maxLines)
+        buildAnnotatedString {
+            if (from > 0) append("… ")
+            var cursor = from
+            for (range in ranges) {
+                if (range.last < from) continue
+                val start = maxOf(range.first, from)
+                append(text.substring(cursor, start))
+                withStyle(highlight) { append(text.substring(start, range.last + 1)) }
+                cursor = range.last + 1
             }
-
-            append(text.substring(startIndex, index))
-            withStyle(
-                SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    background = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                )
-            ) {
-                append(text.substring(index, index + query.length))
-            }
-            startIndex = index + query.length
+            append(text.substring(cursor))
         }
     }
 
     Text(
-        text = annotatedString,
-        style = style,
+        text = annotated,
+        style = scriptStyle,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
+
+/**
+ * Where to start showing [text] so that a hit at [firstHit] is on screen in [maxLines] lines.
+ *
+ * Only moves when the hit would otherwise be past roughly what two lines hold, and then backs
+ * up to a word start about [SNIPPET_LEAD] characters before it, so the hit reads with its
+ * context rather than as the first word of a fragment.
+ */
+private fun snippetStart(text: String, firstHit: Int, maxLines: Int): Int {
+    if (maxLines == Int.MAX_VALUE || firstHit <= maxLines * CHARS_PER_LINE - SNIPPET_LEAD) return 0
+    var start = (firstHit - SNIPPET_LEAD).coerceAtLeast(0)
+    while (start > 0 && !text[start - 1].isWhitespace()) start--
+    return start
+}
+
+/** A conservative count of characters in one line of a result card's snippet. */
+private const val CHARS_PER_LINE = 45
+
+/** How much context to keep in front of the first highlighted word. */
+private const val SNIPPET_LEAD = 30

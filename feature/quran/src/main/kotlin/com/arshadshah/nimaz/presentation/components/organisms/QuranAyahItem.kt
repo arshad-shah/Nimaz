@@ -1,11 +1,16 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +28,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +41,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.toSize
+import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -60,7 +75,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.QuranVerseText
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
@@ -86,6 +100,11 @@ internal fun AyahItem(
     translationLanguage: TranslationLanguage = TranslationLanguage.ENGLISH,
     fontSize: Float,
     isHighlighted: Boolean = false,
+    /**
+     * The verse whose quick popup is open: washed like the selected verse on a Mushaf page, so
+     * the popup visibly belongs to it. The recitation highlight wins when both apply.
+     */
+    isSelected: Boolean = false,
     isAudioPlaying: Boolean = false,
     isFavorite: Boolean = false,
     /** Whether a note has been written on this verse — drawn as a third marker. */
@@ -94,8 +113,16 @@ internal fun AyahItem(
     isKhatamMode: Boolean = false,
     showTajweed: Boolean = false,
     tajweedUnderline: Boolean = false,
-    /** Opens the ayah sheet, which now carries every per-verse action. */
+    /**
+     * Opens the ayah sheet, which carries every per-verse action — on a long press when
+     * [onQuickActions] is set, on a tap when it is not.
+     */
     onOpenActions: () -> Unit = {},
+    /**
+     * A tap: open the verse popup at the touch. Gets the touch and this verse's bounds in window
+     * coordinates, so the host can place the popup beside the verse rather than over it.
+     */
+    onQuickActions: ((AyahTap) -> Unit)? = null,
     onKhatamToggle: () -> Unit = {},
     /**
      * Draws the rule that closes this verse. The reader turns it off for the last verse in the
@@ -104,25 +131,66 @@ internal fun AyahItem(
     showDivider: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
 
     val bgColor by animateColorAsState(
-        targetValue = if (isHighlighted)
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        else
-            Color.Transparent,
+        targetValue = when {
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            isSelected -> QuranSurfaceColors.ayahSelectedFill
+            else -> Color.Transparent
+        },
         animationSpec = tween(300),
         label = "ayah_highlight"
     )
+
+    // Where the row is and where it was last touched, read when the tap lands. Holders, not
+    // state: they change on every scroll and nothing should recompose for them.
+    val rowCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val lastDown = remember { arrayOf(Offset.Zero) }
+    val sheetLabel = stringResource(R.string.more)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(bgColor)
+            // Said only of the one verse it is true of: "not selected" on every other verse
+            // would be noise on a screen of a hundred rows.
+            .then(if (isSelected) Modifier.semantics { selected = true } else Modifier)
+            .onGloballyPositioned { rowCoordinates[0] = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    lastDown[0] = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = PointerEventPass.Initial,
+                    ).position
+                }
+            }
             // The whole verse is the target. Rule 8's card guidance does not apply — this is a
             // list row inside a reader, not a card, and wrapping it in a NimazCard would put a
             // border around every verse of the Qur'an.
-            .clickable(onClick = onOpenActions)
+            .then(
+                if (onQuickActions == null) {
+                    Modifier.clickable(onClick = onOpenActions)
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = {
+                            val coords = rowCoordinates[0]
+                            val origin = coords?.takeIf { it.isAttached }
+                                ?.localToWindow(Offset.Zero) ?: Offset.Zero
+                            val size = coords?.size?.toSize() ?: Size.Zero
+                            onQuickActions(
+                                AyahTap(
+                                    x = origin.x + lastDown[0].x,
+                                    y = origin.y + lastDown[0].y,
+                                    highlightBounds = Rect(origin, size),
+                                )
+                            )
+                        },
+                        onLongClick = onOpenActions,
+                        onLongClickLabel = sheetLabel,
+                    )
+                }
+            )
     ) {
         Column(
             // 14dp top and bottom, against 6dp before. Two verses used to sit 12dp apart with a
@@ -169,19 +237,17 @@ internal fun AyahItem(
                         hasNote = hasNote,
                     )
                     if (isKhatamMode) {
-                        IconButton(
+                        NimazIconButton(
+                            icon = if (isKhatamRead) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                             onClick = onKhatamToggle,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            NimazIcon(
-                                imageVector = if (isKhatamRead) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = if (isKhatamRead) stringResource(R.string.cd_mark_as_unread) else stringResource(
-                                    R.string.cd_mark_as_read
-                                ),
-                                tint = if (isKhatamRead) NimazColors.Success else MaterialTheme.colorScheme.onSurfaceVariant,
-                                size = NimazIconSize.MEDIUM
-                            )
-                        }
+                            contentDescription = if (isKhatamRead) stringResource(R.string.cd_mark_as_unread) else stringResource(
+                                R.string.cd_mark_as_read
+                            ),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = if (isKhatamRead) NimazColors.Success
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
                     }
                 }
             }

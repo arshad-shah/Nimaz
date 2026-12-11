@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +61,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +70,8 @@ fun DuaCategoryScreen(
     categoryId: String,
     onNavigateBack: () -> Unit,
     onNavigateToDua: (String) -> Unit,
-    onNavigateToOccasion: (DuaOccasion) -> Unit = {},
+    /** Required: a default of `{}` is how the tablet pane came to drop it (U4). */
+    onNavigateToOccasion: (DuaOccasion) -> Unit,
     viewModel: DuaViewModel = hiltViewModel()
 ) {
     val state by viewModel.categoryState.collectAsStateWithLifecycle()
@@ -103,42 +110,63 @@ fun DuaCategoryScreen(
                 modifier = Modifier.padding(paddingValues),
             )
         } else {
-            LazyColumn(
+            val listState = rememberLazyListState()
+            NimazScrollbarBox(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Category Header Card
-                state.category?.let { category ->
-                    item {
-                        CategoryHeaderCard(
-                            nameArabic = category.nameArabic,
-                            description = category.description
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Category Header Card
+                    state.category?.let { category ->
+                        item {
+                            CategoryHeaderCard(
+                                nameArabic = category.nameArabic,
+                                description = category.description
+                            )
+                        }
+                    }
+
+                    // Duas List
+                    items(
+                        items = state.duas,
+                        key = { it.id }
+                    ) { dua ->
+                        DuaListItem(
+                            dua = dua,
+                            onClick = { onNavigateToDua(dua.id) },
+                            onOccasionClick = onNavigateToOccasion
                         )
                     }
-                }
 
-                // Duas List
-                items(
-                    items = state.duas,
-                    key = { it.id }
-                ) { dua ->
-                    DuaListItem(
-                        dua = dua,
-                        onClick = { onNavigateToDua(dua.id) },
-                        onOccasionClick = onNavigateToOccasion
-                    )
-                }
-
-                // Bottom spacing
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    // Bottom spacing
+                    item {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * The hero's gradient stops and the text colour on them (U2).
+ *
+ * The title was white on `primary`, which in dark theme is a light teal: about 1.9:1. The text is
+ * `onPrimary`, and the second stop moves away from it — darker when the text is light, lighter
+ * when it is dark — instead of fading `primary` toward the background, which in either theme
+ * moved it toward the text colour.
+ */
+internal fun categoryHeroColors(scheme: ColorScheme): Pair<List<Color>, Color> {
+    val text = scheme.onPrimary
+    val away = if (text.luminance() > 0.5f) Color.Black else Color.White
+    return listOf(scheme.primary, lerp(scheme.primary, away, 0.15f)) to text
 }
 
 @Composable
@@ -147,6 +175,7 @@ private fun CategoryHeaderCard(
     description: String?,
     modifier: Modifier = Modifier
 ) {
+    val (heroStops, heroText) = categoryHeroColors(MaterialTheme.colorScheme)
     NimazCard(
         style = NimazCardStyle.FILLED,
         modifier = modifier.fillMaxWidth(),
@@ -157,12 +186,7 @@ private fun CategoryHeaderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                        )
-                    ),
+                    brush = Brush.linearGradient(colors = heroStops),
                     shape = RoundedCornerShape(20.dp)
                 )
                 .padding(24.dp)
@@ -177,7 +201,7 @@ private fun CategoryHeaderCard(
                 ArabicText(
                     text = nameArabic,
                     size = ArabicTextSize.LARGE,
-                    color = Color.White,
+                    color = heroText,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -188,7 +212,7 @@ private fun CategoryHeaderCard(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = heroText,
                         textAlign = TextAlign.Center,
                         lineHeight = 22.sp
                     )

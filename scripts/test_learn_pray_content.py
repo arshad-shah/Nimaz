@@ -65,7 +65,7 @@ class LearnPrayContentTest(unittest.TestCase):
     def test_female_artwork_is_full_resolution_not_contact_sheet_crops(self):
         # The guard is on *resolution*: the 444×295 approval-sheet crops were unsuitable for phone
         # rendering. The encoding is not the guarded property — the set shipped lossless until it
-        # was re-encoded as lossy quality-90 WebP at the same 1536×1024 (≈9 MB → ≈0.7 MB) — so
+        # was re-encoded as lossy WebP (quality 90, then 82) at the same 1536×1024 (≈9 MB → ≈0.5 MB) — so
         # both simple WebP formats are read here.
         assets = list((FEATURE / "res/drawable-nodpi").glob("learn_pray_female_*.webp"))
         self.assertEqual(len(assets), 9)
@@ -88,7 +88,7 @@ class LearnPrayContentTest(unittest.TestCase):
 
     def test_pose_copy_is_complete_in_every_supported_locale(self):
         base = {e.attrib["name"] for e in ET.parse(STRINGS.parent / "learn_pray_pose_strings.xml").getroot()}
-        for locale in ("de", "fr", "id", "ms", "tr"):
+        for locale in ("de", "fr", "in", "ms", "tr"):
             entries = ET.parse(STRINGS.parent.parent / f"values-{locale}" / "learn_pray_pose_strings.xml").getroot()
             self.assertEqual(base, {e.attrib["name"] for e in entries}, locale)
             self.assertTrue(all(e.text and e.text.strip() for e in entries), locale)

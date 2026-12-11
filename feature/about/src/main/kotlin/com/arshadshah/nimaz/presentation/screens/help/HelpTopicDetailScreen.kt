@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +38,9 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.help.HelpEvent
 import com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +48,7 @@ fun HelpTopicDetailScreen(
     topicId: String,
     onNavigateBack: () -> Unit,
     onOpenGuide: (String) -> Unit,
+    expandedItemId: String? = null,
     viewModel: HelpViewModel = hiltViewModel()
 ) {
     val state by viewModel.topicState.collectAsStateWithLifecycle()
@@ -94,37 +100,55 @@ fun HelpTopicDetailScreen(
             }
 
             else -> {
-                LazyColumn(
+                val scrollbarState = rememberLazyListState()
+                NimazScrollbarBox(
+                    state = scrollbarState,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    item { HelpTopicHero(detail.topic) }
+                    LazyColumn(
+                        state = scrollbarState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        item { HelpTopicHero(detail.topic) }
 
-                    if (detail.questions.isNotEmpty()) {
-                        item { NimazSectionTitle(text = stringResource(R.string.help_common_questions)) }
-                        item {
-                            NimazCard(style = NimazCardStyle.OUTLINED) {
-                                detail.questions.forEachIndexed { index, q ->
-                                    HelpQuestionRow(question = q)
-                                    if (index != detail.questions.lastIndex) {
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (detail.questions.isNotEmpty()) {
+                            item { NimazSectionTitle(text = stringResource(R.string.help_common_questions)) }
+                            item {
+                                NimazCard(style = NimazCardStyle.OUTLINED) {
+                                    detail.questions.forEachIndexed { index, q ->
+                                        // The question a "How it works" link sent the reader
+                                        // about opens answered, and is scrolled into view.
+                                        val opened = q.id == expandedItemId
+                                        val requester = remember { BringIntoViewRequester() }
+                                        if (opened) {
+                                            LaunchedEffect(Unit) { requester.bringIntoView() }
+                                        }
+                                        HelpQuestionRow(
+                                            question = q,
+                                            initiallyExpanded = opened,
+                                            modifier = Modifier.bringIntoViewRequester(requester),
+                                        )
+                                        if (index != detail.questions.lastIndex) {
+                                            NimazDivider()
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (detail.guides.isNotEmpty()) {
-                        item { NimazSectionTitle(text = stringResource(R.string.help_step_by_step)) }
-                        items(detail.guides, key = { it.id }) { guide ->
-                            HelpGuideRow(
-                                guide = guide,
-                                tint = helpColor(detail.topic.colorKey),
-                                onClick = { onOpenGuide(guide.id) }
-                            )
+                        if (detail.guides.isNotEmpty()) {
+                            item { NimazSectionTitle(text = stringResource(R.string.help_step_by_step)) }
+                            items(detail.guides, key = { it.id }) { guide ->
+                                HelpGuideRow(
+                                    guide = guide,
+                                    tint = helpColor(detail.topic.colorKey),
+                                    onClick = { onOpenGuide(guide.id) }
+                                )
+                            }
                         }
                     }
                 }

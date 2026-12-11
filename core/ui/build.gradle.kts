@@ -81,10 +81,17 @@ dependencies {
     testFixturesApi(libs.androidx.compose.ui.test.junit4)
     testFixturesApi(libs.androidx.compose.ui)
     testFixturesApi(libs.androidx.compose.material3)
+    // `FakeWindowInsets` builds `WindowInsetsCompat` and turns the window edge-to-edge with
+    // `WindowCompat`. `implementation`: no androidx.core type is in its public signatures.
+    testFixturesImplementation(libs.androidx.core.ktx)
 
     implementation(libs.kotlinx.serialization.json)
     api(project(":core:domain"))
     implementation(project(":core:common"))
+    // Scrollbars. `implementation`, not `api`: `NimazScrollbarBox` takes only Compose state types,
+    // so no Rail type reaches a consumer's compile classpath and no screen can bypass the theme
+    // by calling Rail directly.
+    implementation(project(":core:rail"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

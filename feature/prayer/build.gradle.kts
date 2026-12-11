@@ -13,28 +13,13 @@ android {
             isReturnDefaultValues = true
             isIncludeAndroidResources = true
 
-            /**
-             * **One JVM per test class, only in this module.**
-             *
-             * `ArQiblaView` is the app's only CameraX surface, and `ProcessCameraProvider
-             * .getInstance()` cannot complete on a machine with no camera: it leaves a pending
-             * listener on the main looper and a half-initialised provider behind it. Robolectric
-             * runs a whole module's classes in one JVM, so that state outlives the test that
-             * created it and lands on whichever class launches an activity next — as
-             * `FutureGarbageCollectedException: CameraX initInternal` raised from an unrelated
-             * screen's test, or as `lightZ must be a finite positive, given=Infinity` thrown out
-             * of `ThreadedRenderer.setup` before that class runs a line of its own.
-             *
-             * Both failures name neither CameraX nor the test that caused them, and both depend
-             * on class order and on when a GC happens to run — so they are green locally and red
-             * in CI at a rate no amount of re-running settles. Forking per class is what actually
-             * contains it. Measured cost: this module's `testDebugUnitTest` goes from about one
-             * minute to about four. The alternative is either an intermittently red gate or
-             * leaving the AR qibla — the only camera surface in the app — untested.
-             *
-             * No other module needs this, and none of them has a camera dependency.
-             */
-            all { it.setForkEvery(1) }
+            // No `forkEvery` any more. This module used to fork a JVM per test class because
+            // `ArQiblaView` started CameraX under Robolectric, whose half-initialised provider
+            // leaked into whichever class ran next (`FutureGarbageCollectedException`, or
+            // `lightZ … Infinity` out of `ThreadedRenderer.setup`). The camera preview is now a
+            // slot (`cameraPreview`), and every test fills it with a stand-in, so no test starts
+            // CameraX and there is nothing left to contain. The suite runs in about a minute
+            // instead of four.
         }
     }
 }
@@ -69,9 +54,10 @@ android {
  * `hiltViewModel()` default arguments, and `QiblaCalibrationSheet`'s figure-8 `Canvas`, whose draw
  * block needs a software canvas the sheet's own popup window is not part of.
  *
- * `ArQiblaView`'s camera preview is *not* on that list: the CameraX binding cannot complete with
- * no camera, but the overlay drawn over it is fully covered, and the provider future's failure
- * arm is now guarded rather than crashing out of a main-thread listener.
+ * `CameraXPreview` — the CameraX binding inside `ArQiblaView` — is not run by any test: there is
+ * no camera to bind under Robolectric, so tests fill the preview slot with a stand-in. The
+ * overlay drawn over it is fully covered, and the bind-after-dispose rule is `CameraBinding`'s,
+ * tested on its own.
  */
 nimazCoverage {
     lineFloor.set(0.80)

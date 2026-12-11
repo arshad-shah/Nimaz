@@ -1,7 +1,5 @@
 package com.arshadshah.nimaz.presentation.screens.help
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,12 +37,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
+import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordionStyle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -137,39 +138,29 @@ fun HelpTopicTile(topic: HelpTopic, modifier: Modifier = Modifier, onClick: () -
     }
 }
 
+/**
+ * One question and its answer, on the design-system accordion (U28): the hand-built row never
+ * said whether it was open or closed, and its whole area was one click target.
+ */
 @Composable
-fun HelpQuestionRow(question: HelpItem.HelpQuestion, modifier: Modifier = Modifier) {
-    var expanded by remember { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { expanded = !expanded }
-            .padding(14.dp)
+fun HelpQuestionRow(
+    question: HelpItem.HelpQuestion,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+) {
+    var expanded by rememberSaveable(question.id) { mutableStateOf(initiallyExpanded) }
+    NimazAccordion(
+        title = question.question,
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier.fillMaxWidth(),
+        style = NimazAccordionStyle.FLAT,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = question.question,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            NimazIcon(
-                imageVector = NimazIcons.Expand,
-                contentDescription = null,
-                tint = if (expanded) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.rotate(rotation)
-            )
-        }
-        AnimatedVisibility(visible = expanded) {
-            Text(
-                text = question.answer,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
+        Text(
+            text = question.answer,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -298,9 +289,13 @@ private fun HelpPathChip(
 ) {
     Row(
         modifier = modifier
+            // A 30dp-tall tap target that announced itself as plain text: TalkBack gave no hint it
+            // could be activated, and it fell short of the 48dp minimum. The chip draws at its
+            // own size; the touch target around it is padded out to 48dp.
+            .then(if (enabled) Modifier.minimumInteractiveComponentSize() else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .then(if (enabled) Modifier.clickable { onClick() } else Modifier)
+            .then(if (enabled) Modifier.clickable(role = Role.Button) { onClick() } else Modifier)
             .padding(horizontal = 9.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)

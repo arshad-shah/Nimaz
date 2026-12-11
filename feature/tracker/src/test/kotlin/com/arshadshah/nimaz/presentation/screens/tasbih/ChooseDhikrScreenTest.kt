@@ -1,11 +1,17 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -129,6 +135,34 @@ class ChooseDhikrScreenTest {
     }
 
     @Test
+    fun `the dhikr counted most recently lead the All tab under Recent`() {
+        presetsState.value = presetsState.value.copy(recentPresetIds = listOf(3L, 1L))
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_recent)).assertExists()
+        // Each recent dhikr appears twice: once under Recent, once in its place in the list.
+        composeRule.onAllNodesWithText(eveningDua.name).assertCountEquals(2)
+        composeRule.onAllNodesWithText(subhanAllah.name).assertCountEquals(2)
+        composeRule.onAllNodesWithText(morningDua.name).assertCountEquals(1)
+        // Recent comes first.
+        val recentTop = composeRule.onNodeWithText(string(R.string.tasbih_recent))
+            .fetchSemanticsNode().boundsInRoot.top
+        val listTop = composeRule.onAllNodesWithText(morningDua.name)[0]
+            .fetchSemanticsNode().boundsInRoot.top
+        assertThat(recentTop).isLessThan(listTop)
+    }
+
+    @Test
+    fun `Recent stays out of a filtered tab`() {
+        presetsState.value = presetsState.value.copy(recentPresetIds = listOf(3L))
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_category_morning)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_recent)).assertDoesNotExist()
+    }
+
+    @Test
     fun `a category tab keeps only that category`() {
         setContent()
 
@@ -152,11 +186,12 @@ class ChooseDhikrScreenTest {
     }
 
     @Test
-    fun `the star tab keeps only the favourites`() {
+    fun `the favourites tab keeps only the favourites`() {
         setContent()
 
-        // The tab's label is literally a star, which is the whole of its text.
-        composeRule.onNodeWithText("★").performClick()
+        // U13: the tab is labelled with a word (TalkBack read the old "★" as "black star").
+        composeRule.onNodeWithText("★").assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.favorites)).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(morningDua.name).assertExists()
@@ -313,4 +348,94 @@ class ChooseDhikrScreenTest {
         composeRule.waitForIdle()
     }
 
+
+    @Test
+    fun `the tabs are selectable 48dp chips that say which is selected`() {
+        // U14: 26dp badges with no selected state.
+        setContent()
+
+        val all = composeRule.onNodeWithText(string(R.string.all))
+        all.assertIsSelected().assertTouchHeightIsEqualTo(48.dp)
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsNotSelected()
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).assertIsSelected()
+    }
+
+    // ── U17 ─────────────────────────────────────────────────────────────────────
+
+    /** U17: an empty Favourites tab was a blank screen with nothing to say why. */
+    @Test
+    fun `an empty favourites tab says how to add one`() {
+        presetsState.value = presetsState.value.copy(favorites = emptySet())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.favorites)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.no_favorites_yet)).assertExists()
+        composeRule.onNodeWithText(string(R.string.tasbih_favourites_empty_hint)).assertExists()
+    }
+
+    @Test
+    fun `an empty Mine tab says how to make one`() {
+        presetsState.value = presetsState.value.copy(customPresets = emptyList())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_category_mine)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_mine_empty_title)).assertExists()
+    }
+
+    /** U17: the star said "Add to favorites" whether or not the dhikr already was one. */
+    @Test
+    fun `the star on a favourite offers to remove it`() {
+        setContent()
+
+        // Morning remembrance (id 2) is the favourite; the other three offer to add.
+        composeRule.onAllNodesWithContentDescription(string(R.string.remove_from_favorites))
+            .assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(string(R.string.add_to_favorites))
+            .assertCountEquals(3)
+    }
+
+    /** U17: deleting a custom dhikr was swipe-only, which TalkBack cannot do. */
+    @Test
+    fun `a custom dhikr offers Delete as an accessibility action`() {
+        setContent()
+
+        val actions = composeRule.onNode(hasText(mine.name) and hasClickAction())
+            .fetchSemanticsNode()
+            .config.getOrElse(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { emptyList() }
+        composeRule.runOnIdle {
+            actions.single { it.label == string(R.string.delete) }.action()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
+    }
+
+    @Test
+    fun `the dhikr being counted is the chosen card, and free count is not`() {
+        counterState.value = TasbihCounterUiState(selectedPreset = subhanAllah)
+        setContent()
+
+        composeRule.onNode(radio(subhanAllah.name)).assertIsSelected()
+        composeRule.onNode(radio(morningDua.name)).assertIsNotSelected()
+        composeRule.onNode(radio(string(R.string.free_count_label))).assertIsNotSelected()
+    }
+
+    @Test
+    fun `with no dhikr chosen, free count is the chosen card`() {
+        setContent()
+
+        composeRule.onNode(radio(string(R.string.free_count_label))).assertIsSelected()
+        composeRule.onNode(radio(subhanAllah.name)).assertIsNotSelected()
+    }
+
+    private fun radio(text: String) =
+        androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.Role,
+            androidx.compose.ui.semantics.Role.RadioButton,
+        )
 }

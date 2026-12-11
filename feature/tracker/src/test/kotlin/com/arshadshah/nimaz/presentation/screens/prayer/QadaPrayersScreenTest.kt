@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * The make-up list: every prayer the user has explicitly marked missed.
@@ -75,8 +76,8 @@ class QadaPrayersScreenTest {
         QadaPrayersUiState(
             missedPrayers = listOf(fajr, isha, lastMonth),
             groupedByMonth = mapOf(
-                "March 2026" to listOf(fajr, isha),
-                "February 2026" to listOf(lastMonth),
+                YearMonth.of(2026, 3) to listOf(fajr, isha),
+                YearMonth.of(2026, 2) to listOf(lastMonth),
             ),
             totalMissed = 3,
             isLoading = false,

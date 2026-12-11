@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
+import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import androidx.compose.ui.text.style.TextOverflow
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -27,21 +34,17 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
@@ -54,10 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.core.monitoring.AppAnalytics
-import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.share.ContentShareManager
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.core.util.PrayerTimesPdfExporter
 import com.arshadshah.nimaz.core.common.formatClockTime
 import com.arshadshah.nimaz.core.common.formatFastLength
@@ -94,6 +96,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesView
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +133,7 @@ fun MonthlyPrayerTimesScreen(
                 locationName = pdfLocationName,
                 methodLabel = state.methodLabel,
                 rows = pdfRows,
+                hijriDayOffset = state.hijriDayOffset,
                 latitude = state.latitude,
                 longitude = state.longitude,
             )
@@ -159,12 +164,12 @@ fun MonthlyPrayerTimesScreen(
                 title = stringResource(R.string.monthly_prayer_times),
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = { exportMenuExpanded = true }, enabled = canExport) {
-                        NimazIcon(
-                            Icons.Default.Share,
-                            contentDescription = stringResource(R.string.export_as_pdf)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Share,
+                        onClick = { exportMenuExpanded = true },
+                        contentDescription = stringResource(R.string.export_as_pdf),
+                        enabled = canExport,
+                    )
                     // Short export chooser → anchored dropdown menu (was a bottom sheet).
                     NimazDropdownMenu(
                         expanded = exportMenuExpanded,
@@ -211,7 +216,8 @@ fun MonthlyPrayerTimesScreen(
             // Pinned month-navigation header — stays put while the list scrolls.
             MonthNavigationHeader(
                 monthYear = state.currentMonth?.formatMonthYear().orEmpty(),
-                hijriLabel = state.currentMonth?.let { hijriRangeLabel(it) }.orEmpty(),
+                hijriLabel = state.currentMonth
+                    ?.let { hijriRangeLabel(it, state.hijriDayOffset) }.orEmpty(),
                 locationName = locationLabel(state),
                 isRamadan = state.ramadanHijriYear != null,
                 onPrevious = { viewModel.onEvent(MonthlyPrayerTimesEvent.PreviousMonth) },
@@ -219,47 +225,53 @@ fun MonthlyPrayerTimesScreen(
             )
 
             val today = LocalDate.now()
-            LazyColumn(
+            val scrollbarState = rememberLazyListState()
+            NimazScrollbarBox(
+                state = scrollbarState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(
-                    horizontal = NimazSpacing.Large,
-                    vertical = NimazSpacing.Small
-                ),
-                verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small)
             ) {
-                items(state.dayPrayerTimes, key = { it.date.toEpochDay() }) { dayTimes ->
-                    DayPrayerCard(
-                        dayTimes = dayTimes,
-                        isToday = dayTimes.date == today,
-                        isExpanded = dayTimes.date == state.expandedDay,
-                        onClick = {
-                            viewModel.onEvent(
-                                MonthlyPrayerTimesEvent.ToggleDayExpanded(dayTimes.date)
-                            )
-                        }
-                    )
-                }
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        horizontal = NimazSpacing.Large,
+                        vertical = NimazSpacing.Small
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small)
+                ) {
+                    items(state.dayPrayerTimes, key = { it.date.toEpochDay() }) { dayTimes ->
+                        DayPrayerCard(
+                            dayTimes = dayTimes,
+                            hijriDayOffset = state.hijriDayOffset,
+                            isToday = dayTimes.date == today,
+                            isExpanded = dayTimes.date == state.expandedDay,
+                            onClick = {
+                                viewModel.onEvent(
+                                    MonthlyPrayerTimesEvent.ToggleDayExpanded(dayTimes.date)
+                                )
+                            }
+                        )
+                    }
 
-                item {
-                    Spacer(modifier = Modifier.height(NimazSpacing.Large))
+                    item {
+                        Spacer(modifier = Modifier.height(NimazSpacing.Large))
+                    }
                 }
             }
         }
     }
 }
 
-/** A Gregorian month spans ~two Hijri months — describe the span compactly. */
-private fun hijriRangeLabel(month: YearMonth): String {
-    val first = HijriDateCalculator.toHijri(month.atDay(1))
-    val last = HijriDateCalculator.toHijri(month.atEndOfMonth())
-    val firstName = HijriDateCalculator.getHijriMonthName(first.month)
-    return if (first.month == last.month) {
-        "$firstName ${first.year}"
-    } else {
-        "${firstName.take(3)} – ${HijriDateCalculator.getHijriMonthName(last.month)} ${last.year}"
-    }
+/**
+ * The Hijri months a Gregorian month spans, by full name — "Jumada al-Thani – Rajab 1448". It
+ * read "Jum – Rajab 1448", and "Jum" is both Jumadas. The same label as the calendar's header.
+ */
+internal fun hijriRangeLabel(month: YearMonth, hijriDayOffset: Int): String {
+    val first = UserHijriCalendar.hijriOf(month.atDay(1), hijriDayOffset)
+    val last = UserHijriCalendar.hijriOf(month.atEndOfMonth(), hijriDayOffset)
+    return HijriDateCalculator.spanLabel(first.month, first.year, last.month, last.year)
 }
 
 @Composable
@@ -307,7 +319,9 @@ private fun MonthNavigationHeader(
                         text = hijriLabel,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        // Full names can wrap at large text; a wrapped line stays centred.
+                        textAlign = TextAlign.Center
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -363,6 +377,7 @@ private data class PrayerTimeEntry(
 @Composable
 private fun DayPrayerCard(
     dayTimes: DayPrayerTimes,
+    hijriDayOffset: Int,
     isToday: Boolean,
     isExpanded: Boolean,
     onClick: () -> Unit
@@ -400,7 +415,7 @@ private fun DayPrayerCard(
         )
     )
 
-    val hijri = HijriDateCalculator.toHijri(dayTimes.date)
+    val hijri = UserHijriCalendar.hijriOf(dayTimes.date, hijriDayOffset)
     val event = IslamicEvents.events
         .filter { it.hijriMonth == hijri.month && it.hijriDay == hijri.day }
         .maxByOrNull { it.priority }
@@ -409,36 +424,17 @@ private fun DayPrayerCard(
     NimazCard(
         onClick = onClick,
         // A day row sits directly on the page background: elevation carries the card
-        // boundary (in light mode `surfaceContainer` on `background` is nearly
-        // invisible), while the fill carries the "today" selection state.
+        // boundary (in light mode `surfaceContainer` on `background` is nearly invisible).
+        // Today is an ordinary card too. Its header says so — the filled date tile and
+        // "Today ·" — and nothing else does: a tint over the whole card (it used to carry a
+        // primary-container gradient behind the six prayer tiles as well) marks nothing more
+        // once it is open, because only one day can be open at a time.
         style = NimazCardStyle.ELEVATED,
         shape = RoundedCornerShape(NimazCornerRadius.Large),
-        selected = isToday,
-        colors = NimazCardDefaults.selectable(
-            container = MaterialTheme.colorScheme.surface,
-            // Transparent so the "today" gradient drawn inside shows through.
-            activeContainer = Color.Transparent
-        ),
+        colors = NimazCardDefaults.colors(container = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
-        val background = if (isToday) {
-            Modifier.background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                    )
-                )
-            )
-        } else {
-            Modifier
-        }
-
-        Column(
-            modifier = Modifier
-                .then(background)
-                .fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             DayMetaRow(
                 date = dayTimes.date,
                 hijriDay = hijri.day,
@@ -455,7 +451,7 @@ private fun DayPrayerCard(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                ExpandedPrayerGrid(prayers = prayers, isToday = isToday)
+                ExpandedPrayerGrid(prayers = prayers)
             }
         }
     }
@@ -473,8 +469,7 @@ private fun DayMetaRow(
     isExpanded: Boolean
 ) {
     val locale = LocalLocale.current.platformLocale
-    val onColor =
-        if (isToday) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val onColor = MaterialTheme.colorScheme.onSurface
     val weekdayShort = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
     val monthName = date.month.getDisplayName(TextStyle.FULL, locale)
     val hijriShort = "$hijriDay ${HijriDateCalculator.getHijriMonthName(hijriMonth).take(3)}"
@@ -532,10 +527,10 @@ private fun DayMetaRow(
 @Composable
 private fun EventTag(event: IslamicEvent) {
     val color = eventAccent(event.eventType)
-    val label =
-        if (event.eventType == IslamicEventType.HOLIDAY) "★ ${event.nameEnglish}" else event.nameEnglish
+    // A Material star for holidays, not a "★" glyph in the text (U13).
     NimazBadge(
-        text = label,
+        text = event.nameEnglish,
+        icon = if (event.eventType == IslamicEventType.HOLIDAY) Icons.Default.Star else null,
         modifier = Modifier.padding(top = 4.dp),
         size = NimazBadgeSize.SMALL,
         colors = NimazBadgeDefaults.feature(
@@ -603,26 +598,17 @@ private fun DayBadge(
                 fontWeight = FontWeight.Medium,
                 color = hijriColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun ExpandedPrayerGrid(
-    prayers: List<PrayerTimeEntry>,
-    isToday: Boolean
-) {
-    val textColor = if (isToday) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val dividerColor = if (isToday) {
-        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    }
+private fun ExpandedPrayerGrid(prayers: List<PrayerTimeEntry>) {
+    // The same on every day, today included: the tiles sit on the card's own surface.
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
 
     Column(
         modifier = Modifier
@@ -675,8 +661,8 @@ private fun PrayerTimeItem(
     textColor: Color,
     modifier: Modifier = Modifier
 ) {
-    // A cell nested inside the day card → outlined, no fill. A 5% tint was invisible
-    // in light mode, and a transparent container lets the "today" gradient show through.
+    // A cell nested inside the day card → outlined, no fill: it sits on the card's surface.
+    // (A 5% tint was invisible in light mode.)
     NimazCard(
         modifier = modifier,
         style = NimazCardStyle.OUTLINED,
@@ -748,7 +734,7 @@ private fun MonthNavigationHeaderPreview() {
     MaterialTheme {
         MonthNavigationHeader(
             monthYear = "March 2026",
-            hijriLabel = "Sha – Ramaḍān 1447",
+            hijriLabel = "Sha'ban – Ramadan 1447",
             locationName = "Dublin, Ireland",
             isRamadan = true,
             onPrevious = {},
@@ -763,6 +749,7 @@ private fun DayPrayerCardPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleDayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = false,
             isExpanded = false,
             onClick = {}
@@ -776,6 +763,7 @@ private fun DayPrayerCardTodayPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleTodayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = true,
             isExpanded = false,
             onClick = {}
@@ -789,6 +777,7 @@ private fun DayPrayerCardExpandedPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleDayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = false,
             isExpanded = true,
             onClick = {}
@@ -802,6 +791,7 @@ private fun DayPrayerCardTodayExpandedPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleTodayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = true,
             isExpanded = true,
             onClick = {}

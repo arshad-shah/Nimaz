@@ -11,12 +11,7 @@ import androidx.room.Update
 import androidx.room.Embedded
 import com.arshadshah.nimaz.data.local.database.entity.AyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.AyahThemeEntity
-import com.arshadshah.nimaz.data.local.database.entity.HizbQuarterEntity
 import com.arshadshah.nimaz.data.local.database.entity.JuzEntity
-import com.arshadshah.nimaz.data.local.database.entity.ManzilEntity
-import com.arshadshah.nimaz.data.local.database.entity.PageEntity
-import com.arshadshah.nimaz.data.local.database.entity.RukuEntity
-import com.arshadshah.nimaz.data.local.database.entity.SajdaEntity
 import com.arshadshah.nimaz.data.local.database.entity.SurahStructureEntity
 import com.arshadshah.nimaz.data.local.database.entity.MushafAyahTextEntity
 import com.arshadshah.nimaz.data.local.database.entity.MushafLayoutLineEntity
@@ -70,9 +65,6 @@ interface QuranDao {
     @Query("SELECT * FROM surahs WHERE number = :surahNumber")
     suspend fun getSurahByNumber(surahNumber: Int): SurahEntity?
 
-    @Query("SELECT * FROM surahs WHERE id = :surahId")
-    suspend fun getSurahById(surahId: Int): SurahEntity?
-
     @Query("SELECT * FROM surahs WHERE revelation_type = :type ORDER BY number ASC")
     fun getSurahsByRevelationType(type: String): Flow<List<SurahEntity>>
 
@@ -98,14 +90,6 @@ interface QuranDao {
 
     @Query("SELECT * FROM ayahs WHERE page = :pageNumber ORDER BY id ASC")
     fun getAyahsByPage(pageNumber: Int): Flow<List<AyahEntity>>
-
-    /**
-     * Ayahs spanning a global id range, in mushaf order. Used to fetch the content of a page
-     * of an edition that does not paginate by the `ayahs.page` column — the 16-line IndoPak
-     * mushaf, whose pagination lives in [MushafLayoutIndopak16Entity] (#325).
-     */
-    @Query("SELECT * FROM ayahs WHERE id BETWEEN :minAyahId AND :maxAyahId ORDER BY id ASC")
-    fun getAyahsByIdRange(minAyahId: Int, maxAyahId: Int): Flow<List<AyahEntity>>
 
     @Query("SELECT page, MIN(id) AS minAyahId, MAX(id) AS maxAyahId, COUNT(id) AS ayahCount FROM ayahs GROUP BY page ORDER BY page ASC")
     suspend fun getPageAyahRanges(): List<PageAyahRangeRow>
@@ -140,28 +124,6 @@ interface QuranDao {
         """
     )
     fun getSajdaAyahs(): Flow<List<AyahEntity>>
-
-    /** The fifteen prostrations with their classification, which the ayah row no longer carries. */
-    @Query("SELECT * FROM sajdas ORDER BY sequence ASC")
-    fun getSajdas(): Flow<List<SajdaEntity>>
-
-    @Query("SELECT * FROM sajdas WHERE ayah_id = :ayahId")
-    suspend fun getSajdaForAyah(ayahId: Int): SajdaEntity?
-
-    // Search every rendering rather than one column twice. The old query was
-    // `text_uthmani LIKE … OR text_arabic LIKE …` over two columns that held identical bytes,
-    // so it scanned the same 1.3 MB twice and could never match anything the other missed.
-    // Now a match in any script — Uthmani, plain, either IndoPak — finds the verse, and DISTINCT
-    // keeps a verse that matches in three of them from appearing three times.
-    @Query(
-        """
-        SELECT DISTINCT a.* FROM ayahs a
-        JOIN mushaf_ayah_texts t ON t.ayah_id = a.id
-        WHERE t.text LIKE '%' || :query || '%'
-        ORDER BY a.id ASC
-        """
-    )
-    fun searchAyahs(query: String): Flow<List<AyahEntity>>
 
 
     // --- verses with their text (schemaVersion 22) ----------------------------------------
@@ -291,49 +253,11 @@ interface QuranDao {
     @Query("SELECT * FROM juzs ORDER BY number ASC")
     fun getJuzs(): Flow<List<JuzEntity>>
 
-    @Query("SELECT * FROM juzs WHERE :ayahId BETWEEN start_ayah_id AND end_ayah_id")
-    suspend fun getJuzForAyah(ayahId: Int): JuzEntity?
-
-    @Query("SELECT * FROM hizb_quarters WHERE juz_number = :juz ORDER BY number ASC")
-    fun getHizbQuartersForJuz(juz: Int): Flow<List<HizbQuarterEntity>>
-
-    @Query("SELECT * FROM hizb_quarters WHERE :ayahId BETWEEN start_ayah_id AND end_ayah_id")
-    suspend fun getHizbQuarterForAyah(ayahId: Int): HizbQuarterEntity?
-
-    @Query("SELECT * FROM manzils ORDER BY number ASC")
-    fun getManzils(): Flow<List<ManzilEntity>>
-
-    @Query("SELECT * FROM rukus WHERE surah_id = :surahId ORDER BY number ASC")
-    fun getRukusForSurah(surahId: Int): Flow<List<RukuEntity>>
-
-    @Query("SELECT * FROM rukus WHERE :ayahId BETWEEN start_ayah_id AND end_ayah_id")
-    suspend fun getRukuForAyah(ayahId: Int): RukuEntity?
-
-    @Query("SELECT * FROM pages WHERE number = :page")
-    suspend fun getPageRange(page: Int): PageEntity?
-
-    @Query("SELECT * FROM surah_structure WHERE surah_id = :surahId")
-    suspend fun getSurahStructure(surahId: Int): SurahStructureEntity?
-
     @Query("SELECT * FROM surah_structure ORDER BY surah_id ASC")
     fun getAllSurahStructure(): Flow<List<SurahStructureEntity>>
 
-    // Seeding for the divisions that are not derivable from `ayahs` on an upgrading device:
-    // rukus, manzils and surah_structure have never been on a phone before.
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRukus(rukus: List<RukuEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertManzils(manzils: List<ManzilEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSurahStructure(rows: List<SurahStructureEntity>)
-
     @Query("SELECT COUNT(*) FROM rukus")
     suspend fun rukuCount(): Int
-
-    @Query("SELECT COUNT(*) FROM surah_structure")
-    suspend fun surahStructureCount(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAyahs(ayahs: List<AyahEntity>)
@@ -371,9 +295,6 @@ interface QuranDao {
     ): List<MushafLayoutLineRow>
 
     // Translation operations
-    @Query("SELECT * FROM translations WHERE ayah_id = :ayahId AND translator_id = :translatorId")
-    suspend fun getTranslation(ayahId: Int, translatorId: String): TranslationEntity?
-
     @Query("SELECT * FROM translations WHERE ayah_id IN (:ayahIds) AND translator_id = :translatorId")
     fun getTranslationsForAyahs(
         ayahIds: List<Int>,
@@ -382,9 +303,6 @@ interface QuranDao {
 
     @Query("SELECT DISTINCT translator_id FROM translations")
     suspend fun getAvailableTranslatorIds(): List<String>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTranslations(translations: List<TranslationEntity>)
 
     // All 15 translations arrive in the content artifact; the per-translation write side went
     // with QuranTranslationSeeder at versionCode 385 (docs/retirement.yaml).
@@ -507,12 +425,6 @@ interface QuranDao {
             ") WHERE parent IS NOT NULL"
     )
     suspend fun getBranchTopicIds(tree: String): List<Int>
-
-    @Query(
-        "SELECT * FROM quran_topic_ayahs WHERE topic_id = :topicId " +
-            "ORDER BY ayah_id ASC"
-    )
-    suspend fun getTopicAyahs(topicId: Int): List<QuranTopicAyahEntity>
 
     /**
      * Citations for a whole subtree, in mushaf order, each verse once.

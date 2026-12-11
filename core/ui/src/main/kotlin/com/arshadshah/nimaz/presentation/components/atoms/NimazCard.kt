@@ -275,11 +275,11 @@ fun NimazCard(
 ) {
     val containerColor = colors.container(selected)
     val contentColor = colors.content(selected)
-    val borderStroke =
-        colors.border(selected)?.let { BorderStroke(colors.strokeWidth(selected), it) }
-            ?: if (style == NimazCardStyle.OUTLINED) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            } else null
+    val toneBorder = colors.border(selected)?.let { BorderStroke(colors.strokeWidth(selected), it) }
+    // An outlined card always has a border — the tone's, or the scheme outline — so it gets its
+    // own non-null value rather than a `!!` on the shared nullable one.
+    val outlinedBorder = toneBorder ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    val borderStroke = if (style == NimazCardStyle.OUTLINED) outlinedBorder else toneBorder
 
     when (style) {
         NimazCardStyle.GRADIENT -> {
@@ -319,6 +319,10 @@ fun NimazCard(
             val cardColors = CardDefaults.elevatedCardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             val cardElevation =
                 elevation?.let { CardDefaults.elevatedCardElevation(defaultElevation = it) }
@@ -340,6 +344,10 @@ fun NimazCard(
             val cardColors = CardDefaults.outlinedCardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             // Honour `elevation` here too. Previously this branch dropped it, so
             // an outlined card silently ignored the parameter — callers passing
@@ -350,13 +358,13 @@ fun NimazCard(
             if (onClick != null) {
                 OutlinedCard(
                     onClick = onClick, modifier = modifier, enabled = enabled, shape = shape,
-                    colors = cardColors, elevation = cardElevation, border = borderStroke!!,
+                    colors = cardColors, elevation = cardElevation, border = outlinedBorder,
                     content = content,
                 )
             } else {
                 OutlinedCard(
                     modifier = modifier, shape = shape, colors = cardColors,
-                    elevation = cardElevation, border = borderStroke!!, content = content,
+                    elevation = cardElevation, border = outlinedBorder, content = content,
                 )
             }
         }
@@ -365,6 +373,10 @@ fun NimazCard(
             val cardColors = CardDefaults.cardColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                // A disabled card keeps its own container and dims its content (D4). Material's
+                // default disabled container is a grey block, which reads as *highlighted*.
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = contentColor.alpha * 0.38f),
             )
             val cardElevation = elevation?.let { CardDefaults.cardElevation(defaultElevation = it) }
                 ?: CardDefaults.cardElevation()

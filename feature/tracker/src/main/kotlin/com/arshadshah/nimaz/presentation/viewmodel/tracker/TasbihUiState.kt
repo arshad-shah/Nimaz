@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.domain.model.TasbihSession
 import com.arshadshah.nimaz.domain.model.TasbihStats
+import com.arshadshah.nimaz.presentation.viewmodel.UiError
 
 data class TasbihPresetsUiState(
     val defaultPresets: List<TasbihPreset> = emptyList(),
@@ -11,6 +12,8 @@ data class TasbihPresetsUiState(
     val selectedCategory: TasbihCategory? = null,
     val favorites: Set<Long> = emptySet(),
     val isLoading: Boolean = true,
+    /** The adhkar counted most recently this week, newest first — the dhikr list's Recent. */
+    val recentPresetIds: List<Long> = emptyList(),
 ) {
     /**
      * The presets the list should show — **derived**, never stored.
@@ -28,6 +31,18 @@ data class TasbihPresetsUiState(
         }
 }
 
+/**
+ * The presets counted most recently, newest first and each once. A free count has no preset and
+ * is skipped, as is a dhikr counted again: it moves up rather than appearing twice.
+ */
+internal fun recentPresetIds(sessions: List<TasbihSession>, limit: Int = RECENT_DHIKR_LIMIT): List<Long> =
+    sessions.sortedByDescending { it.startedAt }
+        .mapNotNull { it.presetId }
+        .distinct()
+        .take(limit)
+
+internal const val RECENT_DHIKR_LIMIT = 3
+
 data class TasbihCounterUiState(
     val selectedPreset: TasbihPreset? = null,
     val currentSession: TasbihSession? = null,
@@ -40,7 +55,12 @@ data class TasbihCounterUiState(
     val autoLap: Boolean = true,
     val counterStyle: TasbihCounterStyle = TasbihCounterStyle.CLASSIC,
     val beadDesignKey: String = "wood",
-    val leftHanded: Boolean = false
+    val leftHanded: Boolean = false,
+    /**
+     * A write the counter depends on failed — the session could not be started, so taps had
+     * nowhere to go. Shown once as a snackbar, then cleared with [TasbihEvent.DismissWriteError].
+     */
+    val writeError: UiError? = null,
 )
 
 data class TasbihHistoryUiState(

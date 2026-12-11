@@ -12,6 +12,8 @@ import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.domain.model.TasbihSession
 import com.arshadshah.nimaz.domain.repository.settings.TasbihSettings
 import com.arshadshah.nimaz.domain.usecase.TasbihUseCases
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +106,16 @@ class TasbihViewModel @Inject constructor(
             }
         }
         launchSafely(telemetry, DOMAIN, "launch") {
+            tasbihSettings.tasbihSoundEnabled.collect { on ->
+                _counterState.update { it.copy(soundEnabled = on) }
+            }
+        }
+        launchSafely(telemetry, DOMAIN, "launch") {
+            tasbihSettings.tasbihVibrationEnabled.collect { on ->
+                _counterState.update { it.copy(vibrationEnabled = on) }
+            }
+        }
+        launchSafely(telemetry, DOMAIN, "launch") {
             tasbihSettings.tasbihLeftHanded.collect { left ->
                 _counterState.update { it.copy(leftHanded = left) }
             }
@@ -155,14 +167,22 @@ class TasbihViewModel @Inject constructor(
                 deleteCustomPreset(event.presetId)
             }
 
+            // Saved, not just shown (P14): as screen state both switched back every time the
+            // counter opened. `TasbihSettings` already had the two keys; nothing used them.
             is TasbihEvent.ToggleVibration -> {
                 telemetry.settingChanged("tasbih_vibration", event.enabled.toString())
                 _counterState.update { it.copy(vibrationEnabled = event.enabled) }
+                launchSafely(telemetry, DOMAIN, "toggle_vibration") {
+                    tasbihSettings.setTasbihVibrationEnabled(event.enabled)
+                }
             }
 
             is TasbihEvent.ToggleSound -> {
                 telemetry.settingChanged("tasbih_sound", event.enabled.toString())
                 _counterState.update { it.copy(soundEnabled = event.enabled) }
+                launchSafely(telemetry, DOMAIN, "toggle_sound") {
+                    tasbihSettings.setTasbihSoundEnabled(event.enabled)
+                }
             }
             // The counter style, bead design and handedness all write DataStore, so they are
             // settings and belong on the settings dashboard rather than in the feature's usage
@@ -207,6 +227,8 @@ class TasbihViewModel @Inject constructor(
                 reset()
             }
 
+            TasbihEvent.UndoReset -> undoReset()
+            TasbihEvent.DismissWriteError -> _counterState.update { it.copy(writeError = null) }
             TasbihEvent.LoadPresets -> loadPresets()
             TasbihEvent.LoadHistory -> loadHistory()
             TasbihEvent.LoadStats -> loadStats()
@@ -302,30 +324,23 @@ class TasbihViewModel @Inject constructor(
         val safeTarget = newTarget.coerceAtLeast(1)
 
         _counterState.update { state ->
-            val currentCount = state.count
-            var newCount = currentCount
-            var newLaps = state.laps
-
-            // If count >= new target and autoLap is on, convert overflow into laps
-            if (state.autoLap && currentCount >= safeTarget) {
-                val extraLaps = currentCount / safeTarget
-                newLaps += extraLaps
-                newCount = currentCount % safeTarget
+            // The total is what must survive (P3). Laps already counted were laps of the *old*
+            // target: keeping them and re-pricing at the new one turned 76 at 33 into 210 at 100.
+            val total = state.count + state.laps * state.targetCount
+            val (newLaps, newCount) = if (state.autoLap) {
+                total / safeTarget to total % safeTarget
+            } else {
+                0 to total
             }
-
-            state.copy(
-                targetCount = safeTarget,
-                count = newCount,
-                laps = newLaps
-            )
+            state.copy(targetCount = safeTarget, count = newCount, laps = newLaps)
         }
 
-        // Persist the updated state to the database
+        // Persist the count with the target: the row's total is `currentCount + laps × target`,
+        // so leaving its target at the old value prices every later lap at that value.
         _counterState.value.currentSession?.let { session ->
             launchSafely(telemetry, DOMAIN, "set_target_count") {
                 val state = _counterState.value
-                // Store the within-lap count; the DB sums currentCount + laps*target.
-                tasbihUseCases.updateSessionCount(session.id, state.count, state.laps)
+                tasbihUseCases.updateSessionTarget(session.id, state.count, state.laps, state.targetCount)
             }
         }
     }
@@ -341,6 +356,14 @@ class TasbihViewModel @Inject constructor(
      * explicit selection writes.
      */
     private fun selectPreset(preset: TasbihPreset, persist: Boolean = true) {
+        // Choosing the dhikr already on the counter is not a switch. Falling through reset the
+        // count to 0 and dropped the live session (without completing it, since the ids match),
+        // so re-opening the sheet and tapping the highlighted row wiped what the user had counted.
+        if (_counterState.value.selectedPreset?.id == preset.id) {
+            _counterState.update { it.copy(selectedPreset = preset) }
+            return
+        }
+
         // Auto-complete the current session if switching to a different preset with some count
         val currentSession = _counterState.value.currentSession
         val currentCount =
@@ -396,6 +419,7 @@ class TasbihViewModel @Inject constructor(
     }
 
     private fun increment() {
+        beforeReset = null
         // Feedback first, so the tick stays in step with the finger.
         val state = _counterState.value
         feedback.tick(vibrate = state.vibrationEnabled, sound = state.soundEnabled)
@@ -458,7 +482,15 @@ class TasbihViewModel @Inject constructor(
         telemetry.featureUsed(DOMAIN, "session_started")
         sessionStartTime = System.currentTimeMillis()
 
-        launchSafely(telemetry, DOMAIN, "start_session_and_increment") {
+        launchSafely(
+            telemetry,
+            DOMAIN,
+            "start_session_and_increment",
+            // `startingSession` was cleared only on success, so one Room error left it set for
+            // the life of the screen: every later tap went to `pendingTaps` and the counter sat
+            // at 0. Clearing both here lets the next tap try again.
+            onFailure = { sessionStartFailed() },
+        ) {
             val session = TasbihSession(
                 id = 0,
                 presetId = preset?.id,
@@ -478,6 +510,17 @@ class TasbihViewModel @Inject constructor(
             )
             val sessionId = tasbihUseCases.insertSession(session)
             val insertedSession = tasbihUseCases.getSessionById(sessionId)
+            if (insertedSession == null) {
+                // Inserted but not readable back: counting on with no session would write
+                // nothing, so treat it as the failure it is.
+                telemetry.failure(
+                    DOMAIN,
+                    "start_session_and_increment",
+                    IllegalStateException("Inserted tasbih session $sessionId could not be read back"),
+                )
+                sessionStartFailed()
+                return@launchSafely
+            }
 
             // Taps that arrived while the insert was in flight are added rather than
             // discarded, so a fast double-tap reads 2 and not 1.
@@ -491,24 +534,55 @@ class TasbihViewModel @Inject constructor(
                     isActive = true,
                     count = startCount,
                     laps = 0,
+                    writeError = null,
                 )
             }
-            insertedSession?.let {
-                tasbihUseCases.updateSessionCount(it.id, startCount, 0)
-            }
+            tasbihUseCases.updateSessionCount(insertedSession.id, startCount, 0)
 
             // Refresh stats to include the new session
             loadStats()
         }
     }
 
+    /** Unlatch the session start so the next tap retries it, and tell the user this one failed. */
+    private fun sessionStartFailed() {
+        startingSession = false
+        pendingTaps = 0
+        _counterState.update {
+            it.copy(writeError = UiError(R.string.tasbih_session_start_failed))
+        }
+    }
+
+    /** What the last [reset] cleared, for [undoReset]. Null once anything is counted again. */
+    private var beforeReset: Pair<Int, Int>? = null
+
     private fun reset() {
+        val state = _counterState.value
+        beforeReset = (state.count to state.laps).takeIf { it.first > 0 || it.second > 0 }
         _counterState.update { it.copy(count = 0, laps = 0) }
 
         // Also update the session in the database if there's an active one
         _counterState.value.currentSession?.let { session ->
             launchSafely(telemetry, DOMAIN, "reset") {
                 tasbihUseCases.updateSessionCount(session.id, 0, 0)
+                loadStats()
+            }
+        }
+    }
+
+    /**
+     * Put back what [reset] cleared (P14: Reset lost the count at once, with no way back). Only
+     * while nothing has been counted since — restoring over new taps would lose those instead.
+     */
+    private fun undoReset() {
+        val (count, laps) = beforeReset ?: return
+        beforeReset = null
+        val now = _counterState.value
+        if (now.count != 0 || now.laps != 0) return
+        _counterState.update { it.copy(count = count, laps = laps) }
+        _counterState.value.currentSession?.let { session ->
+            launchSafely(telemetry, DOMAIN, "undo_reset") {
+                tasbihUseCases.updateSessionCount(session.id, count, laps)
                 loadStats()
             }
         }
@@ -581,6 +655,7 @@ class TasbihViewModel @Inject constructor(
                 }
                 .collect { weekSessions ->
                     _historyState.update { it.copy(weekSessions = weekSessions, isLoading = false) }
+                    _presetsState.update { it.copy(recentPresetIds = recentPresetIds(weekSessions)) }
                 }
         }
     }

@@ -25,9 +25,13 @@ import com.arshadshah.nimaz.presentation.theme.ArabicTextStyles
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.PlusJakartaSansFontFamily
 
-val highlightColors = listOf(
-    "#FDE68A" to "Yellow", "#BBF7D0" to "Green", "#BFDBFE" to "Blue",
-    "#FBCFE8" to "Pink", "#FED7AA" to "Orange",
+/** The colours a tafseer highlight may take: the stored hex, and the name shown under its swatch. */
+val highlightColors: List<Pair<String, Int>> = listOf(
+    "#FDE68A" to R.string.tafseer_colour_yellow,
+    "#BBF7D0" to R.string.tafseer_colour_green,
+    "#BFDBFE" to R.string.tafseer_colour_blue,
+    "#FBCFE8" to R.string.tafseer_colour_pink,
+    "#FED7AA" to R.string.tafseer_colour_orange,
 )
 
 fun parseColor(hex: String): Color = runCatching {
@@ -103,14 +107,30 @@ fun TafseerHighlightableText(
     )
 }
 
+/**
+ * One stretch of Arabic text, words and the gaps between them included.
+ *
+ * `\p{IsArabic}` alone is the Arabic *script*, and the harakat are not in it: fatha, kasra,
+ * shadda, sukun and the dagger alif are script *Inherited*, and the tatweel is *Common*. Matching
+ * on the script alone cut a run at every vowel mark, so a vowelled word came out as several
+ * spans in two different fonts, and the letters either side of each mark stopped joining. A run
+ * therefore starts on an Arabic letter and continues through marks, tatweel and the joiners, and
+ * across spaces, Arabic punctuation and the ornate Qur'anic brackets to the next Arabic word.
+ */
+internal val ArabicRun = Regex(
+    "\\p{IsArabic}[\\p{IsArabic}\\p{M}\\u0640\\u200C\\u200D]*" +
+        "(?:[ \\t\\u00A0،؛؟.:!()\\uFD3E\\uFD3F\\u06DD]+\\p{IsArabic}[\\p{IsArabic}\\p{M}\\u0640\\u200C\\u200D]*)*"
+)
+
 /** Styles only: preserve every character so stored ranges remain valid. */
 internal fun styledTafseerText(
     text: String, highlights: List<TafseerHighlight>, size: Float,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
-    // Harakat and shadda have Unicode script INHERITED, not ARABIC. Keep attached
-    // marks in the same shaping run as their letters instead of changing font per letter.
-    val arabic = Regex("\\p{IsArabic}[\\p{IsArabic}\\p{M}]*(?:[ \\t،؛؟]+\\p{IsArabic}[\\p{IsArabic}\\p{M}]*)*")
+    // Amiri at the run's size, no letter spacing (Arabic is cursive: any spacing pulls the joined
+    // letters apart, and the body style carries 0.5sp of it). The line height scales with the
+    // size so a paragraph holding Arabic has room for stacked harakat — the body's 1.7x of the
+    // *Latin* size left vowelled lines crowding into each other.
     val arabicStyle = ArabicTextStyles.quranMedium.let { base ->
         base.copy(
             fontSize = (size + 8f).sp,
@@ -118,12 +138,13 @@ internal fun styledTafseerText(
             textDirection = TextDirection.Content,
         )
     }
-    for (match in arabic.findAll(text)) {
+    for (match in ArabicRun.findAll(text)) {
+        // The run must be one span from end to end — a font change mid-word breaks the join.
         addStyle(arabicStyle.toSpanStyle(), match.range.first, match.range.last + 1)
     }
     var offset = 0
     text.split('\n').forEach { line ->
-        if (arabic.containsMatchIn(line)) {
+        if (ArabicRun.containsMatchIn(line)) {
             // Wrapped Arabic lines need room for stacked marks at the actual Arabic size.
             addStyle(arabicStyle.toParagraphStyle(), offset, offset + line.length)
         }

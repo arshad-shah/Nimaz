@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +26,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +76,10 @@ import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
 
 // Data classes for widget preview
 private data class WidgetPreviewData(
@@ -139,107 +144,114 @@ fun WidgetsScreen(
             )
         }
     ) { paddingValues ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Intro text
-            item {
-                Text(
-                    text = stringResource(R.string.widgets_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 22.sp
-                )
-            }
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Intro text
+                item {
+                    Text(
+                        text = stringResource(R.string.widgets_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 22.sp
+                    )
+                }
 
-            // Next Prayer Widget (2x2)
-            item {
-                WidgetSection(
-                    title = stringResource(R.string.widget_next_prayer_title),
-                    infoName = stringResource(R.string.widget_next_prayer),
-                    infoSize = stringResource(R.string.widget_next_prayer_size),
-                    infoIcon = Icons.Default.Schedule,
-                    preview = { NextPrayerWidgetPreview(previewData) }
-                )
-            }
+                // Next Prayer Widget (2x2)
+                item {
+                    WidgetSection(
+                        title = stringResource(R.string.widget_next_prayer_title),
+                        infoName = stringResource(R.string.widget_next_prayer),
+                        infoSize = stringResource(R.string.widget_next_prayer_size),
+                        infoIcon = Icons.Default.Schedule,
+                        preview = { NextPrayerWidgetPreview(previewData) }
+                    )
+                }
 
-            // Prayer Times Widget (4x1)
-            item {
-                WidgetSection(
-                    title = stringResource(R.string.widget_prayer_times_title),
-                    infoName = stringResource(R.string.widget_prayer_times),
-                    infoSize = stringResource(R.string.widget_prayer_times_size),
-                    infoIcon = Icons.AutoMirrored.Filled.ListAlt,
-                    preview = { PrayerTimesWidgetPreview(previewData) }
-                )
-            }
+                // Prayer Times Widget (4x1)
+                item {
+                    WidgetSection(
+                        title = stringResource(R.string.widget_prayer_times_title),
+                        infoName = stringResource(R.string.widget_prayer_times),
+                        infoSize = stringResource(R.string.widget_prayer_times_size),
+                        infoIcon = Icons.AutoMirrored.Filled.ListAlt,
+                        preview = { PrayerTimesWidgetPreview(previewData) }
+                    )
+                }
 
-            // Hijri Date Widget (2x2)
-            item {
-                WidgetSection(
-                    title = stringResource(R.string.widget_hijri_date_title),
-                    infoName = stringResource(R.string.widget_hijri_date),
-                    infoSize = stringResource(R.string.widget_hijri_date_size),
-                    infoIcon = Icons.Default.CalendarMonth,
-                    preview = { HijriDateWidgetPreview(previewData) }
-                )
-            }
+                // Hijri Date Widget (2x2)
+                item {
+                    WidgetSection(
+                        title = stringResource(R.string.widget_hijri_date_title),
+                        infoName = stringResource(R.string.widget_hijri_date),
+                        infoSize = stringResource(R.string.widget_hijri_date_size),
+                        infoIcon = Icons.Default.CalendarMonth,
+                        preview = { HijriDateWidgetPreview(previewData) }
+                    )
+                }
 
-            // Prayer Tracker Widget (4x1)
-            item {
-                WidgetSection(
-                    title = stringResource(R.string.widget_prayer_tracker_title),
-                    infoName = stringResource(R.string.widget_prayer_tracker),
-                    infoSize = stringResource(R.string.widget_prayer_tracker_size),
-                    infoIcon = Icons.Default.CheckCircle,
-                    preview = { PrayerTrackerWidgetPreview() }
-                )
-            }
+                // Prayer Tracker Widget (4x1)
+                item {
+                    WidgetSection(
+                        title = stringResource(R.string.widget_prayer_tracker_title),
+                        infoName = stringResource(R.string.widget_prayer_tracker),
+                        infoSize = stringResource(R.string.widget_prayer_tracker_size),
+                        infoIcon = Icons.Default.CheckCircle,
+                        preview = { PrayerTrackerWidgetPreview() }
+                    )
+                }
 
-            // Hijri Calendar Widget (4x2)
-            item {
-                WidgetSection(
-                    title = stringResource(R.string.widget_hijri_calendar_title),
-                    infoName = stringResource(R.string.widget_hijri_calendar),
-                    infoSize = stringResource(R.string.widget_hijri_calendar_size),
-                    infoIcon = Icons.Default.CalendarMonth,
-                    preview = { HijriCalendarWidgetPreview(previewData) }
-                )
-            }
+                // Hijri Calendar Widget (4x2)
+                item {
+                    WidgetSection(
+                        title = stringResource(R.string.widget_hijri_calendar_title),
+                        infoName = stringResource(R.string.widget_hijri_calendar),
+                        infoSize = stringResource(R.string.widget_hijri_calendar_size),
+                        infoIcon = Icons.Default.CalendarMonth,
+                        preview = { HijriCalendarWidgetPreview(previewData) }
+                    )
+                }
 
-            // Khatam Widget (4x2)
-            item {
-                WidgetSection(
-                    // Reuses the localised widget strings rather than adding
-                    // screen-only copy that would exist in English alone.
-                    title = stringResource(R.string.khatam_widget_label),
-                    infoName = stringResource(R.string.khatam_widget_label),
-                    infoSize = stringResource(R.string.khatam_widget_description),
-                    infoIcon = Icons.Default.MenuBook,
-                    preview = { KhatamWidgetPreview() }
-                )
-            }
+                // Khatam Widget (4x2)
+                item {
+                    WidgetSection(
+                        // Reuses the localised widget strings rather than adding
+                        // screen-only copy that would exist in English alone.
+                        title = stringResource(R.string.khatam_widget_label),
+                        infoName = stringResource(R.string.khatam_widget_label),
+                        infoSize = stringResource(R.string.khatam_widget_description),
+                        infoIcon = Icons.Default.MenuBook,
+                        preview = { KhatamWidgetPreview() }
+                    )
+                }
 
-            // How to Add Widgets
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.widgets_how_to),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+                // How to Add Widgets
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.widgets_how_to),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
 
-            item {
-                HowToAddCard()
-            }
+                item {
+                    HowToAddCard()
+                }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+            }
         }
     }
 }
@@ -633,12 +645,10 @@ private fun KhatamWidgetPreview(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            LinearProgressIndicator(
-                progress = { 0.42f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+            NimazProgressTrack(
+                progress = 0.42f,
+                size = NimazProgressSize.MEDIUM,
+                fillColor = MaterialTheme.colorScheme.primary,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -836,7 +846,7 @@ private fun HijriCalendarWidgetPreview(
                             Text(
                                 text = type,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -975,7 +985,7 @@ private fun buildWidgetPreviewData(
         }
 
         val nextPrayer = prayerTimes.getOrNull(nextPrayerIndex)
-        val nextPrayerName = nextPrayer?.type?.displayName
+        val nextPrayerName = nextPrayer?.type?.displayName?.let { context.prayerShortName(it) }
             ?: context.getString(R.string.prayer_fajr)
         val nextPrayerLocalTime = nextPrayer?.time?.toLocalDateTime(timeZone)
         val nextPrayerTimeStr = nextPrayerLocalTime?.let {
@@ -1003,7 +1013,7 @@ private fun buildWidgetPreviewData(
 
         // Mark next prayer in the list
         val prayersWithNext = prayers.map { prayer ->
-            prayer.copy(isNext = prayer.name == context.prayerShortName(nextPrayerName))
+            prayer.copy(isNext = prayer.name == nextPrayerName)
         }
 
         // Get dates

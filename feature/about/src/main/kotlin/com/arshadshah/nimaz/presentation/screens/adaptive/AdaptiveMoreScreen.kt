@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.adaptive
 
 import android.app.Activity
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.Icons
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDetailPlaceholder
 import android.content.Intent
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -211,6 +214,12 @@ fun AdaptiveMoreScreen(
                                 )
                             }
                         }
+                    } else {
+                        // Nothing chosen yet: say what goes here rather than a blank half-screen (U12).
+                        NimazDetailPlaceholder(
+                            title = stringResource(R.string.detail_placeholder_more),
+                            icon = Icons.Default.Apps,
+                        )
                     }
                 }
             }

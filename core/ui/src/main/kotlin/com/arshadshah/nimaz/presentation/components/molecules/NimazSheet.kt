@@ -142,7 +142,12 @@ fun NimazBottomSheet(
             .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(contentPadding)
 
-        Column(modifier = bodyModifier, content = content)
+        Column(modifier = bodyModifier) {
+            content()
+            // Breathing room between the last control and the footer's hairline. Without it
+            // the final row sat flush against the divider.
+            if (footer != null) Spacer(Modifier.height(16.dp))
+        }
 
         if (footer != null) {
             NimazSheetFooterContainer(content = footer)
@@ -320,16 +325,18 @@ fun NimazSheetActionGrid(
     val rows = buildList {
         var pending: NimazSheetAction? = null
         actions.forEach { action ->
+            // A local, because a captured `var` does not smart-cast.
+            val waiting = pending
             when {
                 action.wide -> {
-                    pending?.let { add(listOf(it)) }
+                    waiting?.let { add(listOf(it)) }
                     pending = null
                     add(listOf(action))
                 }
 
-                pending == null -> pending = action
+                waiting == null -> pending = action
                 else -> {
-                    add(listOf(pending!!, action))
+                    add(listOf(waiting, action))
                     pending = null
                 }
             }

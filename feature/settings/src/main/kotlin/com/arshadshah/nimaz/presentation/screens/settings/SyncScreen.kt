@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import android.Manifest
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,10 +32,7 @@ import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +70,10 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncMode
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncUiState
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressRing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,106 +110,111 @@ fun SyncScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        val scrollbarScrollState = rememberScrollState()
+        NimazScrollbarBox(
+            state = scrollbarScrollState,
+            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp),
         ) {
-            // Role badge — shown whenever we have a mode selected and are not idle
-            if (state.mode != SyncMode.NONE && state.connectionState !is ConnectionState.Idle) {
-                RoleBadge(mode = state.mode)
-            }
-
-            when {
-                state.mode == SyncMode.NONE -> {
-                    ModeSelectionContent(
-                        onSendClick = {
-                            permissionLauncher.launch(nearbyPermissions.toTypedArray())
-                            viewModel.onEvent(SyncEvent.StartSend)
-                        },
-                        onReceiveClick = {
-                            permissionLauncher.launch(nearbyPermissions.toTypedArray())
-                            viewModel.onEvent(SyncEvent.StartReceive)
-                        }
-                    )
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Role badge — shown whenever we have a mode selected and are not idle
+                if (state.mode != SyncMode.NONE && state.connectionState !is ConnectionState.Idle) {
+                    RoleBadge(mode = state.mode)
                 }
 
-                state.connectionState is ConnectionState.Cancelled -> {
-                    val cancelled = state.connectionState as ConnectionState.Cancelled
-                    CancelledContent(
-                        reason = cancelled.reason,
-                        activityLog = state.activityLog,
-                        onTryAgain = { viewModel.onEvent(SyncEvent.Cancel) },
-                        onClose = {
-                            viewModel.onEvent(SyncEvent.Cancel)
-                            onNavigateBack()
-                        }
-                    )
-                }
+                // Bound once: `state.error` is a property from another module, so it does not
+                // smart-cast inside the `when`.
+                val syncError = state.error
+                when {
+                    state.mode == SyncMode.NONE -> {
+                        ModeSelectionContent(
+                            onSendClick = {
+                                permissionLauncher.launch(nearbyPermissions.toTypedArray())
+                                viewModel.onEvent(SyncEvent.StartSend)
+                            },
+                            onReceiveClick = {
+                                permissionLauncher.launch(nearbyPermissions.toTypedArray())
+                                viewModel.onEvent(SyncEvent.StartReceive)
+                            }
+                        )
+                    }
 
-                state.connectionState is ConnectionState.Connecting -> {
-                    val connecting = state.connectionState as ConnectionState.Connecting
-                    AuthTokenContent(
-                        endpointName = connecting.endpointName,
-                        authToken = connecting.authToken,
-                        mode = state.mode,
-                        onAccept = { viewModel.onEvent(SyncEvent.AcceptConnection(connecting.endpointId)) },
-                        onReject = { viewModel.onEvent(SyncEvent.RejectConnection(connecting.endpointId)) }
-                    )
-                }
-
-                state.connectionState is ConnectionState.WaitingForPartnerAccept -> {
-                    WaitingForPartnerContent(
-                        onCancel = { viewModel.onEvent(SyncEvent.Cancel) }
-                    )
-                }
-
-                state.error != null -> {
-                    val error = state.error!!
-                    NimazErrorState(
-                        title = stringResource(error.message),
-                        message = stringResource(R.string.sync_failed_body),
-                        kind = error.kind,
-                        details = error.details,
-                        primaryAction = NimazErrorDefaults.retry(
-                            onRetry = { viewModel.onEvent(SyncEvent.Cancel) },
-                            label = stringResource(R.string.try_again),
-                        ),
-                        secondaryAction = NimazErrorAction(
-                            label = stringResource(R.string.close),
-                            onClick = {
+                    state.connectionState is ConnectionState.Cancelled -> {
+                        val cancelled = state.connectionState as ConnectionState.Cancelled
+                        CancelledContent(
+                            reason = cancelled.reason,
+                            activityLog = state.activityLog,
+                            onTryAgain = { viewModel.onEvent(SyncEvent.Cancel) },
+                            onClose = {
                                 viewModel.onEvent(SyncEvent.Cancel)
                                 onNavigateBack()
-                            },
-                        ),
-                    )
-                    // The activity log stays: it is the transcript of what the two devices
-                    // managed before the failure, which is the one thing a reader can use
-                    // to work out whether to retry or start over.
-                    if (state.activityLog.isNotEmpty()) {
-                        ActivityLog(entries = state.activityLog)
+                            }
+                        )
                     }
-                }
 
-                state.connectionState is ConnectionState.Completed -> {
-                    CompletedContent(
-                        state = state,
-                        onDone = {
-                            viewModel.onEvent(SyncEvent.Cancel)
-                            onNavigateBack()
+                    state.connectionState is ConnectionState.Connecting -> {
+                        val connecting = state.connectionState as ConnectionState.Connecting
+                        AuthTokenContent(
+                            endpointName = connecting.endpointName,
+                            authToken = connecting.authToken,
+                            mode = state.mode,
+                            onAccept = { viewModel.onEvent(SyncEvent.AcceptConnection(connecting.endpointId)) },
+                            onReject = { viewModel.onEvent(SyncEvent.RejectConnection(connecting.endpointId)) }
+                        )
+                    }
+
+                    state.connectionState is ConnectionState.WaitingForPartnerAccept -> {
+                        WaitingForPartnerContent(
+                            onCancel = { viewModel.onEvent(SyncEvent.Cancel) }
+                        )
+                    }
+
+                    syncError != null -> {
+                        val error = syncError
+                        NimazErrorState(
+                            title = stringResource(error.message),
+                            message = stringResource(R.string.sync_failed_body),
+                            kind = error.kind,
+                            details = error.details,
+                            primaryAction = NimazErrorDefaults.retry(
+                                onRetry = { viewModel.onEvent(SyncEvent.Cancel) },
+                                label = stringResource(R.string.try_again),
+                            ),
+                            secondaryAction = NimazErrorAction(
+                                label = stringResource(R.string.close),
+                                onClick = {
+                                    viewModel.onEvent(SyncEvent.Cancel)
+                                    onNavigateBack()
+                                },
+                            ),
+                        )
+                        // The activity log stays: it is the transcript of what the two devices
+                        // managed before the failure, which is the one thing a reader can use
+                        // to work out whether to retry or start over.
+                        if (state.activityLog.isNotEmpty()) {
+                            ActivityLog(entries = state.activityLog)
                         }
-                    )
-                }
+                    }
 
-                else -> {
-                    ProgressContent(
-                        state = state,
-                        onCancel = { viewModel.onEvent(SyncEvent.Cancel) }
-                    )
+                    state.connectionState is ConnectionState.Completed -> {
+                        CompletedContent(
+                            state = state,
+                            onDone = {
+                                viewModel.onEvent(SyncEvent.Cancel)
+                                onNavigateBack()
+                            }
+                        )
+                    }
+
+                    else -> {
+                        ProgressContent(
+                            state = state,
+                            onCancel = { viewModel.onEvent(SyncEvent.Cancel) }
+                        )
+                    }
                 }
             }
         }
@@ -563,9 +570,9 @@ private fun ProgressContent(
 
     // Circular progress with percentage
     Box(contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            progress = { overallProgress },
-            modifier = Modifier.size(80.dp),
+        NimazProgressRing(
+            progress = overallProgress,
+            size = 80.dp,
             strokeWidth = 6.dp,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
@@ -588,11 +595,11 @@ private fun ProgressContent(
     )
 
     // Overall progress bar
-    LinearProgressIndicator(
-        progress = { overallProgress },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+    NimazProgressTrack(
+        progress = overallProgress,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        size = NimazProgressSize.THIN,
+        fillColor = MaterialTheme.colorScheme.primary,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 
@@ -642,10 +649,10 @@ private fun ProgressContent(
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 if (partnerState.total > 0) {
-                    LinearProgressIndicator(
-                        progress = { partnerState.step.toFloat() / partnerState.total },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    NimazProgressTrack(
+                        progress = partnerState.step.toFloat() / partnerState.total,
+                        size = NimazProgressSize.THIN,
+                        fillColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.2f),
                     )
                 }
@@ -682,9 +689,10 @@ private fun ProgressContent(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    LinearProgressIndicator(
-                        progress = { transferProgress },
-                        modifier = Modifier.fillMaxWidth(),
+                    NimazProgressTrack(
+                        progress = transferProgress,
+                        size = NimazProgressSize.THIN,
+                        fillColor = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                     val dataSizeText = state.dataSummary?.totalBytes?.let {
@@ -751,7 +759,7 @@ private fun ActivityLog(entries: List<ActivityLogEntry>) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+            NimazDivider(modifier = Modifier.padding(vertical = 2.dp))
             entries.forEach { entry ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -829,7 +837,7 @@ private fun DataSummaryCard(summary: SyncDataSummary, title: String) {
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            NimazDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             // Driven entirely by SyncPayload.categories() so the screen always
             // reflects exactly what the payload carries — no manual list to keep
@@ -863,7 +871,7 @@ private fun DataSummaryCard(summary: SyncDataSummary, title: String) {
                 }
 
                 if (summary.totalBytes > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    NimazDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween

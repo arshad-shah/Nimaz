@@ -35,6 +35,46 @@ internal fun smoothInto(filtered: FloatArray, sample: FloatArray, seed: Boolean)
     }
 }
 
+/**
+ * Past this tilt from flat the phone counts as held upright. `cos(45°)`: the share of gravity
+ * along the screen's normal below which the top edge is closer to the sky than to the horizon.
+ */
+private const val UPRIGHT_GRAVITY_SHARE = 0.7071f
+
+/**
+ * Where the phone is pointing, in degrees from magnetic north, `[0, 360)`.
+ *
+ * `getOrientation`'s azimuth is the direction of the phone's **top edge**. Flat on a table that
+ * is the right answer. Held upright — as the AR qibla asks — the top edge points at the sky, its
+ * horizontal part is only the few degrees of tilt in the reader's hand, and tipping the top a
+ * little towards them flipped the heading by 180° (P11). Upright, the axes are remapped so the
+ * heading is where the **back camera** looks, which is also where the top edge pointed just
+ * before the phone was raised, so the two agree across the switch.
+ *
+ * [flatAzimuthRadians] is `getOrientation`'s own azimuth for [rotation], passed in rather than
+ * recomputed.
+ */
+internal fun headingDegrees(
+    rotation: FloatArray,
+    gravity: FloatArray,
+    flatAzimuthRadians: Float,
+): Float {
+    val norm = kotlin.math.sqrt(gravity[0] * gravity[0] + gravity[1] * gravity[1] + gravity[2] * gravity[2])
+    val upright = norm > 0f && kotlin.math.abs(gravity[2]) / norm < UPRIGHT_GRAVITY_SHARE
+    val radians = if (upright) {
+        val remapped = FloatArray(9)
+        SensorManager.remapCoordinateSystem(
+            rotation, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped,
+        )
+        val orientation = FloatArray(3)
+        SensorManager.getOrientation(remapped, orientation)
+        orientation[0]
+    } else {
+        flatAzimuthRadians
+    }
+    return (Math.toDegrees(radians.toDouble()).toFloat() + 360) % 360
+}
+
 @Singleton
 class AndroidCompassSensors @Inject constructor(
     @ApplicationContext private val context: Context
@@ -83,8 +123,7 @@ class AndroidCompassSensors @Inject constructor(
                 SensorManager.getOrientation(rotation, orientation)
                 trySend(
                     CompassOrientation(
-                        azimuthDegrees =
-                            ((Math.toDegrees(orientation[0].toDouble()).toFloat() + 360) % 360),
+                        azimuthDegrees = headingDegrees(rotation, gravity, orientation[0]),
                         pitchDegrees = Math.toDegrees(orientation[1].toDouble()).toFloat(),
                         rollDegrees = Math.toDegrees(orientation[2].toDouble()).toFloat(),
                         accuracy = accuracy,

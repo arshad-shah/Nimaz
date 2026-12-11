@@ -11,8 +11,8 @@ import org.junit.Test
  *
  * It used to be `library.hashCode()` — the hash of the whole object — so a version bump
  * or a re-ordered developer list silently changed the id of the same library, and a
- * saved detail route pointed at nothing. The domain id comes from `uniqueId`, the Maven
- * coordinate, which is what actually identifies a dependency.
+ * saved detail route pointed at nothing. The identity is now `uniqueId` itself — the Maven
+ * coordinate, which is what actually identifies a dependency — rather than its 32-bit hash.
  */
 class LibraryMappingTest {
 
@@ -45,8 +45,8 @@ class LibraryMappingTest {
         val current = library(version = "1.7.0").toDomain()
         val bumped = library(version = "1.8.0").toDomain()
 
-        assertThat(current.id).isEqualTo(bumped.id)
-        assertThat(current.id).isEqualTo("androidx.compose.ui:ui".hashCode())
+        assertThat(current.coordinate).isEqualTo(bumped.coordinate)
+        assertThat(current.coordinate).isEqualTo("androidx.compose.ui:ui")
     }
 
     @Test

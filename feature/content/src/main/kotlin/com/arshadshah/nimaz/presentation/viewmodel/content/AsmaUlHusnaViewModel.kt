@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
+import com.arshadshah.nimaz.domain.search.matchesFolded
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.domain.model.AsmaUlHusna
 import com.arshadshah.nimaz.domain.usecase.AsmaUlHusnaUseCases
@@ -9,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /** The ninety-nine names, as a catalogue. See CatalogViewModel for why this is four lines. */
-typealias AsmaUlHusnaListState = CatalogListState<AsmaUlHusna>
-typealias AsmaUlHusnaDetailState = CatalogDetailState<AsmaUlHusna>
-
 @HiltViewModel
 class AsmaUlHusnaViewModel @Inject constructor(
     useCases: AsmaUlHusnaUseCases,
@@ -33,9 +31,7 @@ private class AsmaUlHusnaSource(private val useCases: AsmaUlHusnaUseCases) :
 
     override fun idOf(item: AsmaUlHusna): Int = item.id
 
+    // Folded (C7): الرحمن finds ٱلرَّحْمَٰنُ, and "rahman" finds "Ar-Raḥmān".
     override fun matches(item: AsmaUlHusna, query: String): Boolean =
-        item.nameArabic.contains(query, ignoreCase = true) ||
-                item.nameTransliteration.contains(query, ignoreCase = true) ||
-                item.nameEnglish.contains(query, ignoreCase = true) ||
-                item.meaning.contains(query, ignoreCase = true)
+        matchesFolded(query, item.nameArabic, item.nameTransliteration, item.nameEnglish, item.meaning)
 }

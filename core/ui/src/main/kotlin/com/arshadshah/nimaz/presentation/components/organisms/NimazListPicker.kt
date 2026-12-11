@@ -1,34 +1,33 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
-import androidx.compose.material3.rememberModalBottomSheetState
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -39,29 +38,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCheckbox
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCheckboxSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCheckboxType
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCheckboxVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
+import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSheetFooterButtons
-import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 /**
@@ -70,45 +64,51 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  *
  * - [icon]: optional leading icon (region flag, reciter avatar etc.).
  *   Pass null to reserve no leading space; the title left-aligns.
- * - [group]: optional section header. Items with the same group appear
- *   under one heading, in insertion order. Items with null groups are
- *   rendered ungrouped above any grouped sections.
+ * - [group]: optional section label. Items with the same group appear in one
+ *   stack under that label, in insertion order. Items with a null group
+ *   render first, in a stack of their own with no label.
+ * - [titleFontFamily]: sets the title in another face — the Arabic-font picker shows each name
+ *   in the font it names.
  */
 data class NimazPickerItem<T>(
     val value: T,
     val title: String,
     val description: String? = null,
     val icon: ImageVector? = null,
-    val iconTint: Color? = null,
     val group: String? = null,
+    val titleFontFamily: FontFamily? = null,
 )
 
 /**
  * A type-safe, searchable selection sheet. Use this anywhere the user picks
  * one option from a list (calculation method, reciter, translator, language,
  * etc.). Presented as a modal bottom sheet ([NimazBottomSheet]) — thumb-reachable,
- * swipe-dismissible, and less boxed-in than a dialog — with the picker's own
- * search + grouped list inside.
+ * swipe-dismissible, and less boxed-in than a dialog.
+ *
+ * **The options are stacked choice cards**: a [NimazChoiceList] per section, one
+ * [NimazChoiceCard] per option — the app's one pick-one look. The chosen card's tint is light
+ * enough that the values a reader compares options by ([trailingContent]) stay readable on it.
  *
  * Defaults are tuned for the common case (single-select, auto-dismiss):
  * tapping an item calls [onSelected] and [onDismiss] together. Override
- * [autoDismiss] to require an explicit Confirm tap (rendered in the sheet footer).
+ * [autoDismiss] to require an explicit Confirm tap (rendered in the sheet footer) — the adhan
+ * voice picker does, because a reader auditions several voices before settling on one.
  *
  * - [searchable]: shows a search bar that filters items by title +
  *   description (case-insensitive substring). Auto-enabled when the list has
  *   ≥ 8 items; pass true/false to override.
- * - The search stays pinned while the grouped list scrolls inside the sheet.
- * - On open the list scrolls to centre the currently-selected item so the
- *   user sees where they are.
- * - [trailingContent]: optional per-row action rendered at the end of the row,
- *   after the selection tick — an adhan preview button, for instance. It lives
- *   on the picker rather than on [NimazPickerItem] deliberately: the item stays
- *   pure data (so equality and the list keys are unaffected), and state that
- *   changes while the sheet is open — which voice is currently playing — stays
- *   with the caller. The row itself is the selection target, so the action
- *   handles its own taps.
- * - [header]: optional content above the search and list — an illustration that explains the
- *   choice, for instance. It stays put while the list scrolls.
+ * - The search stays pinned while the list scrolls inside the sheet.
+ * - On open the chosen row is brought into view, so the reader sees where they are.
+ * - [trailingContent]: optional per-row content at the end of the row, before the tick — today's
+ *   time under each option, or an adhan preview button. It lives on the picker rather than on
+ *   [NimazPickerItem] deliberately: the item stays pure data (so equality and the list keys are
+ *   unaffected), and state that changes while the sheet is open — which voice is currently
+ *   playing — stays with the caller. The row itself is the selection target, so anything
+ *   interactive here handles its own taps.
+ * - [intro]: one or two lines under the title saying what the choice is.
+ * - [onHowItWorks]: shows a "How it works" link under the intro. Tapping it closes the picker
+ *   ([onDismiss]) and then calls this, so the caller can navigate to a Help page with the longer
+ *   explanation. The picker never opens a second sheet on top of itself. Pass null for no link.
  * - [onCancel]: with [autoDismiss] off every tap already applies, so a Cancel that only closes the
  *   sheet would keep a choice the reader backed out of. Pass this to restore the original value;
  *   it defaults to [onDismiss].
@@ -129,7 +129,8 @@ fun <T> NimazListPicker(
     searchPlaceholder: String = stringResource(R.string.search),
     emptySearchText: String = stringResource(R.string.picker_no_matches),
     trailingContent: (@Composable (NimazPickerItem<T>) -> Unit)? = null,
-    header: (@Composable () -> Unit)? = null,
+    intro: String? = null,
+    onHowItWorks: (() -> Unit)? = null,
     onCancel: () -> Unit = onDismiss,
 ) {
     var query by remember { mutableStateOf("") }
@@ -147,36 +148,21 @@ fun <T> NimazListPicker(
         }
     }
 
-    // Group items by their `group` field (nullable). Nulls land in a
-    // synthetic "Ungrouped" bucket and render first with no header.
-    val grouped by remember(filtered) {
+    // Unlabelled items first, then each labelled section in the order it first appears.
+    val sections by remember(filtered) {
         derivedStateOf {
-            filtered.groupBy { it.group }
+            val byGroup = filtered.groupBy { it.group }
+            listOfNotNull(byGroup[null]?.let { null to it }) +
+                byGroup.filterKeys { it != null }.toList()
         }
     }
 
-    val listState = rememberLazyListState()
-
-    // Scroll the selected item into view on first composition so the user
-    // sees "where they are" rather than always landing at index 0.
-    LaunchedEffect(selected) {
-        if (selected != null) {
-            val targetIndex = items.indexOfFirst { it.value == selected }
-            if (targetIndex >= 0) {
-                listState.scrollToItem(index = targetIndex)
-            }
-        }
-    }
-
-    // Present the picker in the shared modal bottom sheet. Search stays pinned
-    // (sheet body is not scrollable); the grouped list scrolls inside its own
-    // LazyColumn. The footer only appears when an explicit Confirm is required.
     NimazBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        // A header or an explicit Done/Cancel makes the sheet taller than its half-open height;
-        // opening half-way would leave the footer, or the options under the header, off-screen.
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = header != null || !autoDismiss),
+        // An explicit Done/Cancel makes the sheet taller than its half-open height; opening
+        // half-way would leave the footer off-screen.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = !autoDismiss),
         title = title,
         onClose = onDismiss,
         scrollable = false,
@@ -192,9 +178,25 @@ fun <T> NimazListPicker(
             }
         }
     ) {
-        header?.let {
-            it()
-            Spacer(modifier = Modifier.height(12.dp))
+        if (intro != null) {
+            Text(
+                text = intro,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onHowItWorks != null) {
+            NimazButton(
+                text = stringResource(R.string.picker_how_it_works),
+                onClick = {
+                    onDismiss()
+                    onHowItWorks()
+                },
+                variant = NimazButtonVariant.TEXT,
+                leadingIcon = Icons.Outlined.Info,
+            )
+        } else if (intro != null) {
+            Spacer(modifier = Modifier.height(8.dp))
         }
         if (searchable) {
             NimazSearchBar(
@@ -214,32 +216,16 @@ fun <T> NimazListPicker(
             )
         } else {
             LazyColumn(
-                state = listState,
                 modifier = Modifier.heightIn(max = 480.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Render ungrouped (null group) items first, then each named
-                // group with its header.
-                grouped[null]?.let { ungrouped ->
-                    items(ungrouped, key = { it.title }) { item ->
-                        PickerRow(
-                            item = item,
-                            isSelected = item.value == selected,
-                            onClick = {
-                                onSelected(item.value)
-                                if (autoDismiss) onDismiss()
-                            },
-                            trailingContent = trailingContent
-                        )
+                sections.forEach { (group, groupItems) ->
+                    if (group != null) {
+                        item(key = "__label_$group") { SectionLabel(text = group) }
                     }
-                }
-                grouped
-                    .filter { it.key != null }
-                    .forEach { (group, groupItems) ->
-                        item(key = "__header_${group}") {
-                            GroupHeader(text = group!!)
-                        }
-                        items(groupItems, key = { "${group}_${it.title}" }) { item ->
+                    item(key = "__group_${group.orEmpty()}") {
+                        NimazChoiceList(items = groupItems) { item ->
                             PickerRow(
                                 item = item,
                                 isSelected = item.value == selected,
@@ -247,15 +233,17 @@ fun <T> NimazListPicker(
                                     onSelected(item.value)
                                     if (autoDismiss) onDismiss()
                                 },
-                                trailingContent = trailingContent
+                                trailingContent = trailingContent,
                             )
                         }
                     }
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun <T> PickerRow(
     item: NimazPickerItem<T>,
@@ -263,102 +251,35 @@ private fun <T> PickerRow(
     onClick: () -> Unit,
     trailingContent: (@Composable (NimazPickerItem<T>) -> Unit)? = null,
 ) {
-    // Rows sit on the sheet's own surface, so a flat container fill has almost
-    // nothing to read against in light mode. Unselected rows are outlined; the
-    // selected row is the only one that fills, which also makes the selection
-    // obvious at a glance.
-    NimazCard(
-        style = if (isSelected) NimazCardStyle.FILLED else NimazCardStyle.OUTLINED,
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        selected = isSelected,
-        elevation = 0.dp,
-        colors = NimazCardDefaults.selectable(
-            container = MaterialTheme.colorScheme.surface,
-            border = MaterialTheme.colorScheme.outlineVariant,
-            activeBorder = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (item.icon != null) {
-                val tint = item.iconTint ?: MaterialTheme.colorScheme.primary
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(tint.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    NimazIcon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        tint = tint,
-                        size = NimazIconSize.MEDIUM
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                if (!item.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = item.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-            }
-
-            if (isSelected) {
-                Spacer(modifier = Modifier.width(10.dp))
-                NimazCheckbox(
-                    checked = true,
-                    onCheckedChange = null,
-                    variant = NimazCheckboxVariant.PRIMARY,
-                    size = NimazCheckboxSize.LARGE,
-                    type = NimazCheckboxType.CIRCLE
-                )
-            }
-
-            if (trailingContent != null) {
-                Spacer(modifier = Modifier.width(4.dp))
-                trailingContent(item)
-            }
-        }
+    // The chosen row asks its list to scroll it into view once, so a sheet opened on the tenth
+    // of eleven methods shows that method rather than the first screenful.
+    val requester = remember { BringIntoViewRequester() }
+    if (isSelected) {
+        LaunchedEffect(Unit) { requester.bringIntoView() }
     }
+    NimazChoiceCard(
+        title = item.title,
+        selected = isSelected,
+        onClick = onClick,
+        modifier = Modifier.bringIntoViewRequester(requester),
+        subtitle = item.description?.takeIf { it.isNotBlank() },
+        titleFontFamily = item.titleFontFamily,
+        icon = item.icon,
+        trailing = trailingContent?.let { content -> { content(item) } },
+        // RAISED: the sheet is `surface`, and a BASE card would only show its edge.
+        level = NimazCardLevel.RAISED,
+    )
 }
 
+/** The label above a section's card — "Today in Dublin", say. */
 @Composable
-private fun GroupHeader(text: String) {
+private fun SectionLabel(text: String) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp)
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
     )
 }
 

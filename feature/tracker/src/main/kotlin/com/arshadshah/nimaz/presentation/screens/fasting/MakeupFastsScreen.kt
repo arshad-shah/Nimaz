@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.theme.NimazColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -64,6 +66,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.tracker.FastingViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.MakeupFastsUiState
 import java.time.Instant
 import java.time.ZoneId
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Make-up fasts: what is owed, and what has been settled by fasting or by fidya.
@@ -93,25 +97,32 @@ fun MakeupFastsScreen(
             )
         }
     ) { paddingValues ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         ) {
-            item {
-                MakeupFastsContent(
-                    makeupState = makeupState,
-                    onCompleteMakeupFast = {
-                        viewModel.onEvent(FastingEvent.CompleteMakeupFast(it))
-                    },
-                    onUpdateMakeupFast = {
-                        viewModel.onEvent(FastingEvent.UpdateMakeupFast(it))
-                    },
-                    onPayFidya = { id, amount ->
-                        viewModel.onEvent(FastingEvent.PayFidya(id, amount))
-                    },
-                )
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 20.dp),
+            ) {
+                item {
+                    MakeupFastsContent(
+                        makeupState = makeupState,
+                        onCompleteMakeupFast = {
+                            viewModel.onEvent(FastingEvent.CompleteMakeupFast(it))
+                        },
+                        onUpdateMakeupFast = {
+                            viewModel.onEvent(FastingEvent.UpdateMakeupFast(it))
+                        },
+                        onPayFidya = { id, amount ->
+                            viewModel.onEvent(FastingEvent.PayFidya(id, amount))
+                        },
+                    )
+                }
             }
         }
     }
@@ -241,13 +252,14 @@ internal fun MakeupSummaryCard(
     GradientCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        gradientColors = listOf(OrangeAccent, OrangeDark)
+        // White text needs the deeper oranges: Orange 500 -> 600 was 2.9-3.6:1 (U2).
+        gradientColors = NimazColors.WarningCardGradient
     ) {
         Column(modifier = Modifier.padding(25.dp)) {
             Text(
                 text = stringResource(R.string.fasting_fasts_to_makeup),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -262,7 +274,7 @@ internal fun MakeupSummaryCard(
             Text(
                 text = stringResource(R.string.fasting_remaining_to_complete),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White
             )
         }
     }
@@ -306,7 +318,7 @@ private fun MakeupPendingFastCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = makeupFast.reason,
+                        text = makeupFastReasonLabel(makeupFast.reason),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -52,7 +52,6 @@ class KhatamUseCasesTest {
             observeCompletedKhatams = ObserveCompletedKhatamsUseCase(repo),
             observeAbandonedKhatams = ObserveAbandonedKhatamsUseCase(repo),
             observeKhatamById = ObserveKhatamByIdUseCase(repo),
-            logDailyProgress = LogDailyProgressUseCase(repo),
             observeKhatamStats = ObserveKhatamStatsUseCase(repo),
             getNextUnreadPosition = GetNextUnreadPositionUseCase(repo),
             unmarkAyahRead = UnmarkAyahReadUseCase(repo),

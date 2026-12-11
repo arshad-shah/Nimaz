@@ -1,7 +1,18 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.getOrNull
 import android.app.Application
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -227,5 +238,71 @@ class HomePrayerCardTest {
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
         composeRule.onNodeWithText(string(R.string.on_time)).assertDoesNotExist()
+    }
+
+    /** The row opens a picker; a screen reader has to hear what a tap does and whether it is open. */
+    @Test
+    fun `a prayer row says what tapping it does and whether it is open`() {
+        render()
+        val row = composeRule.onNode(hasText(PrayerType.DHUHR.displayName) and hasClickAction())
+
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.cd_state_collapsed)))
+        row.assert(SemanticsMatcher("click label is Expand") {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == string(R.string.cd_expand)
+        })
+
+        row.performClick()
+
+        composeRule.onNode(hasText(PrayerType.DHUHR.displayName) and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.cd_state_expanded)))
+    }
+
+    // ── P8: Sunrise ─────────────────────────────────────────────────────────────
+
+    /**
+     * P8. Sunrise is not a prayer and cannot be recorded, yet a passed Sunrise row wore the
+     * "Not recorded" badge every day — a warning nothing on the card could clear.
+     */
+    @Test
+    fun `a passed sunrise carries no Not recorded badge`() {
+        render(
+            prayers(
+                statuses = mapOf(
+                    PrayerType.FAJR to PrayerStatus.PRAYED,
+                    PrayerType.DHUHR to PrayerStatus.PRAYED,
+                )
+            )
+        )
+
+        composeRule.onAllNodesWithText(string(R.string.prayer_status_not_recorded))
+            .fetchSemanticsNodes()
+            .let { assertThat(it).isEmpty() }
+    }
+
+    // ── P15: the status picker says what is chosen ──────────────────────────────
+
+    @Test
+    fun `each status option is a radio button that says whether it is chosen`() {
+        render(prayers(statuses = mapOf(PrayerType.DHUHR to PrayerStatus.PRAYED)))
+        composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
+
+        // The row's own badge also reads "On time", so match the option by its role.
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        fun option(id: Int) = composeRule.onNode(hasText(string(id)) and radio)
+        option(R.string.on_time).assertIsSelected()
+        option(R.string.late).assertIsNotSelected()
+        option(R.string.missed).assertIsNotSelected()
+        option(R.string.made_up).assertIsNotSelected()
+    }
+
+    @Test
+    fun `every status option is at least 48dp tall`() {
+        render()
+        composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
+
+        for (label in listOf(R.string.on_time, R.string.late, R.string.missed, R.string.made_up)) {
+            val bounds = composeRule.onNodeWithText(string(label)).getUnclippedBoundsInRoot()
+            assertThat((bounds.bottom - bounds.top).value).isAtLeast(48f)
+        }
     }
 }

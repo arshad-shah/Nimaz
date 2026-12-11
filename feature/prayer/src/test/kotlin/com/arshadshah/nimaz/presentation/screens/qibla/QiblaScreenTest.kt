@@ -5,13 +5,22 @@ import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.CompassAccuracy
@@ -56,7 +65,7 @@ import org.robolectric.annotation.Config
 // Density pinned deliberately: `lightZ` is a theme dimension resolved against
 // `DisplayMetrics.density`, and a class that inherits its density can have Robolectric's renderer
 // setup reject it as `Infinity` and throw out of the compose rule's `before` — before a line of
-// this screen runs. See the `forkEvery` note in the module's build file.
+// this screen runs. See the camera note in the module's build file.
 @Config(qualifiers = "w411dp-h891dp-mdpi")
 class QiblaScreenTest {
 
@@ -67,11 +76,22 @@ class QiblaScreenTest {
     private val events = mutableListOf<QiblaEvent>()
 
     private val viewModel: QiblaViewModel = mockk(relaxed = true) {
-        every { qiblaState } returns this@QiblaScreenTest.state
+        // Counted: the root reads `qiblaState` once per recomposition of the whole screen.
+        every { qiblaState } answers { rootRecompositions++; this@QiblaScreenTest.state }
         every { onEvent(any()) } answers { events += firstArg<QiblaEvent>() }
     }
 
     private var backs = 0
+    private var rootRecompositions = 0
+    private var locationOpens = 0
+
+    /** The screen's lifecycle, driven by the test: Home button = STARTED -> CREATED. */
+    private val lifecycleOwner = object : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).apply {
+            currentState = Lifecycle.State.RESUMED
+        }
+        override val lifecycle: Lifecycle get() = registry
+    }
     private var activity: ComponentActivity? = null
 
     /** Drives the screen out of the composition, which is the `onDispose` the sensors hang on. */
@@ -90,7 +110,17 @@ class QiblaScreenTest {
             val context = LocalContext.current
             SideEffect { activity = context as? ComponentActivity }
             if (onScreen.value) {
-                QiblaScreen(onNavigateBack = { backs++ }, viewModel = viewModel)
+                CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                    QiblaScreen(
+                        onNavigateBack = { backs++ },
+                        onOpenLocation = { locationOpens++ },
+                        viewModel = viewModel,
+                        // No CameraX under Robolectric: there is no camera to bind, and the
+                        // half-initialised provider it leaves behind is what made this class
+                        // flaky. The seam stands in a marker the AR test can find.
+                        cameraPreview = { modifier -> Box(modifier.testTag(FAKE_PREVIEW)) },
+                    )
+                }
             }
         }
         composeRule.waitForIdle()
@@ -113,6 +143,29 @@ class QiblaScreenTest {
         isLoading = false,
     )
 
+    /**
+     * P12. The compass publishes about fifty readings a second, and the screen's root read every
+     * one — so the top bar, the error arm and the scaffold recomposed fifty times a second for a
+     * needle that is one composable deep.
+     */
+    @Test
+    fun `compass readings recompose the compass, not the whole screen`() {
+        state.value = pointing()
+        render()
+        val before = rootRecompositions
+
+        repeat(50) { i ->
+            state.value = state.value.copy(
+                animatedAzimuth = i.toFloat(),
+                compassData = state.value.compassData.copy(azimuth = i.toFloat()),
+                rotationToQibla = 119f - i,
+            )
+            composeRule.waitForIdle()
+        }
+
+        assertThat(rootRecompositions - before).isEqualTo(0)
+    }
+
     @Test
     fun `the compass is started on entry and stopped when the screen leaves`() {
         state.value = pointing()
@@ -127,8 +180,13 @@ class QiblaScreenTest {
         assertThat(events).contains(QiblaEvent.StopCompass)
     }
 
+    /**
+     * P4. Both buttons were wired to nothing: "Try again" dispatched an empty branch and "Set
+     * location" set a flag no composable read. With no location there is nothing to retry, so
+     * the one way out is the Location screen.
+     */
     @Test
-    fun `with no bearing at all, the error offers a retry and a way to set a location`() {
+    fun `with no location set, Set location opens the Location screen`() {
         state.value = QiblaUiState(
             isLoading = false,
             error = UiError(message = R.string.qibla_no_location, kind = NimazErrorKind.LOCATION),
@@ -136,16 +194,48 @@ class QiblaScreenTest {
         render()
 
         composeRule.onNodeWithText(str(R.string.qibla_no_location)).assertIsDisplayed()
+        // A retry that cannot change anything is a button that does nothing.
+        composeRule.onNodeWithText(str(R.string.try_again)).assertDoesNotExist()
 
-        // Before this the screen showed the sentence and nothing else — no retry, no route to
-        // settings, and a compass that could not be recovered from without leaving the screen.
+        composeRule.onNodeWithText(str(R.string.location_set_prompt)).performClick()
+
+        assertThat(locationOpens).isEqualTo(1)
+    }
+
+    @Test
+    fun `a failed resolve offers a retry that re-reads the location`() {
+        state.value = QiblaUiState(
+            isLoading = false,
+            error = UiError(message = R.string.qibla_failed, kind = NimazErrorKind.LOCATION),
+        )
+        render()
+
         composeRule.onNodeWithText(str(R.string.try_again)).performClick()
         composeRule.onNodeWithText(str(R.string.location_set_prompt)).performClick()
 
-        assertThat(events).containsAtLeast(
-            QiblaEvent.RefreshLocation,
-            QiblaEvent.ShowLocationPicker,
-        )
+        assertThat(events).contains(QiblaEvent.RefreshLocation)
+        assertThat(locationOpens).isEqualTo(1)
+    }
+
+    /**
+     * P5. The sensors were stopped only when the screen left the composition. Pressing Home
+     * leaves it composed, so the magnetometer and accelerometer kept running at game rate in
+     * the background.
+     */
+    @Test
+    fun `the compass stops when the app goes to the background and resumes on return`() {
+        state.value = pointing()
+        render()
+        events.clear()
+
+        composeRule.runOnIdle { lifecycleOwner.registry.currentState = Lifecycle.State.CREATED }
+        composeRule.waitForIdle()
+        assertThat(events).containsExactly(QiblaEvent.StopCompass)
+
+        events.clear()
+        composeRule.runOnIdle { lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED }
+        composeRule.waitForIdle()
+        assertThat(events).containsExactly(QiblaEvent.StartCompass)
     }
 
     @Test
@@ -265,8 +355,13 @@ class QiblaScreenTest {
         state.value = pointing().copy(isArMode = true)
         render()
 
+        // The camera surface comes through the seam, so this class never touches CameraX.
+        composeRule.onNodeWithTag(FAKE_PREVIEW).assertExists()
+
         composeRule.onNodeWithContentDescription(str(R.string.back_to_compass)).performClick()
 
         assertThat(events).contains(QiblaEvent.SetArMode(false))
     }
 }
+
+private const val FAKE_PREVIEW = "fake_camera_preview"

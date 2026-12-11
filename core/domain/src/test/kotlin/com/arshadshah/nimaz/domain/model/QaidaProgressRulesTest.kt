@@ -66,9 +66,9 @@ class QaidaProgressRulesTest {
         // second star at 100% of cells heard
         assertThat(QaidaProgressRules.starsFor(10, 10)).isEqualTo(2)
         // third star needs all cells heard AND the practice/quiz pass
-        assertThat(QaidaProgressRules.starsFor(10, 10, practicePassed = true)).isEqualTo(3)
+        assertThat(QaidaProgressRules.starsFor(10, 10, reviewedOnLaterDay = true)).isEqualTo(3)
         // practice pass without full cells does not grant the third star
-        assertThat(QaidaProgressRules.starsFor(5, 10, practicePassed = true)).isEqualTo(1)
+        assertThat(QaidaProgressRules.starsFor(5, 10, reviewedOnLaterDay = true)).isEqualTo(1)
     }
 
     // ── isComplete ──────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.local.user
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.data.local.content.ContentArtifactStore
@@ -43,6 +44,7 @@ class UserDataMigrator @Inject constructor(
             // at schemaVersion 23 or later. Saying so unblocks ContentArtifactInstaller, which
             // otherwise has to read the database on every launch to learn the same thing.
             artifactStore.setLegacyImportComplete()
+            artifactStore.setCustomPresetsRescued()
             return 0
         }
         return try {
@@ -56,7 +58,13 @@ class UserDataMigrator @Inject constructor(
             // so it must never be set on a run that threw. The copy is one transaction, so
             // "did not throw" really does mean "everything is in the user database".
             artifactStore.setLegacyImportComplete()
-            copied
+            // Every launch until it succeeds once; see LegacyUserDataImport.rescueCustomPresets.
+            val rescued = if (artifactStore.customPresetsRescued()) 0
+            else LegacyUserDataImport.rescueCustomPresets(user.absolutePath, legacy.absolutePath)
+                .also { artifactStore.setCustomPresetsRescued() }
+            copied + rescued
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             // Reported, not rethrown, and nothing is left half-written: the copy is one
             // transaction. The legacy rows are untouched either way.

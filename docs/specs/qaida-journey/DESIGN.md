@@ -1,97 +1,72 @@
 # Qaida journey
 
-Approved direction: follow the supplied three-screen reference through serif headings,
-compact chapter cards, a horizontal lesson path, circular playback, related sound tiles and
-a fuller completion checklist. All UI colours come from the existing Nimaz theme: no custom
-palette or raw colour values. Reuse the bundled Amiri font and book illustrations in light
-and dark modes; Arabic is rendered as text, never baked into artwork. The chapter grouping follows the
-real 17 lessons: 1–5 letters and sounds, 6–12 building reading, 13–17 confidence.
+Approved direction (owner, batch 6 of PR #672, `Nimaz-qaida-rebuild.png`): the Qaida is rebuilt
+around the data so a child can understand and use it. The content has 17 lessons, each made of
+lines of cells, plus the 29 letters; the screens follow that shape. Big Arabic, big buttons,
+colours that each mean one thing, and almost no English to read. Everything works without audio,
+since no recordings exist yet; when they arrive, the same screens play them.
 
-[All screens and states in light and dark](PREVIEWS.md) · [Letter anatomy](ARTICULATION.md)
+[All screens and states in light and dark](PREVIEWS.md) · [Letter articulation](ARTICULATION.md)
+· architecture: [`ARCHITECTURE.md` §8.4](../../ARCHITECTURE.md#84-the-qaida-childrens-reader)
 
-Every Qaida destination uses the unified `NimazBackTopAppBar` with the page name **Qaida**.
-The transparent `NimazScreenScaffold` allows the app-wide pattern and frosted top-bar effects
-to remain visible, respecting global appearance preferences. The settings action is available
-from the journey, reader and letter explorer; no independent theme is introduced.
+Every Qaida destination uses `NimazBackTopAppBar` over the transparent `NimazScreenScaffold`.
+All colours come from the theme or `NimazColors`/`NimazPalette` tokens; there is no raster art,
+no emoji, and every icon is a Material icon.
 
-## Pages and states
+## Screens
 
-| Page | Purpose and behaviour |
+| Screen | What it does |
 | --- | --- |
-| Journey | Illustrated welcome, actual daily activity, persisted progress, continue pointer, three expandable chapter cards and a four-lesson window around the current lesson. See all expands the curriculum. Locked lessons explain how to unlock. |
-| Review | On-device queue from the learner’s confidence checks; an encouraging empty state. Open a lesson and choose its review action for due cards only. |
-| Audio | Download explanation, actual disk use, confirmed removal without resetting learning. |
-| Lesson introduction | Existing curriculum description and Arabic title, teacher guidance, begin/resume and due review. Opens only this lesson’s audio download. |
-| Listen | Large vowel-highlighted Arabic, optional transliteration, preserved line instructions and notes, verified playback, repeat three times and pitch-preserving slower playback. |
-| Repeat | The same focused sound, with the large play button repeating three times; normal playback and slower playback remain available. |
-| Practise | Read first, reveal the reminder, then record “Feeling confident” or “Needs practice”. This is explicitly a self-check, never speech recognition or a pronunciation score. |
-| All cards | Scrollable lesson overview; selecting a card returns to focused listening. |
-| Completion | Existing book illustration, unique heard or self-practised cards this visit, honest activity checklist, encouragement and quick review of those cards (the lesson if none were practised), or return. Browsing alone does not fabricate a practice count. |
-| Settings | Existing settings sections and switch rows control persistent transliteration reminders and slower audio. Confirmed audio removal and progress reset are separate. Reset preserves learning preferences and audio; resetting from a reader exits that session. |
-| Letter explorer | Existing 29-letter grid, positional forms and a scrollable anatomy sheet with letter-specific tongue, lip, tooth and throat location guides; playback appears only when the lesson-one pack verifies. |
+| Journey (`QaidaHomeScreen`) | A **Keep going** card — the lesson, how many of its sounds are read, a progress bar — and a big button under it that opens the lesson where the child left off. Below it the **course map** (`QaidaCoursePath`): every lesson a 72dp medallion with its title and its stars (all three shown, earned ones filled). The current lesson says *You are here*; a locked one says *Finish lesson N*; a finished lesson whose third star can be earned today says *Read it again for a star*. Top bar: the letter explorer and settings. |
+| Lesson (`QaidaReaderScreen`) | The lesson's number and title, how many of its sounds are read, and its **colour key** (one chip per mark the lesson teaches: the mark in its colour and the sound it makes). Then the lines, as on a printed qaida page: heading lines as headings, every other line a card of big cells right to left, transliteration underneath (can be turned off). Opens scrolled to the line of the last sound read. A locked lesson says what opens it instead. |
+| A cell (`QaidaCellSheet`) | The sound huge, only its taught mark coloured; what it says; **Letter: …** (opens that letter's card) and where it is said (*Made with the tongue*); previous and next; the big speaker **only when the lesson's recordings exist**; and **I read it**, which counts the cell and moves on to the next one. |
+| Lesson complete (`QaidaCelebrationOverlay`) | The stars, ما شاء الله, how many sounds were read and "Come back tomorrow … for your third star", the lesson that just opened, **Next lesson** and **Back to your journey**. The third star (a review on a later day) celebrates the same way, without a next lesson. Shown once, by the read that earned the star. |
+| Settings (`QaidaSettingsSheet`) | A real sheet over the screen that opened it: transliteration, slower audio, saved audio (with its size, removal confirmed) and starting the journey over (confirmed; a lesson open behind it closes). Preferences stay on this device and survive a reset. |
+| Letter explorer (`QaidaLettersScreen`) | The 29-letter board and each letter's card: its shapes and where it is made. |
+| Tablet (840dp and up) | List-detail: the journey on the left, the open lesson on the right, opening on the lesson to keep going with. |
 
-Download states: preparing with per-clip progress, saved/offline, unavailable recordings,
-failed/retry. Reading and explicit practice remain available in every state. Back navigation
-returns from a lesson subpage to its introduction; leaving the reader stops playback.
+## Colour: one colour, one meaning
 
-## Existing components
+Only the mark the lesson teaches is coloured (`QaidaMarks` in the domain finds it, from each
+cell's `highlight_group`). Red is "a" (fatha, fathatayn, standing fatha), blue is "i", green is
+"u", orange is madd and leen, purple is sukoon, amber is shadda (`QaidaMarkColors`). Lessons 1, 2,
+6, 9 and 17 teach no single mark in the data, so they show no colour and no key.
 
-Reuse NimazScreenScaffold, NimazBackTopAppBar, NimazCard, NimazButton,
-NimazIconButton, NimazSegmentedControl, NimazProgressTrack, NimazConfirmDialog, NimazBottomSheet,
-ArabicText, HarakatArabicText, QaidaCourseHeader, QaidaLetterBoard and QaidaLetterDetailSheet.
-Extend ArabicTextSize with DISPLAY for the focus card. Keep the shared QaidaCoursePath and
-its Khatam consumer unchanged. No new general-purpose design system is introduced.
+## Stars
 
-Two decorative, text-free PNG assets provide the journey and reward illustrations. They
-have no accessibility description; the adjacent headings communicate the information.
-Controls use standard semantics and labels, and lesson cards announce number, name and state.
-Scroll containers accommodate compact screens and larger text. Manual device validation in
-light/dark, RTL, TalkBack and 200% text remains a release gate.
+One star for reading half a lesson, two for reading all of it (which opens the next lesson), and
+three for coming back **on a later day** and reading at least half of it again. A cell counts when
+the child taps **I read it**, or when its recording plays to the end. The day a lesson was finished
+is kept in its existing progress row, so nothing about saved progress, sync, routes or preference
+keys changes (`SUBSYSTEMS.md` §5).
 
-## Local learning and remote recordings
+## Words
 
-Learning progress remains in the existing Room repository; resume and confidence-based review
-intervals use private preferences. “Needs practice” returns in ten minutes. Successive
-confidence checks schedule one, three, seven and fourteen days. No microphone permission,
-recording upload, account or remote learner profile is introduced. Review preferences and
-media cache are excluded from Android cloud backup; existing app database backup policy is
-unchanged.
+Lesson titles and line instructions exist only in English in the content, so the app carries them
+in `qaida_journey.xml` and its five translations (de, fr, id, ms, tr), keyed by the content's
+stable lesson and line ids. A lesson or line this build does not know shows the data's English.
 
-Audio is never bundled. Configure `-PqaidaAudioBaseUrl=https://YOUR-ACTUAL-WORKER-ROOT` when
-building. With no endpoint, the UI accurately reports unavailable recordings. The base URL is
-public and contains no credential. The data repository owns the Worker and upload procedure:
-`audio-worker/AGENT_UPLOAD.md` and `scripts/qaida_audio_pack.py`.
+## Audio is optional
 
-The app requests `/lessons/{id}/manifest.json` only for the opened lesson (letter explorer uses
-lesson 1), verifies the lesson ID, exact content fingerprint, keys, Arabic text, byte sizes and
-SHA-256 hashes, then downloads `/clips/{sha256}.mp3`. Full verified packs commit atomically to
-private storage. Incomplete downloads never become playable; old editions retire only after a
-successful replacement. Disk limits are 512 KiB per manifest, 2 MiB per clip and 16 MiB per lesson.
+No Qaida recordings exist. The download path (`QaidaLessonAudioStore`) asks for a lesson's
+manifest only when a lesson opens, verifies every clip, and reports `ready` only for a complete,
+verified pack. Until then the lesson shows nothing about audio, no speaker and no "play line";
+reading, "I read it", stars and unlocking all work. A download in progress or a failed one shows
+an inline status with a retry. When a pack is published it plugs straight in: the speaker plays
+the cell, "play line" plays the line, and only a clip heard to its end counts.
 
-Fingerprint v1 is SHA-256 of UTF-8 concatenation, sorted by numeric cell ID:
-`cellId + "\n" + audioKey + "\n" + textArabic + "\n"` for every cell.
-
-Recordings must match the content version actually shipped in `data.lock.json`. Merge and
-release the corrected nimaz-data artifact through its normal pipeline, then update the app’s
-lock through the existing sync task. Never guess release hashes or bypass the pinned artifact.
-Teacher-reviewed recordings and a deployed Cloudflare endpoint are still required before
-listening can be enabled in a release build.
+Recordings must match the content version pinned in `data.lock.json`; the data repository owns the
+Worker and upload procedure (`audio-worker/AGENT_UPLOAD.md`, `scripts/qaida_audio_pack.py`).
+Configure `-PqaidaAudioBaseUrl=https://…` when building. Fingerprint v1 is SHA-256 of the UTF-8
+concatenation, sorted by numeric cell id, of `cellId + "\n" + audioKey + "\n" + textArabic + "\n"`
+for every cell. Disk limits are 512 KiB per manifest, 2 MiB per clip and 16 MiB per lesson.
 
 ## Verification
 
-Data PR #21 has eight focused Python checks and seven Worker tests passing locally. GitHub
-Actions currently fails before assigning a runner (no steps or logs), including a retry. It
-must go green before merge; the UI PR follows that merge, as requested.
-
-Local Android verification passed: 125 Qaida feature tests, 11 domain progress tests and
-32 Arabic text component tests (168 total). The feature compiles with Java 21 / Gradle 9.5.1.
-Four additional native Robolectric renders were inspected in light/dark themes; the temporary
-render harness is not part of the production test suite. These checks cover missing/corrupt/
-stale audio, cache recreation and removal, review timing, daily activity, actual heard counts,
-explicit practice, and the reader/download/review flows.
-
-The local test JVM required ByteBuddy's agent at startup because dynamic self-attachment was
-unavailable in the sandbox. No repository test gates or coverage floors were weakened.
-Full repository PR gates, coverage verification, APK/device testing, TalkBack and 200% text
-checks remain required before release. The data CI startup failure prevents the requested
-merge-then-UI-PR sequence from completing yet.
+Screen tests (`QaidaHomeScreenTest`, `QaidaReaderScreenTest`, `QaidaTabletTest`,
+`QaidaSettingsSheetTest`), component tests (`QaidaCellSheetTest`, `QaidaLessonLinesTest`,
+`QaidaColourKeyTest`, `QaidaCoursePathTest`, `HarakatColouringTest`), the star rules walked over
+days (`QaidaStarsTest`, `QaidaCelebrationTest`), the colour mapping over all 525 shipped cells
+(`QaidaMarksTest`) and the translations (`QaidaCopyTest`). `QaidaVisualCheckTest` captures every
+state in six languages and both themes, plus a 360dp phone at 130% text and a 1280dp tablet, into
+[PREVIEWS.md](PREVIEWS.md). Device checks with TalkBack and large text remain a release gate.

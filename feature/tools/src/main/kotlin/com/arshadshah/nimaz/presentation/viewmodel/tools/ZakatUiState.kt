@@ -16,8 +16,17 @@ data class ZakatCalculatorUiState(
     val goldPricePerGram: Double = ZakatDefaults.GOLD_PRICE_PER_GRAM,
     val silverPricePerGram: Double = ZakatDefaults.SILVER_PRICE_PER_GRAM,
     val currency: String = ZakatDefaults.CURRENCY,
+    /** The currency the metal prices are still in when it is not [currency] (C4); else null. */
+    val stalePricesCurrency: String? = null,
     val calculation: ZakatCalculation? = null,
     val isCalculating: Boolean = false,
+    /**
+     * This exact calculation is already in the history (C14). Save turns into a disabled
+     * "Saved" until a figure changes — tapping Save three times used to write three rows.
+     */
+    val isSaved: Boolean = false,
+    /** A save is in flight, so a second tap before it lands is ignored too. */
+    val isSaving: Boolean = false,
     /**
      * Whether the line-by-line working is open. Starts open: it is the part of the screen that
      * explains where the figure came from, and the toggle exists to get it out of the way once
@@ -49,7 +58,22 @@ data class ZakatCalculatorUiState(
 data class ZakatHistoryUiState(
     val history: List<ZakatHistoryEntry> = emptyList(),
     val totalZakatPaid: Double = 0.0,
+    /** The user's zakat currency: what a record saved before C3, with no currency of its own, is shown in. */
+    val currency: String = ZakatDefaults.CURRENCY,
     val isLoading: Boolean = true,
     /** Set when past calculations could not be read. */
     val error: UiError? = null,
-)
+) {
+    /** The currency [entry] is shown in: its own, or [currency] for a record that has none. */
+    fun currencyOf(entry: ZakatHistoryEntry): String = entry.currency.ifEmpty { currency }
+
+    /**
+     * What was paid, per currency, the zakat currency first (C3). Amounts in two currencies
+     * are never added together: a pound and a euro do not sum to anything.
+     */
+    val paidByCurrency: List<Pair<String, Double>>
+        get() = history.filter { it.isPaid }
+            .groupBy { currencyOf(it) }
+            .map { (code, entries) -> code to entries.sumOf { it.zakatDue } }
+            .sortedBy { (code, _) -> if (code == currency) 0 else 1 }
+}

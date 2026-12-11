@@ -5,7 +5,7 @@ Nimaz is an offline-first Android Islamic companion app: **Kotlin + Jetpack Comp
 DataStore, type-safe Navigation Compose.
 
 **The Gradle module split (#551) is complete.** Twenty modules plus `:baselineprofile` —
-seven `:core:*`, twelve `:feature:*`, and `:app` reduced to **27 files / 5,881 lines**, 4% of the
+seven `:core:*`, twelve `:feature:*`, and `:app` reduced to **31 files / 6,237 lines**, 4% of the
 codebase. What is left in `:app` is `MainActivity`, `NimazApp`, `AppInitializer`, `NavGraph.kt`,
 the adhan players and prayer-notification machinery, `QuranAudioManager`, AboutLibraries, and the
 seven Hilt bindings pinned to one of those.
@@ -27,6 +27,11 @@ in a feature module; what keeps the ones in `:app` there is the app's `R`, not t
 
 The eighteen modules that came out of it, and what each one owns:
 
+- **`:core:rail`** (`core/rail/`) — **not** part of #551: Rail, the Compose scrollbar library,
+  vendored verbatim from `arshad-shah/rail` (commit in `core/rail/RAIL_VERSION`) to validate it
+  in the real app. Only `:core:ui` depends on it; screens use **`NimazScrollbarBox`**, never
+  `com.arshadshah.rail` directly. Fix bugs upstream and re-copy — never edit it here.
+
 - **`:core:domain`** (`core/domain/`) — the whole domain layer, a pure JVM module. No Android SDK
   on its classpath, so `import android.*` there is a compile error, and `androidFreeClasspath`
   (wired into `check`) fails on any `androidx` artifact someone adds later.
@@ -42,7 +47,7 @@ The eighteen modules that came out of it, and what each one owns:
 - **`:core:datastore`** (`core/datastore/`) — all three DataStore files. **A screen or ViewModel
   must never construct `PreferencesDataStore` itself** — read through the `SettingsSeams`
   interface for the feature. A renamed preference key is silent, permanent data loss, so
-  `preference-keys.golden` records all 106 and removals need a `retired-preference-keys.txt`
+  `preference-keys.golden` records all 109 and removals need a `retired-preference-keys.txt`
   entry.
 - **`:core:data`** (`core/data/`) — eighteen of the nineteen repository implementations plus the
   `data/{device,text,ai,announcement,widget,platform}` slices. The only module that sees both
@@ -53,7 +58,7 @@ The eighteen modules that came out of it, and what each one owns:
   `BuildConfig` cannot have it — a library's `BuildConfig` holds only its own fields — so take the
   value as a constructor parameter and pass it from a `:app` Hilt module, as `AiModule` does for
   `IntegrityTokenProvider`.
-- **`:core:ui`** (`core/ui/`) — the design system: 52 atoms, the generic `Nimaz*` molecules,
+- **`:core:ui`** (`core/ui/`) — the design system: 54 atoms, the generic `Nimaz*` molecules,
   `theme/`, `foundation/`, `presentation/model`, `core/share`, plus `strings.xml` + its five
   translations, `colors.xml` and the eight fonts. **It owns `R.string.*` now.** With
   `nonTransitiveRClass=true` a module's `R` holds only its own resources, so presentation code
@@ -99,8 +104,9 @@ The eighteen modules that came out of it, and what each one owns:
   the other three are `:feature:prayer`, and `PrayerGraph.kt` split along the same line.
 - **`:feature:prayer`** (`feature/prayer/`) — prayer times, the monthly table, qibla and the
   night-worship window: when each prayer *is*, to `:feature:tracker`'s what the user *did* about
-  it. The two share `PrayerRepository` through `:core:domain`. **The adhan players and the prayer
-  notification machinery stayed in `:app`** — nothing in this module names them, and their real
+  it. The two share `PrayerRepository` through `:core:domain`. **The adhan players (`AdhanPlaybackService`, `AdhanDownloadService`) and the prayer
+  notification machinery stayed in `:app`** — `AdhanAudioManager`, which downloads and previews
+  the sounds, is in `:core:data` — nothing in this module names them, and their real
   consumers are the settings surface (`SettingsViewModel`, the three notification screens) plus
   `AppInitializer`, so moving them here would have created a `:feature:settings` →
   `:feature:prayer` edge in the very next PR. **"Where a file sounds like it belongs" is not
@@ -165,6 +171,16 @@ side of a module boundary. Two consequences worth knowing before you edit:
 The `docs/` folder is the source of truth. **[`docs/README.md`](docs/README.md) is the index** —
 it says which doc owns which area. **[`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md) is the
 contract** — it says what you must update, and it is enforced on every PR.
+
+**For the current module graph and data paths, read the generated system map** —
+[`docs/system-map/SYSTEM_MAP.md`](docs/system-map/SYSTEM_MAP.md) (or `system-map.json` beside it):
+every module with its plugins, size and coverage floors, every `project(…)` edge, boundary
+violations and edges with no import evidence, entry points, Hilt bindings, and each ViewModel's
+path down to Room/DataStore/network — all parsed from the code, so it beats this file's prose when
+they disagree. **When you change wiring** (an edge, a plugin, a floor, a manifest entry, a binding,
+a ViewModel constructor, a route registration, a database or DataStore file), run
+`python3 scripts/system_map/generate.py` and commit the result; CI's `--check` fails otherwise.
+See `docs/ARCHITECTURE.md` §2.2.
 
 Read the doc that owns the area before you change it, and update it **in the same commit**:
 
@@ -260,6 +276,9 @@ The obligations, in short:
 2. ViewModels inject **`XxxUseCases`**, not repositories or DAOs.
 3. ViewModels expose `StateFlow<XxxUiState>` (immutable `data class`) + a single
    `onEvent(event: XxxEvent)` (sealed interface). No exposed `MutableStateFlow`/`LiveData`.
+   Every coroutine has a failure path that lets cancellation through: `launchSafely` for a
+   launch, `catchAndReport` before every `.stateIn(…)`, and `runCatchingCancellable` (never
+   `runCatching`) around a suspend call — `docs/ARCHITECTURE.md` §4.1.
 4. Repositories return **domain models**; map at the data layer (`Entity.toDomain()` /
    `Model.toEntity()`).
 5. **A binding lives in the module that owns the implementation.** `@Binds` for interface→impl,

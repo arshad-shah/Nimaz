@@ -1,10 +1,12 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -17,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,10 +29,21 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconContainerShape
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconType
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWell
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconWellSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
+/**
+ * A settings row that **opens or shows** something: a title, an optional second line, and a
+ * trailing chevron, value or custom slot.
+ *
+ * A row that **toggles** a setting is the other overload, which takes `checked` and
+ * `onCheckedChange` as a non-null pair. They used to be two nullable parameters here, which let a
+ * caller pass one without the other — a row that drew a switch nothing could flip, or forced
+ * `!!` inside. Two overloads make the half-wired row a compile error instead.
+ */
 @Composable
 fun NimazSettingsItem(
     title: String,
@@ -39,49 +54,136 @@ fun NimazSettingsItem(
     iconBackground: Color = Color.Unspecified,
     tintIcon: Boolean = false,
     value: String? = null,
-    checked: Boolean? = null,
-    onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     showArrow: Boolean = false,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
+    SettingsItemRow(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        icon = icon,
+        iconTint = iconTint,
+        iconBackground = iconBackground,
+        tintIcon = tintIcon,
+        value = value,
+        toggle = null,
+        onClick = onClick,
+        showArrow = showArrow,
+        enabled = enabled,
+        trailingContent = trailingContent,
+    )
+}
+
+/**
+ * A settings row that **toggles** a setting: the whole row is one switch control.
+ *
+ * @param checked the switch's current state.
+ * @param onCheckedChange called with the new state when the row is tapped.
+ */
+@Composable
+fun NimazSettingsItem(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconBackground: Color = Color.Unspecified,
+    tintIcon: Boolean = false,
+    value: String? = null,
+    enabled: Boolean = true,
+) {
+    SettingsItemRow(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        icon = icon,
+        iconTint = iconTint,
+        iconBackground = iconBackground,
+        tintIcon = tintIcon,
+        value = value,
+        toggle = SettingsToggle(checked, onCheckedChange),
+        onClick = null,
+        showArrow = false,
+        enabled = enabled,
+        trailingContent = null,
+    )
+}
+
+/** A switch row's state and callback — always both, never one. */
+private class SettingsToggle(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit)
+
+@Composable
+private fun SettingsItemRow(
+    title: String,
+    modifier: Modifier,
+    subtitle: String?,
+    icon: ImageVector?,
+    iconTint: Color,
+    iconBackground: Color,
+    tintIcon: Boolean,
+    value: String?,
+    toggle: SettingsToggle?,
+    onClick: (() -> Unit)?,
+    showArrow: Boolean,
+    enabled: Boolean,
+    trailingContent: (@Composable () -> Unit)?,
+) {
+    // A switch row is ONE control: the row carries `toggleable` with `Role.Switch`, so TalkBack
+    // says "Haptic feedback, switch, on" and the whole row flips it. It used to be a plain
+    // `clickable` row ("double-tap to activate", never on or off) with a mute switch drawn
+    // inside. `enabled = false` reaches the semantics too, so a disabled row cannot be toggled.
     val clickModifier = when {
+        toggle != null -> Modifier.toggleable(
+            value = toggle.checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = toggle.onCheckedChange,
+        )
         !enabled -> Modifier
         onClick != null -> Modifier.clickable(onClick = onClick)
-        checked != null && onCheckedChange != null -> Modifier.clickable { onCheckedChange(!checked) }
         else -> Modifier
     }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f)
+            .alpha(if (enabled) 1f else NimazMenuDefaults.DisabledContentAlpha)
             .then(clickModifier)
-            .padding(16.dp),
+            .heightIn(min = NimazMenuDefaults.RowMinHeight)
+            // The same geometry as NimazMenuItem — the two share cards (D5).
+            .padding(
+                horizontal = NimazMenuDefaults.RowHorizontalPadding,
+                vertical = NimazMenuDefaults.RowVerticalPadding,
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            val resolvedBackground = when {
-                iconBackground != Color.Unspecified -> iconBackground
-                tintIcon -> iconTint.copy(alpha = 0.15f)
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+            if (iconBackground != Color.Unspecified) {
+                // A caller-chosen well colour: same 40dp well, same corner, its own fill.
+                NimazIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    type = NimazIconType.CONTAINED,
+                    containerShape = NimazIconContainerShape.ROUNDED_SQUARE,
+                    tint = if (tintIcon) iconTint else MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = iconBackground,
+                    containerSize = NimazMenuDefaults.IconWellSize,
+                    iconSize = NimazIconWellSize.STANDARD.icon,
+                    cornerRadius = NimazMenuDefaults.IconWellSize / 3,
+                )
+            } else {
+                // The same well NimazMenuItem draws: its default hue unless the caller tints it.
+                NimazIconWell(
+                    icon,
+                    contentDescription = null,
+                    color = if (tintIcon) iconTint else MaterialTheme.colorScheme.onPrimaryContainer,
+                )
             }
-            val resolvedTint =
-                if (tintIcon) iconTint else MaterialTheme.colorScheme.onSurfaceVariant
-
-            NimazIcon(
-                imageVector = icon,
-                contentDescription = null,
-                type = NimazIconType.CONTAINED,
-                containerShape = NimazIconContainerShape.ROUNDED_SQUARE,
-                tint = resolvedTint,
-                containerColor = resolvedBackground,
-                containerSize = 42.dp,
-                iconSize = 22.dp,
-                cornerRadius = 12.dp,
-            )
-            Spacer(modifier = Modifier.width(15.dp))
+            Spacer(modifier = Modifier.width(NimazMenuDefaults.IconTextGap))
         }
 
         Column(modifier = Modifier.weight(1f)) {
@@ -120,16 +222,18 @@ fun NimazSettingsItem(
 
         when {
             trailingContent != null -> trailingContent()
-            checked != null && onCheckedChange != null -> {
-                // The enclosing Row already toggles via clickModifier, so the switch
-                // itself defers its click (onCheckedChange = null) to avoid a double-fire.
+            toggle != null -> {
+                // The enclosing Row is the toggleable control, so the switch is drawing only:
+                // no click of its own and no semantics of its own (one node, not two).
                 NimazSwitch(
-                    checked = checked,
-                    onCheckedChange = null
+                    checked = toggle.checked,
+                    onCheckedChange = null,
+                    enabled = enabled,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
             }
 
-            showArrow || (onClick != null && checked == null) -> {
+            showArrow || onClick != null -> {
                 // Same glyph, same tint, same 18dp as NimazMenuItem's trailing chevron. It used
                 // to be a 20dp chevron at half opacity here and an 18dp one at full
                 // `onSurfaceVariant` there, so the identical affordance on the Settings list and

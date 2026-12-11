@@ -3,16 +3,14 @@ package com.arshadshah.nimaz.presentation.screens.fasting
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +25,10 @@ import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
 import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
-import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -46,7 +46,7 @@ import java.time.LocalDate
  * @param initialReason the reason already on the day, so reopening the sheet shows the current
  *   answer rather than a blank form.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FastExemptionSheet(
     isVisible: Boolean,
@@ -61,6 +61,10 @@ fun FastExemptionSheet(
 
     NimazBottomSheet(
         onDismissRequest = onDismiss,
+        // Fully open, never half: seven cards are taller than half a phone, and a half-open sheet
+        // leaves Cancel and Save below the screen's edge. A body taller still scrolls between the
+        // header and the pinned buttons.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         title = stringResource(R.string.fasting_why_exempt),
         subtitle = date.formatWeekdayDayMonth(),
         footer = {
@@ -75,29 +79,32 @@ fun FastExemptionSheet(
             )
         },
     ) {
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            ExemptionReason.entries.forEach { reason ->
-                NimazFilterChip(
-                    selected = selected == reason,
-                    onClick = { selected = reason },
-                    label = reason.displayName(),
-                    // Pills, not the default 8dp rounded rectangles. Seven reasons wrapping over
-                    // three rows read as a paragraph of boxes at that radius; fully-round chips
-                    // read as a set of choices, which is what they are.
-                    showSelectedIcon = false,
-                    // The tick is redundant next to a filled pill and costs the label its width,
-                    // which is what pushed "Menstruation" and "Breastfeeding" onto lines of
-                    // their own.
-                    shape = RoundedCornerShape(percent = 50),
-                )
-            }
-        }
+        ExemptionReasonChoices(
+            selected = selected,
+            onSelect = { selected = it },
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+    }
+}
+
+/**
+ * The reasons as a pick-one list: one [NimazChoiceCard] per [ExemptionReason]. RAISED because
+ * they sit on a sheet, which is itself `surface`. [selected] is null until the user answers, and
+ * then no card is chosen.
+ */
+@Composable
+private fun ExemptionReasonChoices(
+    selected: ExemptionReason?,
+    onSelect: (ExemptionReason) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NimazChoiceList(items = ExemptionReason.entries, modifier = modifier) { reason ->
+        NimazChoiceCard(
+            title = stringResource(reason.labelRes()),
+            selected = selected == reason,
+            onClick = { onSelect(reason) },
+            level = NimazCardLevel.RAISED,
+        )
     }
 }
 
@@ -177,40 +184,17 @@ private fun SheetActions(
 
 @Composable
 private fun SheetActionsShowcase() {
+    var selected by remember { mutableStateOf<ExemptionReason?>(ExemptionReason.TRAVEL) }
+    // A `ModalBottomSheet` does not render in the preview pane, so the sheet's *contents* are
+    // previewed here instead — otherwise the only way to see this design is to run the app.
     Column(
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.fasting_why_exempt))
-        FlowRowShowcase()
+        ExemptionReasonChoices(selected = selected, onSelect = { selected = it })
         Spacer(modifier = Modifier.height(8.dp))
         SheetActions(onCancel = {}, onSave = {})
-    }
-}
-
-/**
- * The reason chips on their own.
- *
- * A `ModalBottomSheet` does not render in the preview pane, so the sheet's *contents* are
- * previewed here instead — otherwise the only way to see this design is to run the app.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FlowRowShowcase() {
-    var selected by remember { mutableStateOf(ExemptionReason.TRAVEL) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ExemptionReason.entries.forEach { reason ->
-            NimazFilterChip(
-                selected = selected == reason,
-                onClick = { selected = reason },
-                label = reason.displayName(),
-                showSelectedIcon = false,
-                shape = RoundedCornerShape(16.dp),
-            )
-        }
     }
 }
 

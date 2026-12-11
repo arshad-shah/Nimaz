@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -292,5 +293,35 @@ class QuranReaderPageModeTest {
         render()
 
         composeRule.onNodeWithContentDescription(str(R.string.reader_mode)).assertDoesNotExist()
+    }
+
+    // ---- Q14: a page ticked by mistake can be unticked, with Undo ----
+
+    @Test
+    fun `a read page can be unmarked, and Undo marks it again`() {
+        val verses = listOf(ayah(1), ayah(2))
+        readerState.value = QuranReaderUiState(
+            isLoading = false,
+            readingMode = ReadingMode.PAGE,
+            mushafScript = MushafScript.MADANI,
+            ayahs = verses,
+            pageCache = mapOf(293 to verses),
+            activeKhatamId = 1L,
+            khatamReadAyahIds = verses.map { it.id }.toSet(),
+        )
+        render()
+
+        composeRule.onNodeWithContentDescription(str(R.string.cd_mark_page_unread))
+            .assertIsEnabled()
+            .performClick()
+        composeRule.onNodeWithText(str(R.string.quran_page_marked_unread)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.undo)).performClick()
+        composeRule.waitForIdle()
+
+        val toggles = events.filterIsInstance<QuranEvent.TogglePageKhatam>()
+        assertThat(toggles.map { it.ayahIds }).containsExactly(
+            verses.map { it.id },
+            verses.map { it.id },
+        )
     }
 }

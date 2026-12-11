@@ -1,12 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import androidx.lifecycle.compose.LifecycleStartEffect
 import android.widget.Toast
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,22 +15,19 @@ import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,7 +38,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.components.organisms.NimazListPicker
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
@@ -50,6 +46,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Sound & delivery subscreen (#301): the global adhan toggle, muezzin (voice) selection with
@@ -69,8 +67,9 @@ fun NotificationSoundScreen(
     val adhanPreviewError by viewModel.adhanPreviewError.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    LaunchedEffect(adhanPreviewError) {
-        adhanPreviewError?.let { error ->
+    val adhanPreviewErrorText = adhanPreviewError?.let { stringResource(it) }
+    LaunchedEffect(adhanPreviewErrorText) {
+        adhanPreviewErrorText?.let { error ->
             Toast.makeText(context, error, Toast.LENGTH_LONG).show()
             viewModel.clearAdhanPreviewError()
         }
@@ -89,95 +88,96 @@ fun NotificationSoundScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
-                .testTag(com.arshadshah.nimaz.core.navigation.ScreenTags.NotificationsList)
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(padding),
         ) {
-            item { Spacer(Modifier.height(4.dp)) }
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).testTag(com.arshadshah.nimaz.core.navigation.ScreenTags.NotificationsList).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item { Spacer(Modifier.height(4.dp)) }
 
-            item {
-                NimazSectionHeader(title = stringResource(R.string.notification_settings_adhan_section))
-            }
-            item {
-                NimazMenuGroup {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.notification_settings_enable_adhan),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.notification_settings_enable_adhan_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                item {
+                    NimazSectionHeader(title = stringResource(R.string.notification_settings_adhan_section))
+                }
+                item {
+                    NimazMenuGroup {
+                        // The whole row is the switch (S15): it used to answer only on the
+                        // switch itself, with a hand-built row around it.
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notification_settings_enable_adhan),
+                            subtitle = stringResource(R.string.notification_settings_enable_adhan_subtitle),
+                            checked = notificationState.adhanEnabled,
+                            onCheckedChange = { viewModel.onEvent(SettingsEvent.SetAdhanEnabled(it)) },
+                        )
+                    }
+                }
+
+                if (notificationState.adhanEnabled) {
+                    item {
+                        NimazMenuGroup {
+                            NimazSettingsItem(
+                                title = stringResource(R.string.notif_sound_voice),
+                                subtitle = AdhanSound.fromName(selectedAdhanName).origin,
+                                value = AdhanSound.fromName(selectedAdhanName).displayName,
+                                onClick = { voicePickerOpen = true },
+                                showArrow = true
                             )
                         }
-                        NimazSwitch(
-                            checked = notificationState.adhanEnabled,
+                    }
+                }
+
+                item {
+                    NimazMenuGroup {
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notification_settings_vibration),
+                            subtitle = stringResource(R.string.notification_settings_vibration_subtitle),
+                            checked = notificationState.vibrationEnabled,
                             onCheckedChange = {
-                                viewModel.onEvent(SettingsEvent.SetAdhanEnabled(!notificationState.adhanEnabled))
+                                viewModel.onEvent(SettingsEvent.SetVibrationEnabled(!notificationState.vibrationEnabled))
+                            }
+                        )
+                        NimazMenuDivider(inset = false)
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notification_settings_dnd),
+                            subtitle = stringResource(R.string.notification_settings_dnd_subtitle),
+                            checked = notificationState.respectDnd,
+                            onCheckedChange = {
+                                viewModel.onEvent(SettingsEvent.SetRespectDnd(!notificationState.respectDnd))
                             }
                         )
                     }
                 }
+                item { Spacer(Modifier.height(16.dp)) }
             }
-
-            if (notificationState.adhanEnabled) {
-                item {
-                    NimazMenuGroup {
-                        NimazSettingsItem(
-                            title = stringResource(R.string.notif_sound_voice),
-                            subtitle = AdhanSound.fromName(selectedAdhanName).origin,
-                            value = AdhanSound.fromName(selectedAdhanName).displayName,
-                            onClick = { voicePickerOpen = true },
-                            showArrow = true
-                        )
-                    }
-                }
-            }
-
-            item {
-                NimazMenuGroup {
-                    NimazSettingsItem(
-                        title = stringResource(R.string.notification_settings_vibration),
-                        subtitle = stringResource(R.string.notification_settings_vibration_subtitle),
-                        checked = notificationState.vibrationEnabled,
-                        onCheckedChange = {
-                            viewModel.onEvent(SettingsEvent.SetVibrationEnabled(!notificationState.vibrationEnabled))
-                        }
-                    )
-                    NimazMenuDivider(inset = false)
-                    NimazSettingsItem(
-                        title = stringResource(R.string.notification_settings_dnd),
-                        subtitle = stringResource(R.string.notification_settings_dnd_subtitle),
-                        checked = notificationState.respectDnd,
-                        onCheckedChange = {
-                            viewModel.onEvent(SettingsEvent.SetRespectDnd(!notificationState.respectDnd))
-                        }
-                    )
-                }
-            }
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 
     if (voicePickerOpen) {
+        // The voice stored when the sheet opened, so Cancel can put it back (S9).
+        val voiceWhenOpened = rememberSaveable { selectedAdhanName }
         // Dismissal is funnelled through one lambda so the preview stops whichever way the
         // sheet closes — Done, Cancel, a swipe down, or the back gesture.
         val closePicker = {
             viewModel.onEvent(SettingsEvent.StopAdhanPreview)
             voicePickerOpen = false
+        }
+        // A 3–4 minute preview must not outlive the screen: Home, a deep link away, or the app
+        // going to the background all leave the sheet without passing through closePicker, and
+        // the preview used to play on with nothing left on screen to stop it.
+        LifecycleStartEffect(Unit) {
+            onStopOrDispose { viewModel.onEvent(SettingsEvent.StopAdhanPreview) }
+        }
+        val cancelPicker = {
+            if (selectedAdhanName != voiceWhenOpened) {
+                viewModel.onEvent(SettingsEvent.SetAdhanSound(voiceWhenOpened))
+            }
+            closePicker()
         }
 
         NimazListPicker(
@@ -192,6 +192,7 @@ fun NotificationSoundScreen(
             selected = selectedAdhanName,
             onSelected = { viewModel.onEvent(SettingsEvent.SetAdhanSound(it)) },
             onDismiss = closePicker,
+            onCancel = cancelPicker,
             // You audition several voices before settling on one, so the sheet stays open
             // on selection rather than closing under the person listening.
             autoDismiss = false,
@@ -212,8 +213,8 @@ fun NotificationSoundScreen(
                         if (isThisPlaying) {
                             viewModel.onEvent(SettingsEvent.StopAdhanPreview)
                         } else {
-                            viewModel.onEvent(SettingsEvent.SetAdhanSound(sound.name))
-                            viewModel.onEvent(SettingsEvent.PreviewAdhanSound)
+                            // A preview only plays; tapping the row is what chooses it.
+                            viewModel.onEvent(SettingsEvent.PreviewAdhanSound(sound.name))
                         }
                     }
                 )

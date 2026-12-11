@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.widget.core.launchAppComponent
 
 import com.arshadshah.nimaz.core.ui.R as UiR
 import com.arshadshah.nimaz.feature.widget.R
+import com.arshadshah.nimaz.widget.core.WidgetCountdownUnits
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -105,7 +106,7 @@ private fun NextPrayerSuccessContent(
     val entry = data.nextEntry(System.currentTimeMillis())
 
     val liveCountdown = if (entry.epochMillis > 0L) {
-        WidgetUpdateScheduler.computeCountdown(entry.epochMillis)
+        WidgetUpdateScheduler.computeCountdown(entry.epochMillis, WidgetCountdownUnits(context))
     } else {
         data.countdown.ifEmpty { "—" }
     }
@@ -121,7 +122,7 @@ private fun NextPrayerSuccessContent(
                     resId = prayerIconRes(entry.prayerName),
                     tint = primaryColor,
                     size = 16.dp,
-                    contentDescription = entry.prayerName,
+                    contentDescription = context.prayerShortName(entry.prayerName),
                 )
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 WidgetLabel(

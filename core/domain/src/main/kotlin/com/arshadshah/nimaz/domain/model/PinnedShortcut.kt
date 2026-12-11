@@ -47,6 +47,23 @@ enum class PinnedShortcut(val key: String) {
             shortcuts.distinct().take(MAX_PINS).joinToString(SEPARATOR) { it.key }
 
         /**
+         * [current] with [shortcut] toggled: unpinned if it is pinned, otherwise **appended** —
+         * a new pin joins the end, so the arrangement someone already has is never reshuffled —
+         * unless the row is already at [MAX_PINS], when nothing changes.
+         *
+         * The cap lives here, applied to what is *stored*, rather than only in the sheet that
+         * disables the rows you cannot add: the sheet decides from the list it last drew, and two
+         * quick taps both deciding from the same picture could write a sixth pin (which the
+         * encoder then silently dropped) or undo each other.
+         */
+        fun toggle(current: List<PinnedShortcut>, shortcut: PinnedShortcut): List<PinnedShortcut> =
+            when {
+                shortcut in current -> current - shortcut
+                current.size >= MAX_PINS -> current
+                else -> current + shortcut
+            }
+
+        /**
          * The pins in [stored], or [DEFAULTS] when nothing has been saved.
          *
          * An unknown key is **dropped, not fatal**. A future build may pin a destination this

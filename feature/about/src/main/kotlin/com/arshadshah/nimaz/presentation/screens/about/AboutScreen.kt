@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
 import androidx.compose.foundation.Image
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +66,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.about.updatePrompt
 import java.time.LocalDate
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,56 +101,63 @@ fun AboutScreen(
             NimazBackTopAppBar(title = stringResource(R.string.about), onBackClick = onNavigateBack)
         }
     ) { paddingValues ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { AppInfoHero() }
-            item {
-                QuickActionsRow(
-                    onRateApp = onRateApp,
-                    onShareApp = onShareApp
-                )
-            }
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item { AppInfoHero() }
+                item {
+                    QuickActionsRow(
+                        onRateApp = onRateApp,
+                        onShareApp = onShareApp
+                    )
+                }
 
-            item {
-                NimazSectionTitle(
-                    text = stringResource(R.string.links),
-                    modifier = Modifier.padding(start = 5.dp)
-                )
-            }
-            item {
-                LinksCard(
-                    onContactUs = onContactUs,
-                    onNavigateToPrivacyPolicy = onNavigateToPrivacyPolicy,
-                    onNavigateToTerms = onNavigateToTerms,
-                    onNavigateToLicenses = onNavigateToLicenses,
-                    updateState = updateState,
-                    onUpdateClick = onUpdateClick
-                )
-            }
+                item {
+                    NimazSectionTitle(
+                        text = stringResource(R.string.links),
+                        modifier = Modifier.padding(start = 5.dp)
+                    )
+                }
+                item {
+                    LinksCard(
+                        onContactUs = onContactUs,
+                        onNavigateToPrivacyPolicy = onNavigateToPrivacyPolicy,
+                        onNavigateToTerms = onNavigateToTerms,
+                        onNavigateToLicenses = onNavigateToLicenses,
+                        updateState = updateState,
+                        onUpdateClick = onUpdateClick
+                    )
+                }
 
-            item {
-                NimazSectionTitle(
-                    text = stringResource(R.string.developer),
-                    modifier = Modifier.padding(start = 5.dp)
-                )
-            }
-            item { DeveloperCard() }
+                item {
+                    NimazSectionTitle(
+                        text = stringResource(R.string.developer),
+                        modifier = Modifier.padding(start = 5.dp)
+                    )
+                }
+                item { DeveloperCard() }
 
-            item {
-                NimazSectionTitle(
-                    text = stringResource(R.string.data_sources_credits),
-                    modifier = Modifier.padding(start = 5.dp)
-                )
-            }
-            item { CreditsGrid() }
+                item {
+                    NimazSectionTitle(
+                        text = stringResource(R.string.data_sources_credits),
+                        modifier = Modifier.padding(start = 5.dp)
+                    )
+                }
+                item { CreditsGrid() }
 
-            item { FooterSection() }
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+                item { FooterSection() }
+                item { Spacer(modifier = Modifier.height(8.dp)) }
+            }
         }
     }
 }
@@ -393,29 +406,32 @@ private fun DeveloperCard(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            DeveloperSocial(Icons.Default.Code) { uriHandler.openUri("https://github.com/arshad-shah") }
-            DeveloperSocial(Icons.Default.WorkOutline) { uriHandler.openUri("https://linkedin.com/in/arshadshah") }
+            DeveloperSocial(Icons.Default.Code, stringResource(R.string.about_github_profile)) {
+                uriHandler.openUri("https://github.com/arshad-shah")
+            }
+            DeveloperSocial(Icons.Default.WorkOutline, stringResource(R.string.about_linkedin_profile)) {
+                uriHandler.openUri("https://linkedin.com/in/arshadshah")
+            }
         }
     }
 }
 
+/**
+ * A labelled 48dp link button (S15). It was a 34dp clickable box with no label, which TalkBack
+ * read as "button" and a thumb easily missed.
+ */
 @Composable
-private fun DeveloperSocial(icon: ImageVector, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        NimazIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            iconSize = 17.dp
-        )
-    }
+private fun DeveloperSocial(icon: ImageVector, label: String, onClick: () -> Unit) {
+    NimazIconButton(
+        icon = icon,
+        onClick = onClick,
+        contentDescription = label,
+        style = NimazIconButtonStyle.FILLED_TONAL,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    )
 }
 
 @Composable

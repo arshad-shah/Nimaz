@@ -6,12 +6,15 @@ import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.NisabType
+import com.arshadshah.nimaz.domain.model.priceCurrencies
+import com.arshadshah.nimaz.domain.model.stalePricesCurrency
 import com.arshadshah.nimaz.domain.repository.settings.ZakatSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -46,7 +49,8 @@ class ZakatSettingsViewModel @Inject constructor(
             zakatSettings.zakatGoldPricePerGram,
             zakatSettings.zakatSilverPricePerGram,
             zakatSettings.zakatCurrency,
-        ) { nisab, gold, silver, currency ->
+            zakatSettings.priceCurrencies(),
+        ) { nisab, gold, silver, currency, priceCurrencies ->
             ZakatSettingsUiState(
                 // An unknown name — an older build's sync payload, say — lands on the
                 // default basis rather than throwing on a settings screen.
@@ -54,6 +58,7 @@ class ZakatSettingsViewModel @Inject constructor(
                 goldPricePerGram = gold,
                 silverPricePerGram = silver,
                 currency = currency,
+                stalePricesCurrency = stalePricesCurrency(currency, priceCurrencies),
             )
         }
             .onEach { next -> _uiState.update { next } }
@@ -70,15 +75,27 @@ class ZakatSettingsViewModel @Inject constructor(
             // The *value* of a price is not logged — a gold rate is a market fact, but paired
             // with the amounts on the calculator it is somebody's finances. Only the fact that
             // the setting was edited is recorded.
+            // A price typed now is in the current currency, which is what clears the C4 flag.
             is ZakatSettingsEvent.SetGoldPrice -> write("gold_price", EDITED) {
                 zakatSettings.setZakatGoldPricePerGram(event.pricePerGram)
+                zakatSettings.setZakatGoldPriceCurrency(zakatSettings.zakatCurrency.first())
             }
 
             is ZakatSettingsEvent.SetSilverPrice -> write("silver_price", EDITED) {
                 zakatSettings.setZakatSilverPricePerGram(event.pricePerGram)
+                zakatSettings.setZakatSilverPriceCurrency(zakatSettings.zakatCurrency.first())
             }
 
             is ZakatSettingsEvent.SetCurrency -> write("currency", event.currency) {
+                // Pin the prices to the currency they were typed in before it changes: an
+                // unrecorded tag means "same as the currency", which would follow the switch.
+                val previous = zakatSettings.zakatCurrency.first()
+                if (zakatSettings.zakatGoldPriceCurrency.first().isEmpty()) {
+                    zakatSettings.setZakatGoldPriceCurrency(previous)
+                }
+                if (zakatSettings.zakatSilverPriceCurrency.first().isEmpty()) {
+                    zakatSettings.setZakatSilverPriceCurrency(previous)
+                }
                 zakatSettings.setZakatCurrency(event.currency)
             }
         }

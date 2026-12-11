@@ -108,4 +108,20 @@ class SurahThematicViewModelTest {
         // Should not crash
         assertThat(viewModel.backgroundState.value).isNotNull()
     }
+
+    @Test
+    fun `a font size read that throws is reported, not left to crash the reader`() = runTest {
+        every { quranSettings.quranTranslationFontSize } returns
+            kotlinx.coroutines.flow.flow { throw java.io.IOException("corrupt") }
+        val recording = RecordingTelemetry()
+
+        SurahThematicViewModel(
+            quranUseCases = quranUseCases,
+            quranSettings = quranSettings,
+            telemetry = recording,
+        )
+        advanceUntilIdle()
+
+        assertThat(recording.errors.map { it.type }).contains("observe_font_size")
+    }
 }

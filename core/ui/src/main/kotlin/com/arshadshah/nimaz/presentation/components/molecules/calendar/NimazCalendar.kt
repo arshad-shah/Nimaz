@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import java.time.DayOfWeek
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -52,13 +57,16 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDot
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarDayState
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarHeaderAlignment
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarLegendItem
-import com.arshadshah.nimaz.presentation.foundation.calendar.FRIDAY_INDEX
+import com.arshadshah.nimaz.presentation.foundation.calendar.EMPHASISED_WEEKDAY
+import com.arshadshah.nimaz.presentation.foundation.calendar.firstDayOfWeek
+import com.arshadshah.nimaz.presentation.foundation.calendar.weekOrder
+import com.arshadshah.nimaz.presentation.foundation.calendar.weekdayLabel
 import com.arshadshah.nimaz.presentation.foundation.calendar.IndicatorPosition
 import com.arshadshah.nimaz.presentation.foundation.calendar.SelectionStyle
-import com.arshadshah.nimaz.presentation.foundation.calendar.WEEKDAY_LABELS
 import com.arshadshah.nimaz.presentation.foundation.calendar.buildCalendarDays
 import com.arshadshah.nimaz.presentation.foundation.calendar.formatDefault
 import com.arshadshah.nimaz.presentation.theme.NimazColors
@@ -108,14 +116,21 @@ fun NimazCalendar(
     selectionStyle: SelectionStyle = SelectionStyle.BACKGROUND,
     headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START
 ) {
-    val today = remember { LocalDate.now() }
+    // The shared ticker's date, not `remember { LocalDate.now() }`: read once, the "today" ring
+    // stayed on the day the calendar was opened, so one left open past midnight marked yesterday.
+    val today by rememberToday()
     val haptic = rememberNimazHaptics()
+    val locale = LocalLocale.current.platformLocale
+    val weekStart = remember(locale) { firstDayOfWeek(locale) }
 
-    Column(modifier = modifier) {
+    // Capped width, centred (U11): the day cells are square, so on a tablet a full-width grid
+    // made each one ~180dp and pushed the last week off a landscape screen.
+    Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+    Column(modifier = Modifier.widthIn(max = NimazCalendarDefaults.MaxWidth).fillMaxWidth()) {
         // Navigation header
         if (showNavigation) {
             CalendarNavigationHeader(
-                title = headerTitle ?: displayedMonth.formatDefault(),
+                title = headerTitle ?: displayedMonth.formatDefault(locale),
                 subtitle = headerSubtitle,
                 alignment = headerAlignment,
                 onPrevious = onPreviousMonth,
@@ -139,7 +154,7 @@ fun NimazCalendar(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 14.dp)
             ) {
-                WeekdayHeaderRow()
+                WeekdayHeaderRow(weekStart = weekStart, locale = locale)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -164,6 +179,7 @@ fun NimazCalendar(
                 ) { monthToRender ->
                     CalendarGrid(
                         displayedMonth = monthToRender,
+                        weekStart = weekStart,
                         today = today,
                         selectedDate = selectedDate,
                         dayStateProvider = dayStateProvider,
@@ -202,19 +218,20 @@ fun NimazCalendar(
                 }
             }
         }
-    }
+    }}
 }
 
 @Composable
 private fun CalendarGrid(
     displayedMonth: YearMonth,
+    weekStart: DayOfWeek,
     today: LocalDate,
     selectedDate: LocalDate?,
     dayStateProvider: (LocalDate) -> CalendarDayState,
     selectionStyle: SelectionStyle,
     onDateSelected: (LocalDate) -> Unit,
 ) {
-    val calendarDays = remember(displayedMonth) { buildCalendarDays(displayedMonth) }
+    val calendarDays = remember(displayedMonth, weekStart) { buildCalendarDays(displayedMonth, weekStart) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         calendarDays.chunked(7).forEach { week ->
@@ -354,7 +371,11 @@ private fun NavButton(
 }
 
 @Composable
-private fun WeekdayHeaderRow(modifier: Modifier = Modifier) {
+private fun WeekdayHeaderRow(
+    weekStart: DayOfWeek,
+    locale: java.util.Locale,
+    modifier: Modifier = Modifier,
+) {
     // The header strip is a *nested* surface — it sits inside the calendar card,
     // so it separates with an outline + a quiet MUTED fill rather than a
     // hand-rolled tint. Without it the labels float on the card surface and read
@@ -371,11 +392,12 @@ private fun WeekdayHeaderRow(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .padding(vertical = 8.dp)
         ) {
-            WEEKDAY_LABELS.forEachIndexed { index, day ->
+            weekOrder(weekStart).forEach { dayOfWeek ->
+                val day = weekdayLabel(dayOfWeek, locale)
                 // Friday gets the primary tint + Bold weight as a small but
                 // intentional nod to Jumu'ah — the most significant day of the
                 // week in Islamic practice.
-                val isFriday = index == FRIDAY_INDEX
+                val isFriday = dayOfWeek == EMPHASISED_WEEKDAY
                 val labelColor = if (isFriday) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -394,7 +416,9 @@ private fun WeekdayHeaderRow(modifier: Modifier = Modifier) {
                         color = labelColor,
                         fontSize = 11.sp,
                         letterSpacing = 1.sp,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip
                     )
                 }
             }
@@ -504,7 +528,8 @@ private fun CalendarDayCell(
                     .padding(top = 3.dp, end = 4.dp),
                 color = secondaryColor,
                 fontWeight = if (dayState.emphasizeSecondary) FontWeight.Bold else FontWeight.SemiBold,
-                fontSize = 9.sp,
+                // 11sp is the floor for readable text (U24); it was 9sp.
+                fontSize = 11.sp,
                 maxLines = 1,
                 softWrap = false
             )
@@ -572,6 +597,15 @@ private fun CalendarDayCell(
             }
         }
     }
+}
+
+/** Measurements of the [NimazCalendar]. */
+object NimazCalendarDefaults {
+    /**
+     * The widest the calendar grows: seven ~64dp day cells plus the card's padding. Wider than
+     * this and the square cells only get taller, not more useful.
+     */
+    val MaxWidth: Dp = 480.dp
 }
 
 // ==================== PREVIEWS ====================

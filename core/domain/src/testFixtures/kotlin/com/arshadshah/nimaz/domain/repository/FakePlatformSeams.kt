@@ -73,6 +73,19 @@ class FakeZakatSettings(
     override suspend fun setZakatNisabType(type: String) {
         nisabFlow.value = type
     }
+
+    private val goldCurrencyFlow = MutableStateFlow("")
+    private val silverCurrencyFlow = MutableStateFlow("")
+
+    override val zakatGoldPriceCurrency: Flow<String> = goldCurrencyFlow
+    override suspend fun setZakatGoldPriceCurrency(currency: String) {
+        goldCurrencyFlow.value = currency
+    }
+
+    override val zakatSilverPriceCurrency: Flow<String> = silverCurrencyFlow
+    override suspend fun setZakatSilverPriceCurrency(currency: String) {
+        silverCurrencyFlow.value = currency
+    }
 }
 
 /**

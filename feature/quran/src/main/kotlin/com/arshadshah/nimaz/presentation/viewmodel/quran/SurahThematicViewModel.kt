@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
@@ -65,6 +66,8 @@ class SurahThematicViewModel @Inject constructor(
     init {
         quranSettings.quranTranslationFontSize
             .onEach { size -> _backgroundState.update { it.copy(proseFontSize = size) } }
+            // A font-size read that fails keeps the default size; it must not crash the reader.
+            .catchAndReport(telemetry, DOMAIN, "observe_font_size")
             .launchIn(viewModelScope)
     }
 

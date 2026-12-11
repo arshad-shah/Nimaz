@@ -19,7 +19,9 @@ data class CalendarUiState(
     val viewMode: CalendarViewMode = CalendarViewMode.GREGORIAN,
     val isLoading: Boolean = true,
     /** A string resource, resolved by the screen — see ARCHITECTURE §6.1. */
-    val error: UiError? = null
+    val error: UiError? = null,
+    /** The user's Hijri day adjustment, so every cell's Hijri label agrees with the grid (C6). */
+    val hijriDayOffset: Int = 0,
 )
 
 data class HijriCalendarUiState(

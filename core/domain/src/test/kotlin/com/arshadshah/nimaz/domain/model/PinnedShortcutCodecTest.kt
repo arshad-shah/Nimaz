@@ -93,4 +93,32 @@ class PinnedShortcutCodecTest {
         assertThat(keys).containsNoDuplicates()
         assertThat(keys.none { it.contains("|") }).isTrue()
     }
+
+    // ── toggle: the rule the store applies atomically ──────────────────────
+
+    @Test
+    fun `toggling an unpinned shortcut appends it`() {
+        val current = listOf(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM)
+
+        assertThat(PinnedShortcut.toggle(current, PinnedShortcut.QIBLA))
+            .containsExactly(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM, PinnedShortcut.QIBLA)
+            .inOrder()
+    }
+
+    @Test
+    fun `toggling a pinned shortcut removes only it and keeps the order`() {
+        val current = listOf(PinnedShortcut.TASBIH, PinnedShortcut.KHATAM, PinnedShortcut.QIBLA)
+
+        assertThat(PinnedShortcut.toggle(current, PinnedShortcut.KHATAM))
+            .containsExactly(PinnedShortcut.TASBIH, PinnedShortcut.QIBLA).inOrder()
+    }
+
+    @Test
+    fun `at the cap a new pin is refused, and a pinned one still comes off`() {
+        val full = PinnedShortcut.entries.take(PinnedShortcut.MAX_PINS)
+        val outside = PinnedShortcut.entries.first { it !in full }
+
+        assertThat(PinnedShortcut.toggle(full, outside)).isEqualTo(full)
+        assertThat(PinnedShortcut.toggle(full, full.first())).hasSize(PinnedShortcut.MAX_PINS - 1)
+    }
 }

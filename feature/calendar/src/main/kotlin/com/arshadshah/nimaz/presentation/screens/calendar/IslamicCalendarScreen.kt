@@ -6,16 +6,25 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalConfiguration
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EventBusy
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -34,11 +42,12 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.getHijriMonthName
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.getHijriMonthNameArabic
+import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
+import com.arshadshah.nimaz.domain.model.CalendarMonth
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.molecules.IslamicEventCard
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
@@ -55,6 +64,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.calendar.CalendarUiState
 import com.arshadshah.nimaz.presentation.viewmodel.calendar.CalendarViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.calendar.EventsUiState
 import java.time.YearMonth
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,12 +92,11 @@ fun IslamicCalendarScreen(
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { viewModel.onEvent(CalendarEvent.LoadToday) }) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Today,
-                            contentDescription = stringResource(R.string.today)
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Today,
+                        onClick = { viewModel.onEvent(CalendarEvent.LoadToday) },
+                        contentDescription = stringResource(R.string.today),
+                    )
                 }
             )
         }
@@ -122,41 +132,41 @@ private fun CalendarCompactContent(
     viewModel: CalendarViewModel,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
+    val scrollbarState = rememberLazyListState()
+    NimazScrollbarBox(
+        state = scrollbarState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            CalendarSection(state = state, viewModel = viewModel)
-        }
-        if (eventsState.eventsForSelectedDate.isNotEmpty()) {
+        LazyColumn(
+            state = scrollbarState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                Text(
-                    text = stringResource(R.string.events),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                CalendarSection(state = state, viewModel = viewModel)
             }
-            items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
-                IslamicEventCard(event = event)
+            if (eventsState.eventsForSelectedDate.isEmpty()) {
+                item(key = "selected-day") { SelectedDayCard(state) }
             }
+            if (eventsState.eventsForSelectedDate.isNotEmpty()) {
+                item {
+                    NimazSectionHeader(title = stringResource(R.string.events))
+                }
+                items(eventsState.eventsForSelectedDate, key = { "day:${it.id}" }) { event ->
+                    IslamicEventCard(event = event)
+                }
+            }
+            if (eventsState.upcomingEvents.isNotEmpty()) {
+                item {
+                    NimazSectionHeader(title = stringResource(R.string.upcoming_events))
+                }
+                items(eventsState.upcomingEvents.take(5), key = { "upcoming:${it.id}" }) { event ->
+                    IslamicEventCard(event = event)
+                }
+            }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
-        if (eventsState.upcomingEvents.isNotEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.upcoming_events),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
-                IslamicEventCard(event = event)
-            }
-        }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -169,60 +179,67 @@ private fun CalendarTabletContent(
 ) {
     Row(
         modifier = modifier
-            .padding(horizontal = 32.dp, vertical = 16.dp),
+            .padding(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Left: Hero card + Calendar
+        // Left: Hero card + Calendar. Scrolls, so a landscape tablet never cuts off the last week
+        // (U11) — the grid itself is width-capped inside NimazCalendar.
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             CalendarSection(state = state, viewModel = viewModel)
         }
 
         // Right: Events
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (eventsState.eventsForSelectedDate.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.events),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (eventsState.eventsForSelectedDate.isNotEmpty()) {
+                    item {
+                        NimazSectionHeader(title = stringResource(R.string.events))
+                    }
+                    items(eventsState.eventsForSelectedDate, key = { "day:${it.id}" }) { event ->
+                        IslamicEventCard(event = event)
+                    }
                 }
-                items(eventsState.eventsForSelectedDate, key = { it.id }) { event ->
-                    IslamicEventCard(event = event)
+                if (eventsState.eventsForSelectedDate.isEmpty() && eventsState.upcomingEvents.isNotEmpty()) {
+                    item(key = "selected-day") { SelectedDayCard(state) }
                 }
+                if (eventsState.upcomingEvents.isNotEmpty()) {
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        NimazSectionHeader(title = stringResource(R.string.upcoming_events))
+                    }
+                    items(eventsState.upcomingEvents.take(5), key = { "upcoming:${it.id}" }) { event ->
+                        IslamicEventCard(event = event)
+                    }
+                }
+                if (eventsState.eventsForSelectedDate.isEmpty() && eventsState.upcomingEvents.isEmpty()) {
+                    item {
+                        NimazSectionHeader(title = stringResource(R.string.events))
+                    }
+                    // The pane used to show only the word "Events" over nothing (U11).
+                    item {
+                        NimazEmptyState(
+                            title = stringResource(R.string.calendar_no_events_title),
+                            message = stringResource(R.string.calendar_no_events_message),
+                            icon = Icons.Default.EventBusy,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item { Spacer(modifier = Modifier.height(16.dp)) }
             }
-            if (eventsState.upcomingEvents.isNotEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.upcoming_events),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-                items(eventsState.upcomingEvents.take(5), key = { it.id }) { event ->
-                    IslamicEventCard(event = event)
-                }
-            }
-            if (eventsState.eventsForSelectedDate.isEmpty() && eventsState.upcomingEvents.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.events),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }
@@ -261,10 +278,11 @@ private fun CalendarSection(
             onDateSelected = { viewModel.onEvent(CalendarEvent.SelectDate(it)) },
             onPreviousMonth = { viewModel.onEvent(CalendarEvent.NavigateToPreviousMonth) },
             onNextMonth = { viewModel.onEvent(CalendarEvent.NavigateToNextMonth) },
-            headerTitle = "${getHijriMonthName(month.hijriMonth)} ${month.hijriYear}",
+            // Every Gregorian month spans two Hijri months; the header names both (C15).
+            headerTitle = hijriSpanTitle(month, ::getHijriMonthName),
             headerSubtitle = {
                 ArabicText(
-                    text = getHijriMonthNameArabic(month.hijriMonth),
+                    text = hijriSpanTitle(month, ::getHijriMonthNameArabic, withYear = false),
                     size = ArabicTextSize.SMALL,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start
@@ -276,7 +294,8 @@ private fun CalendarSection(
                 // top-end corner. The first day of a Hijri month is emphasized
                 // (accent + bold) — the layout-stable month-start marker that
                 // replaced the old top-stripe + short-name label.
-                val hijri = HijriDateCalculator.toHijri(date)
+                // Through the user's adjustment, like the rest of the screen (C6).
+                val hijri = HijriDateCalculator.toHijri(date.plusDays(state.hijriDayOffset.toLong()))
                 CalendarDayState(
                     indicatorColor = getEventDotColor(events),
                     secondaryLabel = hijri.day.toString(),
@@ -296,7 +315,58 @@ private fun CalendarSection(
     }
 }
 
+/**
+ * The selected day's Gregorian and Hijri date, with "No events on this day" — tapping an
+ * empty day used to show nothing at all, so it was unclear the tap had registered (C15).
+ */
+@Composable
+private fun SelectedDayCard(state: CalendarUiState) {
+    val hijri = state.selectedHijriDate ?: return
+    val locale = LocalConfiguration.current.locales[0]
+    NimazCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.calendar_selected_day_format,
+                    state.selectedDate.formatWeekdayDayMonth(locale),
+                    "${hijri.day} ${getHijriMonthName(hijri.month)} ${hijri.year}",
+                ),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.calendar_day_no_events),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 // --- Helper functions ---
+
+/**
+ * The Hijri month (or months) a Gregorian grid covers: "Jumada al-Awwal – Jumada al-Thani 1448",
+ * or with both years when the grid crosses 1 Muharram. A month that sits inside one Hijri
+ * month keeps its single name.
+ */
+internal fun hijriSpanTitle(
+    month: CalendarMonth,
+    name: (Int) -> String,
+    withYear: Boolean = true,
+): String {
+    val first = month.days.firstOrNull()?.hijriDate
+    val last = month.days.lastOrNull()?.hijriDate
+    if (first == null || last == null) {
+        return HijriDateCalculator.spanLabel(
+            month.hijriMonth, month.hijriYear, month.hijriMonth, month.hijriYear, name, withYear,
+        )
+    }
+    return HijriDateCalculator.spanLabel(first.month, first.year, last.month, last.year, name, withYear)
+}
 
 private fun getEventDotColor(events: List<IslamicEvent>): Color? {
     val primaryEvent = events.firstOrNull() ?: return null

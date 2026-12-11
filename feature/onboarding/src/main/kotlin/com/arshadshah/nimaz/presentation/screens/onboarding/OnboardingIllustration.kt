@@ -18,7 +18,6 @@ internal enum class OnboardingIllustration(@DrawableRes val resource: Int) {
     WELCOME(R.drawable.onboarding_welcome),
     PRAYER(R.drawable.onboarding_prayer),
     LEARNING(R.drawable.onboarding_learning),
-    QURAN(R.drawable.onboarding_quran),
     PROGRESS(R.drawable.onboarding_progress),
     PERMISSIONS(R.drawable.onboarding_permissions),
 }

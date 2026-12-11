@@ -2,9 +2,21 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,22 +24,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,93 +46,127 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
 
-/** One figure in [SurahMetaStrip]: what it is, and what it says. */
-internal data class SurahMetaStat(
+/** One tile in [SurahStatTiles]: an icon, a figure, and what the figure is. */
+internal data class SurahStatTile(
     val icon: ImageVector,
-    val label: String,
     val value: String,
+    /** Null where [value] already says what it is ("Juz 30"). */
+    val label: String?,
 )
 
 /**
- * Where a surah sits in the Mushaf — its verse count, its juz and its opening page — as one
- * quiet strip under the cartouche.
- *
- * These were three elevated cards, which gave three small numbers the same visual weight as
- * the surah's name and the summary paragraph below it. They are reference figures you glance
- * at, not the point of the screen, so they now read as a single line: value over label,
- * divided rather than boxed, sharing one surface.
+ * Where the surah was revealed, as a chip — and, only for the fourteen surahs with a verse of
+ * prostration, a "Sajdah" chip beside it (surah info, Option B).
  */
 @Composable
-internal fun SurahMetaStrip(
-    stats: List<SurahMetaStat>,
+internal fun SurahFactChips(
+    isMeccan: Boolean,
+    hasSajdah: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    NimazCard(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.FILLED,
-        tone = NimazTone.NEUTRAL,
-        elevation = 0.dp
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            stats.forEachIndexed { index, stat ->
+        NimazBadge(
+            text = stringResource(
+                if (isMeccan) R.string.surah_info_revealed_in_makkah
+                else R.string.surah_info_revealed_in_madinah
+            ),
+            icon = Icons.Default.Mosque,
+            tone = NimazTone.ACCENT,
+            emphasis = NimazBadgeEmphasis.SOFT,
+        )
+        if (hasSajdah) {
+            NimazBadge(
+                text = stringResource(R.string.surah_info_sajdah),
+                icon = Icons.Default.SelfImprovement,
+                tone = NimazTone.ACCENT,
+                emphasis = NimazBadgeEmphasis.SOFT,
+            )
+        }
+    }
+}
+
+/**
+ * The surah's figures as one row of tiles — verses, juz, pages, rukūʿ (surah info, Option B).
+ *
+ * Each figure is the whole span, not where the surah starts: Al-Baqarah is juz 1–3 and pages
+ * 2–49, which "Juz 1 · Page 2" never said. A figure never wraps or is cut off: on a narrow
+ * phone at large text it steps its size down to fit its tile. On a tablet the row simply gets
+ * wider.
+ */
+@Composable
+internal fun SurahStatTiles(
+    tiles: List<SurahStatTile>,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tiles.forEach { tile ->
+            NimazCard(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .semantics(mergeDescendants = true) {},
+                style = NimazCardStyle.FILLED,
+                tone = NimazTone.NEUTRAL,
+                elevation = 0.dp,
+            ) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        NimazIcon(
-                            imageVector = stat.icon,
-                            contentDescription = null,
-                            variant = NimazIconVariant.MUTED,
-                            iconSize = 14.dp
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        // A word, not a figure. "286" and "Madinah" cannot share a type size
-                        // in a quarter-width column — at titleMedium the word wrapped to
-                        // "Madin / ah" and shoved its own label out of line. Numbers keep the
-                        // display size; anything longer steps down and stays on one line.
+                    NimazIcon(
+                        imageVector = tile.icon,
+                        contentDescription = null,
+                        variant = NimazIconVariant.PRIMARY,
+                        iconSize = 20.dp,
+                    )
+                    val valueStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    BasicText(
+                        text = tile.value,
+                        style = valueStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 11.sp,
+                            maxFontSize = valueStyle.fontSize,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (tile.label != null) {
                         Text(
-                            text = stat.value,
-                            style = if (stat.value.length <= 4) {
-                                MaterialTheme.typography.titleMedium
-                            } else {
-                                MaterialTheme.typography.labelLarge
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = tile.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(
-                        text = stat.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (index < stats.lastIndex) {
-                    // A hairline rather than a gap: it separates the figures without
-                    // making three boxes out of them again.
-                    Box(
-                        modifier = Modifier
-                            .height(28.dp)
-                            .width(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant)
-                    )
                 }
             }
         }
@@ -153,22 +195,18 @@ internal fun SurahAudioControlBar(
     ) {
         // Show download progress bar when preparing/downloading
         if (isPreparing && totalToDownload > 0) {
-            LinearProgressIndicator(
-                progress = { downloadProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.tertiary,
+            NimazProgressTrack(
+                progress = downloadProgress,
+                size = NimazProgressSize.THIN,
+                fillColor = MaterialTheme.colorScheme.tertiary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
         } else {
             // Surah progress bar
-            LinearProgressIndicator(
-                progress = { surahProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.primary,
+            NimazProgressTrack(
+                progress = surahProgress,
+                size = NimazProgressSize.THIN,
+                fillColor = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
         }
@@ -235,90 +273,52 @@ internal fun SurahAudioControlBar(
                 }
             }
 
-            // Play/Pause button
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onPlayPauseClick),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isDownloading || isPreparing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    NimazIcon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Resume",
-                        variant = NimazIconVariant.ON_ACCENT,
-                        iconSize = 28.dp
-                    )
+            // Play/Pause, then Stop: design-system buttons, so TalkBack calls them buttons and
+            // reads the label in the reader's language. Pause used to say the English word in
+            // every language, and Stop drew a close (X) icon.
+            if (isDownloading || isPreparing) {
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    NimazLoadingState(variant = NimazLoadingVariant.INLINE, spinnerSize = 24.dp)
                 }
+            } else {
+                NimazIconButton(
+                    icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    onClick = onPlayPauseClick,
+                    contentDescription = if (isPlaying) stringResource(R.string.cd_pause)
+                    else stringResource(R.string.cd_play),
+                    style = NimazIconButtonStyle.FILLED,
+                    size = NimazIconButtonSize.LARGE,
+                )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Stop button
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f))
-                    .clickable(onClick = onStopClick),
-                contentAlignment = Alignment.Center
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_stop),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    size = NimazIconSize.MEDIUM
-                )
-            }
+            NimazIconButton(
+                icon = Icons.Default.Stop,
+                onClick = onStopClick,
+                contentDescription = stringResource(R.string.cd_stop),
+                style = NimazIconButtonStyle.FILLED_TONAL,
+            )
         }
     }
 }
 
-private val metaStripSample
-    @Composable get() = listOf(
-        SurahMetaStat(
-            icon = Icons.Default.FormatListNumbered,
-            label = stringResource(R.string.quran_verses_label),
-            value = "286"
-        ),
-        SurahMetaStat(
-            icon = Icons.Default.Layers,
-            label = stringResource(R.string.quran_juz_label),
-            value = "1"
-        ),
-        SurahMetaStat(
-            icon = Icons.AutoMirrored.Filled.MenuBook,
-            label = stringResource(R.string.quran_page_label),
-            value = "2"
-        ),
-    )
-
-@Preview(showBackground = true, widthDp = 400, name = "Surah meta strip")
+@Preview(showBackground = true, widthDp = 400, name = "Surah stats")
 @Composable
-private fun SurahMetaStripPreview() {
+private fun SurahStatTilesPreview() {
     NimazTheme {
-        SurahMetaStrip(stats = metaStripSample, modifier = Modifier.padding(20.dp))
-    }
-}
-
-@Preview(
-    showBackground = true,
-    widthDp = 400,
-    name = "Surah meta strip (dark)",
-    uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL
-)
-@Composable
-private fun SurahMetaStripDarkPreview() {
-    NimazTheme {
-        SurahMetaStrip(stats = metaStripSample, modifier = Modifier.padding(20.dp))
+        Column(modifier = Modifier.padding(20.dp)) {
+            SurahFactChips(isMeccan = false, hasSajdah = false)
+            Spacer(modifier = Modifier.height(12.dp))
+            SurahStatTiles(
+                tiles = listOf(
+                    SurahStatTile(Icons.Default.FormatListNumbered, "286", "Verses"),
+                    SurahStatTile(Icons.Default.Layers, "1–3", "Juz"),
+                    SurahStatTile(Icons.Default.Description, "2–49", "Pages"),
+                    SurahStatTile(Icons.AutoMirrored.Filled.MenuBook, "40", "Rukūʿ"),
+                )
+            )
+        }
     }
 }
 

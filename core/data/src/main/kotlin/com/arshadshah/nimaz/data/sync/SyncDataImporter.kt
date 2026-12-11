@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
-import com.arshadshah.nimaz.data.local.database.NimazDatabase
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
 import com.arshadshah.nimaz.data.local.database.dao.DuaDao
@@ -38,6 +39,8 @@ import com.arshadshah.nimaz.data.local.database.entity.TasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.entity.TasbihSessionEntity
 import com.arshadshah.nimaz.data.local.database.entity.ZakatHistoryEntity
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
+import com.arshadshah.nimaz.domain.model.PrayerName
+import com.arshadshah.nimaz.domain.model.PrayerStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -52,9 +55,18 @@ private data class HighlightKey(
     val endOffset: Int
 )
 
+/**
+ * `SyncPayload` → the user database and DataStore, merged last-write-wins (see
+ * `docs/SUBSYSTEMS.md` §10).
+ *
+ * **Each `importXxxData` step is one transaction on the user database** ([UserDatabaseTransaction]),
+ * so a failure inside a step leaves none of that step's rows written. Steps commit separately —
+ * that is what lets `SyncViewModel` report progress between them — and preferences are a
+ * different store entirely, so [importPreferencesData] is outside any transaction.
+ */
 @Singleton
 class SyncDataImporter @Inject constructor(
-    private val database: NimazDatabase,
+    private val transaction: UserDatabaseTransaction,
     private val quranDao: QuranDao,
     private val prayerDao: PrayerDao,
     private val fastingDao: FastingDao,
@@ -74,10 +86,12 @@ class SyncDataImporter @Inject constructor(
     private val duaDao: DuaDao,
     private val qaidaDao: QaidaDao,
     private val locationDao: LocationDao,
-    private val preferencesDataStore: PreferencesDataStore
+    private val preferencesDataStore: PreferencesDataStore,
+    private val customPresetDao: CustomPresetDao,
 ) {
     /**
-     * Full import in one transaction (kept for backwards compatibility).
+     * Every step in order. Not one transaction: each step is its own (see the class KDoc), and
+     * the preferences are not in the database at all.
      */
     suspend fun import(payload: SyncPayload) {
         importQuranData(payload)
@@ -96,27 +110,27 @@ class SyncDataImporter @Inject constructor(
 
     // --- Granular import methods for step-by-step progress ---
 
-    suspend fun importQuranData(payload: SyncPayload) {
+    suspend fun importQuranData(payload: SyncPayload) = transaction.run {
         importBookmarks(payload.bookmarks)
         importFavorites(payload.favorites)
         importReadingProgress(payload.readingProgress)
     }
 
-    suspend fun importPrayerData(payload: SyncPayload) {
+    suspend fun importPrayerData(payload: SyncPayload) = transaction.run {
         importPrayerRecords(payload.prayerRecords)
     }
 
-    suspend fun importFastingData(payload: SyncPayload) {
+    suspend fun importFastingData(payload: SyncPayload) = transaction.run {
         importFastRecords(payload.fastRecords)
         importMakeupFasts(payload.makeupFasts)
     }
 
-    suspend fun importTasbihData(payload: SyncPayload) {
+    suspend fun importTasbihData(payload: SyncPayload) = transaction.run {
         importTasbihPresets(payload.tasbihPresets)
-        importTasbihSessions(payload.tasbihSessions)
+        importTasbihSessions(payload.tasbihSessions, payload.tasbihPresets)
     }
 
-    suspend fun importKhatamData(payload: SyncPayload) {
+    suspend fun importKhatamData(payload: SyncPayload) = transaction.run {
         // The parents first: they hand back sender-id → local-id so the children attach to
         // the right khatam rather than to whatever locally holds the sender's id.
         val khatamIds = importKhatams(payload.khatams)
@@ -124,36 +138,37 @@ class SyncDataImporter @Inject constructor(
         importKhatamDailyLogs(payload.khatamDailyLogs, khatamIds)
     }
 
-    suspend fun importTafseerData(payload: SyncPayload) {
+    suspend fun importTafseerData(payload: SyncPayload) = transaction.run {
         importTafseerHighlights(payload.tafseerHighlights)
         importTafseerNotes(payload.tafseerNotes)
     }
 
-    suspend fun importZakatData(payload: SyncPayload) {
+    suspend fun importZakatData(payload: SyncPayload) = transaction.run {
         importZakatHistory(payload.zakatHistory)
     }
 
-    suspend fun importNamesData(payload: SyncPayload) {
+    suspend fun importNamesData(payload: SyncPayload) = transaction.run {
         importAsmaUlHusnaBookmarks(payload.asmaUlHusnaBookmarks)
         importAsmaUnNabiBookmarks(payload.asmaUnNabiBookmarks)
         importProphetBookmarks(payload.prophetBookmarks)
     }
 
-    suspend fun importHadithDuaData(payload: SyncPayload) {
+    suspend fun importHadithDuaData(payload: SyncPayload) = transaction.run {
         importHadithBookmarks(payload.hadithBookmarks)
         importDuaBookmarks(payload.duaBookmarks)
         importDuaProgress(payload.duaProgress)
     }
 
-    suspend fun importQaidaData(payload: SyncPayload) {
+    suspend fun importQaidaData(payload: SyncPayload) = transaction.run {
         importQaidaLessonProgress(payload.qaidaLessonProgress)
         importQaidaCellProgress(payload.qaidaCellProgress)
     }
 
-    suspend fun importLocationsData(payload: SyncPayload) {
+    suspend fun importLocationsData(payload: SyncPayload) = transaction.run {
         importFavoriteLocations(payload.favoriteLocations)
     }
 
+    /** DataStore, not Room: outside any database transaction. */
     suspend fun importPreferencesData(payload: SyncPayload) {
         if (payload.preferences.isNotEmpty()) {
             preferencesDataStore.importPreferences(payload.preferences)
@@ -253,19 +268,30 @@ class SyncDataImporter @Inject constructor(
 
     // --- Prayer & Fasting ---
 
+    /**
+     * Rows whose prayer or status this build cannot read are **skipped**, not written verbatim.
+     *
+     * Every reader parses them with the lenient `PrayerName.fromString`, which maps anything
+     * unknown to FAJR (and `PrayerStatus.fromString` to PENDING) — so a prayer a newer peer's
+     * build added would be read here as a second Fajr for that day, shadowing the real one.
+     * Known values are written in the canonical lowercase form this device's own rows use, so
+     * the `(date, prayerName)` merge key matches them.
+     */
     private suspend fun importPrayerRecords(incoming: List<SyncPrayerRecord>) {
         val existing = prayerDao.getAllPrayerRecords().associateBy { "${it.date}_${it.prayerName}" }
         val toInsert = mutableListOf<PrayerRecordEntity>()
         for (item in incoming) {
-            val key = "${item.date}_${item.prayerName}"
+            val prayerName = PrayerName.fromStringOrNull(item.prayerName)?.name?.lowercase() ?: continue
+            val status = PrayerStatus.fromStringOrNull(item.status)?.name?.lowercase() ?: continue
+            val key = "${item.date}_$prayerName"
             val local = existing[key]
             if (local == null || item.updatedAt > local.updatedAt) {
                 toInsert.add(
                     PrayerRecordEntity(
                         id = local?.id ?: 0,
                         date = item.date,
-                        prayerName = item.prayerName,
-                        status = item.status,
+                        prayerName = prayerName,
+                        status = status,
                         prayedAt = item.prayedAt,
                         scheduledTime = item.scheduledTime,
                         isJamaah = item.isJamaah,
@@ -333,29 +359,54 @@ class SyncDataImporter @Inject constructor(
 
     // --- Tasbih ---
 
+    /**
+     * Only the sender's own presets travel: the shipped ones are content, and this device has
+     * them already. They go to the user database, never the content one a release deletes.
+     */
     private suspend fun importTasbihPresets(incoming: List<SyncTasbihPreset>) {
-        val existing = tasbihDao.getAllPresetsSync().associateBy { it.name }
-        for (item in incoming) {
+        val existing = customPresetDao.all().associateBy { it.name }
+        var nextId = maxOf(customPresetDao.maxId() ?: 0L, tasbihDao.maxPresetId() ?: 0L, 99_999L) + 1
+        for (item in incoming.filter { it.isCustom == 1 }) {
             val local = existing[item.name]
             if (local == null || item.updatedAt > local.updatedAt) {
-                tasbihDao.insertPreset(
-                    TasbihPresetEntity(
-                        id = local?.id ?: 0,
+                customPresetDao.upsert(
+                    CustomTasbihPresetEntity(
+                        id = local?.id ?: nextId++,
                         name = item.name,
                         arabic = item.arabic,
                         transliteration = item.transliteration,
                         translation = item.translation,
                         targetCount = item.targetCount,
-                        isCustom = item.isCustom,
                         displayOrder = item.displayOrder,
-                        updatedAt = item.updatedAt
+                        createdAt = local?.createdAt ?: item.updatedAt,
+                        updatedAt = item.updatedAt,
                     )
                 )
             }
         }
     }
 
-    private suspend fun importTasbihSessions(incoming: List<SyncTasbihSession>) {
+    /**
+     * Sessions, matched on `startedAt`, with the preset id **remapped** to this device's.
+     *
+     * Ids are per device: the sender's 3 is not the receiver's 3, and keeping it attached the
+     * imported counts to the wrong preset (or none) in "most used". Presets are matched by name
+     * — the same key [importTasbihPresets] uses — through the sender's own preset list, falling
+     * back to the name the session carries.
+     */
+    private suspend fun importTasbihSessions(
+        incoming: List<SyncTasbihSession>,
+        senderPresets: List<SyncTasbihPreset>,
+    ) {
+        val senderNameById = senderPresets.associate { it.id to it.name }
+        val localIdByName = buildMap {
+            tasbihDao.getAllPresetsSync().filter { it.isCustom == 0 }.forEach { put(it.name, it.id) }
+            customPresetDao.all().forEach { put(it.name, it.id) } // the person's own win a clash
+        }
+        fun localPresetId(item: SyncTasbihSession): Long? {
+            val name = item.presetId?.let(senderNameById::get) ?: item.presetName
+            return name?.let(localIdByName::get)
+        }
         val existing = sessionDao.getAllSessionsSync().associateBy { it.startedAt }
         for (item in incoming) {
             val local = existing[item.startedAt]
@@ -363,7 +414,7 @@ class SyncDataImporter @Inject constructor(
                 sessionDao.insertSession(
                     TasbihSessionEntity(
                         id = local?.id ?: 0,
-                        presetId = item.presetId,
+                        presetId = localPresetId(item),
                         presetName = item.presetName,
                         date = item.date,
                         currentCount = item.currentCount,
@@ -547,7 +598,8 @@ class SyncDataImporter @Inject constructor(
                         isPaid = item.isPaid,
                         paidAt = item.paidAt,
                         notes = item.notes,
-                        updatedAt = item.updatedAt
+                        updatedAt = item.updatedAt,
+                        currency = item.currency,
                     )
                 )
             }

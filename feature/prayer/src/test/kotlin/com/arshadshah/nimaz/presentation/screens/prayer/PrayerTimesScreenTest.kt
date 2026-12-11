@@ -19,7 +19,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerType
-import com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.PrayerTimesEvent
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.PrayerTimesUiState
@@ -65,10 +64,13 @@ class PrayerTimesScreenTest {
     private val events = mutableListOf<PrayerTimesEvent>()
 
     private val viewModel: PrayerTimesViewModel = mockk(relaxed = true) {
-        every { this@mockk.state } returns this@PrayerTimesScreenTest.state
+        // Counted: the screen's root reads `viewModel.state` once per recomposition, so this is
+        // how many times the whole screen was recomposed.
+        every { this@mockk.state } answers { rootRecompositions++; this@PrayerTimesScreenTest.state }
         every { onEvent(any()) } answers { events += firstArg<PrayerTimesEvent>() }
     }
 
+    private var rootRecompositions = 0
     private var backs = 0
     private var settingsOpens = 0
 
@@ -89,13 +91,24 @@ class PrayerTimesScreenTest {
         PrayerTimeDisplay(PrayerType.ISHA, "Isha", at(date, 19, 18)),
     )
 
+    /**
+     * The screen's "now", pinned. `rememberNow` reads the shared clock, and the wall clock made
+     * this class depend on the hour CI ran: before Fajr no prayer of today has passed, there is
+     * no current window, and the window lede is — correctly — absent. 13:00 is inside Dhuhr's
+     * window for the day [prayersFor] builds.
+     */
+    private var nowAt: kotlin.time.Instant = at(today, 13, 0)
+    private val fixedNow: () -> kotlin.time.Instant = { nowAt }
+
     private fun render() {
         composeRule.setThemedContent {
-            // A known Dhuhr window; CI may run before Fajr when no current prayer exists.
-            ProvideNimazClock(timeSource = { at(today, 13, 0) }) {
+            com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock(
+                timeSource = fixedNow,
+            ) {
                 PrayerTimesScreen(
                     onNavigateBack = { backs++ },
                     onNavigateToSettings = { settingsOpens++ },
+                    onNavigateToLocation = {},
                     viewModel = viewModel,
                 )
             }
@@ -121,6 +134,49 @@ class PrayerTimesScreenTest {
             daylight = "10h 36m",
             methodLabel = "MWL · Standard",
         )
+    }
+
+    /**
+     * Prayer names come from the string resources. The rows, the hero's "next" and the window
+     * lede printed `PrayerType.displayName` — English — so a Turkish reader read "Fajr" and
+     * "Sunrise" in a list whose own day strip said "Sabah" and "Doğuş". Found by the store
+     * screenshots. 13:00 is inside Dhuhr's window, so the lede names Dhuhr too.
+     */
+    @Test
+    @Config(qualifiers = "tr-w411dp-h2200dp-mdpi")
+    fun `prayer names are in the app language, not English`() {
+        show()
+        render()
+
+        composeRule.onAllNodesWithText("Sabah").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Güneş Doğuşu").onFirst().assertExists()
+        composeRule.onAllNodesWithText("Öğle").onFirst().assertExists()
+        listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { english ->
+            composeRule.onAllNodesWithText(english).assertCountEquals(0)
+        }
+    }
+
+    /**
+     * P12. Within a quarter-hour of a prayer the hero's countdown ticks every second, and it was
+     * read at the screen's root — so the whole screen, rail, arc, rows and all, recomposed every
+     * second. Only the countdown should.
+     */
+    @Test
+    fun `the countdown ticking near a prayer does not recompose the screen`() {
+        composeRule.mainClock.autoAdvance = false
+        nowAt = at(today, 15, 10) // Asr at 15:15: inside the per-second window
+        show()
+        render()
+        composeRule.mainClock.advanceTimeByFrame()
+        val before = rootRecompositions
+
+        repeat(10) {
+            nowAt = kotlin.time.Instant.fromEpochMilliseconds(nowAt.toEpochMilliseconds() + 1_000)
+            composeRule.mainClock.advanceTimeBy(1_000)
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+
+        assertThat(rootRecompositions - before).isEqualTo(0)
     }
 
     @Test
@@ -207,6 +263,50 @@ class PrayerTimesScreenTest {
         render()
 
         composeRule.onNodeWithText(str(R.string.prayer_window_lede)).assertIsDisplayed()
+    }
+
+    /**
+     * The window says when it ends and how long is left: at 13:00, Dhuhr's window runs to Asr at
+     * 15:15 — 2 h 15 m.
+     */
+    @Test
+    fun `the window card says when the window ends and how long is left`() {
+        show()
+        render()
+
+        val until = com.arshadshah.nimaz.core.common.formatClockTime(15, 15, use24Hour = false)
+        val left = ApplicationProvider.getApplicationContext<Context>().getString(R.string.countdown_hm, 2, 15)
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.prayer_window_until_left, until, left)
+        ).assertIsDisplayed()
+    }
+
+    /** After Isha the window runs to tomorrow's Fajr, which is not one of today's rows. */
+    @Test
+    fun `after Isha the window runs to tomorrow's Fajr`() {
+        nowAt = at(today, 21, 0)
+        show()
+        render()
+
+        val until = com.arshadshah.nimaz.core.common.formatClockTime(5, 44, use24Hour = false)
+        val left = ApplicationProvider.getApplicationContext<Context>().getString(R.string.countdown_hm, 8, 44)
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>()
+                .getString(R.string.prayer_window_until_left, until, left)
+        ).assertIsDisplayed()
+    }
+
+    /** The strip speaks the times and the window as one sentence. */
+    @Test
+    fun `the strip speaks the day and the window you are in`() {
+        show()
+        render()
+
+        composeRule.onNode(
+            androidx.compose.ui.test.hasContentDescription("Dhuhr", substring = true) and
+                androidx.compose.ui.test.hasContentDescription("Isha", substring = true)
+        ).assertExists()
     }
 
     /**

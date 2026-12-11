@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
 import androidx.compose.foundation.layout.Arrangement
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.domain.model.PrayerRecord
 import com.arshadshah.nimaz.presentation.components.atoms.GradientCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
@@ -34,6 +36,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazQadaPrayerItem
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.QadaPrayersUiState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * The make-up prayers a user owes: a summary, then the list, grouped by month.
@@ -53,48 +57,56 @@ fun QadaPrayerList(
     state: QadaPrayersUiState,
     onMarkCompleted: (PrayerRecord) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 16.dp),
 ) {
-    LazyColumn(
+    val scrollbarState = rememberLazyListState()
+    NimazScrollbarBox(
+        state = scrollbarState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            QadaSummaryCard(totalMissed = state.totalMissed)
-        }
-
-        if (state.missedPrayers.isEmpty() && !state.isLoading) {
+        LazyColumn(
+            state = scrollbarState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                NimazEmptyState(
-                    title = stringResource(R.string.all_caught_up),
-                    message = stringResource(R.string.all_caught_up_message)
-                )
+                QadaSummaryCard(totalMissed = state.totalMissed)
             }
-        }
 
-        state.groupedByMonth.forEach { (monthYear, prayers) ->
+            if (state.missedPrayers.isEmpty() && !state.isLoading) {
+                item {
+                    NimazEmptyState(
+                        title = stringResource(R.string.all_caught_up),
+                        message = stringResource(R.string.all_caught_up_message)
+                    )
+                }
+            }
+
+            state.groupedByMonth.forEach { (month, prayers) ->
+                item {
+                    Text(
+                        // Formatted here, in the reader's locale — never stored as text.
+                        text = month.formatMonthYear(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+
+                items(prayers, key = { it.id }) { prayer ->
+                    NimazQadaPrayerItem(
+                        prayer = prayer,
+                        actionText = stringResource(R.string.qada_mark_made_up),
+                        onMarkCompleted = { onMarkCompleted(prayer) }
+                    )
+                }
+            }
+
             item {
-                Text(
-                    text = monthYear,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            items(prayers, key = { it.id }) { prayer ->
-                NimazQadaPrayerItem(
-                    prayer = prayer,
-                    actionText = stringResource(R.string.qada_mark_made_up),
-                    onMarkCompleted = { onMarkCompleted(prayer) }
-                )
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -102,12 +114,10 @@ fun QadaPrayerList(
 /** How many prayers are outstanding, in one card. */
 @Composable
 private fun QadaSummaryCard(totalMissed: Int) {
-    val warningOrange = NimazColors.PrayerColors.Asr
-    val warningOrangeDark = NimazColors.OrangeDark
-
+    // White text needs the deeper oranges: Orange 500 -> 600 was 2.9-3.6:1 (U2).
     GradientCard(
         modifier = Modifier.fillMaxWidth(),
-        gradientColors = listOf(warningOrange, warningOrangeDark)
+        gradientColors = NimazColors.WarningCardGradient
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -144,7 +154,7 @@ private fun QadaSummaryCard(totalMissed: Int) {
                         )
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.9f)
+                    color = Color.White
                 )
             }
 

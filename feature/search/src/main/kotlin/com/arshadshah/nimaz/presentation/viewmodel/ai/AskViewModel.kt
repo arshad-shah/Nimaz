@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.AiError
 import com.arshadshah.nimaz.domain.model.AnswerConfidence
@@ -31,6 +32,8 @@ sealed interface AskPhase {
         val answer: String,
         val confidence: AnswerConfidence,
         val proofs: List<Proof>,
+        /** The question this answers, so an edited question can be told apart from it (C9). */
+        val question: String = "",
     ) : AskPhase
 
     data class Error(val error: AiError) : AskPhase
@@ -78,6 +81,10 @@ class AskViewModel @Inject constructor(
                     )
                 }
             }
+            // A DataStore read can throw (a corrupt file is an IOException). Uncaught, that went
+            // to viewModelScope's handler and crashed the app; now it is reported and the screen
+            // keeps the defaults it already has.
+            .catchAndReport(telemetry, DOMAIN, "observe_settings")
             .launchIn(viewModelScope)
     }
 
@@ -106,6 +113,29 @@ class AskViewModel @Inject constructor(
                 telemetry.featureUsed(DOMAIN, "clear")
                 _uiState.update {
                     it.copy(question = "", phase = AskPhase.Idle, relatedTerms = emptyList())
+                }
+            }
+
+            // The Search screen merges these questions into its Recent list, and its Clear and
+            // remove used to reach only the keyword searches — the questions stayed on disk (C8).
+            is AskEvent.RemoveRecentQuestion -> {
+                telemetry.featureUsed(DOMAIN, "remove_recent")
+                _uiState.update { state ->
+                    state.copy(recentQuestions = state.recentQuestions.filterNot { it == event.question })
+                }
+                launchSafely(telemetry, DOMAIN, "remove_recent") {
+                    val stored = decodeHistory(aiSettings.aiQuestionHistory.first())
+                    aiSettings.setAiQuestionHistory(encodeHistory(stored.filterNot { it == event.question }))
+                }
+            }
+
+            AskEvent.ClearRecentQuestions -> {
+                telemetry.featureUsed(DOMAIN, "clear_recent")
+                _uiState.update { it.copy(recentQuestions = emptyList()) }
+                // Written whether or not remembering is on now: anything stored while it was
+                // on must not outlive a Clear.
+                launchSafely(telemetry, DOMAIN, "clear_recent") {
+                    aiSettings.setAiQuestionHistory(encodeHistory(emptyList()))
                 }
             }
 
@@ -163,6 +193,7 @@ class AskViewModel @Inject constructor(
                                 answer = outcome.answer,
                                 confidence = outcome.confidence,
                                 proofs = outcome.proofs,
+                                question = question,
                             ),
                             relatedTerms = outcome.relatedTerms,
                         )

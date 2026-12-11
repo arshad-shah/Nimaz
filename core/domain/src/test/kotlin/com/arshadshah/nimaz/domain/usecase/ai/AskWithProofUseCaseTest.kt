@@ -24,7 +24,9 @@ import com.arshadshah.nimaz.domain.usecase.HadithUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.verify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -211,6 +213,39 @@ class AskWithProofUseCaseTest {
         assertThat(outcome.proofs).hasSize(
             AskWithProofUseCase.MAX_PROOFS + AskWithProofUseCase.MAX_HADITH_PROOFS,
         )
+    }
+
+    @Test
+    fun `twelve verses cited from one surah load that surah once, and stop at the cap (C13)`() = runTest {
+        // Each cited verse loaded its whole surah again, one after another, and every ref was
+        // resolved even after the cap was reached: twelve reads of surah 2 to show eight verses.
+        val refs = (1..12).map { CitationId.Quran(2, it) }
+        coEvery { aiRepository.assist(any()) } returns Result.success(assist(refs = refs))
+        every { getSurahWithAyahsUC.invoke(2, any()) } returns
+            flowOf(surahWithAyahs(2, (1..12).map { ayah(2, it) }))
+
+        val outcome = useCase("q?") as AskWithProofUseCase.Outcome.Answered
+
+        verify(exactly = 1) { getSurahWithAyahsUC.invoke(2, any()) }
+        assertThat(outcome.proofs.map { it.citationId })
+            .containsExactlyElementsIn((1..AskWithProofUseCase.MAX_PROOFS).map { "quran:2:$it" })
+            .inOrder()
+    }
+
+    @Test
+    fun `hadith refs stop resolving once the cap is reached`() = runTest {
+        val hadithRefs = (1..9).map { HadithRef("bukhari", it) }
+        coEvery { aiRepository.assist(any()) } returns
+            Result.success(assist(refs = emptyList(), hadithRefs = hadithRefs))
+        coEvery { getHadithByReferenceUC.invoke(any()) } answers {
+            val number = firstArg<String>().substringAfter(':').toInt()
+            hadith(id = number.toString(), numberInBook = number)
+        }
+        coEvery { getBookByIdUC.invoke("1") } returns book()
+
+        useCase("q?")
+
+        coVerify(exactly = AskWithProofUseCase.MAX_HADITH_PROOFS) { getHadithByReferenceUC.invoke(any()) }
     }
 
     // ── model builders ────────────────────────────────────────────────────────

@@ -13,6 +13,8 @@ import com.arshadshah.nimaz.domain.model.ZakatAssets
 import com.arshadshah.nimaz.domain.model.ZakatCalculator
 import com.arshadshah.nimaz.domain.model.ZakatHistoryEntry
 import com.arshadshah.nimaz.domain.model.ZakatLiabilities
+import com.arshadshah.nimaz.domain.model.priceCurrencies
+import com.arshadshah.nimaz.domain.model.stalePricesCurrency
 import com.arshadshah.nimaz.domain.repository.settings.ZakatSettings
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
@@ -70,8 +72,12 @@ class ZakatViewModel @Inject constructor(
             zakatSettings.zakatSilverPricePerGram,
             zakatSettings.zakatCurrency,
             zakatSettings.zakatNisabType,
-        ) { gold, silver, currency, nisab ->
-            ZakatBasis(gold, silver, currency, NisabType.fromName(nisab))
+            zakatSettings.priceCurrencies(),
+        ) { gold, silver, currency, nisab, priceCurrencies ->
+            ZakatBasis(
+                gold, silver, currency, NisabType.fromName(nisab),
+                stalePricesCurrency(currency, priceCurrencies),
+            )
         }
             .onEach { basis ->
                 _calculatorState.update {
@@ -80,8 +86,10 @@ class ZakatViewModel @Inject constructor(
                         silverPricePerGram = basis.silverPricePerGram,
                         currency = basis.currency,
                         nisabType = basis.nisabType,
+                        stalePricesCurrency = basis.stalePricesCurrency,
                     )
                 }
+                _historyState.update { it.copy(currency = basis.currency) }
                 recalculate()
             }
             .catchAndReport(telemetry, DOMAIN, "observe_settings")
@@ -94,6 +102,7 @@ class ZakatViewModel @Inject constructor(
         val silverPricePerGram: Double,
         val currency: String,
         val nisabType: NisabType,
+        val stalePricesCurrency: String?,
     )
 
     fun onEvent(event: ZakatEvent) {
@@ -124,6 +133,16 @@ class ZakatViewModel @Inject constructor(
                 clearAll()
             }
 
+            ZakatEvent.UndoClear -> {
+                telemetry.featureUsed(DOMAIN, "undo_clear")
+                undoClear()
+            }
+
+            ZakatEvent.UndoDelete -> {
+                telemetry.featureUsed(DOMAIN, "undo_delete")
+                undoDelete()
+            }
+
             ZakatEvent.ToggleBreakdown -> {
                 telemetry.featureUsed(DOMAIN, "toggle_breakdown")
                 _calculatorState.update { it.copy(showBreakdown = !it.showBreakdown) }
@@ -151,16 +170,18 @@ class ZakatViewModel @Inject constructor(
     }
 
     private fun updateAsset(update: (ZakatAssets) -> ZakatAssets) {
+        clearedForm = null
         _calculatorState.update { state ->
-            state.copy(assets = update(state.assets))
+            state.copy(assets = update(state.assets), isSaved = false)
         }
         saveForm()
         recalculate()
     }
 
     private fun updateLiability(update: (ZakatLiabilities) -> ZakatLiabilities) {
+        clearedForm = null
         _calculatorState.update { state ->
-            state.copy(liabilities = update(state.liabilities))
+            state.copy(liabilities = update(state.liabilities), isSaved = false)
         }
         saveForm()
         recalculate()
@@ -232,12 +253,38 @@ class ZakatViewModel @Inject constructor(
         }
     }
 
+    /**
+     * What the last Reset emptied, for [undoClear] (C14) — one tap used to clear up to thirteen
+     * figures with no way back. Dropped as soon as anything new is typed, so Undo never
+     * overwrites fresh input.
+     */
+    private var clearedForm: Pair<ZakatAssets, ZakatLiabilities>? = null
+
+    /** The entry the last delete removed, for [undoDelete]. */
+    private var deletedEntry: ZakatHistoryEntry? = null
+
+    private fun undoClear() {
+        val (assets, liabilities) = clearedForm ?: return
+        clearedForm = null
+        _calculatorState.update { it.copy(assets = assets, liabilities = liabilities) }
+        saveForm()
+        recalculate()
+    }
+
     private fun clearAll() {
+        val before = _calculatorState.value
+        if (before.assets.hasAnyValue() || before.liabilities.hasAnyValue()) {
+            clearedForm = before.assets to before.liabilities
+        }
         _calculatorState.update {
             ZakatCalculatorUiState(
                 goldPricePerGram = it.goldPricePerGram,
                 silverPricePerGram = it.silverPricePerGram,
-                currency = it.currency
+                currency = it.currency,
+                // The basis is a persisted setting like the prices: dropping it here put a
+                // silver user back on gold's ~10x threshold until the next settings emission (C2).
+                nisabType = it.nisabType,
+                stalePricesCurrency = it.stalePricesCurrency,
             )
         }
         // Clearing has to reach the saved state too, or a cleared form comes back on the
@@ -271,11 +318,18 @@ class ZakatViewModel @Inject constructor(
     }
 
     private fun saveCalculation() {
-        val calculation = _calculatorState.value.calculation ?: return
+        val current = _calculatorState.value
+        val calculation = current.calculation ?: return
+        // Once saved, the same calculation is not written again (C14).
+        if (current.isSaved || current.isSaving) return
+        _calculatorState.update { it.copy(isSaving = true) }
 
         launchSafely(
             telemetry, DOMAIN, "save",
-            onFailure = { calculatorWriteFailed(R.string.zakat_save_failed, it) },
+            onFailure = {
+                _calculatorState.update { state -> state.copy(isSaving = false) }
+                calculatorWriteFailed(R.string.zakat_save_failed, it)
+            },
         ) {
             val entry = ZakatHistoryEntry(
                 calculatedAt = calculation.calculatedAt,
@@ -284,9 +338,16 @@ class ZakatViewModel @Inject constructor(
                 netWorth = calculation.netWorth,
                 zakatDue = calculation.zakatDue,
                 nisabType = calculation.nisabType,
-                nisabValue = calculation.nisabValue
+                nisabValue = calculation.nisabValue,
+                // Stored with the record, so the history does not show it in dollars (C3).
+                currency = calculation.currency,
             )
             zakatUseCases.insertCalculation(entry)
+            _calculatorState.update {
+                // Only if the form is still the one that was saved: a figure typed while the
+                // write was in flight makes a new, unsaved calculation.
+                it.copy(isSaving = false, isSaved = it.calculation === calculation)
+            }
         }
     }
 
@@ -304,7 +365,22 @@ class ZakatViewModel @Inject constructor(
             telemetry, DOMAIN, "delete",
             onFailure = { historyWriteFailed(R.string.zakat_delete_failed, it) },
         ) {
+            val entry = _historyState.value.history.firstOrNull { it.id == entryId }
             zakatUseCases.deleteCalculation(entryId)
+            // Only once the row is really gone: undoing a delete that failed would collide.
+            deletedEntry = entry
+        }
+    }
+
+    private fun undoDelete() {
+        val entry = deletedEntry ?: return
+        deletedEntry = null
+        launchSafely(
+            telemetry, DOMAIN, "undo_delete",
+            onFailure = { historyWriteFailed(R.string.zakat_save_failed, it) },
+        ) {
+            // Same id, so the row comes back exactly where it was.
+            zakatUseCases.insertCalculation(entry)
         }
     }
 

@@ -92,6 +92,21 @@ class HadithReaderAnchorTest {
     }
 
     @Test
+    fun `the reader carries the chapter's book, so it can title itself with the collection`() = runTest {
+        // The title used to be the chapter's English name — which some collections ship as just
+        // "Chapter 1", so the bar read "Chapter 1 / Chapter 1". The book is what names the reader.
+        coEvery { useCases.getBookById("bukhari") } returns book()
+        chapterHadiths.value = (1..2).map { hadith("h$it", it) }
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(HadithEvent.LoadChapter("bukhari_1"))
+        advanceUntilIdle()
+
+        assertThat(vm.readerState.value.book?.nameEnglish).isEqualTo("Sahih al-Bukhari")
+    }
+
+    @Test
     fun `a content refresh does not scroll the reader back to the first hadith`() = runTest {
         // The defect this exists for: a background content swap re-emits the chapter, and the
         // reader was at hadith 4.

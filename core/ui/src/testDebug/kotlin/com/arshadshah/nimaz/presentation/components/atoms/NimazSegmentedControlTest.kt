@@ -3,7 +3,10 @@ package com.arshadshah.nimaz.presentation.components.atoms
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -202,5 +205,32 @@ class NimazSegmentedControlTest {
 
         assertThat(enabled).isEqualTo(base)
         assertThat(disabled.alpha).isLessThan(enabled.alpha)
+    }
+
+    @Test
+    fun `every segment is at least 48dp tall in both sizes`() {
+        // A regression guard for the 48dp floor (D6). On a device a SMALL cell was 8dp + 8dp of
+        // padding around a trimmed 14sp label, about 34dp; Robolectric's stand-in font measures
+        // every line far taller than the device's, so this cannot show the old height — it
+        // pins that no change to padding or text ever takes a cell under the floor.
+        composeRule.setThemedContent {
+            Column {
+                NimazSegmentedControl(
+                    options = listOf("Off", "Verse").asSegments(),
+                    selectedIndex = 0,
+                    onSelect = {},
+                    size = NimazSegmentedSize.SMALL,
+                )
+                NimazSegmentedControl(
+                    options = listOf("Range", "Surah").asSegments(),
+                    selectedIndex = 0,
+                    onSelect = {},
+                )
+            }
+        }
+
+        listOf("Off", "Verse", "Range", "Surah").forEach {
+            composeRule.onNodeWithText(it).assertHeightIsAtLeast(48.dp)
+        }
     }
 }

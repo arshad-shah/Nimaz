@@ -1,11 +1,23 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,20 +34,18 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -49,22 +59,28 @@ import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardLevel
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazConfirmDialog
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazSheetSectionLabel
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihPresetsUiState
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private data class DhikrTab(
     val category: TasbihCategory? = null,
@@ -74,7 +90,8 @@ private data class DhikrTab(
 
 @Composable
 private fun tabLabel(tab: DhikrTab): String = when {
-    tab.favorites -> "★"
+    // A word, not a "★" glyph TalkBack reads as "black star" (U13); the chip draws the star.
+    tab.favorites -> stringResource(R.string.favorites)
     tab.mine -> stringResource(R.string.tasbih_category_mine)
     tab.category == TasbihCategory.AFTER_PRAYER -> stringResource(R.string.tasbih_category_after_prayer)
     tab.category == TasbihCategory.MORNING -> stringResource(R.string.tasbih_category_morning)
@@ -93,6 +110,97 @@ fun ChooseDhikrScreen(
     val presetsState by viewModel.presetsState.collectAsStateWithLifecycle()
     val counterState by viewModel.counterState.collectAsStateWithLifecycle()
 
+    NimazScreenScaffold(
+        topBar = {
+            NimazBackTopAppBar(
+                title = stringResource(R.string.tasbih_choose_dhikr),
+                onBackClick = onBack,
+            )
+        }
+    ) { padding ->
+        ChooseDhikrContent(
+            presetsState = presetsState,
+            selectedPresetId = counterState.selectedPreset?.id,
+            onSelectPreset = { preset ->
+                viewModel.onEvent(TasbihEvent.SelectPreset(preset))
+                onBack()
+            },
+            onSelectFreeCount = {
+                viewModel.onEvent(TasbihEvent.ClearPreset)
+                onBack()
+            },
+            onToggleFavorite = { viewModel.onEvent(TasbihEvent.ToggleFavorite(it)) },
+            onDeletePreset = { viewModel.onEvent(TasbihEvent.DeleteCustomPreset(it)) },
+            onEditPreset = onEditPreset,
+            onNewTasbih = onNavigateToAddPreset,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        )
+    }
+}
+
+/**
+ * The dhikr list as a bottom sheet over the counter: the same [ChooseDhikrContent] the
+ * `TasbihPresets` screen shows, so choosing a dhikr never leaves Tasbih. Tall and expanded at
+ * once — a half-open list of adhkar is a list with its search box and New tasbih out of reach.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChooseDhikrSheet(
+    presetsState: TasbihPresetsUiState,
+    selectedPresetId: Long?,
+    onSelectPreset: (TasbihPreset) -> Unit,
+    onSelectFreeCount: () -> Unit,
+    onToggleFavorite: (Long) -> Unit,
+    onDeletePreset: (Long) -> Unit,
+    onEditPreset: (Long) -> Unit,
+    onNewTasbih: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NimazBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        scrollable = false,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        ChooseDhikrContent(
+            presetsState = presetsState,
+            selectedPresetId = selectedPresetId,
+            onSelectPreset = onSelectPreset,
+            onSelectFreeCount = onSelectFreeCount,
+            onToggleFavorite = onToggleFavorite,
+            onDeletePreset = onDeletePreset,
+            onEditPreset = onEditPreset,
+            onNewTasbih = onNewTasbih,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.92f),
+            // The sheet is `surface`: a BASE card on it would show only its edge.
+            cardLevel = NimazCardLevel.RAISED,
+        )
+    }
+}
+
+/**
+ * Choosing what to count: search, the category chips, the recently counted adhkar first, the
+ * list, and New tasbih. Shared by the `TasbihPresets` screen and [ChooseDhikrSheet]; the caller
+ * decides what choosing does (go back, or close the sheet), and [cardLevel] — BASE on the screen,
+ * RAISED on the sheet, which is itself `surface`.
+ */
+@Composable
+fun ChooseDhikrContent(
+    presetsState: TasbihPresetsUiState,
+    selectedPresetId: Long?,
+    onSelectPreset: (TasbihPreset) -> Unit,
+    onSelectFreeCount: () -> Unit,
+    onToggleFavorite: (Long) -> Unit,
+    onDeletePreset: (Long) -> Unit,
+    onEditPreset: (Long) -> Unit,
+    onNewTasbih: () -> Unit,
+    modifier: Modifier = Modifier,
+    cardLevel: NimazCardLevel = NimazCardLevel.BASE,
+) {
     var query by remember { mutableStateOf("") }
     var tabIndex by remember { mutableIntStateOf(0) }
     var presetToDelete by remember { mutableStateOf<TasbihPreset?>(null) }
@@ -125,6 +233,11 @@ fun ChooseDhikrScreen(
         ).any { it.contains(q, ignoreCase = true) }
         byTab && byQuery
     }
+    // Recent leads the unfiltered list only: inside a tab or a search it would repeat rows the
+    // filter is about to show anyway.
+    val recent = if (tabIndex == 0 && query.isBlank()) {
+        presetsState.recentPresetIds.mapNotNull { id -> all.firstOrNull { it.id == id } }
+    } else emptyList()
 
     presetToDelete?.let { preset ->
         NimazConfirmDialog(
@@ -135,114 +248,163 @@ fun ChooseDhikrScreen(
             titleIcon = Icons.Default.Delete,
             isDestructive = true,
             onConfirm = {
-                viewModel.onEvent(TasbihEvent.DeleteCustomPreset(preset.id))
+                onDeletePreset(preset.id)
                 presetToDelete = null
             },
             onDismiss = { presetToDelete = null }
         )
     }
 
-    NimazScreenScaffold(
-        topBar = {
-            NimazBackTopAppBar(
-                title = stringResource(R.string.tasbih_choose_dhikr),
-                onBackClick = onBack,
-            )
-        }
-    ) { padding ->
-        Column(
+    Column(modifier = modifier) {
+        // Search is its own member of the field family and the app already had one:
+        // NimazSearchBar, which is this same outlined shell plus the clear button, the
+        // focus border and the loading slot this hand-rolled field had none of.
+        NimazSearchBar(
+            query = query,
+            onQueryChange = { query = it },
+            onClear = { query = "" },
+            placeholder = stringResource(R.string.tasbih_search_dhikr),
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .padding(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
+        )
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Search is its own member of the field family and the app already had one:
-            // NimazSearchBar, which is this same outlined shell plus the clear button, the
-            // focus border and the loading slot this hand-rolled field had none of.
-            NimazSearchBar(
-                query = query,
-                onQueryChange = { query = it },
-                onClear = { query = "" },
-                placeholder = stringResource(R.string.tasbih_search_dhikr),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(tabs.size) { i ->
-                    NimazBadge(
-                        text = tabLabel(tabs[i]),
-                        tone = NimazTone.ACCENT,
-                        size = NimazBadgeSize.LARGE,
-                        selected = i == tabIndex,
-                        onClick = { tabIndex = i })
-                }
+            items(tabs.size) { i ->
+                // Selectable chips with a 48dp target that say which tab is selected (U14);
+                // they were 26dp badges with no selected state.
+                NimazFilterChip(
+                    selected = i == tabIndex,
+                    onClick = { tabIndex = i },
+                    label = tabLabel(tabs[i]),
+                    leadingIcon = if (tabs[i].favorites) Icons.Default.Star else null,
+                    showSelectedIcon = false,
+                )
             }
+        }
 
-            // Free count — count anything with your own target.
-            FreeCountRow(
-                selected = counterState.selectedPreset == null,
-                onClick = {
-                    viewModel.onEvent(TasbihEvent.ClearPreset)
-                    onBack()
-                }
-            )
+        // Free count — count anything with your own target.
+        FreeCountRow(
+            selected = selectedPresetId == null,
+            onClick = onSelectFreeCount,
+            level = cardLevel,
+        )
 
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
+            modifier = Modifier.weight(1f),
+        ) {
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(filtered, key = { it.id }) { preset ->
-                    val isCustom = preset.id in customIds
-                    SwipeableDhikrRow(
-                        preset = preset,
-                        selected = counterState.selectedPreset?.id == preset.id,
-                        isFavorite = preset.id in favorites,
-                        isCustom = isCustom,
-                        onClick = {
-                            viewModel.onEvent(TasbihEvent.SelectPreset(preset))
-                            onBack()
-                        },
-                        onToggleFavorite = { viewModel.onEvent(TasbihEvent.ToggleFavorite(preset.id)) },
-                        onEdit = { onEditPreset(preset.id) },
-                        onRequestDelete = { presetToDelete = preset }
-                    )
+                if (recent.isNotEmpty()) {
+                    item(key = "recent-label") {
+                        NimazSheetSectionLabel(
+                            text = stringResource(R.string.tasbih_recent),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    item(key = "recent") {
+                        NimazChoiceList(items = recent, adaptiveColumns = true) { preset ->
+                            DhikrRow(
+                                preset = preset,
+                                selected = selectedPresetId == preset.id,
+                                isFavorite = preset.id in favorites,
+                                onClick = { onSelectPreset(preset) },
+                                onToggleFavorite = { onToggleFavorite(preset.id) },
+                                level = cardLevel,
+                            )
+                        }
+                    }
+                    item(key = "all-label") {
+                        NimazSheetSectionLabel(
+                            text = tabLabel(tab),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+                // An empty tab used to be a blank list with nothing to say why (U17).
+                if (filtered.isEmpty()) {
+                    item(key = "empty") {
+                        val q = query.trim()
+                        val (title, message) = when {
+                            q.isNotEmpty() -> stringResource(R.string.no_results_format, q) to
+                                stringResource(R.string.no_results_hint)
+                            tab.favorites -> stringResource(R.string.no_favorites_yet) to
+                                stringResource(R.string.tasbih_favourites_empty_hint)
+                            tab.mine -> stringResource(R.string.tasbih_mine_empty_title) to
+                                stringResource(R.string.tasbih_mine_empty_hint)
+                            else -> stringResource(R.string.tasbih_tab_empty_title) to
+                                stringResource(R.string.no_results_hint)
+                        }
+                        NimazEmptyState(
+                            title = title,
+                            message = message,
+                            icon = if (tab.favorites) Icons.Default.StarBorder else Icons.Default.Search,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+                // One stack of choice cards, two to a row on a tablet. Not lazy per row: the
+                // longest tab is a few dozen adhkar, and the stack has to be one selectable group.
+                item(key = "dhikr-list") {
+                    NimazChoiceList(items = filtered, adaptiveColumns = true) { preset ->
+                        key(preset.id) {
+                            SwipeableDhikrRow(
+                                preset = preset,
+                                selected = selectedPresetId == preset.id,
+                                isFavorite = preset.id in favorites,
+                                isCustom = preset.id in customIds,
+                                onClick = { onSelectPreset(preset) },
+                                onToggleFavorite = { onToggleFavorite(preset.id) },
+                                onEdit = { onEditPreset(preset.id) },
+                                onRequestDelete = { presetToDelete = preset },
+                                level = cardLevel,
+                            )
+                        }
+                    }
                 }
             }
+        }
 
-            NimazCard(
+        NimazCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            style = NimazCardStyle.FILLED,
+            onClick = onNewTasbih,
+            shape = RoundedCornerShape(14.dp),
+            tone = NimazTone.ACCENT
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                style = NimazCardStyle.FILLED,
-                onClick = { onNavigateToAddPreset() },
-                shape = RoundedCornerShape(14.dp),
-                tone = NimazTone.ACCENT
+                    .padding(vertical = 14.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    NimazIcon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = stringResource(R.string.new_tasbih),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
+                NimazIcon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.new_tasbih),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
             }
         }
     }
@@ -259,10 +421,19 @@ private fun SwipeableDhikrRow(
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
     onRequestDelete: () -> Unit,
+    level: NimazCardLevel,
 ) {
     if (!isCustom) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite)
+        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, level = level)
         return
+    }
+    // Swipe is not the only way to delete (U17): TalkBack cannot swipe a row, so Delete is also
+    // the row's accessibility action, behind the same confirmation.
+    val deleteLabel = stringResource(R.string.delete)
+    val deleteAction = Modifier.semantics {
+        customActions = listOf(
+            CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true }
+        )
     }
     // Custom presets: swipe end→start to delete (with confirmation).
     // Pass the confirmValueChange lambda into the state so we can intercept
@@ -292,7 +463,7 @@ private fun SwipeableDhikrRow(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.errorContainer, NimazChoiceDefaults.Shape)
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -304,51 +475,29 @@ private fun SwipeableDhikrRow(
             }
         }
     ) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit)
+        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit, deleteAction, level)
     }
 }
 
+/** "Count anything" — the choice of no dhikr, so it is a choice card like the adhkar below it. */
 @Composable
-private fun FreeCountRow(selected: Boolean, onClick: () -> Unit) {
-    NimazCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        style = if (selected) NimazCardStyle.OUTLINED else NimazCardStyle.FILLED,
+private fun FreeCountRow(selected: Boolean, onClick: () -> Unit, level: NimazCardLevel) {
+    NimazChoiceCard(
+        title = stringResource(R.string.free_count_label),
+        subtitle = stringResource(R.string.tasbih_free_count_subtitle),
+        icon = Icons.Default.Calculate,
         selected = selected,
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        colors = NimazCardDefaults.selectable(
-            activeBorder = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            NimazIcon(
-                Icons.Default.Calculate,
-                contentDescription = null,
-                tint = NimazColors.TasbihColors.Milestone
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.free_count_label),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.tasbih_free_count_subtitle),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+        level = level,
+        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter, vertical = 4.dp),
+    )
 }
 
+/**
+ * One dhikr as a choice card: its name, its Arabic under it, then edit (custom only), the
+ * favourite star and the goal before the mark. The buttons handle their own taps; the card
+ * chooses the dhikr.
+ */
 @Composable
 private fun DhikrRow(
     preset: TasbihPreset,
@@ -358,46 +507,28 @@ private fun DhikrRow(
     onToggleFavorite: () -> Unit,
     /** Non-null only for a custom preset — the default adhkar are not the user's to change. */
     onEdit: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    level: NimazCardLevel = NimazCardLevel.BASE,
 ) {
-    NimazCard(
-        modifier = Modifier.fillMaxWidth(),
-        style = if (selected) NimazCardStyle.OUTLINED else NimazCardStyle.FILLED,
+    NimazChoiceCard(
+        title = preset.name,
         selected = selected,
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        colors = NimazCardDefaults.selectable(
-            container = MaterialTheme.colorScheme.surface,
-            activeBorder = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(start = 12.dp, end = 6.dp)
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = preset.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+        level = level,
+        supporting = preset.arabicText?.takeIf { it.isNotEmpty() }?.let { arabicText ->
+            {
+                ArabicText(
+                    text = arabicText,
+                    size = ArabicTextSize.SMALL,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
-                val arabicText = preset.arabicText
-                if (!arabicText.isNullOrEmpty()) {
-                    ArabicText(
-                        text = arabicText,
-                        size = ArabicTextSize.SMALL,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
             }
+        },
+        trailing = {
             if (onEdit != null) {
                 NimazIconButton(
                     icon = Icons.Default.Edit,
@@ -406,15 +537,19 @@ private fun DhikrRow(
                     size = NimazIconButtonSize.SMALL,
                 )
             }
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
-                NimazIcon(
-                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = stringResource(R.string.add_to_favorites),
-                    tint = if (isFavorite) NimazColors.TasbihColors.Milestone
+            NimazIconButton(
+                icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                onClick = onToggleFavorite,
+                // Says what the tap will do: it read "Add to favorites" on a favourite too (U17).
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+                ),
+                size = NimazIconButtonSize.SMALL,
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = if (isFavorite) NimazColors.TasbihColors.Milestone
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                    iconSize = 18.dp
-                )
-            }
+                ),
+            )
             Box(
                 modifier = Modifier
                     .background(
@@ -430,6 +565,6 @@ private fun DhikrRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
+        },
+    )
 }

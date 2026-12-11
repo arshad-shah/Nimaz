@@ -49,6 +49,7 @@ class CatalogDetailRaceTest {
         override fun favourites(): Flow<List<Row>> = MutableStateFlow(emptyList())
         override suspend fun byId(id: Int): Row? {
             gates[id]?.await()
+            if (id == BROKEN) error("no such table: prophets")
             return all.value.firstOrNull { it.id == id }
         }
 
@@ -103,5 +104,71 @@ class CatalogDetailRaceTest {
 
         assertThat(vm.detailState.value.item?.id).isEqualTo(1)
         assertThat(vm.detailState.value.isLoading).isFalse()
+    }
+
+    // ---- C12: a missing entry, and the entry before it ----
+
+    @Test
+    fun `an id that is not there ends the load as not found (C12)`() = runTest {
+        val vm = TestCatalog()
+        advanceUntilIdle()
+
+        vm.onEvent(CatalogEvent.LoadDetail(999))
+        advanceUntilIdle()
+
+        // Before: item null and isLoading false, which the screens drew as a spinner forever.
+        assertThat(vm.detailState.value.isLoading).isFalse()
+        assertThat(vm.detailState.value.notFound).isTrue()
+        assertThat(vm.detailState.value.item).isNull()
+    }
+
+    @Test
+    fun `a read that fails says so, and a retry can succeed`() = runTest {
+        val vm = TestCatalog()
+        advanceUntilIdle()
+
+        vm.onEvent(CatalogEvent.LoadDetail(BROKEN))
+        advanceUntilIdle()
+        assertThat(vm.detailState.value.failed).isTrue()
+        assertThat(vm.detailState.value.isLoading).isFalse()
+
+        vm.onEvent(CatalogEvent.LoadDetail(1))
+        advanceUntilIdle()
+        assertThat(vm.detailState.value.failed).isFalse()
+        assertThat(vm.detailState.value.item?.id).isEqualTo(1)
+    }
+
+    @Test
+    fun `while the next entry loads, the previous one is not on offer to be favourited`() = runTest {
+        val vm = TestCatalog()
+        advanceUntilIdle()
+        vm.onEvent(CatalogEvent.LoadDetail(1))
+        advanceUntilIdle()
+
+        gates[12] = CompletableDeferred()
+        vm.onEvent(CatalogEvent.LoadDetail(12))
+        advanceUntilIdle()
+
+        // The favourite button is drawn from `item`; still holding Adam here starred Adam.
+        assertThat(vm.detailState.value.isLoading).isTrue()
+        assertThat(vm.detailState.value.item).isNull()
+    }
+
+    @Test
+    fun `reloading the entry already open keeps it on screen`() = runTest {
+        val vm = TestCatalog()
+        advanceUntilIdle()
+        vm.onEvent(CatalogEvent.LoadDetail(1))
+        advanceUntilIdle()
+
+        gates[1] = CompletableDeferred()
+        vm.onEvent(CatalogEvent.LoadDetail(1))
+        advanceUntilIdle()
+
+        assertThat(vm.detailState.value.item?.id).isEqualTo(1)
+    }
+
+    private companion object {
+        const val BROKEN = 500
     }
 }

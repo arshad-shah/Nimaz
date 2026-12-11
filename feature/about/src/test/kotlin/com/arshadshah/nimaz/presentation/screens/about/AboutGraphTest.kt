@@ -83,7 +83,7 @@ class AboutGraphTest {
     @Test
     fun `the licence list and one licence resolve as destinations`() {
         assertStartDestination(Route.Licenses)
-        assertStartDestination(Route.LicenseDetail(libraryHashCode = 42))
+        assertStartDestination(Route.LicenseDetail(coordinate = "androidx.compose.ui:ui"))
     }
 
     @Test

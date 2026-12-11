@@ -20,7 +20,9 @@ data class HomeUiState(
     // ViewModel having to know what time it is. Which prayer is next — and the countdown to it —
     // is derived at the leaf from [prayerTimes] + this, via `withClockState`/`nextPrayerAt`.
     val tomorrowFajrAt: Instant? = null,
-    val locationName: String = "Location not set",
+    // Blank until a location arrives: the header and top bar each show their own localised
+    // label for an unknown place. This used to be the English literal "Location not set".
+    val locationName: String = "",
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val fastingToday: Boolean = false,

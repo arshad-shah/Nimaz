@@ -65,23 +65,21 @@ class LicensesScreenTest {
         every { onEvent(any()) } answers { events += firstArg<LicensesEvent>() }
     }
 
-    private val detailsOpened = mutableListOf<Int>()
+    private val detailsOpened = mutableListOf<String>()
     private var backs = 0
 
-    private val compose = library(1, "Compose UI", "androidx.compose.ui:ui", "Google", "Apache License 2.0")
-    private val core = library(2, "Core Ktx", "androidx.core:core-ktx", "Google", "Apache License 2.0")
-    private val adhan = library(3, "Adhan", "com.batoulapps.adhan:adhan2", "Batoul Apps", "MIT License")
-    private val amiri = library(4, "Amiri", "org.amirifont:amiri", "Khaled Hosny", "SIL Open Font License 1.1")
+    private val compose = library("Compose UI", "androidx.compose.ui:ui", "Google", "Apache License 2.0")
+    private val core = library("Core Ktx", "androidx.core:core-ktx", "Google", "Apache License 2.0")
+    private val adhan = library("Adhan", "com.batoulapps.adhan:adhan2", "Batoul Apps", "MIT License")
+    private val amiri = library("Amiri", "org.amirifont:amiri", "Khaled Hosny", "SIL Open Font License 1.1")
 
     private fun library(
-        id: Int,
         name: String,
         coordinate: String,
         author: String?,
         licenseName: String,
         version: String? = "1.0.0",
     ) = OpenSourceLibrary(
-        id = id,
         name = name,
         coordinate = coordinate,
         version = version,
@@ -118,11 +116,13 @@ class LicensesScreenTest {
         context.getString(res, *args)
 
     @Test
-    fun `the screen asks for the catalogue as it opens`() {
+    fun `opening the screen sends no load — the ViewModel already has one in flight`() {
+        // A `LaunchedEffect(Unit)` load re-ran on every return from a detail screen, re-parsing
+        // the catalogue and flashing the spinner over data the ViewModel already held.
         listState.value = loaded()
         setContent()
 
-        assertThat(events).contains(LicensesEvent.LoadLibraries)
+        assertThat(events).isEmpty()
     }
 
     @Test
@@ -147,7 +147,6 @@ class LicensesScreenTest {
         // row that renders an empty line for a missing one is how a licence list starts
         // looking broken halfway down.
         val bare = OpenSourceLibrary(
-            id = 9,
             name = "Timber",
             coordinate = "timber",
             version = null,
@@ -161,7 +160,7 @@ class LicensesScreenTest {
         composeRule.onNodeWithText("Timber").assertExists()
         composeRule.onNodeWithText("Timber").performClick()
 
-        assertThat(detailsOpened).containsExactly(9)
+        assertThat(detailsOpened).containsExactly("timber")
     }
 
     @Test
@@ -175,15 +174,15 @@ class LicensesScreenTest {
     }
 
     @Test
-    fun `a library row opens its detail by id`() {
+    fun `a library row opens its detail by its coordinate`() {
         listState.value = loaded()
         setContent()
 
         composeRule.onNodeWithText("Adhan").performClick()
 
-        // The stable id derived from the coordinate, not the row's position: a version bump
-        // must not change which library a detail route points at.
-        assertThat(detailsOpened).containsExactly(3)
+        // The Maven coordinate, not the row's position or a hash of it: unique, and stable
+        // across a version bump.
+        assertThat(detailsOpened).containsExactly("com.batoulapps.adhan:adhan2")
     }
 
     @Test

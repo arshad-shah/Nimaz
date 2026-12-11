@@ -25,24 +25,24 @@ class NotificationContentHelperTest {
 
     @Test
     fun `getPrayerTitle returns the prayer name`() {
-        assertThat(NotificationContentHelper.getPrayerTitle("FAJR")).isEqualTo("Fajr")
-        assertThat(NotificationContentHelper.getPrayerTitle("ISHA")).isEqualTo("Isha")
+        assertThat(NotificationContentHelper.getPrayerTitle(context, "FAJR")).isEqualTo("Fajr")
+        assertThat(NotificationContentHelper.getPrayerTitle(context, "ISHA")).isEqualTo("Isha")
     }
 
     @Test
     fun `getPrayerTitle appends the time when provided`() {
-        val title = NotificationContentHelper.getPrayerTitle("FAJR", "5:30 AM")
+        val title = NotificationContentHelper.getPrayerTitle(context, "FAJR", "5:30 AM")
         assertThat(title).isEqualTo("Fajr · 5:30 AM")
     }
 
     @Test
     fun `getPrayerTitle is case insensitive`() {
-        assertThat(NotificationContentHelper.getPrayerTitle("fajr")).isEqualTo("Fajr")
+        assertThat(NotificationContentHelper.getPrayerTitle(context, "fajr")).isEqualTo("Fajr")
     }
 
     @Test
     fun `getPrayerTitle title-cases an unknown prayer`() {
-        val title = NotificationContentHelper.getPrayerTitle("UNKNOWN")
+        val title = NotificationContentHelper.getPrayerTitle(context, "UNKNOWN")
         assertThat(title).isEqualTo("Unknown")
     }
 
@@ -52,14 +52,14 @@ class NotificationContentHelperTest {
     fun `getPrayerMessage returns non-empty string for all prayers`() {
         val prayers = listOf("FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA")
         for (prayer in prayers) {
-            val message = NotificationContentHelper.getPrayerMessage(prayer)
+            val message = NotificationContentHelper.getPrayerMessage(context, prayer)
             assertThat(message).isNotEmpty()
         }
     }
 
     @Test
     fun `getPrayerMessage returns fallback for unknown prayer`() {
-        val message = NotificationContentHelper.getPrayerMessage("TAHAJJUD")
+        val message = NotificationContentHelper.getPrayerMessage(context, "TAHAJJUD")
         assertThat(message).isEqualTo("It's time for Tahajjud prayer.")
     }
 
@@ -160,5 +160,77 @@ class NotificationContentHelperTest {
         )
         assertThat(summary.bigText).contains("Fajr")
         assertThat(summary.bigText).contains("Isha")
+    }
+
+    // ── getTimeBasedGreeting ────────────────────────────────────────
+
+    private fun at(hour: Int, minute: Int = 0): () -> java.time.Clock {
+        val zone = java.time.ZoneId.of("Europe/London")
+        val fixed = java.time.Clock.fixed(
+            java.time.LocalDate.of(2026, 10, 14).atTime(hour, minute).atZone(zone).toInstant(),
+            zone,
+        )
+        return { fixed }
+    }
+
+    @Test
+    fun `the greeting follows the hour, at each boundary`() {
+        fun greetingAt(hour: Int, minute: Int = 0) =
+            NotificationContentHelper.getTimeBasedGreeting(context, at(hour, minute))
+        fun s(id: Int) = context.getString(id)
+
+        assertThat(greetingAt(5, 59)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_predawn))
+        assertThat(greetingAt(6)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_morning))
+        assertThat(greetingAt(11, 59)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_morning))
+        assertThat(greetingAt(12)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_afternoon))
+        assertThat(greetingAt(17)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_evening))
+        assertThat(greetingAt(20)).isEqualTo(s(com.arshadshah.nimaz.core.ui.R.string.notif_greeting_night))
+    }
+
+    // ── Language (D10) ──────────────────────────────────────────────
+
+    @Test
+    @Config(qualifiers = "tr")
+    fun `the title names the prayer in the device language`() {
+        assertThat(NotificationContentHelper.getPrayerTitle(context, "FAJR", "05:30"))
+            .isEqualTo("Sabah · 05:30")
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the reflection under a prayer notification is in the device language`() {
+        val german = context.resources
+            .getStringArray(com.arshadshah.nimaz.core.ui.R.array.notif_reflections_fajr).toList()
+        assertThat(german.first()).startsWith("„Das Gebet")
+        assertThat(german).contains(NotificationContentHelper.getPrayerMessage(context, "FAJR"))
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the daily summary's expanded text follows the device language`() {
+        val summary = NotificationContentHelper.getDailySummaryContent(
+            context = context,
+            prayedCount = 3,
+            missedCount = 2,
+            missedPrayers = listOf("Fajr", "Isha")
+        )
+        assertThat(summary.bigText).contains("Heutiger Fortschritt: 3/5 Gebete")
+        assertThat(summary.bigText).contains("Versäumt: Fajr, Isha")
+    }
+
+    @Test
+    @Config(qualifiers = "tr")
+    fun `the summary's encouragement line is in the device language`() {
+        val summary = NotificationContentHelper.getDailySummaryContent(
+            context = context, prayedCount = 5, missedCount = 0, missedPrayers = emptyList(),
+        )
+        val turkish = listOf(
+            "Maşallah! Bugün bütün namazlarınızı kıldınız.",
+            "Elhamdülillah! Mükemmel bir namaz günü.",
+            "Tebrikler! Bugün 5 vakit namazın hepsi kılındı.",
+            "Allah namazlarını koruyanlardan razıdır.",
+            "Barekallahu fik! Bugün görevinizi yerine getirdiniz.",
+        )
+        assertThat(turkish).contains(summary.message)
     }
 }

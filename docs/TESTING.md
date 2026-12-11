@@ -279,11 +279,19 @@ in `:feature:tools`, or the one screen and four cards in `:feature:search`, or t
 branches, which settles the question for the widget surface too.
 `:feature:onboarding` reports **90.3%** branches, the highest of any Compose module here.
 `:feature:content` is the **lowest** to hold the standard, and the closest any module has come to
-missing it: **80.4%**, four branches above the gate. It is also the largest Compose surface locked
-so far — nineteen screens across five corpora — which is the point: even there, the `$dirty`
-branches below never accumulate enough to force the softened floor. What they do is eat the
-margin, and a module that reports 80.4% is one unrelated refactor from a red gate. That is the
-ratchet working, not a reason to soften it.
+missing it: **80.0%** (1589/1986). It is also the largest Compose surface locked so far — nineteen
+screens across five corpora — which is the point: even there, the `$dirty` branches below never
+accumulate enough to force the softened floor. What they do is eat the margin. It did go red, on
+PR #672, at **76.6% (1522/1986)** — and not because anything changed that week. The Qaida journey
+(#647) added a review store, a lesson-audio store and a dozen reader events, and every
+`QaidaReaderViewModel` test built the ViewModel *without* the two optional stores, so each
+`journey?.` / `lessonAudio?.` call only ever took its null side and the practice, repeat,
+settings and audio-cache events were never sent. The number was deterministic (identical at the
+commit before and after, in UTC and UTC+14), so the earlier green was not a measurement of this
+module: `coverageFloor` runs without `--continue`, and while `:app:coverageFloor` was failing in
+the same step Gradle could stop before reaching this one. `QaidaReaderJourneyTest` covers that
+wiring against a present and an absent store, and `QaidaJourneyStoreTest` /
+`QaidaLessonAudioStoreTest` cover the store and manifest-refusal arms.
 `:feature:tracker` is the **eighth** Compose module to hold the standard, at **81.3%** across
 three trackers, twelve screens and two drawn surfaces — with **131 of its 280 missing branches**
 being that same bitmask, and 89.1% once they are discounted.
@@ -338,9 +346,9 @@ split, and should say so where it sets its floors.
 | `:core:data` | 88.1% | 84.6% | **locked** at 80/80 (#611) |
 | `:core:ui` | 80.5% | 80.5% | **locked** at 80/80 (#614) |
 | `:feature:tracker` | 91.9% | 81.3% | **locked** at 80/80 (#613) |
-| `:feature:content` | 85.1% | 80.4% | **locked** at 80/80 (#612) |
+| `:feature:content` | 86.6% | 80.0% | **locked** at 80 line / 79 branch (#612) |
 | `:feature:settings` | 94.2% | 82.6% | **locked** at 80/80 (#615) |
-| `:app` | 82.6% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
+| `:app` | 82.8% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
 
 **`:app` is the one module gated on lines only, and that is the finding rather than an
 omission.** It was outside the campaign because its own suite needs the private content artifact:
@@ -424,7 +432,7 @@ nothing to the merged coverage report (see [above](#two-things-that-silently-do-
 | The content-artifact record | `content/SharedPreferencesContentArtifactStoreTest` | the defaults a fresh install reads, and that all three values survive a new store over the same file |
 | The same release sequence, as logic | `ContentReleaseIntegrationTest` | which component runs when, and what the flag between them means — the ordering that decides whether the installer deletes rows the migrator has not copied yet |
 | Swapping a content collection | `dao/ContentReplacementTest` | delete-children-first / insert-parents-first across the foreign keys; `is_custom` being the only thing that separates a shipped preset from a user's |
-| FTS query assembly | `search/ContentSearchIndexQueryTest` | placeholders and bound arguments staying in step when the optional `source` filter is present; the two paths that must never reach a `MATCH` |
+| FTS query assembly and ranking | `search/ContentSearchIndexQueryTest` | placeholders and bound arguments staying in step when the optional `source` filter is present; the kind filter staying a subquery, never a `JOIN`; matches coming back best first (more hits, rarer words) rather than in index order, and only the kept few looked up; the paths that must never reach a `MATCH` |
 
 ### The reader, on the JVM (`:feature:quran/src/test` and `src/testDebug`)
 
@@ -442,19 +450,26 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 | The subject browser | `viewmodel/QuranTopicsBrowseTest`, `QuranTopicsSurahSubjectsTest` | every tab built from one catalogue, so a tab switch runs no query; distinct-verse counts on every card; search results placed in the hierarchy they open in; "this install has no index" versus "this surah has none" |
 | The bookmarks screen's axes | `viewmodel/BookmarksViewModelAxesTest` | corpus and kind as independent filters |
 | The tafseer notes dialog | `screens/quran/TafseerNotesDialogTest` | one field doing two jobs — the dialog leaving edit mode after a save, so the next note does not overwrite the one just edited |
+| Browse, juz first | `viewmodel/QuranBrowseFullQuranTest`, `QuranBrowseViewModelTest`, `screens/quran/QuranBrowseScreenTest` | over the whole Qur'an (`madani-structure.tsv`, now with the `juzs` table and each juz's naming verse): 30 sections, 135 rows, every surah's full row once; `juz 15` showing that juz alone, `page N` the juz holding it for all 604 pages, a surah number or name only that surah's rows; on screen, the slim sticky header (≤ 56dp) staying pinned and meeting its rows' card with no gap (a 44dp clickable card was padded to 48dp, leaving a 2dp background line), the continued row opening the surah at its verse, the 48dp info button, nothing clipped at 360dp and 130% text (native graphics — the legacy font measures every string as one line), and two columns at 840dp whose paired rows are one height, at 100% and 130% text, with no text in any of the 30 juz dropped, ellipsized or cut by its cell (native graphics) |
 | The surah card's seam | `screens/quran/SurahInfoSheetHostTest` | nothing drawn until the surah is known; the opening page taken from the pagination, not from the Madani `startPage` |
 | The reader screens | `screens/quran/QuranReaderScreenRenderTest`, `QuranReaderPageModeTest`, `QuranReaderActionsTest` | what renders in each reading mode, and which event each action emits |
 | The route graph | `screens/quran/QuranGraphTest` | all 19 destinations registered |
 | Tajweed colouring | `components/organisms/QuranAyahItemTajweedTest` | the second renderer; tap-to-explain resolving a coloured word to its rule; a surah-opening verse not printing the bismillah the header already prints |
+| Where the verse popup goes | `components/molecules/AyahPopupPlacementTest` (JVM), `AyahtooltipTest` | `popupPlacement` as arithmetic: above the verse 12 clear of its highlight, below it when there is no room above, slid in 8 from an edge with the beak still on the tap (clamped inside the rounded end), a full-page verse leaving only the top edge, five buttons fitting a 360 phone. Rendered: the pill lands where the function says at 411dp and at 360dp and never overlaps the verse; five 48dp actions in order, no text at all, Bookmark a toggle that reads on or off, More reported |
+| The popup's state | `components/organisms/MushafAyahActionsTest` | Play and Tafseer and Share carry the tapped verse and close it; Bookmark flips before the database answers and a reopening forgets the flip; More closes the popup and hands the verse to the host; a touch outside closes it and a touch on the pill's padding does not; scrolling the page closes it |
+| The popup in the reader | `screens/quran/QuranReaderActionsTest`, `QuranReaderPositionTest`, `components/molecules/AyahActionSheetTest` | in the verse list a tap opens the popup rather than the sheet, More opens the sheet and closes the popup, a long press still opens the sheet; the sheet offers Translation only when the host passes it (Mushaf view), so the list's sheet keeps its ten |
+| Reading the tafseer verse by verse | `components/organisms/TafseerPageContentPagingTest` | with a surah to move through, the bar reads "81 / 89"; a one-page commentary's arrows go to the neighbouring verses, a long one is paged first and its first page's Previous goes back a verse; the first verse cannot go back. Without a surah the arrows page the commentary only, as before |
 | Selecting commentary | `components/molecules/TafseerHighlightableTextGesturesTest` | a long press seeding a whole word, a tap inside a highlight reopening it, a tap outside one clearing the selection |
 | The saved-item card | `components/organisms/SwipeableSavedCardTest` | the overflow menu closing *before* its action fires; a card opted out of swiping not deleting itself |
 | The note editor | `components/molecules/NoteEditorSheetTest` | an emptied field saving `null` rather than `""`; the draft keyed on the subject so a different verse starts blank |
+| The highlight colours | `components/organisms/HighlightColourChoiceTest` (4) | the five colours are picture tiles (`NimazChoiceTile`): each a radio in one selectable group that says whether it is chosen, only the starting colour chosen, a tap choosing another and Save keeping it, a highlight in a colour no longer offered choosing nothing and saving its own; no colour's name cut at 360dp and 130% text in Malay (native graphics) — equal fifths had cut "Merah jambu" to "Mer…" |
 | The running head over a long document | `components/organisms/NimazScrollSpyIndexTest` | two sections with the same heading both surviving the lazy row's key; scrolling through a long section still naming it |
 
 **What is left uncovered, and why.** `TafseerPdfExporter` and `PageWriter` (209 lines) cannot run
 under Robolectric — its `PdfDocument` shadow throws *"document is closed!"* on the first
-`startPage`. `AdaptiveQuranScreen`/`AdaptiveKhatamScreen` (134 lines) embed `hiltViewModel()`
-screens, so composing them needs Hilt. `QuranGraph`'s destination lambdas are bodies that only
+`startPage`. `AdaptiveKhatamScreen` embeds `hiltViewModel()` screens, so composing it needs Hilt.
+`AdaptiveQuranScreen`'s list pane is a `browsePane` slot, so `AdaptiveQuranScreenTest` composes the
+tablet layout without Hilt and checks what the pane is handed (U3). `QuranGraph`'s destination lambdas are bodies that only
 run when a destination is actually navigated to. The `@Preview` and `*Showcase` functions across
 the module are tooling, not behaviour, and are deliberately not driven.
 
@@ -467,10 +482,11 @@ JVM module, no Android SDK, no Robolectric, the whole suite in about a minute.
 |---|---|---|
 | Every stored-value parser | `model/StoredEnumParserTest` | a round trip per entry, and the documented fallback for input a newer build wrote |
 | Every hand-written enum label | `model/EnumLabelTest` | present, distinct and not the constant's own name — the copy-paste that puts two identical rows in a picker |
-| The curated city catalogue | `model/CityCatalogTest` | no two cities sharing a lazy-list key (a repeat is a crash, not a duplicate row); every city carrying the region and flag its row is drawn with |
+| The curated city catalogue | `model/CityCatalogTest` | no two cities sharing a lazy-list key (a repeat is a crash, not a duplicate row); every city carrying the region and flag its row is drawn with; search matching the start of a name or country (or of any word in one) ignoring case and accents — "dub" finds Dubai and Dublin with no geocoder at all — and a geocoder result the catalogue already holds merged in once, not twice |
 | Subject catalogue | `model/TopicCatalogTest` (`:core:domain`) | a branch reporting its whole subtree in **distinct** verses — a verse under two siblings counted once — and a cycle or dangling parent in regenerated content costing a wrong number rather than a hung browser |
 | Prayer and location use cases | `usecase/PrayerUseCasesTest` | each delegation reaching its own repository call; a saved location composed here, with `id = 0`, rather than by the caller |
 | Qur'an use cases | `usecase/QuranUseCasesTest` | the same, plus the verse of the day surviving a negative `epochDay`, and a bulk translation read short-circuiting an empty `IN ()` |
+| Browse's juz index | `model/QuranJuzSectionsTest`, `usecase/QuranUseCasesTest` (`GetJuzHeadingsUseCase`) | each juz's rows covering exactly its `juzs` verses with no gap or overlap; 114 full rows, 21 continued ones, 135 in all; every row's pages from its first verse's page to its last; opening words without the ۞ or pause marks; an empty `juzs` table falling back to the shipped ranges; `QuranJuzGridTest` (`:feature:quran`) — all 30 names the juz grid shows equal the first two words of the juz's first verse in the fixture |
 | The day's dua, and notes on a commentary | `usecase/DailySelectionAndNotesTest` | the hour→category bands; an empty category yielding nothing rather than dividing by zero; a note whose verse cannot be read dropped rather than shown blank |
 | The Hijri month grid | `usecase/calendar/BuildHijriMonthUseCaseTest` | a grid as long as the month actually is — 29 or 30, decided per month per year |
 | The calculator's "today" questions | `calendar/HijriDateCalculatorTodayTest` | a Ramadan countdown inside one year, and "is it Ramadan" never disagreeing with "days remaining" |
@@ -549,9 +565,10 @@ absent. That is the module's only reason for a Robolectric dependency.
 | Widget clock and countdown | `common/FormattingEdgesTest` | an out-of-range hour clamped rather than thrown — a throw inside a Glance widget is not a crash anyone reports, the widget just stops updating |
 | Currency, grouping and date patterns | `common/FormattingEdgesTest` | a code with no symbol on this device rendering as itself rather than "Cayman Islands Dollar (KYD)", and a quoted Spanish pattern keeping its literals |
 
-**What is left uncovered, and why.** `LocaleHelper` (10 lines) switches the process locale through
-`resources.updateConfiguration`, which is a global side effect on the test JVM; it is left at zero
-rather than made to run in a way that leaks into every test after it.
+**What is left uncovered, and why.** `LocaleHelperTest` covers `wrap` (an Activity context in the
+chosen locale on API 31, untouched on 34) and restores `Locale.getDefault()` after itself. The
+`updateConfiguration` branch of `setLocale` is a global side effect on the test JVM's resources and
+is exercised only as that test's setup, not asserted on.
 
 ### The Islamic calendar (`:feature:calendar/src/test`)
 
@@ -812,7 +829,7 @@ being right. Every render test below is a guard against exactly that silence.
 | The refresh body all six workers share | `RefreshWidgetTest` | a widget on no home screen succeeds **without loading**; a success publishes to every placed instance; a failure over real data redraws and keeps it; a failure over nothing publishes the error frame carrying the throw's own message; retries stop after the third attempt; an unreachable AppWidget host retries instead of failing outright; and the failure handler failing is swallowed |
 | Each worker's own wiring | `WidgetWorkerRefreshTest` | every worker publishes **its own** state type loaded from **its own** data source — six near-identical bodies is the shape a copy-paste mistake hides in, and one pointed at another widget's state definition would compile and then overwrite the wrong widget |
 | Refresh scheduling | `WidgetWorkSchedulingTest` | each widget enqueues periodic and one-shot work under its own unique names; re-arming without force keeps the schedule already running (`onUpdate` fires on every boot and package update, so it must be idempotent); forcing replaces it; cancelling clears both |
-| Receiver lifecycle | `WidgetWorkReceiverTest` | `onEnabled` forces and refreshes, `onUpdate` re-arms **without** forcing and still refreshes, `onDisabled` cancels — and the two optional hooks stay optional. `onUpdate` is the recovery channel for a schedule the app lost: a force-stop drops WorkManager jobs and alarms never survive a reboot |
+| Receiver lifecycle | `WidgetWorkReceiverTest` | `onEnabled` forces and refreshes, `onUpdate` re-arms **without** forcing and still refreshes, `onDisabled` cancels — and the two optional hooks stay optional. `onUpdate` is the recovery channel for a schedule the app lost: a force-stop drops WorkManager jobs and alarms never survive a reboot. Its receivers hand Glance a never-advanced test dispatcher (`coroutineContext`) and cancel it after each test: calling `onUpdate` directly gives Glance's `goAsync` no `PendingResult`, and on `Dispatchers.Default` the redraw's `finish()` threw a NullPointerException into a later test ("uncaught exceptions before the test started") |
 | Which receiver drives what | `WidgetReceiverWiringTest` | each of the six arms its own worker and cancels its own; **only** the two countdown widgets arm the per-minute alarm, and removing one of them while the other is placed leaves the shared tick running |
 | The per-minute tick | `WidgetUpdateSchedulerTest` | arming is idempotent, `cancelIfUnused` stops the tick only once no countdown widget is left, `ensureScheduled` arms nothing when none is placed, and `computeCountdown` returns an em dash for an unset target rather than a negative duration |
 | The tick's two redraws | `WidgetTickReceiverTest` | both countdown widgets are redrawn, one failing does not cost the other its redraw, and both failing does not take the receiver down |
@@ -846,18 +863,18 @@ numbers; the file is counted in full against both floors.
   ViewModel. Under Robolectric the render always fails, which makes this the one place the
   `onFailure` arm runs for real: the assertion is that a month whose PDF cannot be produced still
   reports, still leaves the timetable on screen, and never throws out of composition.
-- **`ArQiblaView` is the app's only camera surface, and CameraX does not clean up after itself.**
+- **`ArQiblaView` is the app's only camera surface, and no test starts CameraX.**
   `ProcessCameraProvider.getInstance()` cannot complete with no camera: it leaves a pending
-  listener on the main looper and a half-initialised provider behind it, and Robolectric runs a
-  module's classes in one JVM, so that state lands on whichever class launches an activity next —
-  as `FutureGarbageCollectedException: CameraX initInternal` raised from an unrelated screen's
-  test, or as `lightZ must be a finite positive, given=Infinity` out of `ThreadedRenderer.setup`
-  before that class runs a line of its own. Neither names CameraX; both depend on class order and
-  on when a GC happens to run. **This module therefore forks a JVM per test class**
-  (`unitTests.all { it.setForkEvery(1) }`), which is the only thing that actually contains it, at
-  a cost of about three minutes. No other module needs it, and none of them has a camera
-  dependency. Every activity-launching class here also pins its **density** in `@Config`, because
-  `lightZ` is a theme dimension resolved against `DisplayMetrics.density`.
+  listener on the main looper and a half-initialised provider behind it, which used to land on
+  whichever class launched an activity next — as `FutureGarbageCollectedException: CameraX
+  initInternal`, or as `lightZ must be a finite positive, given=Infinity` out of
+  `ThreadedRenderer.setup` — and made `QiblaScreenTest` itself intermittently red. The module
+  forked a JVM per test class to contain it. The preview is now a **slot**: `QiblaScreen` and
+  `ArQiblaView` take `cameraPreview: @Composable (Modifier) -> Unit`, defaulting to
+  `CameraXPreview`, and every test passes a stand-in. The fork is gone and the suite runs in
+  about a minute instead of four. Every activity-launching class here still pins its
+  **density** in `@Config`, because `lightZ` is a theme dimension resolved against
+  `DisplayMetrics.density`.
 - **The AR overlay's geometry is covered by drawing it, per the campaign's canvas technique.**
   `QiblaArtTest` asks the `ComposeView` to draw into a software `android.graphics.Canvas` under
   `@GraphicsMode(NATIVE)` and reads the pixels back; composing the tree alone runs `Canvas(modifier)`
@@ -872,16 +889,23 @@ numbers; the file is counted in full against both floors.
 | A PDF that cannot be rendered | same | start is reported, then exactly one outcome, and the timetable stays on screen. A silent failure here is a share button that does nothing |
 | The Ramadan timetable | same | the row *asks* — a month of astronomy belongs off the click handler — and the result arriving in state is shared once and then acknowledged, or a recomposition re-opens the share sheet |
 | What a single day row claims | `MonthlyPrayerTimesEventRowTest` | "today" compared against the system date inside the row; the highest-priority Islamic event matched by Hijri date; the fast length shown in Ramadan and nowhere else. Dates are derived from `HijriDateCalculator`, not hardcoded, so nothing starts failing the year the Hijri calendar moves past it |
+| Today's card is an ordinary card | `MonthlyPrayerTimesTodayCardTest` | drawn for real (`GraphicsMode.NATIVE`, the real `NimazTheme`) and read off a bitmap, light and dark: today's card fill, collapsed and expanded, is the same pixel as another day's; only the header — the filled date tile and "Today ·" — marks it. The whole card used to carry a primary-container gradient, which marked nothing once it was open, since only one day can be |
+| The Hijri caption | `MonthlyPrayerTimesScreenTest`, `HijriDateCalculatorTest` | both months by full name — "Jumada al-Thani – Rajab 1448", not "Jum – Rajab", which is either Jumada — through `HijriDateCalculator.spanLabel`, which the calendar header (C15) uses too |
 | A day with no computable times | `MonthlyPrayerTimesScreenTest` | six `--:--` cells rather than six blanks, and the row still present. At high latitudes this is a real day, not a rendering bug |
 | Which day the screen is on, and how it says so | `PrayerTimesScreenTest` | the relative label and the "Today" pill that renders only `if (!isToday)`. A screen that loses the pill strands a reader on a day they browsed to |
 | Reaching another day | same | the week rail selects one, and the month button opens the picker and reports the choice. The rail spans ±3 days, so the button is the only route to anything further |
 | Swiping between days | same | the gesture, which is the one people actually use: a drag threshold read with the wrong sign pages backwards |
 | What the day card leads with | same | the window the reader is inside on today, the daylight on any other day. "You are in the window of Dhuhr" is a sentence that does not exist on a day that is not today |
+| Where the place is said | `PrayerTimesLocationPillTest` | the location pill sits in the top bar between back and settings, never overlaps the sky's clock at 411dp (it did — "Dublin, Ireland" ran into "2:20 PM"), opens location settings when tapped, and at 360dp with 1.3× text a long city ellipsizes while settings stays on screen. Native graphics, because overlap and ellipsis are both text widths |
+| What the countdown recomposes | same | ten seconds of the hero's per-second countdown recompose the screen's root **zero** times, counted by reads of `viewModel.state` (P12: it was 10). The countdown is read inside the hero's own item |
+| Another day has no "now" | `PrayersAsOfTest` | off today nothing is passed, current or next (P13); measured against today's clock, yesterday read as six passed prayers and tomorrow lit Fajr |
 | That no row is tappable | same | Prayer Times answers *when*; a row that looked tappable would promise logging the screen no longer performs |
 | That no event writes a prayer | `PrayerTimesViewModelTest` | asserted over *every* event rather than a removed one, so an event that writes fails here rather than shipping. This screen was #359's third tracking site, and it wrote a binary `PRAYED`/`NOT_PRAYED` that flattened a prayer recorded as `LATE` |
 | That the screen actually draws | `PrayerTimesScreenRenderTest` | both themes and a browsed day written to `build/reports/prayerTimes/`, failing on a blank bitmap. Four defects in this screen — doubled status-bar inset, a figure stated three times, an accent card swallowing the accent-drawn arc, and cards toned to the background colour — passed every assertion above and were caught by looking |
-| The compass lifecycle | `QiblaScreenTest` | `StartCompass` on entry and `StopCompass` on disposal. A screen that never sends stop leaves the magnetometer registered after the reader has left — a drain nobody can see |
-| The qibla error surface | same | shown only when there is no bearing to draw, and carrying both a retry and a route to setting a location. An error replacing a working compass is worse than the stale refresh behind it |
+| The compass lifecycle | `QiblaScreenTest` | `StartCompass` on entry and on return to the foreground, `StopCompass` on disposal **and when the app goes to the background** (P5). Stopping only on disposal kept the sensors running at game rate behind the Home screen |
+| The qibla error surface | same | shown only when there is no bearing to draw. With no location set, "Set location" opens the Location screen and there is no retry; a failed resolve offers a retry that re-reads the location (P4). Both buttons used to be wired to nothing |
+| What a compass reading recomposes | `QiblaScreenTest` | fifty readings recompose the compass content and **not** the screen's root, counted by reads of `viewModel.qiblaState` (P12: it was 50 of 50). The root reads its rarely-changing slice through `derivedStateOf` |
+| A late camera provider | `CameraBindingTest` | a provider that arrives after the AR preview has gone is never bound (P10) — otherwise nothing unbinds it and the camera stays on until the reader leaves Qibla |
 | The camera gate | same | AR is `state.isArMode && cameraPermissionGranted`, held in local state no ViewModel test can reach. The permission is requested rather than assumed, a denial is explained, and a grant enters AR |
 | Where the compass thinks it is | `QiblaViewModelLocationTest` | a stored location yields bearing, distance and declination; 0,0 is an error rather than a compass pointing north; a nameless location still gets a name to show; an explicitly chosen location recomputes rather than only being stored |
 | The confirmation haptic | same | a rising edge — once on the way in, again only after turning away and back — and silent when vibration is off, without losing the reported alignment |
@@ -966,7 +990,7 @@ number.
 | The licence family vocabulary | `LicenseVisualsTest` | total and distinct: every family has its own name and tone, because the list groups, filters and colours by family. `OTHER` alone has no plain-terms gloss — a licence the app cannot place it does not paraphrase |
 | Search highlighting | same | every occurrence, case-insensitively, with the original casing intact. The list searches name, author and coordinate at once, so lighting up one of two matches reads as a search that half-worked |
 | Help's three empty-looking states | `HelpScreenTest` | searching-with-no-hits, a failed topic load and the topic grid are the same state shape with different flags. The failure renders as a **section** so the search bar above it stays usable — search is a different query and may well work |
-| A help topic's optional halves | `HelpTopicDetailScreenTest` | help content ships as data, so a topic with no questions, or no guides, or neither, is a shape the renderer meets — the headings have to be absent rather than empty. An answer stays hidden until its question is tapped, and opening one leaves the others shut |
+| A help topic's optional halves | `HelpTopicDetailScreenTest` | help content ships as data, so a topic with no questions, or no guides, or neither, is a shape the renderer meets — the headings have to be absent rather than empty. An answer stays hidden until its question is tapped, and opening one leaves the others shut — except the one a route's `itemId` names, which opens already answered |
 | Load failure versus genuine absence | same, and `HelpGuideScreenTest` | both leave the detail null, and only the branch order tells them apart. "This topic is unavailable" for a transient failure blames the catalogue, and no retry then appears to contradict it |
 | The near end of a help deep link | `HelpGuideScreenTest` | a step **with** a route renders a tappable breadcrumb and hands that route out verbatim; a step **without** one renders the same breadcrumb inert. `:core:navigation`'s `HelpDeepLinkTest` pins the far end — a screen that never calls `onDeepLink` passes every key assertion there |
 | Retry, serving three surfaces | `HelpViewModelRetryTest` | one event, and it must re-run **only** what is failing: re-running a healthy surface throws its content back into a loading state. The home retry needs `retryTick` at all because `appLanguage` is a `StateFlow` with nothing to re-emit when the language has not changed |
@@ -1061,6 +1085,7 @@ above is new tests.
 | The running totals | `QuranRepositoryImplMarksTest` | `updateReadingPosition` rewrites the row and neither `totalAyahsRead` nor `currentKhatmaCount` is an argument. Reading them back off the existing row is the only thing between a page turn and a khatma counter reset to zero |
 | String ids over Int tables | `HadithRepositoryImplIdsTest`, `DuaRepositoryImplMarksTest` | the domain carries strings and every table is keyed by an Int, so every read parses. A lookup of one thing returns **null**; a list query falls back to **0** — an id no book has, so a `LazyColumn` gets a list to be empty of. Getting either wrong is a crash on a deep link, or book 0's hadiths under another book's title. A *write* against an unparseable id must do nothing at all |
 | Chapters, which are not a table | `HadithRepositoryImplIdsTest` | derived from `GROUP BY chapter_id`, keyed `"{bookId}_{chapterId}"`, and the stored id is 0-based while the number a reader sees is 1-based. An off-by-one is every chapter heading in the app being wrong by one |
+| A chapter belongs to one book | `HadithChapterScopeTest`, `HadithChaptersMatchShippedDbTest`, `HadithReaderBookScopeTest` | `chapter_id` values repeat in every book, so the reader's query is scoped by `book_id` too. Unscoped, Sahih Muslim's first chapter opened at Bukhari 299, "1 / 1003". The shipped-DB test (skipped where the artifact is not fetched) checks every chapter of every book opens to exactly the count the chapter list shows |
 | Hadith of the day | same | deterministic from the day of the year, and an install whose content artifact has not landed yet has **none** — the modulo would divide by zero on the home screen |
 | Localised help search | `HelpRepositoryImplSearchTest` | two queries merged, and the localised hit must win: de-duplicating the other way shows an English title to a reader in French. Only questions and titles are searched, or a result's "title" is a paragraph from the middle of a guide |
 | `SUM()` over no rows | `TasbihRepositoryImplStatsTest` | is NULL in SQLite, and every one of those nulls reaches a screen that renders a number. A missing `?: 0` crashes the stats screen for a user who has not counted anything this week |
@@ -1122,10 +1147,10 @@ nothing".
 - **A `LazyColumn` at 2,200dp is not always tall enough.** The dua category-icon test renders
   forty-five rows to cover the emoji→icon lookup and runs at `w411dp-h6000dp`; the rest of the
   class stays at the usual height.
-- **A `WhileSubscribed` flow's `.value` is null until something collects it**, and three of
-  `QaidaReaderViewModel`'s moves read exactly that. A walk asserted without a subscriber passes
-  for the *wrong reason* — the move is refused rather than performed — so `QaidaCourseWalkTest`
-  has a named `subscribedViewModel()` helper and one test that deliberately does **not** use it.
+- **A `WhileSubscribed` flow's `.value` is null until something collects it.** The reader keeps
+  `courseProgress` and `lessonContent` hot while it is on screen; a ViewModel test that reads
+  them must subscribe the same way, which is what `QaidaCourseWalkTest`'s named
+  `subscribedViewModel()` helper is for.
 - **The Qaida course map is drawn art.** `QaidaCoursePath`'s medallions carry no text, only a
   content description per lesson — which is the better contract anyway: it carries the number,
   the title *and* whether the lesson is locked, and that phrase is all a screen-reader user gets.
@@ -1135,6 +1160,9 @@ nothing".
 | The four ways into the hadith reader | `HadithReaderScreenTest` | one `LaunchedEffect` turns four route shapes into four different loads, and their guards overlap by construction — `bookId` is empty for a search hit *and* for a grade shelf. The order is what keeps a **bookmark** from being looked up as a primary key, which lands the reader on a real narration from an arbitrary book rather than crashing |
 | Each display toggle removing its own element | same, and `DuaReaderScreenTest` | Arabic, translation, grade and chain in the hadith reader; Arabic, transliteration and translation in the dua reader. The transliteration is guarded **twice** — the setting, and whether the artifact carries one — so "off" and "absent" have to produce the same page |
 | A narration with no grade, narrator or reference | `HadithReaderScreenTest` | renders none of the three badges rather than three empty pills. The chain of whitespace is not offered at all |
+| What names the reader | `HadithReaderScreenTest`, `HadithReaderAnchorTest` | the **book** is the title and "Chapter N · name" the line under it. The chapter's name used to be the title, and some collections ship it as just "Chapter 1", so the bar read "Chapter 1" twice — the count of "Chapter 1" nodes was 2 before the fix. The ViewModel carries the chapter's book for it |
+| How a reference is cited | `HadithReaderScreenTest` | the data's `bukhari:299` becomes "Bukhari 299" on the chip and in the copied text; a collection the app does not ship is shown as it came rather than under a wrong name |
+| The first line, at the start | `HadithReaderScreenTest` | on a phone-height window, a long narration at a large Arabic size opens below the top bar, not under it |
 | The isnād, expanded | same | collapsed by default; expanding splits the chain on its four separators and lists the narrators. A chain the separators do not match is shown **whole** instead of as a one-dot timeline |
 | "Narrated by" not said twice | same | the dataset carries the prefix inline for some collections and a bare name for others. Prefixing unconditionally yields "Narrated by Narrated by Abu Huraira" |
 | Failure vs emptiness, on five screens | `HadithChaptersScreenTest`, `HadithReaderScreenTest`, `HadithCollectionScreenTest`, `DuaOccasionScreenTest`, `DuaReaderScreenTest` | the error branch sits **before** the empty branch on every one of them, because the list is empty in both cases. Getting it back to front tells a reader their collection is empty when the database could not be read |
@@ -1152,7 +1180,7 @@ nothing".
 | The occasion label being localised | `DuaCategoryScreenTest`, `DuaOccasionLabelsTest` | `DuaOccasion.displayName()` is hardcoded English — right for a log line, wrong on a chip. All seventeen occasions map to distinct resources, and the mosque and home pairs are opposite rather than interchangeable |
 | A repeat count of zero | `DuaCategoryScreenTest`, `DuaReaderScreenTest` | the artifact stores `0` for "no prescribed count", and an unguarded badge reads "0x" |
 | The occasion screen not borrowing a header | `DuaOccasionScreenTest` | it renders from `categoryState`, the surface `LoadCategory` also fills, so a stale `category` left in it would put another collection's name above these duas |
-| Adding a dua to the tasbih | `DuaReaderScreenTest` | goes through this feature's own ViewModel, not a `hiltViewModel<TasbihViewModel>()` reach across the module boundary — and the toast is the reader's only feedback that it happened |
+| Adding a dua to the tasbih | `DuaReaderScreenTest` | goes through this feature's own ViewModel, not a `hiltViewModel<TasbihViewModel>()` reach across the module boundary — and says so in the app's snackbar, not an Android toast (no toast is shown), whose **Open** action goes to the Tasbih tab |
 | Favouriting citing the category too | same | a `DuaBookmark` is keyed on both ids; the dua's alone files the favourite under no collection |
 | Phone push vs tablet pane | `AdaptiveHadithScreenTest`, `AdaptiveDuaScreenTest` | the same tap must push a route on a phone and move the scaffold's detail pane on a tablet. Backwards, a tablet stacks a full-screen list over a layout built to show both, and a phone's rows do nothing — neither crashes, and the inner screens' own tests cannot see it because the lambda they assert on is the wrapper's choice |
 | The detail pane's second decision | same two | chapters or reader, dua list or dua, from whether the pane's args carry the second id — which the list pane built two taps earlier |
@@ -1163,9 +1191,11 @@ nothing".
 | The shared catalogue shell's two guards | `CatalogDetailScreensTest` | the FAB appears only when there is an item, and `isLoading || item == null` is **one** branch — a stale deep link leaves `isLoading = false` with no item, and without the second half the screen renders a header of nulls |
 | Three catalogues behind one search box | `NamesScreenTest` | one query reaches all three ViewModels, which is what makes the per-tab match counts mean anything; a dispatch reaching only the visible tab looks identical from the tab you are on. Clearing sends `ClearSearch`, not `Search("")` — they leave the same list, and only one keeps an empty query out of the debounced analytics flow |
 | A favourites section that is empty rendering nothing | `FavouritesScreenTest` | the check lives in `favouriteSection`, so a fourth kind of favourite cannot forget it. The whole-screen empty state is the screen's, not a section's: a reader with two starred prophets and no starred names must see the prophets |
-| The Qaida course walk, and its guards | `QaidaCourseWalkTest` | next refuses a **locked** lesson — the gate the whole progression rests on, duplicated from the screen where it is only cosmetic — previous stops at the start, and resume falls back to lesson 1 once `nextLessonId` is null. Re-selecting the open lesson is a no-op because `selectLesson` stops audio, and a `LaunchedEffect` re-fires on every recomposition |
+| Moving around the Qaida reader, and its guards | `QaidaCourseWalkTest` | re-selecting the open lesson is a no-op because `selectLesson` stops audio, and a `LaunchedEffect` re-fires on every recomposition; a line plays its own cells in order and a line from another lesson plays nothing; the highlighted cell is resolved against the **open** lesson. (A locked lesson is gated where it opens: the reader shows it locked.) |
 | Which cell is highlighted | same | resolved from the audio key against the **open** lesson's cells. Audio outlives the screen, so a clip still sounding after a lesson change must light nothing rather than a foreign tile |
-| A lesson finished during this visit, once | `QaidaReaderScreenTest` | `openedComplete` is captured from the first non-null status, so re-opening a finished lesson to practise does not put confetti in front of it — and finishing one while reading still celebrates |
+| A lesson finished during this visit, once | `QaidaCelebrationTest`, `QaidaReaderScreenTest` | the celebration is set by the **read that earned** the second or third star (`QaidaCellRecord.celebrate`), never by opening a lesson already finished; reading on does not celebrate again, and a celebration for another lesson is not shown |
+| Three stars a child can earn | `QaidaStarsTest` | half a lesson is one, all of it two, and the third needs half of it read again on a **later calendar day** than the one it was finished on — walked over days against stored rows, including a row written before the rule existed |
+| Only the taught mark is coloured | `QaidaMarksTest`, `HarakatColouringTest` | the rule runs over all 525 cells of data-v11; damma used to share fatha's colour and lesson 5's tanween groups matched nothing |
 | Where a letter is made | `QaidaLettersScreenTest` | `makhrajLabel` and `makhrajEmoji` are two `when`s over the same five-value enum, and the sheet is the only place either runs. This line is the whole of what the sheet teaches |
 | A clip resolving to the right file | `QaidaAudioManagerTest` | a drop-in under `filesDir/qaida_audio/` beats the bundled asset — the entire on-demand delivery mode, one `if`, reachable through no setting. A **truncated** download is a zero-length file that exists, and trusting `exists()` alone plays silence forever with nothing on screen to say why |
 | A tap that should do nothing | same | a cell whose `audio_key` the artifact does not carry is refused rather than queued: queuing `""` asks for `qaida/audio/.mp3`, which fails asynchronously and surfaces as a *playback error* on a tap that should simply have been ignored. A line filters the same way, and one that filters down to a single clip is played as a tap |
@@ -1186,9 +1216,9 @@ Robolectric has no media pipeline, so the player never leaves `STATE_IDLE` and n
 reaching them would mean reflecting into ExoPlayer's private listener set, and its *consumer* is
 covered instead); `DuaViewModel.filterAndSortCategories`'s search arms (10 — **genuinely dead**,
 because `searchQuery` is only ever written as `""` and the collection's search action navigates to
-`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — behind
-`QAIDA_AUDIO_UI_ENABLED`, `false` while the recordings are regenerated, with the *absence* of the
-control asserted so the test is inverted rather than deleted when the flag flips). Sharing the
+`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — it was behind
+`QAIDA_AUDIO_UI_ENABLED`; the flag is gone, and the button now appears whenever a lesson's
+recordings are ready, which `QaidaLessonLinesTest` drives). Sharing the
 hadith of the day is also uncovered: `shareBranded` hops to `Dispatchers.Default` to render a card
 before it shares anything, and that hop does not complete under the Compose test clock.
 **No `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked
@@ -1242,10 +1272,14 @@ list which is still **loading** is not called caught up.
 
 #### Fasting
 
-`FastTrackerScreenTest` (22) pins which Ramadan card shows — banner during, countdown within
+`FastTrackerScreenTest` (24) pins which Ramadan card shows — banner during, countdown within
 thirty days, neither outside, and the banner winning when both would qualify — the month-paging
 arithmetic across a year boundary in both directions, and that the exemption and note sheets
-write against the **selected** day rather than today. `FastingWindowTest` (7) supplies a fixed
+write against the **selected** day rather than today. The exemption reasons are pick-one cards:
+seven radios in one selectable group that says it holds seven, only the reason on file selected,
+a tap moving the choice rather than adding one, and none selected on a blank sheet, whose Save
+still records `OTHER`. On a 411×891dp phone the sheet opens fully, with Cancel and Save on screen
+— half-open, seven cards pushed them below the edge. `FastingWindowTest` (7) supplies a fixed
 clock through `ProvideNimazClock`'s `timeSource` seam and walks the suhoor→iftar band through all
 four of its sentences, including the half-a-schedule case a location change can leave behind.
 `FastingComingUpTest` (11) pins the upcoming-fasts list: sorted by date (built unsorted it opened
@@ -1263,7 +1297,7 @@ missed Ramadan day creates exactly **one** make-up fast however many times its s
 
 #### The tasbih
 
-`TasbihScreenTest` (17) and `TasbihSessionTest` (21) split the counter between what it shows and
+`TasbihScreenTest` (30) and `TasbihSessionTest` (21) split the counter between what it shows and
 what it stores. The count lives in Room, so a lost tap is a permanently wrong total: the session
 test pins the two-taps-during-the-insert race that used to leave an orphan session and a counter
 reading 1, that a lap writes the **within-lap** count (the database sums `currentCount + laps ×
@@ -1271,12 +1305,37 @@ target`, so writing the running total would double every lap), that switching dh
 completes the old session rather than abandoning it, and that a re-emission of the persisted
 selection does not reset a count in progress.
 
-`TasbihBeadsTest` (10) draws the strand into a software canvas: it paints edge to edge, it
-mirrors for a left-handed user — a setting with no other confirmation anywhere, since the strand
-is a `Canvas` with no text in it — each material paints in its own colours, an unknown design key
-falls back rather than blanking the counter, and one gesture is one bead whether it is a tap or a
-flick. `ChooseDhikrScreenTest` (15) pins that the tab and the search box narrow **together**, and
-that deleting a custom dhikr asks first and keeps it on cancel. `AddPresetScreenTest` (10) pins
+`TasbihBeadsTest` (19) draws the string into a software canvas: it climbs from the bottom-left
+to the top-right (mirrored for a left-handed user — a setting with no other confirmation
+anywhere, since the string is a `Canvas` with no text in it), each material paints in its own
+colours, an unknown design key falls back rather than blanking the counter, the stage is a
+`Role.Button` whose action counts (the count's live region is the chip's, pinned in
+`TasbihScreenTest`), a tap near **any corner** counts one, a swipe along the string counts **one
+however far it goes**, a swipe against it counts none, a slow drag past a third of the pull counts
+one while a short one counts none and springs back, the next bead **follows the finger** mid-drag
+with the bead behind it moving up, fast taps each count at once while the springs chase, a
+completed round snaps to the new round with the head glowing, and a counted bead is mid-flight a
+few frames in unless animations are removed, when the very next frame is already settled. Its
+recomposition test pins the performance rule: five counts recompose the strand **at most five
+times** while its frame tick advances dozens of times — the springs invalidate only the draw pass.
+`TasbihBeadGeometryTest` (21) pins the rules behind those pictures without a canvas: the curve's
+ends lie **outside** the stage, the bead radius is 5% of the width clamped to 13–19dp, and
+`BeadStrandLayout` keeps the 33-bead loop honest — the head is the first item above the gap at 0
+and within three slots below it at 31, marker 11 sits between beads 10 and 11 nearest the gap at
+11 (and every marker between its two beads at every count), no two items overlap at any count or
+pull, `layout(k, 1) == layout(k + 1, 0)` for every k so a commit never jumps, and positions follow
+`count % 33` so a 99 or 100 target keeps one strand. `BeadStrandMotion` is pinned to ripple
+outward (the bead nearest the gap arrives first), settle, snap under reduced motion and fade the
+glow; `BeadDrag` to project the finger on the gap's direction (a perpendicular drag gives 0) and
+commit past 35% or on a tap.
+
+`TasbihScreenTest` also pins the frame both modes share since the redesign: the dhikr header is
+one 48dp "Change dhikr" control that opens the list **as a sheet** and closes it on a choice
+without navigating; the count chip opens the target sheet, whose stepper and 33/99/100/1000 quick
+picks raise `SetTargetCount`; the pill holds exactly Reset and two toggles; and the old bottom
+peek is gone. `TasbihRecentDhikrTest` (3) pins the list's Recent section — newest first, each
+dhikr once, free counts skipped. `ChooseDhikrScreenTest` (24) pins that the tab and the search box narrow **together**, that
+Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. `ChooseDhikrCardLevelTest` (2) reads drawn pixels to pin that the bottom sheet's choice cards fill RAISED (a BASE card on a sheet is the sheet's own colour, only its edge showing) while the full screen keeps BASE. `AddPresetScreenTest` (10) pins
 the edit form's seeding rule: the fields are copied from the loaded preset **once**, because the
 presets flow re-emits on any write to that table and re-seeding would discard whatever the user
 had typed. `TasbihHistoryScreenTest` (9) pins the live today total and the `%d:%02d` session
@@ -1360,11 +1419,30 @@ which row is current at both ends of the day — the two regressions `PrayerCloc
 `ExpandableSearchBarTest` (14) and `NimazSearchBarOptionsTest` (5): the search bar's panel state
 machine and its autofocus. `NimazListPickerVariantsTest` (8): that the search corpus includes the
 description, because people remember a calculation method by where it is used.
+`NimazChoiceCardTest` (11): the stacked choice card — every card a radio with its selected
+state, the stack a selectable group that says how many choices it holds and where each sits, a
+chosen card exactly as big as an unchosen one, an opaque chosen tint, trailing buttons that keep
+their own taps, two columns only once the list itself is 600dp wide, and the picture tile.
+`NimazChoiceOptionsTest` (5): the option sweep — every slot in both sizes and states, the round
+picture tile, the dropdown choice row, an overflow menu mixing options with commands, and the
+select field's sheet.
 `NimazNumberStepperFieldTest` (5): typing into a stepper, its digit filter and its clamp.
 `AdaptiveSpacingTest` (5) at three window widths, `NimazThemeTest` (8) including the deliberate
 `surfaceTint` deviation from Material, `BeadColorsTest` (6), `DesignScaleTest` (5),
 `TranslationTypographyTest` (11) and the option sweeps for the components whose parameters no other
 test supplies.
+
+**The reader action pill** is pinned twice. `NimazActionPillTest` measures it — a regular pill
+is `48 + 6 + 6 = 60dp` tall, which is what "even padding" means, and a compact one 52dp — and
+asserts that a `toggle` button is a `Role.Switch` reading "On"/"Off" while a plain one is a button
+with no toggle state, and that the icon on a filled button reaches **4.5:1** on the primary, the
+reader gold and the favourite red in both themes. `NimazActionPillRenderTest` reads pixels: an on
+button is a filled circle in its colour, an off one is the bare pill, the 6dp above the buttons is
+pill, and a destructive action is error-tinted and never filled even when active.
+`NimazReaderBottomBarTest` adds that the arrows are 60dp and share the pill's centre line, that a
+two-page reader says "1 / 2" rather than drawing dots, and that a caller's own limits and position
+text win; `NimazNavArrowButtonRenderTest` measures a disabled arrow's ink at 0.30–0.46 of an
+enabled one's — the 0.38 dim, where it used to swap to a near-invisible `outlineVariant`.
 
 **160 test classes, 1,072 `@Test` methods.** No production code was changed, and **no
 `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked module,
@@ -1389,9 +1467,9 @@ against both floors and cannot be driven:
   a parameter read into a local and then not passed on is a real defect: the caller's choice is
   silently ignored, visible only on the one screen that sets it.
 
-Three smaller things are structurally out of reach and are left at zero rather than excluded:
-`SearchResultCard` and its two colour helpers in `NimazSearchBar.kt` are `private` and have no
-caller in the module; `shareFile`'s `FileProvider` lookup needs an authority declared in `:app`'s
+Two smaller things are structurally out of reach and are left at zero rather than excluded
+(a third, the never-called private `SearchResultCard` in `NimazSearchBar.kt`, has since been
+deleted as dead code): `shareFile`'s `FileProvider` lookup needs an authority declared in `:app`'s
 manifest, so a library unit test cannot reach it (`:app`'s instrumented suite does); and the cloud
 band in `PrayerSkyScene` is blitted through `ColorFilter.tint(…, BlendMode.Modulate)`, which does
 not survive Robolectric's canvas — the bake and the wrap-around double blit run, the composite
@@ -1420,27 +1498,30 @@ still works. Reuse it for anything that takes the whole `SettingsRepository`.
 |---|---|
 | `SettingsLoadTest` (24) | Every stored preference reaching the state holder that owns it, and the three string-parsed values' fallbacks — an unreadable calculation method silently becomes Muslim World League, which changes every prayer time in the app, so the telemetry error is asserted rather than the fallback alone. Also that the Quran state *collects* DataStore rather than snapshotting it, which is why a reciter picked on one screen shows on the one behind it. |
 | `SettingsEventTableTest` (51) | The whole 78-branch `when`, each event against the exact setter it must write — the crossing this module is most exposed to, since a branch that updates the right field and writes the wrong setter is invisible from the screen. Also which events rearm the alarms and which must not: a preference that changes *when* a notification fires has to reschedule, one that changes only *how* must not. |
-| `SettingsGraphTest` (5) | All twenty destinations registered, exactly once each — including the four that live under `screens/{dua,hadith,quran}` and are registered here because the module boundary follows the ViewModel axis. |
+| `SettingsGraphTest` (5) | All twenty-one destinations registered, exactly once each — including the four that live under `screens/{dua,hadith,quran}` and are registered here because the module boundary follows the ViewModel axis. |
 | `PrayerNotificationsScreenTest` (19) | The highest-stakes screen: that sunrise is not a sixth prayer (no alert style, no reminder, its toggle inside Fajr's row), and that "remind me before every prayer" writes the app-wide pair **and** all five per-prayer events — the pair alone changes no notification, which is what the control did before the per-prayer split. |
 | `NotificationSettingsScreenTest` (16), `NotificationSoundScreenTest` (14), `NotificationWeeklyScreenTest` (11), `WorshipRemindersScreenTest` (15) | The notification tree. Each hub subtitle is handed the settings that belong to it; the master switch *removes* the rows rather than dimming them; closing the voice picker stops whatever it was auditioning, by any of four routes; and the Ramadan reminders stay visible outside Ramadan — a regression to hiding them would be invisible for eleven months a year. |
 | `NotificationDiagnosticsScreenTest` (12), `NotificationDiagnosticsTest` (5) | Each badge against an arranged device state, and each row opening the system screen it reports on rather than a neighbour's. `hasProblem` is an OR, and before Android 12 exact alarms are reported allowed rather than as a fault the device cannot clear. |
 | `SyncScreenTest` (36), `SyncViewModelTest` (23) | Sync is one screen wearing seven faces chosen by an *ordered* `when`, so the ordering is the logic: a cancelled sync must not offer "Accept" for a connection the partner already dropped, and an error must outrank a completed connection, because "Sync Complete!" over a failed import tells the user their data moved when it did not. On the ViewModel side: the sender exporting on connect and the receiver not, each cancellation reason recorded separately, and the Ack that lets the other device stop waiting. Every key `SyncPayload.categories()` can produce has a label, so a new category cannot appear in the manifest as *No data* beside a real count. |
 | `WidgetsScreenTest` (11) | Six live previews built by the real `PrayerTimeCalculator` — pinned by *five formatted clock times*, because an unwired gallery renders an em dash for every one and looks entirely plausible in a screenshot. Plus the fallbacks: a blank stored name, and an unset location computing against Dublin rather than (0, 0) in the Atlantic. |
-| `LocationScreenTest` (22), `LocationViewModelTest` (24) | The GPS button's two paths, with the permission launcher answered from the test — the only way to reach the callback where "fine **or** coarse counts as granted" lives. Selecting a place writes both the preference the calculator reads and the database row the recents list is built from; a save that fails must not leave the card showing a city the calculator has never heard of. |
+| `LocationScreenTest` (37), `LocationScreenLayoutTest` (4), `LocationFormatTest` (7), `LocationViewModelTest` (45) | The GPS button's two paths, with the permission launcher answered from the test — the only way to reach the callback where "fine **or** coarse counts as granted" lives. Selecting a place writes both the preference the calculator reads and the database row the recents list is built from; a save that fails must not leave the row showing a city the calculator has never heard of. The redesign's two tabs ("Your places" / "Browse", the last one remembered through `LocationPickerSettings`), a query replacing both with highlighted results (the built-in cities answering at once, offline, and the geocoder's places merged in after; "No results" only once both have answered), only the list scrolling (the search field, the tabs and Browse's region chips stay pinned above it), the chosen city selected in Recent, Browse and the results alike, and "Location set to …" with an Undo that restores the previous preference *and* its database row and re-arms the alarms. `LocationScreenLayoutTest` measures real text (`GraphicsMode.NATIVE`) at 360dp and 130% for anything cut off, and the 800dp reading width on a tablet. |
 | `SearchSettingsScreenTest` (24) | The AI opt-in: enabling must open the disclosure sheet rather than write the preference, and a consent write that fails must say so instead of closing over a switch that quietly stayed off. Also that the last search source on cannot be switched off, since `SearchPreferences.sanitised` reads an empty set straight back as "everything" — a switch that flips itself. |
 | `AdaptiveSettingsScreenTest` (12) | The same rows behaving differently by width: navigating on a phone, opening a detail pane on a tablet, and the two that still navigate on a tablet because they are not panes. Reached without Hilt through a pre-seeded `ViewModelStore` — four ViewModels, because four of the nine panes take one of their own. |
 | `QuranSettingsScreenTest` (19), `DuaSettingsScreenTest` (11), `HadithSettingsScreenTest` (10), `SelectReciterScreenTest` (9), `SelectTranslationScreenTest` (12) | The reading settings and their two pickers. Tajweed is gated on the Madani script and *says why* it is unavailable; the colour-blind underline is gated on tajweed. The reciter preview auditions the reciter whose row it is in — that button previously played silence from a fresh ViewModel's empty playlist. |
-| `AppearanceSettingsScreenTest` (16), `LanguageScreenTest` (7), `SettingsScreenTest` (11), `PrayerSettingsScreenTest` (16), `ZakatSettingsScreenTest` (12) | Theme, language, the hub and the two calculation screens. "Follow device" is a switch above two cards, so three states are expressed through two controls and turning following *off* must land on the theme the device currently resolves to. The hub's two destructive confirmations are asserted apart, because crossing them makes "reset settings" clear every tracked prayer. |
-| `VoiceOptionCardTest` (14, `src/testDebug`) | The shared voice row: its two taps stay separate, so pressing play does not also change the user's reciter. |
+| `AppearanceSettingsScreenTest` (16), `LanguageScreenTest` (7), `SettingsScreenTest` (11), `PrayerSettingsScreenTest` (34), `ZakatSettingsScreenTest` (12) | Theme, language, the hub and the two calculation screens. "Follow device" is a switch above two cards, so three states are expressed through two controls and turning following *off* must land on the theme the device currently resolves to. The hub's two destructive confirmations are asserted apart, because crossing them makes "reset settings" clear every tracked prayer. |
+| `PrayerTimesHelpScreenTest`, `MethodTwilightTest` | "How prayer times work". It opens at the section the picker was about and is *displayed* there (a phone-height screen, not a 4000dp one), the jump cards scroll, and the reader's method, Asr rule and high-latitude rule are each marked "Yours" — three marks, no more. The angle table is pinned twice: `MethodTwilightTest` against adhan2's own parameters for every method, the screen test against what it prints. No Ramadan footnote, because adhan2 0.0.7 applies none. Under the Moon Sighting Committee neither this screen nor the high-latitude picker says "this rule changes nothing here": adhan2 ignores the rule for that method, so the rules agree in London too, and the picker shows the method's seasonal note instead (`PrayerPreviewTest` pins `ruleHasNoEffect` false there). |
+| `VoiceOptionCardTest` (15, `src/testDebug`) | The shared voice row: its two taps stay separate, so pressing play does not also change the user's reciter, and it is a choice card that says whether it is chosen. |
 
 **Two matchers were needed and are worth knowing about.** `testing/SettingsRowMatchers.kt` holds
 them. A settings row must be addressed as `hasText(title) and hasClickAction()` rather than by
-text, because a section header repeats its rows' words *and* because `NimazSettingsItem` expresses
-"disabled" by dropping its `clickable` — so a bare `onNodeWithText` lands on the raw `Text`, which
-reports neither enabled nor disabled and makes "this row is off-limits" unassertable. Inside an
-**accordion** even that fails: the accordion is a clickable card and merges its whole body into one
-node carrying every row's text and the card's own `OnClick`. There, `tappableAncestorCount(title)`
-is the assertion — an enabled row has two tappable ancestors, a disabled one has only the card.
+text, because a section header repeats its rows' words *and* because a disabled navigation
+`NimazSettingsItem` drops its `clickable` — so a bare `onNodeWithText` lands on the raw `Text`, which
+reports neither enabled nor disabled and makes "this row is off-limits" unassertable. A disabled
+*switch* row keeps a disabled `toggleable` (role Switch), so "not tappable" means no **enabled**
+click action, and that is what `assertSettingsRowNotTappable` checks. Inside an
+**accordion**, `tappableAncestorCount(title)` is the assertion: only the accordion's header is a
+tap target (its body is not merged into it), so an enabled row has one enabled tappable ancestor —
+itself — and a disabled one has none.
 
 Three things are left at zero or partly covered rather than excluded, and the shapes are worth
 recognising: **`SyncMode.NONE` in the two role helpers**, reached only from a `when` arm that has
@@ -1485,11 +1566,34 @@ and then reports that class as **0% however thoroughly it is tested**. Three cla
 were affected, and the signature is a file at 50% whose outer class is at 0% while its nested
 lambdas report normally. `:app` now measures the transformed root instead; no other module has an
 `@AndroidEntryPoint` class a unit test constructs, so the fix is in `app/build.gradle.kts` rather
-than in `build-logic`.
+than in `build-logic`. The merged `jacocoTestReport` (the PR coverage comment) reads the same
+`appTestedClassTree` for `:app`: it kept reading the compiler output after `moduleCoverage` was
+fixed, so every PR log carried the five *"does not match"* lines — `BootReceiver`,
+`AdhanDownloadService`, `AdhanPlaybackService`, `QuranAudioService`, `NimazMessagingService` —
+and the comment showed all five at 0% while the gate counted them. Those warnings came from the
+report step, never from `coverageFloor`.
+
+**A coverage number that depends on the time of day is the other trap, and it failed PR #672.**
+`PrayerNotificationScheduler` asked the wall clock for "now", and its alarms are all "the next
+one after now". After Isha nothing is left to arm today, so the prayer-alarm and pre-reminder
+code never runs and the tests that check it pass over an empty list. `:app` read 82.6% in a run
+after midnight and 79.7% in the 22:40 UTC CI run, with no source changed. The scheduler now takes
+a `java.time.Clock` (the injected constructor passes the system clock), and
+`PrayerNotificationSchedulerTest` fixes it at 03:00 on 14 October 2026 in `Europe/London` and pins
+the JVM default zone to match, because the scheduler converts prayer instants through
+`ZoneId.systemDefault()`. `:app` now reads 2,300 / 2,778 whether the suite runs in UTC,
+`America/Sao_Paulo` or `Asia/Tokyo`. Any test of "the next X after now" should take a clock the
+same way.
+
+One swing is left, and it is a race, not a clock: `QuranAudioManagerTest` starts
+`playAyahsSequentially`, whose download runs off the test dispatcher, and the test can finish
+before or after the download step. 30 lines of `QuranAudioManager` are covered in some runs and
+not others (82.8% or 81.9%), which the 80% floor absorbs. Four lines of
+`NotificationContentHelper`, reached through the `BootReceiver` tests, still follow the wall clock.
 
 | File | Pins |
 |---|---|
-| `core/util/PrayerNotificationSchedulerTest` (29) | Every alarm the app lives by, read back off `shadowOf(alarmManager).scheduledAlarms` rather than verified as a call. Nothing in the UI shows that an alarm was expected, so this class was at 1% while notifications were the app's headline feature. It pins that the midnight chain — the whole recurrence mechanism, since every other alarm is a one-shot — is armed for 00:01 tomorrow; that turning notifications off *cancels* rather than silently leaving yesterday's alarms armed; that no alarm is ever armed in the past, because Android delivers a past trigger immediately and the notification then re-posts on every reschedule for the rest of the day; and that a malformed stored khatam time falls back to 06:00 rather than throwing and taking every prayer alarm with it. Also the deliberate asymmetry `cancelAllPrayerNotifications` leaves behind: the daily summary is a recap rather than a prayer alert and survives it. |
+| `core/util/PrayerNotificationSchedulerTest` (30) | Every alarm the app lives by, at a fixed 03:00 `Clock` in a pinned London zone so the result does not depend on when the suite runs, read back off `shadowOf(alarmManager).scheduledAlarms` rather than verified as a call. Nothing in the UI shows that an alarm was expected, so this class was at 1% while notifications were the app's headline feature. It pins that the midnight chain — the whole recurrence mechanism, since every other alarm is a one-shot — is armed for 00:01 tomorrow; that turning notifications off *cancels* rather than silently leaving yesterday's alarms armed; that no alarm is ever armed in the past, because Android delivers a past trigger immediately and the notification then re-posts on every reschedule for the rest of the day; and that a malformed stored khatam time falls back to 06:00 rather than throwing and taking every prayer alarm with it. Also the deliberate asymmetry `cancelAllPrayerNotifications` leaves behind: the daily summary is a recap rather than a prayer alert and survives it. |
 | `core/util/BootReceiverTest` (31), `BootReceiverEdgesTest` (16) | Where every prayer notification is actually produced. The alert style decides sound, and the tests assert on the *channel* because that is what Android reads: a silenced prayer lands on the muted channel at low priority, vibration off lands on the no-vibration sibling, and sunrise cannot be silenced at all because it is the end of Fajr's window rather than a prayer. The adhan path pins the rule that matters religiously — a missing variant falls back to the beep and **never** to the other variant, because playing the Fajr adhan at Dhuhr is wrong — and that Do Not Disturb gates the audio only, so a reader in a meeting is still told a prayer came in. Every handler is wrapped in `catch (e: Exception)`, which is right for a receiver with nowhere to propagate to and is also why each arm needs a test to exist at all: a handler that throws on its first line looks exactly like a quiet day. |
 | `core/init/AppInitializerTest` (15) | The five startup tasks and the 5-second budget that lets the UI open regardless. A slow migration must not hold a reader at the splash screen when they opened the app to check Maghrib, and a task that throws must not stop the other four. Also that today's alarms are re-armed on every start — nothing else does it — and that an install which already has the audio does not re-download it on every cold start. |
 | `core/util/InAppUpdateManagerTest` (20) | The update banner's state machine, driven through a stubbed `AppUpdateManagerFactory`. The recoveries are the point: a failed check, a cancelled Play dialog and a flow Play refuses to launch each have to leave the banner interactive, because a banner stuck on a spinner is a dead control with no other route to the update. Play's callbacks post to the main looper, so every assertion idles it first — without that the whole class passes reading `Checking`. |

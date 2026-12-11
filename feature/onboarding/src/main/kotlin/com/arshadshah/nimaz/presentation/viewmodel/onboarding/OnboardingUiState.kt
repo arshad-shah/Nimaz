@@ -9,5 +9,6 @@ data class OnboardingUiState(
     val batteryOptimizationDisabled: Boolean = false,
     val locationDetected: Boolean = false,
     val locationName: String = "",
-    val error: String? = null
+    /** A string resource, never raw exception text, so it is shown in the app's language (S16). */
+    @androidx.annotation.StringRes val error: Int? = null
 )

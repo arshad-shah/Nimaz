@@ -185,14 +185,6 @@ class PrayerRepositoryImpl @Inject constructor(
         ishaAngle = null,
     )
 
-    override fun getPrayerTimesForRange(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        location: Location
-    ): List<PrayerTimes> {
-        return prayerTimeCalculator.calculatePrayerTimesForRange(startDate, endDate, location)
-    }
-
     override fun getPrayerRecordsForDate(date: Long): Flow<List<PrayerRecord>> {
         return prayerDao.getPrayerRecordsForDate(date).mapItems { it.toDomain() }
     }

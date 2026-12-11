@@ -1,11 +1,17 @@
 package com.arshadshah.nimaz.presentation.screens.home
 
+import com.arshadshah.nimaz.presentation.foundation.launchFirstAvailable
+import com.arshadshah.nimaz.presentation.foundation.SystemSettingsIntents
+import androidx.core.app.ActivityCompat
+import android.content.Intent
+import android.content.ContextWrapper
+import android.content.Context
+import android.app.Activity
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,12 +69,11 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
+import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import com.arshadshah.nimaz.presentation.components.molecules.AnnouncementBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
-import com.arshadshah.nimaz.presentation.components.molecules.PrayerTimeCard
-import com.arshadshah.nimaz.presentation.components.molecules.PrayerTimesSectionHeader
 import com.arshadshah.nimaz.presentation.components.organisms.EventCardUi
 import com.arshadshah.nimaz.presentation.components.organisms.EventsCarousel
 import com.arshadshah.nimaz.presentation.components.organisms.HomeAlsoTodaySection
@@ -95,6 +100,8 @@ import com.arshadshah.nimaz.presentation.viewmodel.home.HomeEvent
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel
 import kotlin.time.Instant
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.layout.fillMaxWidth
 
 /**
  * The clock-derived slice of Home. The ViewModel publishes prayer *instants*; this turns them into
@@ -165,9 +172,25 @@ fun HomeScreen(
     ) { viewModel.onEvent(HomeEvent.RefreshPermissions) }
 
 
+    val launcherContext = LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { viewModel.onEvent(HomeEvent.RefreshPermissions) }
+    ) { granted ->
+        // When Android will not show the dialog — the user has said no twice on 13+, or the
+        // device is on 12 or lower, where notifications are switched off in settings and this
+        // request answers "denied" at once — the banner's button used to do nothing at all.
+        // The system's notification settings are the only way back; send the person there.
+        val dialogPossible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            launcherContext.findActivity()?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } == true
+        if (!granted && !dialogPossible) {
+            launchFirstAvailable(SystemSettingsIntents.appNotifications(launcherContext.packageName)) {
+                launcherContext.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        viewModel.onEvent(HomeEvent.RefreshPermissions)
+    }
 
     val batteryOptimizationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -175,11 +198,7 @@ fun HomeScreen(
 
     // Date rollover: with the per-second ViewModel loop gone, nothing else notices midnight.
     // The ticker reads the system clock, so this also covers timezone and manual time changes.
-    val nowForDate by rememberNow(TickResolution.MINUTES)
-    val today = remember(nowForDate) {
-        java.time.Instant.ofEpochMilli(nowForDate.toEpochMilliseconds())
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-    }
+    val today by rememberToday()
     var lastSeenDate by remember { mutableStateOf(today) }
     LaunchedEffect(today) {
         if (today != lastSeenDate) {
@@ -187,6 +206,19 @@ fun HomeScreen(
             viewModel.onEvent(HomeEvent.RefreshPrayerTimes)
         }
     }
+
+    // The dua of the moment is picked by the hour (morning, evening, before sleep). It was picked
+    // once, when Home was built, so a Home opened at 15:00 still offered morning adhkar at 21:00.
+    // derivedStateOf keeps this to one recomposition an hour; the shared ticker pauses in the
+    // background, so coming back to the app re-checks too.
+    val nowState = rememberNow(TickResolution.MINUTES)
+    val hourOfDay by remember {
+        derivedStateOf {
+            java.time.Instant.ofEpochMilli(nowState.value.toEpochMilliseconds())
+                .atZone(java.time.ZoneId.systemDefault()).hour
+        }
+    }
+    LaunchedEffect(hourOfDay) { viewModel.onEvent(HomeEvent.RefreshDailyDua(hourOfDay)) }
 
     val windowSizeClass = currentWindowSizeClass()
 
@@ -271,7 +303,7 @@ fun HomeScreen(
                             notificationPermissionLauncher = notificationPermissionLauncher,
                             locationPermissionLauncher = locationPermissionLauncher,
                             batteryOptimizationLauncher = batteryOptimizationLauncher,
-                            viewModel = viewModel,
+                            onEvent = viewModel::onEvent,
                         )
                         HomeDynamicTopBar(
                             transitionProgress = topBarProgress,
@@ -300,10 +332,13 @@ fun HomeScreen(
                         onOpenAnnouncementRoute = onOpenAnnouncementRoute,
                         onOpenWorship = onOpenWorship,
                         onTogglePrayer = { viewModel.onEvent(HomeEvent.TogglePrayerStatus(it)) },
+                        onSetPrayerStatus = { type, status -> viewModel.onEvent(HomeEvent.SetPrayerStatus(type, status)) },
+                        onNavigateToAlKahf = onNavigateToAlKahf,
+                        onNavigateToDua = onNavigateToDua,
                         notificationPermissionLauncher = notificationPermissionLauncher,
                         locationPermissionLauncher = locationPermissionLauncher,
                         batteryOptimizationLauncher = batteryOptimizationLauncher,
-                        viewModel = viewModel,
+                        onEvent = viewModel::onEvent,
                     )
                 }
             }
@@ -335,12 +370,13 @@ private fun HomeCompactContent(
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    viewModel: HomeViewModel,
+    onEvent: (HomeEvent) -> Unit,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(
@@ -350,94 +386,99 @@ private fun HomeCompactContent(
         notificationPermissionLauncher = notificationPermissionLauncher,
         locationPermissionLauncher = locationPermissionLauncher,
         batteryOptimizationLauncher = batteryOptimizationLauncher,
-        getBatteryIntent = { batteryOptimizationIntent(activityContext) },
+        getBatteryIntents = { SystemSettingsIntents.batteryOptimization(activityContext.packageName) },
     )
 
-    LazyColumn(
+    NimazScrollbarBox(
         state = listState,
-        // Tagged so behavior tests can scroll to entries below the fold ("Also today"
-        // sits under the hero, the banner slot and the prayer card).
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(ScreenTags.HomeList),
+        modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "hero") {
-            HomeHero(
-                hijriDate = state.hijriDate,
-                gregorianDate = gregorianDate,
-                nextPrayer = homeClock.nextPrayer,
-                nextPrayerAt = homeClock.nextPrayerAt,
-                sunriseFraction = state.sunriseFraction,
-                sunsetFraction = state.sunsetFraction,
-            )
-        }
+        LazyColumn(
+            state = listState,
+            // Tagged so behavior tests can scroll to entries below the fold ("Also today"
+            // sits under the hero, the banner slot and the prayer card).
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(ScreenTags.HomeList),
+        ) {
+            item(key = "hero") {
+                HomeHero(
+                    hijriDate = state.hijriDate,
+                    gregorianDate = gregorianDate,
+                    nextPrayer = homeClock.nextPrayer,
+                    nextPrayerAt = homeClock.nextPrayerAt,
+                    sunriseFraction = state.sunriseFraction,
+                    sunsetFraction = state.sunsetFraction,
+                )
+            }
 
-        val hasAnyBanner = banners.isNotEmpty() || announcementState.announcement != null
-        if (hasAnyBanner) {
-            item(key = "banner_slot") {
-                val allBannerItems = remember(announcementState.announcement, banners) {
-                    buildList {
-                        val ann = announcementState.announcement
-                        if (ann != null) {
-                            add(HomeBannerItem(
-                                id = ann.id,
-                                icon = announcementIcon(ann.type),
-                                title = ann.title,
-                                subtitle = ann.body,
-                                variant = announcementVariant(ann.type),
-                                actionLabel = if (announcementState.showCta) ann.ctaLabel else null,
-                                onAction = if (announcementState.showCta) onAnnouncementCta else null,
-                                dismissable = ann.dismissable,
-                                onDismiss = if (ann.dismissable) onAnnouncementDismiss else null,
-                            ))
+            val hasAnyBanner = banners.isNotEmpty() || announcementState.announcement != null
+            if (hasAnyBanner) {
+                item(key = "banner_slot") {
+                    val allBannerItems = remember(announcementState.announcement, banners) {
+                        buildList {
+                            val ann = announcementState.announcement
+                            if (ann != null) {
+                                add(HomeBannerItem(
+                                    id = ann.id,
+                                    icon = announcementIcon(ann.type),
+                                    title = ann.title,
+                                    subtitle = ann.body,
+                                    variant = announcementVariant(ann.type),
+                                    actionLabel = if (announcementState.showCta) ann.ctaLabel else null,
+                                    onAction = if (announcementState.showCta) onAnnouncementCta else null,
+                                    dismissable = ann.dismissable,
+                                    onDismiss = if (ann.dismissable) onAnnouncementDismiss else null,
+                                ))
+                            }
+                            addAll(banners)
                         }
-                        addAll(banners)
                     }
+                    HomeBannerSlot(
+                        items = allBannerItems,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+                    )
                 }
-                HomeBannerSlot(
-                    items = allBannerItems,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            }
+
+            // Today's Islamic occasion — Mawlid, Ashura, an Eid, a pushed celebration. Above the
+            // prayer card on purpose: it appears on a handful of days a year, and on one of those
+            // days it is the more important thing on the screen.
+            if (state.celebrationCards.isNotEmpty()) {
+                item(key = "occasions") {
+                    HomeOccasionsSection(
+                        cards = state.celebrationCards,
+                        onOpenRoute = onOpenAnnouncementRoute,
+                        onDismiss = { id -> onEvent(HomeEvent.DismissCelebration(id)) },
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+
+            item(key = "prayer_section") {
+                HomePrayerCard(
+                    prayers = homeClock.prayers,
+                    onSettingsClick = onNavigateToPrayerSettings,
+                    onTrackerClick = onNavigateToPrayerTracker,
+                    onTogglePrayer = onTogglePrayer,
+                    onSetPrayerStatus = onSetPrayerStatus,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                 )
             }
-        }
 
-        // Today's Islamic occasion — Mawlid, Ashura, an Eid, a pushed celebration. Above the
-        // prayer card on purpose: it appears on a handful of days a year, and on one of those
-        // days it is the more important thing on the screen.
-        if (state.celebrationCards.isNotEmpty()) {
-            item(key = "occasions") {
-                HomeOccasionsSection(
-                    cards = state.celebrationCards,
-                    onOpenRoute = onOpenAnnouncementRoute,
-                    onDismiss = { viewModel.onEvent(HomeEvent.DismissAnnouncement) },
-                    modifier = Modifier.padding(top = 12.dp),
+            item(key = "also_today") {
+                HomeAlsoTodaySection(
+                    isFriday = state.isFriday,
+                    dailyHadith = state.dailyHadith,
+                    dailyDua = state.dailyDua,
+                    worshipCard = state.worshipCard,
+                    onNavigateToAlKahf = onNavigateToAlKahf,
+                    onOpenHadith = state.dailyHadithId?.let { id -> { onOpenHadith(id) } } ?: {},
+                    onNavigateToDua = onNavigateToDua,
+                    onOpenWorship = onOpenWorship,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 34.dp),
                 )
             }
-        }
-
-        item(key = "prayer_section") {
-            HomePrayerCard(
-                prayers = homeClock.prayers,
-                onSettingsClick = onNavigateToPrayerSettings,
-                onTrackerClick = onNavigateToPrayerTracker,
-                onTogglePrayer = onTogglePrayer,
-                onSetPrayerStatus = onSetPrayerStatus,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            )
-        }
-
-        item(key = "also_today") {
-            HomeAlsoTodaySection(
-                isFriday = state.isFriday,
-                dailyHadith = state.dailyHadith,
-                dailyDua = state.dailyDua,
-                worshipCard = state.worshipCard,
-                onNavigateToAlKahf = onNavigateToAlKahf,
-                onOpenHadith = state.dailyHadithId?.let { id -> { onOpenHadith(id) } } ?: {},
-                onNavigateToDua = onNavigateToDua,
-                onOpenWorship = onOpenWorship,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 34.dp),
-            )
         }
     }
 }
@@ -460,15 +501,19 @@ private fun HomeTabletContent(
     onOpenAnnouncementRoute: (String) -> Unit,
     onOpenWorship: (WorshipReminderType) -> Unit,
     onTogglePrayer: (PrayerType) -> Unit,
+    onSetPrayerStatus: (PrayerType, PrayerStatus) -> Unit,
+    onNavigateToAlKahf: () -> Unit,
+    onNavigateToDua: (duaId: String) -> Unit,
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    viewModel: HomeViewModel,
+    onEvent: (HomeEvent) -> Unit,
 ) {
     val activityContext = LocalContext.current
-    val gregorianDate = remember {
-        java.time.LocalDate.now().formatFullDate()
-    }
+    // Keyed on the shared ticker's date, not read once: left open overnight the header kept
+    // naming the day the screen was opened (P9).
+    val today by rememberToday()
+    val gregorianDate = remember(today) { today.formatFullDate() }
     val homeClock = rememberHomeClock(state)
 
     val banners = buildHomeBannerItems(
@@ -478,7 +523,7 @@ private fun HomeTabletContent(
         notificationPermissionLauncher = notificationPermissionLauncher,
         locationPermissionLauncher = locationPermissionLauncher,
         batteryOptimizationLauncher = batteryOptimizationLauncher,
-        getBatteryIntent = { batteryOptimizationIntent(activityContext) },
+        getBatteryIntents = { SystemSettingsIntents.batteryOptimization(activityContext.packageName) },
     )
 
     Column(
@@ -541,7 +586,7 @@ private fun HomeTabletContent(
                 occasionEventCards(
                     cards = state.celebrationCards,
                     onOpenRoute = onOpenAnnouncementRoute,
-                    onDismiss = { viewModel.onEvent(HomeEvent.DismissAnnouncement) },
+                    onDismiss = { id -> onEvent(HomeEvent.DismissCelebration(id)) },
                 )
             )
         }
@@ -560,61 +605,79 @@ private fun HomeTabletContent(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Left column: Prayer times
-            LazyColumn(
+            val scrollbarState = rememberLazyListState()
+            NimazScrollbarBox(
+                state = scrollbarState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
             ) {
-                item("prayer_times_header") {
-                    PrayerTimesSectionHeader(
-                        passedCount = homeClock.prayers.count { it.isPassed },
-                        upcomingCount = homeClock.prayers.count { !it.isPassed },
-                        onSettingsClick = onNavigateToPrayerSettings,
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp, vertical = 8.dp)
-                            .clickable { onNavigateToPrayerTimes() }
-                    )
-                }
-
-                items(homeClock.prayers, key = { it.type }) { prayer ->
-                    PrayerTimeCard(
-                        prayer = prayer,
-                        isActive = prayer.isNext,
-                        onClick = { onNavigateToPrayerTracker() },
-                        onToggle = { onTogglePrayer(prayer.type) },
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                    )
+                LazyColumn(
+                    state = scrollbarState,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    // The phone's prayer card, header and status picker included (U5). The
+                    // tablet had only a tick per prayer — no on time / late / made up — and its
+                    // section header was a tap target with a settings button inside it.
+                    item("prayer_card") {
+                        HomePrayerCard(
+                            prayers = homeClock.prayers,
+                            onSettingsClick = onNavigateToPrayerSettings,
+                            onTrackerClick = onNavigateToPrayerTracker,
+                            onTogglePrayer = onTogglePrayer,
+                            onSetPrayerStatus = onSetPrayerStatus,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        )
+                    }
                 }
             }
 
             // Right column: Progress + Today info
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            val scrollbarScrollState = rememberScrollState()
+            NimazScrollbarBox(
+                state = scrollbarScrollState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
-                TodaysProgressCard(
-                    prayerTimes = homeClock.prayers,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TodaysProgressCard(
+                        prayerTimes = homeClock.prayers,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
 
-                NimazSectionHeader(
-                    title = stringResource(R.string.today),
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-                TodayInfoCards(
-                    fastingToday = state.fastingToday,
-                    dailyHadith = state.dailyHadith,
-                    dailyHadithReference = state.dailyHadithReference,
-                    dailyHadithGrade = state.dailyHadithGrade,
-                    dailyDua = state.dailyDua,
-                    onHadithClick = state.dailyHadithId?.let { id -> { onOpenHadith(id) } },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                    NimazSectionHeader(
+                        title = stringResource(R.string.today),
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    TodayInfoCards(
+                        fastingToday = state.fastingToday,
+                        dailyHadith = state.dailyHadith,
+                        dailyHadithReference = state.dailyHadithReference,
+                        dailyHadithGrade = state.dailyHadithGrade,
+                        dailyDua = state.dailyDua,
+                        onHadithClick = state.dailyHadithId?.let { id -> { onOpenHadith(id) } },
+                        onDuaClick = state.dailyDua?.let { dua -> { onNavigateToDua(dua.duaId) } },
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    // Friday's Al-Kahf row, which only the phone layout had (U5). The hadith,
+                    // dua and worship reminder are already above, so the row stands alone.
+                    HomeAlsoTodaySection(
+                        isFriday = state.isFriday,
+                        dailyHadith = null,
+                        dailyDua = null,
+                        worshipCard = null,
+                        onNavigateToAlKahf = onNavigateToAlKahf,
+                        onOpenHadith = {},
+                        onNavigateToDua = onNavigateToDua,
+                        onOpenWorship = onOpenWorship,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
         }
     }
@@ -639,7 +702,7 @@ private fun buildHomeBannerItems(
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    getBatteryIntent: () -> android.content.Intent,
+    getBatteryIntents: () -> List<android.content.Intent>,
 ): List<HomeBannerItem> {
     val notificationsDisabledTitle = stringResource(R.string.notifications_disabled_title)
     val locationTitle = stringResource(R.string.location_permission_title)
@@ -671,11 +734,9 @@ private fun buildHomeBannerItems(
                     variant = HomeBannerVariant.WARNING,
                     subtitle = notificationsSubtitle,
                     actionLabel = enable,
-                    onAction = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
+                    // On every version: the result callback sends the person to the system settings
+                    // whenever Android will not show the dialog (see the launcher).
+                    onAction = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
                 )
             )
         }
@@ -708,7 +769,9 @@ private fun buildHomeBannerItems(
                     variant = HomeBannerVariant.WARNING,
                     subtitle = batterySubtitle,
                     actionLabel = fix,
-                    onAction = { batteryOptimizationLauncher.launch(getBatteryIntent()) },
+                    onAction = {
+                        launchFirstAvailable(getBatteryIntents()) { batteryOptimizationLauncher.launch(it) }
+                    },
                 )
             )
         }
@@ -769,9 +832,11 @@ private fun buildHomeBannerItems(
  * returned an `android.content.Intent` to the UI, which is the dependency arrow pointing the wrong
  * way — see `PowerSettings`' KDoc, which called out this exact duplicate pair.
  */
-private fun batteryOptimizationIntent(ctx: android.content.Context): android.content.Intent =
-    android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-        .apply { data = android.net.Uri.parse("package:" + ctx.packageName) }
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 private fun announcementVariant(type: AnnouncementType): HomeBannerVariant = when (type) {
     AnnouncementType.CELEBRATION -> HomeBannerVariant.EVENT

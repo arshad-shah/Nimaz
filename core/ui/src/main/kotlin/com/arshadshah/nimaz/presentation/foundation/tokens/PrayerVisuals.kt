@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -68,6 +71,28 @@ fun getArabicPrayerName(prayerType: PrayerType?): String {
     }
 }
 
+/**
+ * The string resource naming [prayerType] in the app's language.
+ *
+ * **This, never [PrayerType.displayName], is what goes on screen.** `displayName` is the domain's
+ * English label (the domain layer has no resources); printing it put "Sunrise" on German Home and
+ * "Fajr" on Turkish Prayer Times, where Turkish says "Sabah". Widgets and notifications have their
+ * own lookups (`prayerShortNameRes`, `NotificationContentHelper.prayerLabel`).
+ */
+@StringRes
+fun prayerNameRes(prayerType: PrayerType): Int = when (prayerType) {
+    PrayerType.FAJR -> R.string.prayer_fajr
+    PrayerType.SUNRISE -> R.string.prayer_sunrise
+    PrayerType.DHUHR -> R.string.prayer_dhuhr
+    PrayerType.ASR -> R.string.prayer_asr
+    PrayerType.MAGHRIB -> R.string.prayer_maghrib
+    PrayerType.ISHA -> R.string.prayer_isha
+}
+
+/** [prayerType]'s name in the app's language. See [prayerNameRes]. */
+@Composable
+fun localizedPrayerName(prayerType: PrayerType): String = stringResource(prayerNameRes(prayerType))
+
 
 // ==================== PREVIEWS ====================
 
@@ -97,12 +122,12 @@ private fun PrayerVisualsShowcase() {
                 )
                 _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazIcon(
                     imageVector = getPrayerIcon(prayer),
-                    contentDescription = prayer.displayName,
+                    contentDescription = localizedPrayerName(prayer),
                     iconSize = 28.dp,
                     tint = color
                 )
                 Text(
-                    text = prayer.displayName,
+                    text = localizedPrayerName(prayer),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 // Arabic must not be drawn in a body style: Outfit and Plus Jakarta carry no

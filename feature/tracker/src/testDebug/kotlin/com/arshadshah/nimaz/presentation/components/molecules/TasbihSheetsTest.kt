@@ -1,13 +1,15 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.molecules.tasbih.BeadDesignPickerSheet
-import com.arshadshah.nimaz.presentation.components.molecules.tasbih.CurrentTasbihSheet
+import com.arshadshah.nimaz.presentation.components.molecules.tasbih.TasbihTargetSheet
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -55,54 +57,77 @@ class TasbihSheetsTest {
     }
 
     @Test
-    fun `current tasbih sheet renders with a preset`() {
+    fun `the chosen bead design says it is selected, and a tap picks another`() {
+        var picked: String? = null
         composeRule.setThemedContent {
-            CurrentTasbihSheet(
+            BeadDesignPickerSheet(
+                selectedKey = "wood",
+                onSelect = { picked = it },
+                leftHanded = false,
+                onToggleHanded = {},
+                onDismiss = {}
+            )
+        }
+        composeRule.waitForIdle()
+        fun bead(label: String) = composeRule.onNode(
+            androidx.compose.ui.test.hasText(label) and
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.Role,
+                    androidx.compose.ui.semantics.Role.RadioButton,
+                )
+        )
+        bead("Wood").assertIsSelected()
+        bead("Pearl").assertIsNotSelected().performClick()
+        assertThat(picked).isEqualTo("pearl")
+    }
+
+    @Test
+    fun `the target sheet shows the dhikr, Target, Today and Laps`() {
+        composeRule.setThemedContent {
+            TasbihTargetSheet(
                 preset = samplePreset(),
                 targetCount = 33,
                 totalToday = 66,
                 laps = 2,
-                onChangeDhikr = {},
                 onTargetChange = {},
                 onDismiss = {}
             )
         }
         composeRule.waitForIdle()
-        // The preset's translation and the always-present Change Dhikr action
-        // prove the sheet composed its preset branch and rendered.
+
+        composeRule.onNodeWithText("SubhanAllah").assertIsDisplayed()
         composeRule.onNodeWithText("Glory be to Allah").assertIsDisplayed()
-        composeRule.onNodeWithText("Change Dhikr").assertIsDisplayed()
+        composeRule.onNodeWithText("66").assertIsDisplayed()
+        composeRule.onNodeWithText("TODAY").assertIsDisplayed()
+        // Changing the dhikr is the header's job now; this sheet no longer offers it.
+        composeRule.onNodeWithText("Change Dhikr").assertDoesNotExist()
     }
 
     @Test
-    fun `current tasbih sheet renders free-count branch when preset is null`() {
+    fun `the target sheet reads as a free count when no dhikr is chosen`() {
         composeRule.setThemedContent {
-            CurrentTasbihSheet(
+            TasbihTargetSheet(
                 preset = null,
                 targetCount = 100,
                 totalToday = 0,
                 laps = 0,
-                onChangeDhikr = {},
                 onTargetChange = {},
                 onDismiss = {}
             )
         }
         composeRule.waitForIdle()
-        // The "Free Count" label only appears when preset is null, proving the
-        // free-count branch composed.
+
         composeRule.onNodeWithText("Free Count").assertIsDisplayed()
-        composeRule.onNodeWithText("Change Dhikr").assertIsDisplayed()
     }
 
     @Test
-    fun `the current sheet shows a preset's reference and transliteration`() {
+    fun `the target sheet shows a preset's reference`() {
         composeRule.setThemedContent {
-            CurrentTasbihSheet(
+            TasbihTargetSheet(
                 preset = samplePreset(),
                 targetCount = 33,
                 totalToday = 66,
                 laps = 2,
-                onChangeDhikr = {},
                 onTargetChange = {},
                 onDismiss = {}
             )
@@ -113,55 +138,49 @@ class TasbihSheetsTest {
         // between a remembrance and a claim about one. It is optional, so it renders only when
         // the preset carries it, which is exactly the arm that goes unnoticed when it breaks.
         composeRule.onNodeWithText("Sahih Muslim").assertIsDisplayed()
-        composeRule.onNodeWithText("SubhanAllah").assertIsDisplayed()
     }
 
     @Test
-    fun `a preset with no reference or transliteration renders neither`() {
+    fun `a preset with no reference or translation renders neither`() {
         composeRule.setThemedContent {
-            CurrentTasbihSheet(
-                preset = samplePreset().copy(
-                    transliteration = null,
-                    reference = null,
-                    arabicText = null,
-                ),
+            TasbihTargetSheet(
+                preset = samplePreset().copy(reference = null, translation = null),
                 targetCount = 33,
                 totalToday = 0,
                 laps = 0,
-                onChangeDhikr = {},
                 onTargetChange = {},
                 onDismiss = {}
             )
         }
         composeRule.waitForIdle()
 
-        // A bare custom dhikr is the common case — no blank lines where the optional parts
-        // would be, and the translation still standing in as the name.
         composeRule.onNodeWithText("Sahih Muslim").assertDoesNotExist()
-        composeRule.onNodeWithText("Glory be to Allah").assertIsDisplayed()
+        composeRule.onNodeWithText("Glory be to Allah").assertDoesNotExist()
+        composeRule.onNodeWithText("SubhanAllah").assertIsDisplayed()
     }
 
     @Test
-    fun `the free count sheet dials the target`() {
-        var target = 100
+    fun `the target sheet dials the target for a preset too`() {
+        var target = 33
         composeRule.setThemedContent {
-            CurrentTasbihSheet(
-                preset = null,
-                targetCount = 100,
+            TasbihTargetSheet(
+                preset = samplePreset(),
+                targetCount = 33,
                 totalToday = 0,
                 laps = 0,
-                onChangeDhikr = {},
                 onTargetChange = { target = it },
                 onDismiss = {}
             )
         }
         composeRule.waitForIdle()
 
-        // The stepper is offered only for a free count — a preset's target is the preset's, and
-        // this is the one place a user can set their own.
-        composeRule.onNodeWithContentDescription("Increase").performClick()
+        // The stepper used to be offered only for a free count; the chip's sheet offers it for
+        // every dhikr, with quick picks.
+        composeRule.onNodeWithContentDescription("Increase", substring = true).performClick()
+        assertThat(target).isEqualTo(34)
 
-        assertThat(target).isGreaterThan(100)
+        composeRule.onNodeWithText("99").performClick()
+        assertThat(target).isEqualTo(99)
     }
 
     @Test

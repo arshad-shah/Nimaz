@@ -37,6 +37,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.foundation.tokens.getArabicPrayerName
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerIcon
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlin.time.Instant
@@ -56,6 +57,7 @@ fun PrayerTimeCard(
     showToggle: Boolean = true
 ) {
     val prayerColor = getPrayerColor(prayer.type)
+    val prayerName = localizedPrayerName(prayer.type)
     val isPrayed = prayer.prayerStatus == PrayerStatus.PRAYED
     val isSunrise = prayer.type == PrayerType.SUNRISE || !showToggle
 
@@ -107,7 +109,7 @@ fun PrayerTimeCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = prayer.name,
+                            text = prayerName,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -147,7 +149,7 @@ fun PrayerTimeCard(
                             } else {
                                 R.string.a11y_prayer_state_not_recorded
                             },
-                            prayer.name,
+                            prayerName,
                         ),
                     )
                 } else {

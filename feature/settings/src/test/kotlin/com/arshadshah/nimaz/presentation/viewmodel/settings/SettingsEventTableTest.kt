@@ -13,6 +13,7 @@ import com.arshadshah.nimaz.testing.testLocation
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,6 +86,46 @@ class SettingsEventTableTest {
         coVerify { repo.mock.setThemeMode("system") }
     }
 
+    /**
+     * S11: "apply to all prayers" was twelve events and twelve full alarm rebuilds, launched at
+     * once and racing each other. One event now: every preference written, then one reschedule.
+     */
+    @Test
+    fun `a reminder for all prayers writes every prayer and reschedules once`() {
+        send(SettingsEvent.SetReminderForAllPrayers(enabled = true, minutes = 20))
+
+        coVerify { repo.mock.setShowReminderBefore(true) }
+        coVerify { repo.mock.setNotificationReminderMinutes(20) }
+        PrayerAlertStyle.PRAYER_KEYS.forEach { prayer ->
+            coVerify { repo.mock.setPrayerReminderEnabled(prayer, true) }
+            coVerify { repo.mock.setPrayerReminderMinutes(prayer, 20) }
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
+        assertThat(viewModel.notificationState.value.reminderOffsets.values).containsExactly(20, 20, 20, 20, 20)
+    }
+
+    @Test
+    fun `reschedules asked for while one runs fold into one more, never a parallel one`() {
+        var running = 0
+        var maxRunning = 0
+        coEvery { harness.rescheduleNotifications.invoke() } coAnswers {
+            running++
+            maxRunning = maxOf(maxRunning, running)
+            kotlinx.coroutines.delay(100)
+            running--
+        }
+
+        send(
+            SettingsEvent.SetPrayerReminderEnabled("fajr", true),
+            SettingsEvent.SetPrayerReminderEnabled("dhuhr", true),
+            SettingsEvent.SetPrayerReminderEnabled("asr", true),
+            SettingsEvent.SetPrayerReminderEnabled("maghrib", true),
+        )
+
+        assertThat(maxRunning).isEqualTo(1)
+        coVerify(atMost = 2) { harness.rescheduleNotifications.invoke() }
+    }
+
     @Test
     fun `choosing a language persists its code, applies the locale and asks for a restart`() {
         // Three things must happen together: the code is stored, the locale is applied *now*
@@ -96,6 +137,21 @@ class SettingsEventTableTest {
         coVerify { repo.mock.setAppLanguage("fr") }
         coVerify { harness.appLocale.apply("fr") }
         assertThat(viewModel.shouldRestart.value).isTrue()
+    }
+
+    /**
+     * S10: picking the language already in use rewrote it, re-applied it and raised the restart
+     * flag — restarting (or recreating) the app for nothing.
+     */
+    @Test
+    fun `choosing the language already in use changes nothing and restarts nothing`() {
+        repo.appLanguage.value = "tr"
+
+        send(SettingsEvent.SetLanguage(AppLanguage.TURKISH))
+
+        coVerify(exactly = 0) { repo.mock.setAppLanguage(any()) }
+        coVerify(exactly = 0) { harness.appLocale.apply(any()) }
+        assertThat(viewModel.shouldRestart.value).isFalse()
     }
 
     @Test
@@ -348,7 +404,13 @@ class SettingsEventTableTest {
         assertThat(viewModel.notificationState.value.showReminderBefore).isFalse()
         coVerify { repo.mock.setNotificationReminderMinutes(30) }
         coVerify { repo.mock.setShowReminderBefore(false) }
-        coVerify(exactly = 2) { harness.rescheduleNotifications.invoke() }
+        // Both rearm — as one rebuild after the last write, not one per change (S11: requests
+        // made while a rebuild is pending fold into it).
+        coVerifyOrder {
+            repo.mock.setShowReminderBefore(false)
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test
@@ -388,7 +450,12 @@ class SettingsEventTableTest {
         coVerify { repo.mock.setWorshipReminderEnabled("tahajjud", true) }
         coVerify { repo.mock.setWorshipReminderOffset("suhoor", 45) }
         coVerify { repo.mock.setWorshipReminderMode("witr", "before_fajr") }
-        coVerify(exactly = 3) { harness.rescheduleNotifications.invoke() }
+        // Three changes in one burst, one rebuild after the last of them (S11).
+        coVerifyOrder {
+            repo.mock.setWorshipReminderMode("witr", "before_fajr")
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test
@@ -433,10 +500,25 @@ class SettingsEventTableTest {
     }
 
     @Test
+    fun `previewing a voice plays that voice and does not choose it`() {
+        // S9: the stored voice stays put; only the auditioned one plays.
+        coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns true
+        val stored = viewModel.notificationState.value.selectedAdhanSound
+        val other = AdhanSound.entries.first { it.name != stored }
+
+        send(SettingsEvent.PreviewAdhanSound(other.name))
+
+        coVerify { harness.adhanAudioManager.preview(other, false) }
+        coVerify(exactly = 0) { repo.mock.setSelectedAdhanSound(any()) }
+        coVerify(exactly = 0) { harness.adhanDownloader.download(any()) }
+        assertThat(viewModel.notificationState.value.selectedAdhanSound).isEqualTo(stored)
+    }
+
+    @Test
     fun `previewing an adhan already on disk plays it without downloading`() {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns true
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         coVerify { harness.adhanAudioManager.preview(any(), false) }
         assertThat(viewModel.adhanPreviewError.value).isNull()
@@ -449,9 +531,9 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns false
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
-        assertThat(viewModel.adhanPreviewError.value).contains("internet connection")
+        assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed)
         coVerify(exactly = 0) { harness.adhanAudioManager.preview(any(), any()) }
     }
 
@@ -460,7 +542,7 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns true
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
         coVerify { harness.adhanAudioManager.preview(any(), false) }
         assertThat(viewModel.adhanPreviewError.value).isNull()
@@ -472,9 +554,10 @@ class SettingsEventTableTest {
         coEvery { harness.adhanAudioManager.preview(any(), any()) } throws
             IllegalStateException("codec missing")
 
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
 
-        assertThat(viewModel.adhanPreviewError.value).contains("codec missing")
+        // S16: no raw exception text ("codec missing") reaches the screen.
+        assertThat(viewModel.adhanPreviewError.value).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_adhan_preview_failed)
         assertThat(harness.telemetry.errors.map { it.type }).contains("adhan_preview")
     }
 
@@ -482,7 +565,7 @@ class SettingsEventTableTest {
     fun `the preview error can be dismissed`() {
         coEvery { harness.adhanAudioManager.isFullyDownloaded(any()) } returns false
         coEvery { harness.adhanAudioManager.downloadAdhanWithFajr(any()) } returns false
-        send(SettingsEvent.PreviewAdhanSound)
+        send(SettingsEvent.PreviewAdhanSound(AdhanSound.MISHARY.name))
         assertThat(viewModel.adhanPreviewError.value).isNotNull()
 
         viewModel.clearAdhanPreviewError()
@@ -650,6 +733,25 @@ class SettingsEventTableTest {
         send(SettingsEvent.SetCurrentLocation(testLocation(id = 0L, name = "Cairo")))
 
         coVerify { harness.prayerUseCases.setCurrentLocation.invoke(77L) }
+    }
+
+    /**
+     * S2: making a saved place current must also move the coordinates the alarms are computed
+     * from, and re-arm them — it only flagged the database row, so prayer times and alerts
+     * stayed on the previous city.
+     */
+    @Test
+    fun `choosing a location stores its coordinates and re-arms the alarms once`() {
+        coEvery { harness.prayerUseCases.insertLocation.invoke(any()) } returns 77L
+        val cairo = testLocation(id = 0L, name = "Cairo")
+
+        send(SettingsEvent.SetCurrentLocation(cairo))
+
+        coVerifyOrder {
+            harness.repo.mock.updateLocation(cairo.latitude, cairo.longitude, any())
+            harness.rescheduleNotifications.invoke()
+        }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
     }
 
     @Test

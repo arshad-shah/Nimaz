@@ -1,6 +1,11 @@
 package com.arshadshah.nimaz.presentation.screens.hadith
 
+import androidx.compose.runtime.remember
 import com.arshadshah.nimaz.presentation.components.molecules.hadithGradeDisplay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.molecules.HadithGradeChip
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -40,17 +45,12 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -90,11 +90,12 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
 import kotlinx.coroutines.launch
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,24 +152,28 @@ fun HadithReaderScreen(
 
     NimazScreenScaffold(
         topBar = {
+            // The book names the reader and the chapter goes underneath it. The chapter's own
+            // name used to be the title, and some collections ship it as just "Chapter 1" — so
+            // the bar read "Chapter 1" twice.
+            val chapterLabel = state.chapter?.let { hadithChapterLabel(it) }
+            val bookName = state.book?.nameEnglish
             NimazBackTopAppBar(
-                title = state.chapter?.nameEnglish
+                title = bookName
+                    ?: chapterLabel
                     ?: gradeTitle(grade)
                     ?: stringResource(R.string.loading),
-                subtitle = state.chapter?.let {
-                    stringResource(R.string.hadith_chapter_format, it.chapterNumber)
-                } ?: grade?.let {
-                    stringResource(R.string.hadith_count_format, hadiths.size.toString())
-                },
+                subtitle = chapterLabel?.takeIf { bookName != null }
+                    ?: grade?.let {
+                        stringResource(R.string.hadith_count_format, hadiths.size.toString())
+                    },
                 onBackClick = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.hadith_settings),
-                            variant = NimazIconVariant.MUTED
-                        )
-                    }
+                    NimazIconButton(
+                        icon = Icons.Default.Settings,
+                        onClick = onNavigateToSettings,
+                        contentDescription = stringResource(R.string.hadith_settings),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
                 }
             )
         },
@@ -263,89 +268,89 @@ private fun HadithPage(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val minColumnHeight = maxHeight
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = AdaptiveSpacing.maxReadableWidth())
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-                .heightIn(min = minColumnHeight),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (grade != null || !hadith.narratorName.isNullOrEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(
-                        6.dp,
-                        Alignment.CenterHorizontally
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    grade?.let { HadithGradeChip(label = it.label, color = it.color) }
-                    hadith.narratorName?.trim()?.takeIf { it.isNotBlank() }?.let { narrator ->
-                        // The dataset's narrator field already includes the
-                        // "Narrated by …" prefix; only add it when it's missing.
-                        val narratorText = if (narrator.startsWith("narrat", ignoreCase = true)) {
-                            narrator
-                        } else {
-                            stringResource(R.string.hadith_narrated_by_format, narrator)
+        val scrollState = rememberScrollState()
+        NimazScrollbarBox(state = scrollState, modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = AdaptiveSpacing.maxReadableWidth())
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .heightIn(min = minColumnHeight),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (grade != null || !hadith.narratorName.isNullOrEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(
+                            6.dp,
+                            Alignment.CenterHorizontally
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        grade?.let { HadithGradeChip(label = it.label, color = it.color) }
+                        hadith.narratorName?.trim()?.takeIf { it.isNotBlank() }?.let { narrator ->
+                            // The dataset's narrator field already includes the
+                            // "Narrated by …" prefix; only add it when it's missing.
+                            val narratorText = if (narrator.startsWith("narrat", ignoreCase = true)) {
+                                narrator
+                            } else {
+                                stringResource(R.string.hadith_narrated_by_format, narrator)
+                            }
+                            NimazBadge(
+                                text = narratorText,
+                                tone = NimazTone.ACCENT,
+                                size = NimazBadgeSize.MEDIUM
+                            )
                         }
-                        NimazBadge(
-                            text = narratorText,
-                            tone = NimazTone.ACCENT,
-                            size = NimazBadgeSize.MEDIUM
-                        )
                     }
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
 
-            if (state.showArabic) {
-                HadithArabicText(
-                    text = hadith.textArabic,
-                    customFontSize = state.arabicFontSize,
-                    fontFamily = state.arabicFontFamily,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            if (state.showTranslation) {
                 if (state.showArabic) {
-                    Spacer(modifier = Modifier.height(20.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    HadithArabicText(
+                        text = hadith.textArabic,
+                        customFontSize = state.arabicFontSize,
+                        fontFamily = state.arabicFontFamily,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(20.dp))
                 }
-                Text(
-                    text = hadith.textEnglish,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = state.fontSize.sp,
-                        lineHeight = (state.fontSize * 1.6f).sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
 
-            val reference = hadith.reference
-            if (!reference.isNullOrEmpty()) {
-                Spacer(modifier = Modifier.height(20.dp))
-                NimazBadge(
-                    text = reference,
-                    icon = Icons.Default.Book,
-                    size = NimazBadgeSize.MEDIUM
-                )
-            }
+                if (state.showTranslation) {
+                    if (state.showArabic) {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        NimazDivider(alpha = 0.3f)
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
+                    Text(
+                        text = hadith.textEnglish,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = state.fontSize.sp,
+                            lineHeight = (state.fontSize * 1.6f).sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
-            val narratorChain = hadith.narratorChain
-            if (state.showChain && !narratorChain.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(20.dp))
-                ChainOfNarrationSection(
-                    chain = narratorChain,
-                    arabicFontFamily = state.arabicFontFamily
-                )
+                val reference = hadith.reference
+                if (!reference.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    NimazBadge(
+                        text = hadithReferenceLabel(reference),
+                        icon = Icons.Default.Book,
+                        size = NimazBadgeSize.MEDIUM
+                    )
+                }
+
+                val narratorChain = hadith.narratorChain
+                if (state.showChain && !narratorChain.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    ChainOfNarrationSection(
+                        chain = narratorChain,
+                        arabicFontFamily = state.arabicFontFamily
+                    )
+                }
             }
         }
     }
@@ -436,9 +441,12 @@ private fun ChainOfNarrationSection(
                                 )
                                 Text(
                                     text = narrator,
+                                    // Same leading as the single-line chain below: bodySmall's
+                                    // 16sp line box clips Arabic harakat at this size.
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = arabicFontFamily,
-                                        textDirection = TextDirection.Rtl
+                                        textDirection = TextDirection.Rtl,
+                                        lineHeight = 26.sp
                                     ),
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -488,6 +496,8 @@ private fun HadithReaderBottomBar(
     // non-composable text builder below), then format it per narrator name.
     val narratedByTemplate = stringResource(R.string.hadith_narrated_by_format)
     val narratedByFmt = { name: String -> String.format(narratedByTemplate, name) }
+    // Cited the way the page shows it ("Bukhari 299"), not as the data's "bukhari:299".
+    val referenceLabel = hadith.reference?.takeIf { it.isNotBlank() }?.let { hadithReferenceLabel(it) }
 
     fun buildHadithText(): String = buildString {
         appendLine(hadith.textArabic)
@@ -497,7 +507,7 @@ private fun HadithReaderBottomBar(
             appendLine()
             appendLine(narratedByFmt(it))
         }
-        hadith.reference?.takeIf { it.isNotBlank() }?.let {
+        referenceLabel?.let {
             appendLine()
             appendLine(it)
         }
@@ -524,7 +534,7 @@ private fun HadithReaderBottomBar(
                 )
             },
             active = isBookmarked,
-            activeColor = NimazColors.Gold500
+            toggle = true,
         )
         NimazPillActionButton(
             icon = Icons.Default.Share,

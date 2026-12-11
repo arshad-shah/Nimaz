@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.core.util
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -31,10 +32,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Test
+import com.arshadshah.nimaz.presentation.theme.NimazColors
+import androidx.compose.ui.graphics.toArgb
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBroadcastPendingResult
 
 /**
  * Where every prayer notification is actually produced.
@@ -208,12 +213,54 @@ class BootReceiverTest {
         // HTC and the "quickboot" OEMs broadcast their own actions instead of
         // ACTION_BOOT_COMPLETED; missing one means that vendor's users lose notifications.
         listOf(
-            Intent.ACTION_LOCKED_BOOT_COMPLETED,
             "android.intent.action.QUICKBOOT_POWERON",
             "com.htc.intent.action.QUICKBOOT_POWERON",
         ).forEach { receive(Intent(it)) }
 
+        coVerify(timeout = 2_000, exactly = 2) { rescheduler.rescheduleToday() }
+    }
+
+    /**
+     * S5: every armed alarm is a wall-clock instant computed for one time zone. A new zone, a
+     * changed clock, or exact alarms being allowed again all leave the armed set wrong, and the
+     * receiver did not listen for any of them.
+     */
+    @Test
+    fun `a time zone change, a clock change and an exact-alarm grant each re-arm`() {
+        listOf(
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        ).forEach { receive(Intent(it)) }
+
         coVerify(timeout = 2_000, exactly = 3) { rescheduler.rescheduleToday() }
+    }
+
+    /**
+     * Handling an action in code is not enough: Android delivers it only if the manifest asks.
+     * The two quickboot spellings were handled here and never registered, so they never
+     * arrived. `LOCKED_BOOT_COMPLETED` is not registered on purpose — it is delivered only to a
+     * direct-boot-aware receiver, and this one reads DataStore, which is not readable before the
+     * first unlock.
+     */
+    @Test
+    fun `the manifest registers the receiver for every action it handles from the system`() {
+        val actions = listOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            "android.intent.action.QUICKBOOT_POWERON",
+            "com.htc.intent.action.QUICKBOOT_POWERON",
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        )
+
+        val unregistered = actions.filter { action ->
+            context.packageManager
+                .queryBroadcastReceivers(Intent(action).setPackage(context.packageName), 0)
+                .none { it.activityInfo.name == BootReceiver::class.java.name }
+        }
+
+        assertThat(unregistered).isEmpty()
     }
 
     @Test
@@ -252,8 +299,9 @@ class BootReceiverTest {
 
         val notification = awaitNotification("Dhuhr".hashCode())
         assertThat(notification.extras.getString(Notification.EXTRA_TITLE)).contains("Dhuhr")
-        // Each prayer has its own accent; a shared default would make the shade unreadable.
-        assertThat(notification.color).isEqualTo(0xFF2196F3.toInt())
+        // Each prayer has its own accent — the in-app prayer card's — and a shared default would
+        // make the shade unreadable.
+        assertThat(notification.color).isEqualTo(NimazColors.PrayerColors.Dhuhr.toArgb())
     }
 
     @Test
@@ -474,10 +522,10 @@ class BootReceiverTest {
 
         receive(Intent(PrayerNotificationScheduler.ACTION_DAILY_SUMMARY))
 
-        // Green for a complete day; the orange arm is what a user sees far more often, so the
-        // two must not collapse to one colour.
+        // Brand green for a complete day; the amber arm is what a user sees far more often, so
+        // the two must not collapse to one colour.
         assertThat(awaitNotification("daily_summary".hashCode()).color)
-            .isEqualTo(0xFF4CAF50.toInt())
+            .isEqualTo(NimazColors.Success.toArgb())
     }
 
     // ── Friday ──────────────────────────────────────────────────────────────────
@@ -642,6 +690,111 @@ class BootReceiverTest {
         totalAyahsRead = totalAyahsRead,
         startedAt = startedAt,
     )
+
+    // ── Keeping the process alive (S4) ──────────────────────────────────────────
+
+    /**
+     * Hand [receiver] the [BroadcastReceiver.PendingResult] Android would, so `goAsync()` has
+     * something to return. `setPendingResult` is hidden API; the system calls it before
+     * `onReceive` on a real broadcast.
+     */
+    private fun attachPendingResult(receiver: BroadcastReceiver): BroadcastReceiver.PendingResult {
+        // `create` is package-private in Robolectric; it is the factory its own broadcast
+        // delivery uses, and the shadow it returns records `finish()` in a future.
+        val pending = ShadowBroadcastPendingResult::class.java
+            .getDeclaredMethod(
+                "create",
+                Int::class.javaPrimitiveType,
+                String::class.java,
+                android.os.Bundle::class.java,
+                Boolean::class.javaPrimitiveType,
+            )
+            .apply { isAccessible = true }
+            .invoke(null, 0, null, null, false) as BroadcastReceiver.PendingResult
+        BroadcastReceiver::class.java
+            .getMethod("setPendingResult", BroadcastReceiver.PendingResult::class.java)
+            .invoke(receiver, pending)
+        return pending
+    }
+
+    private fun finishedFuture(pending: BroadcastReceiver.PendingResult) =
+        Shadow.extract<ShadowBroadcastPendingResult>(pending).future
+
+    /**
+     * Without `goAsync()` Android may freeze or kill the process as soon as `onReceive` returns —
+     * and the receiver returned at once, with the notification still to be built on another
+     * thread. On a sleeping phone that drops the prayer alert, the adhan, or the reboot re-arm.
+     */
+    @Test
+    fun `a prayer alarm holds the broadcast open until its notification is posted`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        val postedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val listenerRan = java.util.concurrent.CountDownLatch(1)
+        val finished = finishedFuture(pending)
+        finished.addListener(
+            {
+                postedWhenFinished.set(
+                    shadowOf(notificationManager).getNotification("Dhuhr".hashCode()) != null
+                )
+                listenerRan.countDown()
+            },
+            Runnable::run,
+        )
+        alertStyles.getValue("DHUHR").value = PrayerAlertStyle.NOTIFICATION
+
+        receiver.onReceive(context, prayerIntent(type = "DHUHR", name = "Dhuhr"))
+
+        assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        // Wait for the *listener*, not the future. A future releases `get()` waiters before it
+        // runs its listeners, so `get()` could return while the listener had not yet written
+        // what it saw — and the assertion read null. That was this test's flake.
+        assertThat(listenerRan.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        assertThat(postedWhenFinished.get()).isTrue()
+    }
+
+    @Test
+    fun `a reboot holds the broadcast open until the re-arm has run`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        val reArmed = java.util.concurrent.atomic.AtomicBoolean(false)
+        coEvery { rescheduler.rescheduleToday() } coAnswers {
+            kotlinx.coroutines.delay(200)
+            reArmed.set(true)
+            true
+        }
+        val reArmedWhenFinished = java.util.concurrent.atomic.AtomicReference<Boolean>()
+        val listenerRan = java.util.concurrent.CountDownLatch(1)
+        val finished = finishedFuture(pending)
+        finished.addListener(
+            { reArmedWhenFinished.set(reArmed.get()); listenerRan.countDown() },
+            Runnable::run,
+        )
+
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+
+        assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        // The listener, not the future: see the prayer-alarm test above for the race.
+        assertThat(listenerRan.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        assertThat(reArmedWhenFinished.get()).isTrue()
+    }
+
+    /** A handler that hangs must still release the broadcast, or Android reports an ANR. */
+    @Test
+    fun `a handler that never returns still finishes the broadcast within its budget`() {
+        val receiver = BootReceiver()
+        val pending = attachPendingResult(receiver)
+        coEvery { rescheduler.rescheduleToday() } coAnswers {
+            kotlinx.coroutines.delay(60_000)
+            true
+        }
+
+        receiver.onReceive(context, Intent(PrayerNotificationScheduler.ACTION_MIDNIGHT_RESCHEDULE))
+
+        // BootReceiver.RECEIVER_BUDGET_MS is under Android's 10 s foreground-broadcast limit.
+        finishedFuture(pending)
+            .get(15, java.util.concurrent.TimeUnit.SECONDS)
+    }
 
     private companion object {
         val PRAYERS = listOf("FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA")

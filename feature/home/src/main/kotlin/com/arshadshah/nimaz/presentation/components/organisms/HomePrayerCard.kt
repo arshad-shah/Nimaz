@@ -1,9 +1,19 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,9 +62,11 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.PrayerStatusBadge
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
+import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.model.isDone
 import com.arshadshah.nimaz.presentation.model.toDisplayStatus
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 /**
  * Prayer section for the home compact layout.
@@ -76,7 +87,8 @@ fun HomePrayerCard(
 
     var expandedId by remember { mutableStateOf<PrayerType?>(null) }
 
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    // NimazDivider's alpha replaces the colour's own, so the 40% strength travels as `alpha`.
+    val dividerAlpha = 0.4f
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -119,7 +131,7 @@ fun HomePrayerCard(
                     val canExpand = prayer.type != PrayerType.SUNRISE && prayer.isPassed
 
                     if (index > 0) {
-                        HorizontalDivider(color = dividerColor)
+                        NimazDivider(alpha = dividerAlpha)
                     }
 
                     PrayerRow(
@@ -137,7 +149,7 @@ fun HomePrayerCard(
                     }
                 }
 
-                HorizontalDivider(color = dividerColor)
+                NimazDivider(alpha = dividerAlpha)
 
                 NimazButton(
                     text = stringResource(R.string.home_open_tracker),
@@ -167,11 +179,24 @@ private fun PrayerRow(
     val bgColor = if (prayer.isNext) MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
                   else Color.Transparent
 
+    // A screen reader heard a bare "double-tap to activate" on a row that opens a status picker,
+    // and nothing said whether it was open. Say what the tap does, and which state the row is in.
+    val toggleLabel = stringResource(if (isExpanded) R.string.cd_collapse else R.string.cd_expand)
+    val expansionState =
+        stringResource(if (isExpanded) R.string.cd_state_expanded else R.string.cd_state_collapsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(bgColor)
-            .then(if (canExpand) Modifier.clickable(onClick = onToggleExpand) else Modifier)
+            .then(
+                if (canExpand) {
+                    Modifier
+                        .clickable(onClickLabel = toggleLabel, onClick = onToggleExpand)
+                        .semantics { stateDescription = expansionState }
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -183,7 +208,7 @@ private fun PrayerRow(
         )
         Spacer(Modifier.width(12.dp))
         Text(
-            text = prayer.name,
+            text = localizedPrayerName(prayer.type),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.widthIn(min = 62.dp),
         )
@@ -193,11 +218,15 @@ private fun PrayerRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.width(8.dp))
-        PrayerStatusBadge(
-            status = prayer.prayerStatus.toDisplayStatus(prayer.isPassed),
-            size = NimazBadgeSize.SMALL,
-        )
+        // Sunrise is not a prayer and cannot be recorded, so it has no status to show. Given
+        // one, a passed Sunrise read "Not recorded" all day — a warning nothing could clear (P8).
+        if (prayer.type != PrayerType.SUNRISE) {
+            Spacer(Modifier.width(8.dp))
+            PrayerStatusBadge(
+                status = prayer.prayerStatus.toDisplayStatus(prayer.isPassed),
+                size = NimazBadgeSize.SMALL,
+            )
+        }
         if (canExpand) {
             Spacer(Modifier.width(8.dp))
             Icon(
@@ -225,46 +254,40 @@ private fun StatusPicker(
             .padding(top = 4.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            StatusChip(
-                label = stringResource(R.string.on_time),
-                status = PrayerStatus.PRAYED,
-                current = prayer.prayerStatus,
-                selectedColor = NimazColors.StatusColors.PrayedInk,
-                selectedBg = NimazColors.StatusColors.Prayed.copy(alpha = StatusTintAlpha),
-                modifier = Modifier.weight(1f),
-                onClick = { onSetPrayerStatus(prayer.type, PrayerStatus.PRAYED) },
-            )
-            StatusChip(
-                label = stringResource(R.string.late),
-                status = PrayerStatus.LATE,
-                current = prayer.prayerStatus,
-                selectedColor = NimazColors.StatusColors.JamaahInk,
-                selectedBg = NimazColors.StatusColors.Jamaah.copy(alpha = StatusTintAlpha),
-                modifier = Modifier.weight(1f),
-                onClick = { onSetPrayerStatus(prayer.type, PrayerStatus.LATE) },
-            )
-            StatusChip(
-                label = stringResource(R.string.missed),
-                status = PrayerStatus.MISSED,
-                current = prayer.prayerStatus,
-                selectedColor = NimazColors.StatusColors.MissedInk,
-                selectedBg = NimazColors.StatusColors.Missed.copy(alpha = StatusTintAlpha),
-                modifier = Modifier.weight(1f),
-                onClick = { onSetPrayerStatus(prayer.type, PrayerStatus.MISSED) },
-            )
-            StatusChip(
-                label = stringResource(R.string.made_up),
-                status = PrayerStatus.QADA,
-                current = prayer.prayerStatus,
-                selectedColor = NimazColors.StatusColors.QadaInk,
-                selectedBg = NimazColors.StatusColors.Qada.copy(alpha = StatusTintAlpha),
-                modifier = Modifier.weight(1f),
-                onClick = { onSetPrayerStatus(prayer.type, PrayerStatus.QADA) },
-            )
+        val options = listOf(
+            StatusOption(R.string.on_time, PrayerStatus.PRAYED, NimazColors.StatusColors.PrayedInk, NimazColors.StatusColors.Prayed),
+            StatusOption(R.string.late, PrayerStatus.LATE, NimazColors.StatusColors.JamaahInk, NimazColors.StatusColors.Jamaah),
+            StatusOption(R.string.missed, PrayerStatus.MISSED, NimazColors.StatusColors.MissedInk, NimazColors.StatusColors.Missed),
+            StatusOption(R.string.made_up, PrayerStatus.QADA, NimazColors.StatusColors.QadaInk, NimazColors.StatusColors.Qada),
+        )
+        // Four in a row left each option ~75dp on a 360dp phone, and "Made up" became "Made u…"
+        // at larger text (P15). Two by two whenever a row of four would be that tight.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val fontScale = LocalDensity.current.fontScale
+            val perRow = if (maxWidth / 4 * (1f / fontScale) < MinOptionWidth) 2 else 4
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                options.chunked(perRow).forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        row.forEach { option ->
+                            StatusChip(
+                                label = stringResource(option.label),
+                                status = option.status,
+                                current = prayer.prayerStatus,
+                                selectedColor = option.ink,
+                                selectedBg = option.tint.copy(alpha = StatusTintAlpha),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSetPrayerStatus(prayer.type, option.status) },
+                            )
+                        }
+                    }
+                }
+            }
         }
         if (prayer.prayerStatus == PrayerStatus.NOT_PRAYED) {
             Text(
@@ -292,27 +315,41 @@ private fun StatusChip(
     val borderColor = if (isSelected) selectedColor
                       else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
 
+    // A radio button, so TalkBack says "On time, selected" — the colour alone told nobody which
+    // status was chosen (P15). 48dp tall, and the label may wrap rather than be cut.
     Box(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 3.dp),
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             ),
             color = textColor,
             textAlign = TextAlign.Center,
-            maxLines = 1,
         )
     }
 }
+
+private data class StatusOption(
+    @StringRes val label: Int,
+    val status: PrayerStatus,
+    val ink: Color,
+    val tint: Color,
+)
+
+/**
+ * The narrowest an option may be, measured at 1× text, before the four go two by two. "Made up"
+ * in label-medium needs about this much with its padding.
+ */
+private val MinOptionWidth = 84.dp
 
 /** How strongly a status chip's own colour tints its background behind the ink. */
 private const val StatusTintAlpha = 0.1f

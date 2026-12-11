@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.screens.names
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -275,5 +277,115 @@ class NamesScreenTest {
             .performClick()
 
         assertThat(opened).containsExactly("favourites")
+    }
+
+    @Test
+    fun `after the app is restored the list is filtered by the query still in the box (C11)`() {
+        // The box text is saveable, the ViewModels' query is not: after Android killed and
+        // restored the app the box said "rahman" over all 99 names.
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            androidx.compose.material3.MaterialTheme {
+                NamesScreen(
+                    initialTab = NamesTab.ASMA_UL_HUSNA,
+                    onNavigateBack = {},
+                    onNavigateToFavourites = {},
+                    onNavigateToAsmaUlHusna = {},
+                    onNavigateToAsmaUnNabi = {},
+                    onNavigateToProphet = {},
+                    asmaUlHusnaViewModel = allahViewModel,
+                    asmaUnNabiViewModel = prophetNamesViewModel,
+                    prophetViewModel = prophetsViewModel,
+                )
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("rahman")
+        composeRule.waitForIdle()
+        allahEvents.clear()
+        prophetNameEvents.clear()
+        prophetEvents.clear()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertThat(allahEvents).contains(CatalogEvent.Search("rahman"))
+        assertThat(prophetNameEvents).contains(CatalogEvent.Search("rahman"))
+        assertThat(prophetEvents).contains(CatalogEvent.Search("rahman"))
+    }
+
+    @Test
+    fun `an empty box sends nothing when the screen first opens`() {
+        setContent()
+        composeRule.waitForIdle()
+
+        assertThat(allahEvents.filterIsInstance<CatalogEvent.Search>()).isEmpty()
+    }
+
+    @Test
+    fun `a configuration change, where the catalogues kept the query, sends it again to none`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            androidx.compose.material3.MaterialTheme {
+                NamesScreen(
+                    initialTab = NamesTab.ASMA_UL_HUSNA,
+                    onNavigateBack = {},
+                    onNavigateToFavourites = {},
+                    onNavigateToAsmaUlHusna = {},
+                    onNavigateToAsmaUnNabi = {},
+                    onNavigateToProphet = {},
+                    asmaUlHusnaViewModel = allahViewModel,
+                    asmaUnNabiViewModel = prophetNamesViewModel,
+                    prophetViewModel = prophetsViewModel,
+                )
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("rahman")
+        composeRule.waitForIdle()
+        // The ViewModels survived, as they do across a rotation, and hold the query.
+        allahState.value = allahState.value.copy(searchQuery = "rahman")
+        prophetNamesState.value = prophetNamesState.value.copy(searchQuery = "rahman")
+        prophetsState.value = prophetsState.value.copy(searchQuery = "rahman")
+        composeRule.waitForIdle()
+        allahEvents.clear()
+        prophetNameEvents.clear()
+        prophetEvents.clear()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertThat(allahEvents + prophetNameEvents + prophetEvents).isEmpty()
+    }
+    @Test
+    fun `after a restore only the catalogues that lost the query are sent it`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            androidx.compose.material3.MaterialTheme {
+                NamesScreen(
+                    initialTab = NamesTab.ASMA_UL_HUSNA,
+                    onNavigateBack = {},
+                    onNavigateToFavourites = {},
+                    onNavigateToAsmaUlHusna = {},
+                    onNavigateToAsmaUnNabi = {},
+                    onNavigateToProphet = {},
+                    asmaUlHusnaViewModel = allahViewModel,
+                    asmaUnNabiViewModel = prophetNamesViewModel,
+                    prophetViewModel = prophetsViewModel,
+                )
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("musa")
+        composeRule.waitForIdle()
+        prophetsState.value = prophetsState.value.copy(searchQuery = "musa")
+        composeRule.waitForIdle()
+        allahEvents.clear()
+        prophetNameEvents.clear()
+        prophetEvents.clear()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertThat(allahEvents).containsExactly(CatalogEvent.Search("musa"))
+        assertThat(prophetNameEvents).containsExactly(CatalogEvent.Search("musa"))
+        assertThat(prophetEvents).isEmpty()
     }
 }

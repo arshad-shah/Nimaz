@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
+import androidx.compose.material3.IconButtonDefaults
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,14 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.Icons
@@ -29,9 +30,9 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.automirrored.filled.Sort
 import com.arshadshah.nimaz.domain.model.TafseerSource
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.components.organisms.TafseerSavedNoteCard
 import com.arshadshah.nimaz.presentation.components.organisms.TafseerNotesEditor
@@ -62,6 +63,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.SurahListItem
 import com.arshadshah.nimaz.presentation.components.molecules.parseColor
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Surah picker shown before the Tafseer reader when entered from the More menu —
@@ -107,27 +110,42 @@ fun TafseerChaptersScreen(
                     // so the user can clear it, but hide them for empty/loading/error states.
                     if (selectedTab == 1 && !state.isLoading && state.error == null && state.notes.isNotEmpty()) {
                         Box {
-                            IconButton(onClick = { filterExpanded = true }) {
-                                NimazIcon(Icons.Default.FilterList, contentDescription = stringResource(R.string.cd_filter),
-                                    variant = if (sourceId != null) NimazIconVariant.PRIMARY else NimazIconVariant.DEFAULT)
-                            }
+                            NimazIconButton(
+                                icon = Icons.Default.FilterList,
+                                onClick = { filterExpanded = true },
+                                contentDescription = stringResource(R.string.cd_filter),
+                                colors = if (sourceId != null) {
+                                    IconButtonDefaults.iconButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    null
+                                },
+                            )
                             NimazDropdownMenu(filterExpanded, { filterExpanded = false }) {
-                                NimazDropdownRow(stringResource(R.string.all), selected = sourceId == null,
-                                    onClick = { sourceId = null; filterExpanded = false })
-                                TafseerSource.entries.forEach { source ->
-                                    NimazDropdownRow(source.displayName, selected = sourceId == source.id,
-                                        onClick = { sourceId = source.id; filterExpanded = false })
+                                // "All" is the null source: one list, so TalkBack counts it in.
+                                NimazDropdownChoiceList(items = listOf<TafseerSource?>(null) + TafseerSource.entries) { source ->
+                                    NimazDropdownChoiceRow(
+                                        text = source?.displayName ?: stringResource(R.string.all),
+                                        selected = sourceId == source?.id,
+                                        onClick = { sourceId = source?.id; filterExpanded = false },
+                                    )
                                 }
                             }
                         }
                         Box {
-                            IconButton(onClick = { sortExpanded = true }) {
-                                NimazIcon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.bookmarks_sort))
-                            }
+                            NimazIconButton(
+                                icon = Icons.AutoMirrored.Filled.Sort,
+                                onClick = { sortExpanded = true },
+                                contentDescription = stringResource(R.string.bookmarks_sort),
+                            )
                             NimazDropdownMenu(sortExpanded, { sortExpanded = false }) {
-                                listOf(false, true).forEach { oldest ->
-                                    NimazDropdownRow(stringResource(if (oldest) R.string.bookmarks_sort_oldest else R.string.bookmarks_sort_newest),
-                                        selected = oldestFirst == oldest, onClick = { oldestFirst = oldest; sortExpanded = false })
+                                NimazDropdownChoiceList(items = listOf(false, true)) { oldest ->
+                                    NimazDropdownChoiceRow(
+                                        text = stringResource(if (oldest) R.string.bookmarks_sort_oldest else R.string.bookmarks_sort_newest),
+                                        selected = oldestFirst == oldest,
+                                        onClick = { oldestFirst = oldest; sortExpanded = false },
+                                    )
                                 }
                             }
                         }
@@ -168,18 +186,27 @@ fun TafseerChaptersScreen(
                     details = error.details,
                 )
 
-                selectedTab == 0 -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(state.surahs, key = { it.number }) { surah ->
-                        SurahListItem(
-                            surah = surah,
-                            onClick = { onOpenTafseer(surah.number, 1) },
-                            showInfo = false,
-                            startPage = surah.startPage
-                        )
+                selectedTab == 0 -> {
+                    val scrollbarState = rememberLazyListState()
+                    NimazScrollbarBox(
+                        state = scrollbarState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        LazyColumn(
+                            state = scrollbarState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(state.surahs, key = { it.number }) { surah ->
+                                SurahListItem(
+                                    surah = surah,
+                                    onClick = { onOpenTafseer(surah.number, 1) },
+                                    showInfo = false,
+                                    pages = surah.startPage..surah.startPage
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -200,26 +227,33 @@ fun TafseerChaptersScreen(
                     val nameBySurah = remember(state.surahs) {
                         state.surahs.associate { it.number to it.nameEnglish }
                     }
-                    LazyColumn(
+                    val scrollbarState = rememberLazyListState()
+                    NimazScrollbarBox(
+                        state = scrollbarState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        item {
-                            NimazSearchBar(query = query, onQueryChange = { query = it },
-                                onClear = { query = "" }, placeholder = stringResource(R.string.bookmarks_search_placeholder))
-                        }
-                        if (notes.isEmpty()) item {
-                            Text(stringResource(R.string.no_results_hint), modifier = Modifier.padding(20.dp))
-                        }
-                        items(notes, key = { it.key }) { note ->
-                            TafseerSavedNoteCard(
-                                note = note,
-                                surahName = nameBySurah[note.surahNumber] ?: note.surahNumber.toString(),
-                                onOpen = { onOpenNote(note) },
-                                onEdit = { viewModel.edit(note) },
-                                onDelete = { viewModel.delete(note) },
-                            )
+                        LazyColumn(
+                            state = scrollbarState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                NimazSearchBar(query = query, onQueryChange = { query = it },
+                                    onClear = { query = "" }, placeholder = stringResource(R.string.bookmarks_search_placeholder))
+                            }
+                            if (notes.isEmpty()) item {
+                                Text(stringResource(R.string.no_results_hint), modifier = Modifier.padding(20.dp))
+                            }
+                            items(notes, key = { it.key }) { note ->
+                                TafseerSavedNoteCard(
+                                    note = note,
+                                    surahName = nameBySurah[note.surahNumber] ?: note.surahNumber.toString(),
+                                    onOpen = { onOpenNote(note) },
+                                    onEdit = { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) },
+                                    onDelete = { viewModel.onEvent(TafseerChaptersEvent.Delete(note)) },
+                                )
+                            }
                         }
                     }
                 }

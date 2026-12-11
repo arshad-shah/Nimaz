@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -45,16 +49,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -62,7 +63,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,28 +74,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazChipVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
-
-/**
- * Search result data.
- */
-data class SearchResult(
-    val id: String,
-    val title: String,
-    val subtitle: String?,
-    val type: SearchResultType,
-    val highlightedText: String? = null
-)
-
-enum class SearchResultType {
-    QURAN,
-    HADITH,
-    DUA,
-    SURAH,
-    CHAPTER,
-    CATEGORY
-}
 
 /**
  * Pinned height for the search bar. Matches Material 3's standard
@@ -277,7 +256,8 @@ fun NimazSearchBar(
                         onClear()
                         focusRequester.requestFocus()
                     },
-                    modifier = Modifier.size(40.dp)
+                    // A full 48dp target (U15) around the 28dp clear disc.
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -434,19 +414,15 @@ fun ExpandableSearchBar(
                         strokeWidth = 2.dp
                     )
                 } else if (query.isNotEmpty()) {
-                    IconButton(
+                    NimazIconButton(
+                        icon = Icons.Default.Clear,
                         onClick = {
                             onQueryChange("")
                             focusRequester.requestFocus()
                         },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        NimazIcon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = stringResource(R.string.cd_clear),
-                            size = NimazIconSize.MEDIUM
-                        )
-                    }
+                        contentDescription = stringResource(R.string.cd_clear),
+                        size = NimazIconButtonSize.SMALL,
+                    )
                 }
             }
         }
@@ -614,95 +590,6 @@ fun ExpandableSearchBar(
     }
 }
 
-@Composable
-private fun SearchResultCard(
-    result: SearchResult,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        style = NimazCardStyle.FILLED,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Type indicator
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(getSearchResultTypeColor(result.type).copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = getSearchResultTypeLabel(result.type),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = getSearchResultTypeColor(result.type)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = result.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (result.subtitle != null) {
-                    Text(
-                        text = result.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (result.highlightedText != null) {
-                    Text(
-                        text = result.highlightedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun getSearchResultTypeColor(type: SearchResultType): Color {
-    return when (type) {
-        SearchResultType.QURAN -> NimazColors.QuranColors.Meccan
-        SearchResultType.HADITH -> NimazColors.QuranColors.Medinan
-        SearchResultType.DUA -> NimazColors.Tertiary
-        SearchResultType.SURAH -> NimazColors.QuranColors.Meccan
-        SearchResultType.CHAPTER -> NimazColors.QuranColors.Medinan
-        SearchResultType.CATEGORY -> NimazColors.Tertiary
-    }
-}
-
-private fun getSearchResultTypeLabel(type: SearchResultType): String {
-    return when (type) {
-        SearchResultType.QURAN -> "Q"
-        SearchResultType.HADITH -> "H"
-        SearchResultType.DUA -> "D"
-        SearchResultType.SURAH -> "S"
-        SearchResultType.CHAPTER -> "C"
-        SearchResultType.CATEGORY -> "C"
-    }
-}
-
 // ──── NimazSearchBar previews ───────────────────────────────────────────────
 //
 // Open these in Android Studio's preview pane. The "0. Showcase" preview
@@ -768,14 +655,11 @@ private fun NimazSearchBar_Showcase_Preview() {
                     placeholder = "Search reciters...",
                     trailing = {
                         Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                            NimazIcon(
-                                imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                                contentDescription = stringResource(R.string.cd_filter),
-                                variant = NimazIconVariant.PRIMARY,
-                                size = NimazIconSize.MEDIUM
-                            )
-                        }
+                        NimazIconButton(
+                            icon = Icons.AutoMirrored.Filled.TrendingUp,
+                            onClick = {},
+                            contentDescription = stringResource(R.string.cd_filter),
+                        )
                     },
                 )
             }
@@ -861,14 +745,11 @@ private fun NimazSearchBar_Trailing_Preview() {
             placeholder = "Search reciters...",
             trailing = {
                 Spacer(modifier = Modifier.width(4.dp))
-                IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                    NimazIcon(
-                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                        contentDescription = stringResource(R.string.cd_filter),
-                        variant = NimazIconVariant.PRIMARY,
-                        size = NimazIconSize.MEDIUM
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    onClick = {},
+                    contentDescription = stringResource(R.string.cd_filter),
+                )
             },
             modifier = Modifier.padding(16.dp)
         )

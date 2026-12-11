@@ -1,8 +1,13 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,15 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazFieldVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
@@ -49,9 +49,9 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 
 /**
  * The custom-dhikr form, in both of its modes.
@@ -142,99 +142,111 @@ fun AddPresetScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
+        val scrollbarScrollState = rememberScrollState()
+        NimazScrollbarBox(
+            state = scrollbarScrollState,
+            // Room for the keyboard is made here: the window does not pan for it (MainActivity is
+            // adjustResize), so without imePadding the target count's number pad covered the
+            // stepper being typed into (3.0.160's khatam bug, on this form).
+            modifier = Modifier.fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            // The field family's rhythm: one field's label must not crowd the helper line of
-            // the field above it.
-            verticalArrangement = Arrangement.spacedBy(NimazFieldDefaults.FieldGap)
+                .consumeWindowInsets(paddingValues)
+                .imePadding(),
         ) {
-            // Name (required). The 14dp radius, the RTL/gold Arabic styling and the error
-            // wiring all used to be set here, per field; they are the shell's and the
-            // variant's job now.
-            NimazTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    nameError = false
-                },
-                label = stringResource(R.string.field_name),
-                required = true,
-                placeholder = stringResource(R.string.preset_name_placeholder),
-                error = if (nameError) stringResource(R.string.name_required_error) else null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            NimazTextField(
-                value = arabicText,
-                onValueChange = { arabicText = it },
-                label = stringResource(R.string.arabic_text),
-                variant = NimazFieldVariant.ARABIC,
-                placeholder = stringResource(R.string.arabic_placeholder),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            NimazTextField(
-                value = transliteration,
-                onValueChange = { transliteration = it },
-                label = stringResource(R.string.transliteration),
-                placeholder = stringResource(R.string.transliteration_placeholder),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            NimazTextField(
-                value = translation,
-                onValueChange = { translation = it },
-                label = stringResource(R.string.translation),
-                placeholder = stringResource(R.string.translation_placeholder),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            // Target Count stepper
-            SectionLabel(stringResource(R.string.target_count))
-            NimazNumberStepper(
-                value = targetCount.toIntOrNull() ?: 0,
-                onValueChange = { targetCount = it.coerceAtLeast(1).toString() },
-                variant = NimazNumberStepperVariant.SPREAD,
-                size = NimazNumberStepperSize.LARGE,
-                type = NimazNumberStepperType.ACCENT,
-                minValue = 1
-            )
-
-            // Category pill chips
-            SectionLabel(stringResource(R.string.category))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(scrollbarScrollState)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                // The field family's rhythm: one field's label must not crowd the helper line of
+                // the field above it.
+                verticalArrangement = Arrangement.spacedBy(NimazFieldDefaults.FieldGap)
             ) {
-                TasbihCategory.entries.forEach { category ->
-                    CategoryPill(
-                        label = categoryLabel(category),
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category }
-                    )
+                // Name (required). The 14dp radius, the RTL/gold Arabic styling and the error
+                // wiring all used to be set here, per field; they are the shell's and the
+                // variant's job now.
+                NimazTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        nameError = false
+                    },
+                    label = stringResource(R.string.field_name),
+                    required = true,
+                    placeholder = stringResource(R.string.preset_name_placeholder),
+                    error = if (nameError) stringResource(R.string.name_required_error) else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                NimazTextField(
+                    value = arabicText,
+                    onValueChange = { arabicText = it },
+                    label = stringResource(R.string.arabic_text),
+                    variant = NimazFieldVariant.ARABIC,
+                    placeholder = stringResource(R.string.arabic_placeholder),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                NimazTextField(
+                    value = transliteration,
+                    onValueChange = { transliteration = it },
+                    label = stringResource(R.string.transliteration),
+                    placeholder = stringResource(R.string.transliteration_placeholder),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                NimazTextField(
+                    value = translation,
+                    onValueChange = { translation = it },
+                    label = stringResource(R.string.translation),
+                    placeholder = stringResource(R.string.translation_placeholder),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                // Target Count stepper
+                SectionLabel(stringResource(R.string.target_count))
+                NimazNumberStepper(
+                    value = targetCount.toIntOrNull() ?: 0,
+                    onValueChange = { targetCount = it.coerceAtLeast(1).toString() },
+                    variant = NimazNumberStepperVariant.SPREAD,
+                    size = NimazNumberStepperSize.LARGE,
+                    type = NimazNumberStepperType.ACCENT,
+                    // Not drawn in SPREAD (the section label above says it); it names the
+                    // buttons, so TalkBack reads "Increase Target Count".
+                    label = stringResource(R.string.target_count),
+                    minValue = 1
+                )
+
+                // Category pill chips
+                SectionLabel(stringResource(R.string.category))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TasbihCategory.entries.forEach { category ->
+                        CategoryPill(
+                            label = categoryLabel(category),
+                            selected = selectedCategory == category,
+                            onClick = { selectedCategory = category }
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Create button (primary CTA)
+                NimazButton(
+                    text = stringResource(
+                        if (editing != null) R.string.save_tasbih else R.string.create_tasbih
+                    ),
+                    onClick = { submit() },
+                    variant = NimazButtonVariant.FILLED,
+                    size = NimazButtonSize.LARGE,
+                    fullWidth = true
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Create button (primary CTA)
-            NimazButton(
-                text = stringResource(
-                    if (editing != null) R.string.save_tasbih else R.string.create_tasbih
-                ),
-                onClick = { submit() },
-                variant = NimazButtonVariant.FILLED,
-                size = NimazButtonSize.LARGE,
-                fullWidth = true
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -243,6 +255,8 @@ fun AddPresetScreen(
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
+        // A heading, so TalkBack can jump between sections (U20).
+        modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 1.sp,
@@ -259,28 +273,16 @@ private fun categoryLabel(category: TasbihCategory): String = when (category) {
     TasbihCategory.CUSTOM -> stringResource(R.string.tasbih_category_custom)
 }
 
+/** A selectable category chip with a 48dp target that says when it is selected (U14). */
 @Composable
 private fun CategoryPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    NimazBadge(
-        text = label,
-        size = NimazBadgeSize.LARGE,
+    NimazFilterChip(
+        selected = selected,
         onClick = onClick,
-        // Milestone gold is Islamic feature art, so the selected state uses the
-        // feature escape hatch; unselected falls back to the neutral tone.
-        colors = if (selected) {
-            NimazBadgeDefaults.feature(
-                color = NimazColors.TasbihColors.Milestone,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        } else {
-            NimazBadgeDefaults.colors(
-                tone = NimazTone.NEUTRAL,
-                emphasis = NimazBadgeEmphasis.SOFT
-            )
-        }
+        label = label,
     )
 }

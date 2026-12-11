@@ -2,6 +2,10 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +22,16 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -237,7 +245,27 @@ internal fun NimazFieldShell(
         label = "nimazFieldBorder",
     )
 
-    Column(modifier = modifier.alpha(if (enabled) 1f else NimazFieldDefaults.DisabledAlpha)) {
+    // A focused field asks its scroll container for ALL of itself — label, box and helper line —
+    // each time the keyboard's height changes. Compose on its own scrolls only the text (the
+    // caret) into view when the keyboard shrinks the list around it, which left the box's lower
+    // half, and a note field's reserved lines, under the keyboard (3.0.160, the khatam form).
+    // Keyed on the IME height, and one frame late on purpose: the effect starts in the frame the
+    // inset changed, before that frame's layout has shrunk the list, so asking at once would
+    // measure against the old, taller viewport and do nothing.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, imeBottom) {
+        if (focused) {
+            withFrameNanos { }
+            bringIntoView.bringIntoView()
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .bringIntoViewRequester(bringIntoView)
+            .alpha(if (enabled) 1f else NimazFieldDefaults.DisabledAlpha),
+    ) {
         if (!label.isNullOrBlank()) {
             NimazFieldLabel(
                 text = label,

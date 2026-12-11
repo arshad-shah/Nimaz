@@ -10,7 +10,10 @@ import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.model.UserPreferences
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,8 +113,12 @@ class OnboardingViewModelTest {
         locationSettings: LocationSettings = RecordingLocationSettings(),
         telemetry: RecordingTelemetry = RecordingTelemetry(),
     ) = OnboardingViewModel(
-        deviceLocation, permissions, power, appSettings, locationSettings, telemetry,
+        deviceLocation, permissions, power, appSettings,
+        ChangeLocationUseCase(locationSettings, reschedule), telemetry,
     )
+
+    /** The alarm re-arm, mocked: what it reads is `RescheduleNotificationsUseCaseTest`'s job. */
+    private val reschedule = mockk<RescheduleNotificationsUseCase>(relaxed = true)
 
     @Test
     fun `permission and battery state is read from the seams at construction`() =
@@ -139,6 +146,36 @@ class OnboardingViewModelTest {
         assertThat(settings.saved).isEqualTo(Triple(51.5074, -0.1278, "London"))
         assertThat(vm.state.value.locationDetected).isTrue()
         assertThat(vm.state.value.locationName).isEqualTo("London")
+    }
+
+    /**
+     * S2: the first location a new install has is the one onboarding detects, and nothing armed
+     * an alarm for it — a fresh install had no prayer alerts until the app was opened again.
+     */
+    @Test
+    fun `a detected location re-arms the alarms once, after it is stored`() = runTest(dispatcher) {
+        val settings = RecordingLocationSettings()
+        val vm = viewModel(locationSettings = settings)
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.DetectLocation)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { reschedule.invoke() }
+        assertThat(settings.saved).isNotNull()
+    }
+
+    /** S16: a place the geocoder cannot name is stored unnamed, not as English "Unknown Location". */
+    @Test
+    fun `a location the geocoder cannot name is stored with an empty name`() = runTest(dispatcher) {
+        val settings = RecordingLocationSettings()
+        val vm = viewModel(deviceLocation = FakeDeviceLocation(name = null), locationSettings = settings)
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.DetectLocation)
+        advanceUntilIdle()
+
+        assertThat(settings.saved).isEqualTo(Triple(51.5074, -0.1278, ""))
     }
 
     @Test
@@ -346,7 +383,8 @@ class OnboardingViewModelTest {
         // guessing `true` would skip the first run entirely.
         assertThat(vm.state.value.onboardingCompleted).isFalse()
         assertThat(vm.state.value.isLoading).isFalse()
-        assertThat(vm.state.value.error).isEqualTo("datastore corrupt")
+        // S16: a string resource, never the exception's own text ("datastore corrupt").
+        assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_onboarding_status)
         assertThat(telemetry.exceptions).contains(boom)
     }
 
@@ -384,7 +422,7 @@ class OnboardingViewModelTest {
             advanceUntilIdle()
 
             assertThat(vm.state.value.onboardingCompleted).isFalse()
-            assertThat(vm.state.value.error).isEqualTo("disk full")
+            assertThat(vm.state.value.error).isEqualTo(com.arshadshah.nimaz.core.ui.R.string.error_onboarding_complete)
             assertThat(telemetry.calls.filterIsInstance<TelemetryCall.OnboardingCompleted>())
                 .isEmpty()
             assertThat(telemetry.errors.map { it.type }).contains("complete")
@@ -491,4 +529,26 @@ class OnboardingViewModelTest {
             assertThat(vm.hasLocationPermission()).isTrue()
             assertThat(vm.hasNotificationPermission()).isFalse()
         }
+
+    /**
+     * Leaving onboarding cancels its ViewModel's scope. The completion write's
+     * `catch (e: Exception)` caught that cancellation as a failure: it reported a crash that
+     * never happened and raised an error on a screen nobody was looking at any more.
+     */
+    @Test
+    fun `a cancelled completion is not reported as a failure`() = runTest(dispatcher) {
+        val telemetry = RecordingTelemetry()
+        val vm = viewModel(
+            appSettings = FakeAppSettings(writeFailsWith = kotlinx.coroutines.CancellationException("left")),
+            telemetry = telemetry,
+        )
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.CompleteOnboarding)
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.error).isNull()
+        assertThat(telemetry.exceptions).isEmpty()
+        assertThat(vm.state.value.onboardingCompleted).isFalse()
+    }
 }

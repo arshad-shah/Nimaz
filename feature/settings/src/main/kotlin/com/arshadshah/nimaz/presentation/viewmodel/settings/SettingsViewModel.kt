@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
+import com.arshadshah.nimaz.core.ui.R
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import java.time.LocalDate
 import java.time.LocalDateTime
+import com.arshadshah.nimaz.domain.prayer.methodTwilight
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import kotlinx.coroutines.flow.runningReduce
@@ -24,6 +31,7 @@ import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.Location
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
+import com.arshadshah.nimaz.domain.model.WorshipReminderType
 import com.arshadshah.nimaz.domain.model.PrayerTimes
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
@@ -34,6 +42,7 @@ import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.ClearAllUserDataUseCase
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -85,7 +95,16 @@ data class NotificationSummary(
     /** Fajr's reminder — it stands for the set where one line has to speak for five. */
     val reminderEnabled: Boolean = true,
     val reminderMinutes: Int = PrayerAlertStyle.DEFAULT_REMINDER_MINUTES,
-    val fajrAlertStyle: PrayerAlertStyle = PrayerAlertStyle.NOTIFICATION
+    val fajrAlertStyle: PrayerAlertStyle = PrayerAlertStyle.NOTIFICATION,
+    // What the notifications hub's other rows report. They were read from `notificationState`,
+    // a snapshot this instance took at construction, so a change made on the Weekly, Sound or
+    // Worship screen — each its own instance — never reached the hub (S8).
+    val fridayReminderEnabled: Boolean = false,
+    val khatamReminderEnabled: Boolean = false,
+    val worshipRemindersOn: Int = 0,
+    val respectDnd: Boolean = true,
+    val vibrationEnabled: Boolean = true,
+    val selectedAdhanSound: String = "MISHARY",
 ) {
     companion object {
         /** The five obligatory prayers the notification screen exposes toggles for. */
@@ -107,6 +126,7 @@ class SettingsViewModel @Inject constructor(
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
     private val prayerNotificationTester: PrayerNotificationTester,
     private val rescheduleNotificationsUseCase: RescheduleNotificationsUseCase,
+    private val changeLocation: ChangeLocationUseCase,
     // Only the new failure paths report through this so far. The ~40 existing AppAnalytics
     // calls in this file are the analytics catalog's job (#355), not this layer's.
     private val telemetry: Telemetry,
@@ -138,10 +158,24 @@ class SettingsViewModel @Inject constructor(
             .map { (settings, today) ->
                 fun timesUnder(s: PrayerCalculationSettings) =
                     prayerUseCases.getPrayerTimesForDate(today, s).byType()
+                val byMethod = CalculationMethod.entries.associateWith { method ->
+                    prayerUseCases.getPrayerTimesForDate(today, settings.copy(calculationMethod = method))
+                }
+                // The longest day where the reader is — the day the high-latitude rule is for.
+                val longestDay = if (settings.location.latitude >= 0) {
+                    LocalDate.of(today.year, 6, 21)
+                } else {
+                    LocalDate.of(today.year, 12, 21)
+                }
                 PrayerPreviewUiState(
+                    date = today,
                     times = timesUnder(settings),
-                    methodFajr = CalculationMethod.entries.associateWith { method ->
-                        prayerUseCases.getPrayerTimesForDate(today, settings.copy(calculationMethod = method)).fajr
+                    methodFajr = byMethod.mapValues { it.value.fajr },
+                    methodIsha = byMethod.mapValues { it.value.isha },
+                    highLatitudeDate = longestDay,
+                    highLatitudeTimes = HighLatitudeRule.entries.associateWith { rule ->
+                        prayerUseCases.getPrayerTimesForDate(longestDay, settings.copy(highLatitudeRule = rule))
+                            .let { it.fajr to it.isha }
                     },
                     asrTimes = AsrCalculation.entries.associateWith { rule ->
                         prayerUseCases.getPrayerTimesForDate(today, settings.copy(asrCalculation = rule)).asr
@@ -149,21 +183,43 @@ class SettingsViewModel @Inject constructor(
                     locationName = settings.location.name.takeUnless { settings.location.isFallback },
                     latitude = settings.location.latitude,
                     isFallbackLocation = settings.location.isFallback,
+                    seasonalLimits = methodTwilight(settings.calculationMethod).seasonalLimits,
                 )
             }
-            // Mark what the latest change moved. The first emission has nothing to compare with.
+            // Mark what the latest change moved. The first emission has nothing to compare with,
+            // and neither does a new day: across midnight every time is about 1,440 minutes later
+            // because the date turned, not because a setting moved it, so that is a fresh start.
             .runningReduce { previous, next ->
-                val moved = next.times.filter { (type, at) -> previous.times[type] != at }.keys
+                if (next.date != previous.date) return@runningReduce next
+                val moves = next.times.mapNotNull { (type, at) ->
+                    val before = previous.times[type] ?: return@mapNotNull null
+                    val minutes = java.time.Duration.between(before, at).toMinutes().toInt()
+                    if (minutes == 0 && before == at) null else type to minutes
+                }.toMap()
                 // Something that moved no time (a location rename, say) keeps the last highlight.
-                next.copy(changed = moved.ifEmpty { previous.changed })
+                if (moves.isEmpty()) {
+                    next.copy(changed = previous.changed, moves = previous.moves)
+                } else {
+                    next.copy(changed = moves.keys, moves = moves)
+                }
             }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "prayer_preview") { emit(PrayerPreviewUiState()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerPreviewUiState())
 
     private val _notificationState = MutableStateFlow(NotificationSettingsUiState())
     val notificationState: StateFlow<NotificationSettingsUiState> = _notificationState.asStateFlow()
 
     private val _quranState = MutableStateFlow(QuranSettingsUiState())
-    val quranState: StateFlow<QuranSettingsUiState> = _quranState.asStateFlow()
+
+    /**
+     * Starts its DataStore observer and the translation-preview query on the **first collector**
+     * rather than at construction (S12). Every settings screen gets its own instance, so the
+     * Language page used to run the Quran preview's translation query it never shows.
+     */
+    val quranState: StateFlow<QuranSettingsUiState> = _quranState.startingOnCollect {
+        observeQuranSettings()
+        observeQuranPreviewTranslation()
+    }
 
     private val _previewingReciterId = MutableStateFlow<String?>(null)
 
@@ -182,7 +238,8 @@ class SettingsViewModel @Inject constructor(
                 isPlaying = id != null && audio.isPlaying,
                 isDownloading = id != null && audio.isDownloading,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReciterPreviewUiState())
+        }.catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "reciter_preview") { emit(ReciterPreviewUiState()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReciterPreviewUiState())
 
     private val _duaState = MutableStateFlow(DuaSettingsUiState())
     val duaState: StateFlow<DuaSettingsUiState> = _duaState.asStateFlow()
@@ -191,7 +248,10 @@ class SettingsViewModel @Inject constructor(
     val hadithState: StateFlow<HadithSettingsUiState> = _hadithState.asStateFlow()
 
     private val _locationState = MutableStateFlow(LocationSettingsUiState())
-    val locationState: StateFlow<LocationSettingsUiState> = _locationState.asStateFlow()
+
+    /** Its three location queries start on the first collector, not at construction (S12). */
+    val locationState: StateFlow<LocationSettingsUiState> =
+        _locationState.startingOnCollect { loadLocations() }
 
     /**
      * The stored preferences the widget previews are rendered against.
@@ -208,7 +268,9 @@ class SettingsViewModel @Inject constructor(
      * `WhileSubscribed` rather than `Eagerly`: the previews are one screen, and this reads a file.
      */
     val widgetPreviewPreferences: StateFlow<UserPreferences?> =
-        settingsRepository.userPreferences.stateIn(
+        settingsRepository.userPreferences
+            .catchAndReport<UserPreferences?>(telemetry, AppAnalytics.Feature.SETTINGS, "widget_preview_preferences") { emit(null) }
+            .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
@@ -217,8 +279,9 @@ class SettingsViewModel @Inject constructor(
     private val _shouldRestart = MutableStateFlow(false)
     val shouldRestart: StateFlow<Boolean> = _shouldRestart.asStateFlow()
 
-    private val _adhanPreviewError = MutableStateFlow<String?>(null)
-    val adhanPreviewError: StateFlow<String?> = _adhanPreviewError.asStateFlow()
+    /** A string resource, never raw exception text (S16). */
+    private val _adhanPreviewError = MutableStateFlow<Int?>(null)
+    val adhanPreviewError: StateFlow<Int?> = _adhanPreviewError.asStateFlow()
 
     // The adhan engine's live playback and download state, named and re-exposed rather than
     // reached through the manager itself. `ARCHITECTURE.md` §9 sanctions a playback ViewModel
@@ -232,7 +295,7 @@ class SettingsViewModel @Inject constructor(
     /**
      * Reactive rollup of the notification settings for summary subtitles on other screens.
      *
-     * Unlike [notificationState] (a one-shot snapshot loaded in [loadSettings]), this collects
+     * Like [notificationState] (observed by [observeNotificationSettings]), this collects
      * DataStore directly, so it reflects edits made from *any* screen — including the
      * Notification Settings screen, which runs on a separate [SettingsViewModel] instance.
      * DataStore is a singleton, so every collector across every instance sees the same live value.
@@ -259,7 +322,40 @@ class SettingsViewModel @Inject constructor(
             reminderMinutes = reminderMinutes,
             fajrAlertStyle = alertStyle
         )
-    }.stateIn(
+    }.combine(
+        combine(
+            settingsRepository.fridayReminderEnabled,
+            settingsRepository.khatamReminderEnabled,
+            combine(
+                WorshipReminderType.entries.map { settingsRepository.worshipReminderEnabled(it.key) }
+            ) { flags -> flags.count { it } },
+            combine(
+                settingsRepository.adhanRespectDnd,
+                settingsRepository.notificationVibration,
+                settingsRepository.selectedAdhanSound,
+                ::Triple,
+            ),
+        ) { friday, khatam, worshipOn, (dnd, vibration, sound) ->
+            NotificationSummary(
+                fridayReminderEnabled = friday,
+                khatamReminderEnabled = khatam,
+                worshipRemindersOn = worshipOn,
+                respectDnd = dnd,
+                vibrationEnabled = vibration,
+                selectedAdhanSound = sound,
+            )
+        }
+    ) { prayers, others ->
+        prayers.copy(
+            fridayReminderEnabled = others.fridayReminderEnabled,
+            khatamReminderEnabled = others.khatamReminderEnabled,
+            worshipRemindersOn = others.worshipRemindersOn,
+            respectDnd = others.respectDnd,
+            vibrationEnabled = others.vibrationEnabled,
+            selectedAdhanSound = others.selectedAdhanSound,
+        )
+    }.catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "notification_summary") { emit(NotificationSummary()) }
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = NotificationSummary()
@@ -292,6 +388,21 @@ class SettingsViewModel @Inject constructor(
             prayerUseCases.getPrayerTimesForDate(today, settings)
         }.getOrNull()
     }
+        .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "today_prayer_times") { emit(null) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
+
+    /**
+     * The place prayer times are worked out for, as the Settings list shows it (S18), or null
+     * while none is set. Read from the calculation settings rather than the `locations` table,
+     * which a GPS-located user has no row in — see [todayPrayerTimes].
+     */
+    val calculationLocationName: StateFlow<String?> = prayerUseCases.observeCalculationSettings()
+        .map { settings -> settings.location.takeUnless { it.isFallback }?.name?.takeIf { it.isNotBlank() } }
+        .catchAndReport(telemetry, "settings", "location_name") { emit(null) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -303,14 +414,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     init {
-        loadSettings()
-        loadLocations()
-        observeQuranSettings()
-        observeQuranPreviewTranslation()
+        // The Quran observers and the three location queries start only when something collects
+        // [quranState] / [locationState] — see [startingOnCollect] (S12).
+        observeSettings()
     }
 
     /**
-     * Keeps [quranState] collecting DataStore rather than holding the snapshot [loadSettings]
+     * Keeps [quranState] collecting DataStore rather than holding a snapshot
      * read once at construction.
      *
      * `hiltViewModel()` scopes a ViewModel to the *nav back-stack entry*, so the Quran Settings
@@ -375,6 +485,9 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
             }
+            // A DataStore read can throw; a bare launchIn sends that to viewModelScope's
+            // handler, which crashes the app. Reported instead, and the screen keeps its state.
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_quran_settings")
             .launchIn(viewModelScope)
     }
 
@@ -405,7 +518,16 @@ class SettingsViewModel @Inject constructor(
                 // blanking the card.
                 if (text != null) _quranState.update { it.copy(previewTranslation = text) }
             }
+            // The inner catch covers the translation read; this one covers the *upstream* —
+            // `quranTranslatorId` itself throwing — which nothing caught.
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_translator_id")
             .launchIn(viewModelScope)
+    }
+
+    /** The adhan preview is a singleton player; it must not outlive the screens that started it. */
+    override fun onCleared() {
+        adhanAudioManager.stopPreview()
+        super.onCleared()
     }
 
     fun onEvent(event: SettingsEvent) {
@@ -439,6 +561,11 @@ class SettingsViewModel @Inject constructor(
                     event.language.code
                 )
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
+                    // The language already in use: nothing to store, apply or restart for (S10).
+                    // Read from the store, not this instance's state, which may be a snapshot.
+                    if (settingsRepository.appLanguage.first() == event.language.code) {
+                        return@launchSafely
+                    }
                     settingsRepository.setAppLanguage(event.language.code)
                     appLocale.apply(event.language.code)
                     _shouldRestart.value = true
@@ -657,6 +784,34 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
+            is SettingsEvent.SetReminderForAllPrayers -> {
+                val prayers = PrayerAlertStyle.PRAYER_KEYS
+                _notificationState.update { state ->
+                    state.copy(
+                        showReminderBefore = event.enabled,
+                        reminderMinutes = event.minutes,
+                        reminderEnabled = state.reminderEnabled + prayers.associateWith { event.enabled },
+                        reminderOffsets = if (event.enabled) {
+                            state.reminderOffsets + prayers.associateWith { event.minutes }
+                        } else {
+                            state.reminderOffsets
+                        },
+                    )
+                }
+                launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
+                    // The app-wide pair is what a new prayer's reminder falls back to; the five
+                    // per-prayer values are what the alarms are armed from. The lead time is kept
+                    // when turning off, so switching back on restores it.
+                    settingsRepository.setShowReminderBefore(event.enabled)
+                    settingsRepository.setNotificationReminderMinutes(event.minutes)
+                    prayers.forEach { prayer ->
+                        settingsRepository.setPrayerReminderEnabled(prayer, event.enabled)
+                        if (event.enabled) settingsRepository.setPrayerReminderMinutes(prayer, event.minutes)
+                    }
+                    rescheduleNotifications()
+                }
+            }
+
             is SettingsEvent.SetShowReminderBefore -> {
                 _notificationState.update { it.copy(showReminderBefore = event.enabled) }
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
@@ -748,16 +903,16 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
-            SettingsEvent.PreviewAdhanSound -> {
-                val sound = AdhanSound.fromName(_notificationState.value.selectedAdhanSound)
+            is SettingsEvent.PreviewAdhanSound -> {
+                // The voice the button belongs to, not the stored one: a preview never selects.
+                val sound = AdhanSound.fromName(event.sound)
                 launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "on_event") {
                     try {
                         // Ensure both variants are downloaded
                         if (!adhanAudioManager.isFullyDownloaded(sound)) {
                             val success = adhanAudioManager.downloadAdhanWithFajr(sound)
                             if (!success) {
-                                _adhanPreviewError.value =
-                                    "Failed to download adhan audio. Please check your internet connection."
+                                _adhanPreviewError.value = R.string.error_adhan_download_failed
                                 return@launchSafely
                             }
                         }
@@ -765,7 +920,7 @@ class SettingsViewModel @Inject constructor(
                         adhanAudioManager.preview(sound, false)
                     } catch (e: Exception) {
                         telemetry.failure(AppAnalytics.Feature.SETTINGS, "adhan_preview", e)
-                        _adhanPreviewError.value = "Failed to play adhan preview: ${e.message}"
+                        _adhanPreviewError.value = R.string.error_adhan_preview_failed
                     }
                 }
             }
@@ -1055,206 +1210,325 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun loadSettings() {
-        launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "load_settings") {
-            // General settings
-            val theme = when (settingsRepository.themeMode.first()) {
-                "light" -> AppTheme.LIGHT
-                "dark" -> AppTheme.DARK
-                else -> AppTheme.SYSTEM
-            }
-            val langCode = settingsRepository.appLanguage.first()
-            val language = AppLanguage.entries.find { it.code == langCode } ?: AppLanguage.ENGLISH
-            val showIslamicPatterns = settingsRepository.showIslamicPatterns.first()
-            val patternStyle = NimazPatternStyle.fromKey(settingsRepository.patternStyle.first())
-                .let { if (showIslamicPatterns) it else NimazPatternStyle.NONE }
-            val animationsEnabled = settingsRepository.animationsEnabled.first()
-            val showCountdown = settingsRepository.showCountdown.first()
-            val showQuickActions = settingsRepository.showQuickActions.first()
-            val hapticFeedback = settingsRepository.hapticFeedback.first()
-            val use24Hour = settingsRepository.use24HourFormat.first()
-            val useHijri = settingsRepository.useHijriPrimary.first()
-            val hijriOffset = settingsRepository.hijriDayOffset.first()
-
-            _generalState.update {
-                it.copy(
-                    theme = theme,
-                    language = language,
-                    showIslamicPatterns = showIslamicPatterns,
-                    animationsEnabled = animationsEnabled,
-                    showCountdown = showCountdown,
-                    showQuickActions = showQuickActions,
-                    hapticFeedback = hapticFeedback,
-                    use24HourFormat = use24Hour,
-                    useHijriPrimary = useHijri,
-                    hijriDayOffset = hijriOffset,
-                    patternStyle = patternStyle
-                )
-            }
-
-            // Prayer settings
-            val calcMethodStr = settingsRepository.calculationMethod.first()
-            // `valueOf` inside `catch (_: Exception)`, falling back to MWL. Two things were
-            // wrong with that: the exception carried the only evidence that a persisted
-            // method could not be read and it was dropped on the floor, and `valueOf` is
-            // stricter than what the app persists — `CalculationMethod.fromString` accepts
-            // "MWL" and "ISNA" style aliases, so a legitimately stored value could be
-            // silently reset to MWL. Prayer times are the app's core output; a settings
-            // screen quietly showing a method the user did not choose is not a small bug.
-            val calcMethod = CalculationMethod.parseOrNull(calcMethodStr)
-                ?: run {
-                    telemetry.error(
-                        AppAnalytics.Feature.SETTINGS,
-                        "unreadable_calculation_method",
-                    )
-                    CalculationMethod.MUSLIM_WORLD_LEAGUE
-                }
-            val asrStr = settingsRepository.asrCalculation.first()
-            // Routed through the domain parser rather than a hand-written comparison, so a
-            // rename of AsrCalculation.HANAFI cannot compile and silently mean STANDARD.
-            val asrMethod = AsrCalculation.fromString(asrStr)
-            val highLatStr = settingsRepository.highLatitudeRule.first()
-            // The domain parser accepts both the old and the new spelling, so a value
-            // persisted by the deleted presentation enum still reads back correctly.
-            val highLat = HighLatitudeRule.fromString(highLatStr)
-                ?: run {
-                    // Same rule as the calculation method above: fall back, but say so.
-                    telemetry.error(
-                        AppAnalytics.Feature.SETTINGS,
-                        "unreadable_high_latitude_rule",
-                    )
-                    HighLatitudeRule.MIDDLE_OF_THE_NIGHT
-                }
-
-            val fajrAdj = settingsRepository.fajrAdjustment.first()
-            val sunriseAdj = settingsRepository.sunriseAdjustment.first()
-            val dhuhrAdj = settingsRepository.dhuhrAdjustment.first()
-            val asrAdj = settingsRepository.asrAdjustment.first()
-            val maghribAdj = settingsRepository.maghribAdjustment.first()
-            val ishaAdj = settingsRepository.ishaAdjustment.first()
-
-            _prayerState.update {
-                it.copy(
-                    calculationMethod = calcMethod,
-                    asrMethod = asrMethod,
-                    highLatitudeRule = highLat,
-                    fajrAdjustment = fajrAdj,
-                    sunriseAdjustment = sunriseAdj,
-                    dhuhrAdjustment = dhuhrAdj,
-                    asrAdjustment = asrAdj,
-                    maghribAdjustment = maghribAdj,
-                    ishaAdjustment = ishaAdj
-                )
-            }
-
-            // Notification settings
-            val notifEnabled = settingsRepository.prayerNotificationsEnabled.first()
-            val adhanEnabled = settingsRepository.adhanEnabled.first()
-            val vibration = settingsRepository.notificationVibration.first()
-            val reminderMin = settingsRepository.notificationReminderMinutes.first()
-            val showReminder = settingsRepository.showReminderBefore.first()
-            val persistent = settingsRepository.persistentNotification.first()
-            val fridayReminder = settingsRepository.fridayReminderEnabled.first()
-            val fridayReminderMin = settingsRepository.fridayReminderMinutes.first()
-            val khatamReminder = settingsRepository.khatamReminderEnabled.first()
-            val khatamReminderAt = settingsRepository.khatamReminderTime.first()
-            val respectDnd = settingsRepository.adhanRespectDnd.first()
-            val adhanSoundName = settingsRepository.selectedAdhanSound.first()
-            val fajrNotif = settingsRepository.fajrNotificationEnabled.first()
-            val sunriseNotif = settingsRepository.sunriseNotificationEnabled.first()
-            val dhuhrNotif = settingsRepository.dhuhrNotificationEnabled.first()
-            val asrNotif = settingsRepository.asrNotificationEnabled.first()
-            val maghribNotif = settingsRepository.maghribNotificationEnabled.first()
-            val ishaNotif = settingsRepository.ishaNotificationEnabled.first()
-
-            // Per-prayer alert style and reminder. The migration in AppInitializer has
-            // already carried an existing install onto these, so they are the truth here.
-            val alertStyles = PrayerAlertStyle.PRAYER_KEYS
-                .associateWith { settingsRepository.prayerAlertStyle(it).first() }
-            val reminderEnabled = PrayerAlertStyle.PRAYER_KEYS
-                .associateWith { settingsRepository.prayerReminderEnabled(it).first() }
-            val reminderOffsets = PrayerAlertStyle.PRAYER_KEYS
-                .associateWith { settingsRepository.prayerReminderMinutes(it).first() }
-
-            // Extended worship reminders — enabled flags + offsets keyed by type.
-            val worshipEnabled = com.arshadshah.nimaz.domain.model.WorshipReminderType.entries
-                .associate { it.key to settingsRepository.worshipReminderEnabled(it.key).first() }
-            val worshipOffsets = com.arshadshah.nimaz.domain.model.WorshipReminderType.entries
-                .associate {
-                    it.key to settingsRepository.worshipReminderOffset(
-                        it.key,
-                        it.defaultOffsetMinutes
-                    ).first()
-                }
-            val witrModeDefault =
-                com.arshadshah.nimaz.domain.worship.WorshipReminderCalculator.WITR_MODE_AFTER_ISHA
-            val worshipModes = mapOf(
-                com.arshadshah.nimaz.domain.model.WorshipReminderType.WITR.key to
-                        settingsRepository.worshipReminderMode(
-                            com.arshadshah.nimaz.domain.model.WorshipReminderType.WITR.key,
-                            witrModeDefault
-                        ).first()
-            )
-
-            _notificationState.update {
-                it.copy(
-                    notificationsEnabled = notifEnabled,
-                    adhanEnabled = adhanEnabled,
-                    alertStyles = alertStyles,
-                    reminderEnabled = reminderEnabled,
-                    reminderOffsets = reminderOffsets,
-                    vibrationEnabled = vibration,
-                    reminderMinutes = reminderMin,
-                    showReminderBefore = showReminder,
-                    persistentNotification = persistent,
-                    fridayReminderEnabled = fridayReminder,
-                    fridayReminderMinutes = fridayReminderMin,
-                    khatamReminderEnabled = khatamReminder,
-                    khatamReminderTime = khatamReminderAt,
-                    respectDnd = respectDnd,
-                    selectedAdhanSound = adhanSoundName,
-                    fajrNotification = fajrNotif,
-                    sunriseNotification = sunriseNotif,
-                    dhuhrNotification = dhuhrNotif,
-                    asrNotification = asrNotif,
-                    maghribNotification = maghribNotif,
-                    ishaNotification = ishaNotif,
-                    worshipReminders = worshipEnabled,
-                    worshipOffsets = worshipOffsets,
-                    worshipModes = worshipModes
-                )
-            }
-
-            // Quran settings are not read here: [observeQuranSettings] collects them for the
-            // lifetime of the ViewModel, so a change made on a picker screen (which runs its
-            // own instance) is visible on the settings screen behind it.
-
-            // Dua settings
-            _duaState.update {
-                it.copy(
-                    selectedArabicFontId = settingsRepository.duaArabicFont.first(),
-                    arabicFontSize = settingsRepository.duaArabicFontSize.first(),
-                    translationFontSize = settingsRepository.duaTranslationFontSize.first(),
-                    showArabic = settingsRepository.duaShowArabic.first(),
-                    showTransliteration = settingsRepository.duaShowTransliteration.first(),
-                    showTranslation = settingsRepository.duaShowTranslation.first()
-                )
-            }
-
-            // Hadith settings
-            _hadithState.update {
-                it.copy(
-                    selectedArabicFontId = settingsRepository.hadithArabicFont.first(),
-                    arabicFontSize = settingsRepository.hadithArabicFontSize.first(),
-                    translationFontSize = settingsRepository.hadithTranslationFontSize.first(),
-                    showArabic = settingsRepository.hadithShowArabic.first(),
-                    showTranslation = settingsRepository.hadithShowTranslation.first(),
-                    showGrade = settingsRepository.hadithShowGrade.first(),
-                    showChain = settingsRepository.hadithShowChain.first()
-                )
-            }
-        }
+    /**
+     * Keeps the general, prayer, notification, Dua and Hadith states **collecting** DataStore,
+     * the way [observeQuranSettings] already did for the Qur'an block.
+     *
+     * This was `loadSettings()`: fifty-odd `.first()` reads at construction. Every settings screen
+     * gets its own [SettingsViewModel] (`hiltViewModel()` is scoped to the back-stack entry), so
+     * changing the theme, the calculation method or a notification on a sub-screen wrote DataStore
+     * and that sub-screen's own state — and the Settings hub behind it went on showing the value
+     * it had read when it opened. Observing makes every instance follow the one singleton store.
+     *
+     * The optimistic `_xState.update` calls in [onEvent] stay: they paint the change on the frame
+     * of the tap, and these observers reconcile right behind them. Each group is caught on its
+     * own, so one unreadable preference cannot stop the others from loading.
+     */
+    private fun observeSettings() {
+        observeGeneralSettings()
+        observePrayerSettings()
+        observeNotificationSettings()
+        observeDuaSettings()
+        observeHadithSettings()
     }
+
+    private fun observeGeneralSettings() {
+        val appearance = combine(
+            settingsRepository.themeMode,
+            settingsRepository.appLanguage,
+            settingsRepository.showIslamicPatterns,
+            settingsRepository.patternStyle,
+        ) { theme, language, showPatterns, patternStyle ->
+            GeneralAppearancePrefs(theme, language, showPatterns, patternStyle)
+        }
+        val behaviour = combine(
+            settingsRepository.animationsEnabled,
+            settingsRepository.showCountdown,
+            settingsRepository.showQuickActions,
+            settingsRepository.hapticFeedback,
+        ) { animations, countdown, quickActions, haptics ->
+            GeneralBehaviourPrefs(animations, countdown, quickActions, haptics)
+        }
+        val dates = combine(
+            settingsRepository.use24HourFormat,
+            settingsRepository.useHijriPrimary,
+            settingsRepository.hijriDayOffset,
+        ) { use24Hour, useHijri, hijriOffset -> GeneralDatePrefs(use24Hour, useHijri, hijriOffset) }
+
+        combine(appearance, behaviour, dates) { a, b, d -> Triple(a, b, d) }
+            .distinctUntilChanged()
+            .onEach { (a, b, d) ->
+                val theme = when (a.theme) {
+                    "light" -> AppTheme.LIGHT
+                    "dark" -> AppTheme.DARK
+                    else -> AppTheme.SYSTEM
+                }
+                val language =
+                    AppLanguage.entries.find { it.code == a.language } ?: AppLanguage.ENGLISH
+                val patternStyle = NimazPatternStyle.fromKey(a.patternStyle)
+                    .let { if (a.showIslamicPatterns) it else NimazPatternStyle.NONE }
+                _generalState.update {
+                    it.copy(
+                        theme = theme,
+                        language = language,
+                        showIslamicPatterns = a.showIslamicPatterns,
+                        animationsEnabled = b.animationsEnabled,
+                        showCountdown = b.showCountdown,
+                        showQuickActions = b.showQuickActions,
+                        hapticFeedback = b.hapticFeedback,
+                        use24HourFormat = d.use24HourFormat,
+                        useHijriPrimary = d.useHijriPrimary,
+                        hijriDayOffset = d.hijriDayOffset,
+                        patternStyle = patternStyle
+                    )
+                }
+            }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_general_settings")
+            .launchIn(viewModelScope)
+    }
+
+    private fun observePrayerSettings() {
+        val methods = combine(
+            settingsRepository.calculationMethod,
+            settingsRepository.asrCalculation,
+            settingsRepository.highLatitudeRule,
+        ) { method, asr, highLat -> Triple(method, asr, highLat) }
+            .distinctUntilChanged()
+        val adjustments = combine(
+            listOf(
+                settingsRepository.fajrAdjustment,
+                settingsRepository.sunriseAdjustment,
+                settingsRepository.dhuhrAdjustment,
+                settingsRepository.asrAdjustment,
+                settingsRepository.maghribAdjustment,
+                settingsRepository.ishaAdjustment,
+            )
+        ) { it.toList() }
+
+        combine(methods, adjustments) { m, adj -> m to adj }
+            .distinctUntilChanged()
+            .onEach { (m, adj) ->
+                val (calcMethodStr, asrStr, highLatStr) = m
+                // `valueOf` inside `catch (_: Exception)`, falling back to MWL. Two things were
+                // wrong with that: the exception carried the only evidence that a persisted
+                // method could not be read and it was dropped on the floor, and `valueOf` is
+                // stricter than what the app persists — `CalculationMethod.fromString` accepts
+                // "MWL" and "ISNA" style aliases, so a legitimately stored value could be
+                // silently reset to MWL. Prayer times are the app's core output; a settings
+                // screen quietly showing a method the user did not choose is not a small bug.
+                val calcMethod = CalculationMethod.parseOrNull(calcMethodStr)
+                    ?: run {
+                        telemetry.error(
+                            AppAnalytics.Feature.SETTINGS,
+                            "unreadable_calculation_method",
+                        )
+                        CalculationMethod.MUSLIM_WORLD_LEAGUE
+                    }
+                // Routed through the domain parser rather than a hand-written comparison, so a
+                // rename of AsrCalculation.HANAFI cannot compile and silently mean STANDARD.
+                val asrMethod = AsrCalculation.fromString(asrStr)
+                // The domain parser accepts both the old and the new spelling, so a value
+                // persisted by the deleted presentation enum still reads back correctly.
+                val highLat = HighLatitudeRule.fromString(highLatStr)
+                    ?: run {
+                        // Same rule as the calculation method above: fall back, but say so.
+                        telemetry.error(
+                            AppAnalytics.Feature.SETTINGS,
+                            "unreadable_high_latitude_rule",
+                        )
+                        HighLatitudeRule.MIDDLE_OF_THE_NIGHT
+                    }
+                _prayerState.update {
+                    it.copy(
+                        calculationMethod = calcMethod,
+                        asrMethod = asrMethod,
+                        highLatitudeRule = highLat,
+                        fajrAdjustment = adj[0],
+                        sunriseAdjustment = adj[1],
+                        dhuhrAdjustment = adj[2],
+                        asrAdjustment = adj[3],
+                        maghribAdjustment = adj[4],
+                        ishaAdjustment = adj[5]
+                    )
+                }
+            }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_prayer_settings")
+            .launchIn(viewModelScope)
+    }
+
+    private fun observeNotificationSettings() {
+        val core = combine(
+            settingsRepository.prayerNotificationsEnabled,
+            settingsRepository.adhanEnabled,
+            settingsRepository.notificationVibration,
+            settingsRepository.notificationReminderMinutes,
+            settingsRepository.showReminderBefore,
+        ) { enabled, adhan, vibration, reminderMinutes, showReminder ->
+            NotificationCorePrefs(enabled, adhan, vibration, reminderMinutes, showReminder)
+        }
+        val extras = combine(
+            settingsRepository.persistentNotification,
+            settingsRepository.fridayReminderEnabled,
+            settingsRepository.fridayReminderMinutes,
+            settingsRepository.khatamReminderEnabled,
+            settingsRepository.khatamReminderTime,
+        ) { persistent, friday, fridayMinutes, khatam, khatamAt ->
+            NotificationExtraPrefs(persistent, friday, fridayMinutes, khatam, khatamAt)
+        }
+        val sound = combine(
+            settingsRepository.adhanRespectDnd,
+            settingsRepository.selectedAdhanSound,
+        ) { respectDnd, adhanSound -> respectDnd to adhanSound }
+        val perPrayer = combine(
+            listOf(
+                settingsRepository.fajrNotificationEnabled,
+                settingsRepository.sunriseNotificationEnabled,
+                settingsRepository.dhuhrNotificationEnabled,
+                settingsRepository.asrNotificationEnabled,
+                settingsRepository.maghribNotificationEnabled,
+                settingsRepository.ishaNotificationEnabled,
+            )
+        ) { it.toList() }
+        val base = combine(core, extras, sound, perPrayer) { c, e, s, p ->
+            NotificationBasePrefs(c, e, s.first, s.second, p)
+        }
+
+        // Per-prayer alert style and reminder. The migration in AppInitializer has already
+        // carried an existing install onto these, so they are the truth here.
+        val prayerKeys = PrayerAlertStyle.PRAYER_KEYS
+        val alerts = combine(
+            keyed(prayerKeys) { settingsRepository.prayerAlertStyle(it) },
+            keyed(prayerKeys) { settingsRepository.prayerReminderEnabled(it) },
+            keyed(prayerKeys) { settingsRepository.prayerReminderMinutes(it) },
+        ) { styles, enabled, offsets -> Triple(styles, enabled, offsets) }
+
+        // Extended worship reminders — enabled flags + offsets keyed by type.
+        val worshipTypes = com.arshadshah.nimaz.domain.model.WorshipReminderType.entries
+        val witr = com.arshadshah.nimaz.domain.model.WorshipReminderType.WITR.key
+        val worship = combine(
+            keyed(worshipTypes.map { it.key }) { settingsRepository.worshipReminderEnabled(it) },
+            keyed(worshipTypes.map { it.key }) { key ->
+                settingsRepository.worshipReminderOffset(
+                    key,
+                    worshipTypes.first { it.key == key }.defaultOffsetMinutes
+                )
+            },
+            settingsRepository.worshipReminderMode(
+                witr,
+                com.arshadshah.nimaz.domain.worship.WorshipReminderCalculator.WITR_MODE_AFTER_ISHA
+            ).map { mapOf(witr to it) },
+        ) { enabled, offsets, modes -> Triple(enabled, offsets, modes) }
+
+        combine(base, alerts, worship) { b, a, w -> Triple(b, a, w) }
+            .distinctUntilChanged()
+            .onEach { (b, a, w) ->
+                _notificationState.update {
+                    it.copy(
+                        notificationsEnabled = b.core.notificationsEnabled,
+                        adhanEnabled = b.core.adhanEnabled,
+                        alertStyles = a.first,
+                        reminderEnabled = a.second,
+                        reminderOffsets = a.third,
+                        vibrationEnabled = b.core.vibrationEnabled,
+                        reminderMinutes = b.core.reminderMinutes,
+                        showReminderBefore = b.core.showReminderBefore,
+                        persistentNotification = b.extras.persistentNotification,
+                        fridayReminderEnabled = b.extras.fridayReminderEnabled,
+                        fridayReminderMinutes = b.extras.fridayReminderMinutes,
+                        khatamReminderEnabled = b.extras.khatamReminderEnabled,
+                        khatamReminderTime = b.extras.khatamReminderTime,
+                        respectDnd = b.respectDnd,
+                        selectedAdhanSound = b.selectedAdhanSound,
+                        fajrNotification = b.perPrayer[0],
+                        sunriseNotification = b.perPrayer[1],
+                        dhuhrNotification = b.perPrayer[2],
+                        asrNotification = b.perPrayer[3],
+                        maghribNotification = b.perPrayer[4],
+                        ishaNotification = b.perPrayer[5],
+                        worshipReminders = w.first,
+                        worshipOffsets = w.second,
+                        worshipModes = w.third
+                    )
+                }
+            }
+            .catchAndReport(
+                telemetry,
+                AppAnalytics.Feature.SETTINGS,
+                "observe_notification_settings"
+            )
+            .launchIn(viewModelScope)
+    }
+
+    // Quran settings are not observed here: [observeQuranSettings] starts with the first
+    // collector of [quranState] (S12).
+
+    private fun observeDuaSettings() {
+        combine(
+            combine(
+                settingsRepository.duaArabicFont,
+                settingsRepository.duaArabicFontSize,
+                settingsRepository.duaTranslationFontSize,
+            ) { font, arabicSize, translationSize -> Triple(font, arabicSize, translationSize) },
+            combine(
+                settingsRepository.duaShowArabic,
+                settingsRepository.duaShowTransliteration,
+                settingsRepository.duaShowTranslation,
+            ) { arabic, transliteration, translation -> Triple(arabic, transliteration, translation) },
+        ) { fonts, shows -> fonts to shows }
+            .distinctUntilChanged()
+            .onEach { (fonts, shows) ->
+                _duaState.update {
+                    it.copy(
+                        selectedArabicFontId = fonts.first,
+                        arabicFontSize = fonts.second,
+                        translationFontSize = fonts.third,
+                        showArabic = shows.first,
+                        showTransliteration = shows.second,
+                        showTranslation = shows.third
+                    )
+                }
+            }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_dua_settings")
+            .launchIn(viewModelScope)
+    }
+
+    private fun observeHadithSettings() {
+        combine(
+            combine(
+                settingsRepository.hadithArabicFont,
+                settingsRepository.hadithArabicFontSize,
+                settingsRepository.hadithTranslationFontSize,
+            ) { font, arabicSize, translationSize -> Triple(font, arabicSize, translationSize) },
+            combine(
+                listOf(
+                    settingsRepository.hadithShowArabic,
+                    settingsRepository.hadithShowTranslation,
+                    settingsRepository.hadithShowGrade,
+                    settingsRepository.hadithShowChain,
+                )
+            ) { it.toList() },
+        ) { fonts, shows -> fonts to shows }
+            .distinctUntilChanged()
+            .onEach { (fonts, shows) ->
+                _hadithState.update {
+                    it.copy(
+                        selectedArabicFontId = fonts.first,
+                        arabicFontSize = fonts.second,
+                        translationFontSize = fonts.third,
+                        showArabic = shows[0],
+                        showTranslation = shows[1],
+                        showGrade = shows[2],
+                        showChain = shows[3]
+                    )
+                }
+            }
+            .catchAndReport(telemetry, AppAnalytics.Feature.SETTINGS, "observe_hadith_settings")
+            .launchIn(viewModelScope)
+    }
+
+    /** One flow per key, combined into a map keyed by the key each was read for. */
+    private inline fun <reified T> keyed(keys: List<String>, read: (String) -> Flow<T>): Flow<Map<String, T>> =
+        combine(keys.map { key -> read(key).map { key to it } }) { pairs -> pairs.toMap() }
 
     private fun loadLocations() {
         launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "load_locations") {
@@ -1277,7 +1551,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Delegates to [RescheduleNotificationsUseCase], which reads the persisted values.
+     * Delegates to [RescheduleNotificationsUseCase], which reads the persisted values —
+     * serialized and coalesced: at most one rebuild runs at a time, and any number of requests
+     * made meanwhile become one more.
      *
      * This used to build the alarm set from `_notificationState.value` and `_prayerState.value`
      * — construction-time snapshots. Since `hiltViewModel()` gives each settings screen its own
@@ -1285,9 +1561,22 @@ class SettingsViewModel @Inject constructor(
      * user had switched off in Notification Settings was re-armed by an unrelated change in
      * Prayer Settings. See the use case's KDoc.
      */
-    private suspend fun rescheduleNotifications() {
-        rescheduleNotificationsUseCase()
+    private fun rescheduleNotifications() {
+        reschedulePending = true
+        if (rescheduleJob?.isActive == true) return
+        rescheduleJob = launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "reschedule") {
+            // Requests that arrive while one runs fold into one more pass, run after it — never
+            // a second rebuild racing the first (S11). Confined to viewModelScope's thread, so
+            // the flag needs no lock; the scheduling itself runs off it (the use case).
+            while (reschedulePending) {
+                reschedulePending = false
+                rescheduleNotificationsUseCase()
+            }
+        }
     }
+
+    private var rescheduleJob: Job? = null
+    private var reschedulePending = false
 
     private fun updatePrayerAdjustment(prayer: String, minutes: Int) {
         _prayerState.update { state ->
@@ -1321,6 +1610,16 @@ class SettingsViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.SETTINGS, "set_current_location") {
             val id = prayerUseCases.insertLocation(location)
             prayerUseCases.setCurrentLocation(id)
+            // The database flag is what the location list shows; the stored coordinates are
+            // what prayer times and alarms are computed from. This set only the first, so the
+            // alerts stayed on the previous city (S2). The name follows LocationViewModel's
+            // "City, Country" form.
+            changeLocation(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                name = listOfNotNull(location.name, location.country?.takeIf { it.isNotBlank() })
+                    .joinToString(", "),
+            )
         }
     }
 
@@ -1398,6 +1697,52 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Grouping types for [observeGeneralSettings] — `combine` takes at most five typed flows. */
+    private data class GeneralAppearancePrefs(
+        val theme: String,
+        val language: String,
+        val showIslamicPatterns: Boolean,
+        val patternStyle: String
+    )
+
+    private data class GeneralBehaviourPrefs(
+        val animationsEnabled: Boolean,
+        val showCountdown: Boolean,
+        val showQuickActions: Boolean,
+        val hapticFeedback: Boolean
+    )
+
+    private data class GeneralDatePrefs(
+        val use24HourFormat: Boolean,
+        val useHijriPrimary: Boolean,
+        val hijriDayOffset: Int
+    )
+
+    /** Grouping types for [observeNotificationSettings]. */
+    private data class NotificationCorePrefs(
+        val notificationsEnabled: Boolean,
+        val adhanEnabled: Boolean,
+        val vibrationEnabled: Boolean,
+        val reminderMinutes: Int,
+        val showReminderBefore: Boolean
+    )
+
+    private data class NotificationExtraPrefs(
+        val persistentNotification: Boolean,
+        val fridayReminderEnabled: Boolean,
+        val fridayReminderMinutes: Int,
+        val khatamReminderEnabled: Boolean,
+        val khatamReminderTime: String
+    )
+
+    private data class NotificationBasePrefs(
+        val core: NotificationCorePrefs,
+        val extras: NotificationExtraPrefs,
+        val respectDnd: Boolean,
+        val selectedAdhanSound: String,
+        val perPrayer: List<Boolean>
+    )
+
     /** Grouping types for [observeQuranSettings] — `combine` takes at most five typed flows. */
     private data class QuranContentPrefs(
         val translatorId: String,
@@ -1449,3 +1794,23 @@ private fun PrayerTimes.byType(): Map<PrayerType, LocalDateTime> = mapOf(
     PrayerType.MAGHRIB to maghrib,
     PrayerType.ISHA to isha,
 )
+
+/**
+ * A [StateFlow] that reads exactly like [this] — same `value`, same emissions — but runs [start]
+ * once, the first time anything collects it (S12).
+ *
+ * Event handlers keep writing the backing `MutableStateFlow` directly, so `value` is right with
+ * or without a collector; only the *observers* — DataStore reconciliation, a database query —
+ * wait until a screen actually shows the state.
+ */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private fun <T> MutableStateFlow<T>.startingOnCollect(start: () -> Unit): StateFlow<T> {
+    val source = this
+    val started = AtomicBoolean(false)
+    return object : StateFlow<T> by source {
+        override suspend fun collect(collector: FlowCollector<T>): Nothing {
+            if (started.compareAndSet(false, true)) start()
+            source.collect(collector)
+        }
+    }
+}

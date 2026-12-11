@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
+import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -51,12 +53,13 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.NotificationSettings
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsEvent
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SettingsViewModel
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import com.arshadshah.nimaz.core.common.formatClock
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** The lead times the reminder picker offers. Null is "no reminder". */
 private val REMINDER_CHOICES = listOf(null, 5, 10, 15, 20, 30, 45, 60)
-
-private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * One prayer's row, resolved from the shared notification state so the row renders from a
@@ -108,63 +111,69 @@ fun PrayerNotificationsScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        val scrollbarState = rememberLazyListState()
+        NimazScrollbarBox(
+            state = scrollbarState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(padding),
         ) {
-            item { Spacer(Modifier.height(4.dp)) }
-            item {
-                NimazSectionHeader(title = stringResource(R.string.notif_all_prayers_section))
-            }
-            item {
-                NimazMenuGroup {
-                    NimazSettingsItem(
-                        title = stringResource(R.string.notif_all_prayers_reminder_title),
-                        subtitle = stringResource(R.string.notif_all_prayers_reminder_subtitle),
-                        checked = notificationState.showReminderBefore,
-                        onCheckedChange = { enabled ->
-                            viewModel.applyReminderToAllPrayers(
-                                enabled = enabled,
-                                minutes = notificationState.reminderMinutes,
-                            )
-                        }
-                    )
-                    NimazMenuDivider(inset = false)
-                    NimazSettingsItem(
-                        title = stringResource(R.string.notif_all_prayers_lead_title),
-                        value = reminderLabel(
-                            notificationState.reminderMinutes
-                                .takeIf { notificationState.showReminderBefore }
-                        ),
-                        onClick = { openSheet = PrayerSettingSheet.AllPrayersReminder },
-                        showArrow = true,
+            LazyColumn(
+                state = scrollbarState,
+                modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item { Spacer(Modifier.height(4.dp)) }
+                item {
+                    NimazSectionHeader(title = stringResource(R.string.notif_all_prayers_section))
+                }
+                item {
+                    NimazMenuGroup {
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notif_all_prayers_reminder_title),
+                            subtitle = stringResource(R.string.notif_all_prayers_reminder_subtitle),
+                            checked = notificationState.showReminderBefore,
+                            onCheckedChange = { enabled ->
+                                viewModel.applyReminderToAllPrayers(
+                                    enabled = enabled,
+                                    minutes = notificationState.reminderMinutes,
+                                )
+                            }
+                        )
+                        NimazMenuDivider(inset = false)
+                        NimazSettingsItem(
+                            title = stringResource(R.string.notif_all_prayers_lead_title),
+                            value = reminderLabel(
+                                notificationState.reminderMinutes
+                                    .takeIf { notificationState.showReminderBefore }
+                            ),
+                            onClick = { openSheet = PrayerSettingSheet.AllPrayersReminder },
+                            showArrow = true,
+                        )
+                    }
+                }
+                item {
+                    NimazSectionHeader(title = stringResource(R.string.notif_prayers_section))
+                }
+
+                items(rows.size, key = { rows[it].key }) { index ->
+                    val row = rows[index]
+                    PrayerAccordion(
+                        row = row,
+                        sunriseEnabled = notificationState.sunriseNotification,
+                        onToggle = { enabled ->
+                            viewModel.onEvent(SettingsEvent.SetPrayerNotification(row.key, enabled))
+                        },
+                        onToggleSunrise = { enabled ->
+                            viewModel.onEvent(SettingsEvent.SetPrayerNotification("sunrise", enabled))
+                        },
+                        onOpenAlertStyle = { openSheet = PrayerSettingSheet.AlertStyle(row.key) },
+                        onOpenReminder = { openSheet = PrayerSettingSheet.Reminder(row.key) }
                     )
                 }
-            }
-            item {
-                NimazSectionHeader(title = stringResource(R.string.notif_prayers_section))
-            }
 
-            items(rows.size, key = { rows[it].key }) { index ->
-                val row = rows[index]
-                PrayerAccordion(
-                    row = row,
-                    sunriseEnabled = notificationState.sunriseNotification,
-                    onToggle = { enabled ->
-                        viewModel.onEvent(SettingsEvent.SetPrayerNotification(row.key, enabled))
-                    },
-                    onToggleSunrise = { enabled ->
-                        viewModel.onEvent(SettingsEvent.SetPrayerNotification("sunrise", enabled))
-                    },
-                    onOpenAlertStyle = { openSheet = PrayerSettingSheet.AlertStyle(row.key) },
-                    onOpenReminder = { openSheet = PrayerSettingSheet.Reminder(row.key) }
-                )
+                item { Spacer(Modifier.height(16.dp)) }
             }
-
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 
@@ -218,29 +227,12 @@ private sealed interface PrayerSettingSheet {
 }
 
 /**
- * Set every prayer's reminder at once, and remember the choice as the app-wide default.
- *
- * The reminder became per prayer in the notifications rework, which left no way to say "warn
- * me before all five" without opening five accordions — and left the app-wide preference
- * ([SettingsEvent.SetShowReminderBefore] / [SettingsEvent.SetReminderMinutes]) with nothing
- * writing it, so it sat at its default while the per-prayer values moved. Both are written
- * here: the app-wide pair is what a new prayer's reminder falls back to and what a delivered
- * reminder reads when its alarm predates the per-prayer split, and the five per-prayer events
- * are what actually reschedules the alarms. Writing only the app-wide pair would ship a
- * control that changes no notification.
- *
- * The lead time is written even when the reminder is being turned off, so switching it back on
- * restores the number the user last chose rather than the default.
+ * Set every prayer's reminder at once, and remember the choice as the app-wide default: one
+ * [SettingsEvent.SetReminderForAllPrayers], which writes the app-wide pair and all five prayers
+ * and re-arms the alarms once. It used to be twelve events, each a full reschedule (S11).
  */
 private fun SettingsViewModel.applyReminderToAllPrayers(enabled: Boolean, minutes: Int) {
-    onEvent(SettingsEvent.SetShowReminderBefore(enabled))
-    onEvent(SettingsEvent.SetReminderMinutes(minutes))
-    PrayerAlertStyle.PRAYER_KEYS.forEach { prayer ->
-        onEvent(SettingsEvent.SetPrayerReminderEnabled(prayer, enabled))
-        if (enabled) {
-            onEvent(SettingsEvent.SetPrayerReminderMinutes(prayer, minutes))
-        }
-    }
+    onEvent(SettingsEvent.SetReminderForAllPrayers(enabled, minutes))
 }
 
 @Composable
@@ -267,7 +259,8 @@ private fun PrayerAccordion(
             Spacer(Modifier.width(8.dp))
             if (row.time != null) {
                 Text(
-                    text = row.time.format(TIME_FORMAT),
+                    // The user's clock, as on every other screen (S13): this read "HH:mm" always.
+                    text = row.time.formatClock(LocalUse24HourFormat.current),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

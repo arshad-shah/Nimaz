@@ -13,7 +13,9 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.formatFastLength
 import com.arshadshah.nimaz.core.common.formatMediumDate
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.presentation.theme.PdfPalette
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.domain.model.IslamicEvents
 import java.io.File
@@ -55,18 +57,6 @@ object PrayerTimesPdfExporter {
         val emph: Boolean
     )
 
-    private val TEAL = 0xFF14B8A6.toInt()
-    private val TEAL_DARK = 0xFF0F766E.toInt()
-    private val GOLD = 0xFFEAB308.toInt()
-    private val GOLD_DARK = 0xFFA07C06.toInt()
-    private val INK = 0xFF1C1917.toInt()
-    private val MUTED = 0xFF78716C.toInt()
-    private val FAINT = 0xFFA8A29E.toInt()
-    private val ROW_ALT = 0xFFFAFAF9.toInt()
-    private val LINE = 0xFFE7E5E4.toInt()
-    private val NIGHT = 0xFF8B5CF6.toInt()
-    private val INDIGO = 0xFF6366F1.toInt()
-
     private const val PAGE_W = 595
     private const val PAGE_H = 842
     private const val MARGIN = 32f
@@ -76,6 +66,8 @@ object PrayerTimesPdfExporter {
         locationName: String,
         methodLabel: String,
         rows: List<Row>,
+        /** The user's Hijri day adjustment — required, so the PDF's Hijri dates match the app's. */
+        hijriDayOffset: Int,
         latitude: Double = 0.0,
         longitude: Double = 0.0,
     ): File {
@@ -90,8 +82,8 @@ object PrayerTimesPdfExporter {
         // Ramadan export (which can cross Gregorian months) titles correctly.
         val first = rows.first().date
         val last = rows.last().date
-        val firstHijri = HijriDateCalculator.toHijri(first)
-        val lastHijri = HijriDateCalculator.toHijri(last)
+        val firstHijri = UserHijriCalendar.hijriOf(first, hijriDayOffset)
+        val lastHijri = UserHijriCalendar.hijriOf(last, hijriDayOffset)
         val gregTitle = if (first.month == last.month && first.year == last.year) {
             "${
                 first.month.getDisplayName(
@@ -120,9 +112,9 @@ object PrayerTimesPdfExporter {
                     "${HijriDateCalculator.getHijriMonthName(lastHijri.month)} ${lastHijri.year}"
         }
         val ramadanYear =
-            rows.map { HijriDateCalculator.toHijri(it.date) }.firstOrNull { it.month == 9 }?.year
+            rows.map { UserHijriCalendar.hijriOf(it.date, hijriDayOffset) }.firstOrNull { it.month == 9 }?.year
         val ramadanMode = ramadanYear != null
-        val avgFast = if (ramadanMode) averageFast(rows) else null
+        val avgFast = if (ramadanMode) averageFast(rows, hijriDayOffset) else null
 
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, 1).create())
@@ -139,8 +131,8 @@ object PrayerTimesPdfExporter {
                     0f,
                     PAGE_W.toFloat(),
                     0f,
-                    TEAL,
-                    TEAL_DARK,
+                    PdfPalette.Teal,
+                    PdfPalette.TealDark,
                     Shader.TileMode.CLAMP
                 )
             },
@@ -186,9 +178,9 @@ object PrayerTimesPdfExporter {
         var y = headerH
         // Ramadan info strip.
         if (ramadanMode) {
-            c.drawRect(0f, y, PAGE_W.toFloat(), y + 20f, fill(tint(TEAL, 0x12)))
+            c.drawRect(0f, y, PAGE_W.toFloat(), y + 20f, fill(tint(PdfPalette.Teal, 0x12)))
             val strip = Paint().apply {
-                isAntiAlias = true; color = TEAL_DARK; typeface = bodyBold; textSize = 10f
+                isAntiAlias = true; color = PdfPalette.TealDark; typeface = bodyBold; textSize = 10f
             }
             c.drawText("Suhūr ends at Fajr · Iftar at Maghrib", MARGIN, y + 14f, strip)
             if (avgFast != null) {
@@ -204,11 +196,11 @@ object PrayerTimesPdfExporter {
         val dateColW = 134f
         // Columns map to indices of Row.times (which still includes Sunrise at 1).
         val columns = listOf(
-            Col(0, "FAJR", "SUHŪR", 0xFF6366F1.toInt(), true),
-            Col(2, "DHUHR", null, 0xFFEAB308.toInt(), false),
-            Col(3, "ASR", null, 0xFFF97316.toInt(), false),
-            Col(4, "MAGHRIB", "IFTAR", 0xFFEF4444.toInt(), true),
-            Col(5, "ISHA", null, 0xFF8B5CF6.toInt(), false),
+            Col(0, "FAJR", "SUHŪR", PdfPalette.Fajr, true),
+            Col(2, "DHUHR", null, PdfPalette.Dhuhr, false),
+            Col(3, "ASR", null, PdfPalette.Asr, false),
+            Col(4, "MAGHRIB", "IFTAR", PdfPalette.Maghrib, true),
+            Col(5, "ISHA", null, PdfPalette.Isha, false),
         )
         val colW = (right - (left + dateColW)) / columns.size
         val colCenter = FloatArray(columns.size) { left + dateColW + colW * it + colW / 2f }
@@ -216,7 +208,7 @@ object PrayerTimesPdfExporter {
         var headerY = y + 22f
         val pill = Paint().apply { isAntiAlias = true; typeface = bodyBold; textSize = 8.5f }
         val dh =
-            Paint().apply { isAntiAlias = true; color = MUTED; typeface = bodyBold; textSize = 10f }
+            Paint().apply { isAntiAlias = true; color = PdfPalette.Muted; typeface = bodyBold; textSize = 10f }
         c.drawText("DATE", left + 4f, headerY, dh)
         columns.forEachIndexed { i, col ->
             val pillTitle = if (ramadanMode && col.ramadan != null) col.ramadan else col.title
@@ -236,7 +228,7 @@ object PrayerTimesPdfExporter {
             headerY,
             right,
             headerY,
-            Paint().apply { color = TEAL; strokeWidth = 1.5f })
+            Paint().apply { color = PdfPalette.Teal; strokeWidth = 1.5f })
 
         // ── Rows — distributed to fill the full height between the header
         //    line and the footer divider (above the generation metadata). ──
@@ -245,24 +237,24 @@ object PrayerTimesPdfExporter {
         val rowH = (footerLineY - 8f - tableTop) / rows.size
         val today = LocalDate.now()
         val cell = Paint().apply {
-            isAntiAlias = true; typeface = body; textSize = 10.5f; color = INK; textAlign =
+            isAntiAlias = true; typeface = body; textSize = 10.5f; color = PdfPalette.Ink; textAlign =
             Paint.Align.CENTER
         }
         val cellBold = Paint().apply {
-            isAntiAlias = true; typeface = bodyBold; textSize = 10.5f; color = INK; textAlign =
+            isAntiAlias = true; typeface = bodyBold; textSize = 10.5f; color = PdfPalette.Ink; textAlign =
             Paint.Align.CENTER
         }
         val dayNum =
-            Paint().apply { isAntiAlias = true; typeface = bodyBold; textSize = 12f; color = INK }
+            Paint().apply { isAntiAlias = true; typeface = bodyBold; textSize = 12f; color = PdfPalette.Ink }
         val dowP =
-            Paint().apply { isAntiAlias = true; typeface = body; textSize = 9f; color = MUTED }
+            Paint().apply { isAntiAlias = true; typeface = body; textSize = 9f; color = PdfPalette.Muted }
         val subP = Paint().apply { isAntiAlias = true; typeface = body; textSize = 8.5f }
-        val divider = Paint().apply { color = LINE; strokeWidth = 0.8f }
+        val divider = Paint().apply { color = PdfPalette.Line; strokeWidth = 0.8f }
 
         rows.forEachIndexed { index, row ->
             val top = tableTop + index * rowH
             val bottom = top + rowH
-            val hijri = HijriDateCalculator.toHijri(row.date)
+            val hijri = UserHijriCalendar.hijriOf(row.date, hijriDayOffset)
             val event = IslamicEvents.events
                 .filter { it.hijriMonth == hijri.month && it.hijriDay == hijri.day }
                 .maxByOrNull { it.priority }
@@ -273,16 +265,16 @@ object PrayerTimesPdfExporter {
 
             // Row background + left accent (precedence: today > holiday > event > last-ten > friday > zebra).
             val (bg, accent) = when {
-                isToday -> tint(TEAL, 0x1A) to TEAL
-                isHoliday -> tint(GOLD, 0x20) to GOLD
+                isToday -> tint(PdfPalette.Teal, 0x1A) to PdfPalette.Teal
+                isHoliday -> tint(PdfPalette.Gold, 0x20) to PdfPalette.Gold
                 event != null -> tint(
                     eventColor(event.eventType),
                     0x12
                 ) to eventColor(event.eventType)
 
-                lastTen -> tint(NIGHT, 0x0E) to 0
-                isFriday -> tint(GOLD, 0x10) to 0
-                index % 2 == 1 -> ROW_ALT to 0
+                lastTen -> tint(PdfPalette.Night, 0x0E) to 0
+                isFriday -> tint(PdfPalette.Gold, 0x10) to 0
+                index % 2 == 1 -> PdfPalette.RowAlt to 0
                 else -> 0 to 0
             }
             if (bg != 0) c.drawRect(left, top, right, bottom, fill(bg))
@@ -302,13 +294,13 @@ object PrayerTimesPdfExporter {
             )
             val hijriText =
                 "${hijri.day} ${HijriDateCalculator.getHijriMonthName(hijri.month).take(3)}"
-            subP.typeface = body; subP.color = FAINT
+            subP.typeface = body; subP.color = PdfPalette.Faint
             c.drawText(hijriText, left + 8f, midY + 9f, subP)
             val markerX = left + 8f + subP.measureText("$hijriText  ")
             when {
                 isHoliday -> {
                     subP.typeface = bodyBold; subP.color =
-                        GOLD_DARK; c.drawText("★ ${event.nameEnglish}", markerX, midY + 9f, subP)
+                        PdfPalette.GoldDark; c.drawText("★ ${event.nameEnglish}", markerX, midY + 9f, subP)
                 }
 
                 event != null -> {
@@ -323,7 +315,7 @@ object PrayerTimesPdfExporter {
                 hijri.month == 9 -> {
                     val fast = row.fastMinutes?.let { formatFastLength(it) }
                     if (fast != null) {
-                        subP.typeface = bodyBold; subP.color = TEAL_DARK; c.drawText(
+                        subP.typeface = bodyBold; subP.color = PdfPalette.TealDark; c.drawText(
                             "· $fast fast",
                             markerX,
                             midY + 9f,
@@ -354,8 +346,8 @@ object PrayerTimesPdfExporter {
             PAGE_H - 34f,
             right,
             PAGE_H - 34f,
-            Paint().apply { color = TEAL; strokeWidth = 1.2f })
-        val ft = Paint().apply { isAntiAlias = true; color = MUTED; typeface = body; textSize = 9f }
+            Paint().apply { color = PdfPalette.Teal; strokeWidth = 1.2f })
+        val ft = Paint().apply { isAntiAlias = true; color = PdfPalette.Muted; typeface = body; textSize = 9f }
         c.drawText(
             "Generated by Nimaz · ${today.formatMediumDate()}",
             left,
@@ -385,10 +377,10 @@ object PrayerTimesPdfExporter {
 
     // ── helpers ────────────────────────────────────────────────────────
     private fun eventColor(type: IslamicEventType): Int = when (type) {
-        IslamicEventType.HOLIDAY -> GOLD
-        IslamicEventType.NIGHT -> NIGHT
-        IslamicEventType.FAST -> TEAL
-        IslamicEventType.HISTORICAL -> INDIGO
+        IslamicEventType.HOLIDAY -> PdfPalette.Gold
+        IslamicEventType.NIGHT -> PdfPalette.Night
+        IslamicEventType.FAST -> PdfPalette.Teal
+        IslamicEventType.HISTORICAL -> PdfPalette.Indigo
     }
 
     private fun drawPill(
@@ -424,14 +416,14 @@ object PrayerTimesPdfExporter {
             isAntiAlias = true; typeface = Typeface.create(font, Typeface.BOLD); textSize = 8.5f
         }
         val tw = p.measureText(text)
-        c.drawRoundRect(x, topY, x + tw + 14f, topY + 14f, 7f, 7f, fill(GOLD))
-        p.color = 0xFF3A2A00.toInt()
+        c.drawRoundRect(x, topY, x + tw + 14f, topY + 14f, 7f, 7f, fill(PdfPalette.Gold))
+        p.color = PdfPalette.InkOnGold
         c.drawText(text, x + 7f, topY + 10f, p)
     }
 
-    private fun averageFast(rows: List<Row>): String? {
+    private fun averageFast(rows: List<Row>, hijriDayOffset: Int): String? {
         val mins = rows.mapNotNull { r ->
-            if (HijriDateCalculator.toHijri(r.date).month != 9) null else r.fastMinutes
+            if (UserHijriCalendar.hijriOf(r.date, hijriDayOffset).month != 9) null else r.fastMinutes
         }
         if (mins.isEmpty()) return null
         val avg = mins.average().toInt()

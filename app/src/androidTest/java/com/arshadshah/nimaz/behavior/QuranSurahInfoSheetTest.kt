@@ -51,13 +51,18 @@ class QuranSurahInfoSheetTest : BaseAppTest() {
         // inset, where a tap is rejected with "Failed to inject touch input". The merged tree
         // matters too — the unmerged one yields the inner `Text`/`Icon`, which carries no click
         // action at all.
-        val infoDescription = Selectors.str(R.string.quran_home_surah_info)
+        // "About <surah>": the surah's name follows, so match the words before it.
+        val infoDescription = Selectors.str(R.string.quran_browse_about_surah, "").trim()
 
         // The info affordance sits on the surah's own row, so scroll it into view first.
         compose.onNodeWithTag(ScreenTags.QuranSurahList)
-            .performScrollToNode(hasContentDescription(infoDescription))
+            .performScrollToNode(hasContentDescription(infoDescription, substring = true))
         compose.waitForIdle()
-        compose.onAllNodesWithContentDescription(infoDescription, useUnmergedTree = false)
+        compose.onAllNodesWithContentDescription(
+            infoDescription,
+            substring = true,
+            useUnmergedTree = false,
+        )
             .onFirst()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()

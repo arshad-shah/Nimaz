@@ -173,7 +173,7 @@ class AddPresetScreenTest {
         nameField()
             .performTextInput("Bounded")
         repeat(40) {
-            composeRule.onNodeWithContentDescription(string(R.string.cd_decrease)).performClick()
+            composeRule.onNodeWithContentDescription(string(R.string.cd_decrease), substring = true).performClick()
         }
         composeRule.onNodeWithText(string(R.string.create_tasbih)).performClick()
 
