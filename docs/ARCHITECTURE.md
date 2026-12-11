@@ -699,7 +699,7 @@ Conventions:
 |---|---|---|
 | `:core:domain` | `UseCaseModule` (16 `XxxUseCases`), `MoreModule`, `TimeBindingsModule` | `:app` |
 | `:core:data` | `DataBindingsModule` — 23 repository `@Binds` — and `MonitoringModule` | `:app` |
-| `:core:datastore` | `SettingsBindingsModule` — the 13 settings seams — and `DataStoreModule` | `:app` |
+| `:core:datastore` | `SettingsBindingsModule` — the 14 settings seams — and `DataStoreModule` | `:app` |
 | `:core:database` | `DatabaseModule` — both databases and all 24 DAOs | `:app` |
 | `:app` | `RepositoryModule` (7), `AiModule`, `LicensesModule`, `AnnouncementModule`, `TimeModule`, `ContentArtifactModule` | — |
 
@@ -1008,6 +1008,15 @@ with no label and a touch target under 48dp fail the lane we already run. It can
     the `theme/` package (a `NimazPalette`/`NimazColors` token, or the relevant art object) and
     reference the name. The only permitted `Color(0x…)` calls outside `theme/` are *computed* ARGB
     from runtime values (e.g. `Color(0xFF000000 or rgbLong)`), not static literals.
+  - **Surfaces that cannot read the Compose theme** — notifications (`setColor`, a
+    `ForegroundColorSpan`) and the PDF exporters' `android.graphics.Canvas` — still take their
+    colours from the palette, as ARGB ints via `.toArgb()`: `NimazPalette.Teal600.toArgb()` for
+    the brand accent, `PrayerName.color().toArgb()` for a per-prayer notification (the same hues
+    as the in-app prayer cards), `NimazColors.Success`/`Warning` for the daily nudge. Both PDF
+    exporters draw from one `PdfPalette` (`presentation/theme/PdfPalette.kt`, in `:core:ui`
+    because `:feature:prayer` and `:feature:quran` each own an exporter and cannot see each
+    other). `grep -rnE "0x[Ff]{2}[0-9A-Fa-f]{6}" app/src/main feature/*/src/main --include=*.kt`
+    matches only `@Preview(backgroundColor = …)` values and one ARGB alpha mask.
 - **Tajweed rule colours & contrast (issue #294).** `NimazColors.TajweedColors` holds a
   light + dark tone for each of the 24 v3 tajweed rules (consumed by `TajweedParser`; the rule
   order/colour/code live in `TajweedParser.rules`, the single source of truth for the legend,
@@ -1146,7 +1155,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.
   In particular:
     - a full-screen centred spinner is `NimazLoadingState(modifier = Modifier.padding(padding))`,
-      **not** an inline `Box(fillMaxSize, Center) { CircularProgressIndicator() }`;
+      **not** an inline `Box(fillMaxSize, Center) { CircularProgressIndicator() }`. A spinner
+      standing in for a fixed-size control — a play button while audio buffers, a voice row's
+      glyph while it downloads — is `NimazLoadingState(variant = INLINE, spinnerSize = …)` at
+      the glyph's own size (24dp, 18dp), so the swap neither shifts the layout nor shrinks the
+      control. No file outside `:core:ui` calls `CircularProgressIndicator` or
+      `LinearProgressIndicator` any more; the Glance widgets in `:feature:widget` are the one
+      exception, because Glance cannot draw Compose UI;
     - a failed load is `NimazErrorState(title = …, kind = NimazErrorKind.X, variant = …)` — **not**
       a bare red `Text` or a hand-rolled icon + `TextButton` column. It mirrors
       `NimazLoadingState`'s `FULLSCREEN`/`SECTION`/`INLINE` variants so a screen can swap
@@ -1484,7 +1499,19 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       Dua / Hadith Arabic size, Dua / Hadith translation size), each carrying its own copy of the
       `SliderDefaults.colors(…)` triple, and they had already drifted on padding. Pass
       `contentDescription` — the title `Text` is a sibling node, not the slider's label, so without
-      it TalkBack announces only a bare percentage.
+      it TalkBack announces only a bare percentage. A slider with **no label row** — the Qur'an
+      player's scrubber — is the atom underneath it, `NimazSlider(value, onValueChange, modifier,
+      valueRange, steps, enabled, onValueChangeFinished, contentDescription)`
+      (`components/atoms/NimazSlider.kt`), never a raw Material `Slider`: commit a seek in
+      `onValueChangeFinished`, not on every frame of the drag. Both draw with
+      `NimazSliderDefaults.colors()`.
+    - a **toggling settings row** is the `NimazSettingsItem(title, checked, onCheckedChange, …)`
+      overload; the other overload (`onClick`, `showArrow`, `trailingContent`) has no `checked`
+      at all. They were one signature with `checked: Boolean?` and `onCheckedChange: …?`, so a
+      row could be given one without the other and the component forced both with `!!`. The
+      same rule shaped `PrayerSkyScene(navigation = PrayerSkyNavigation(locationName, onBack,
+      onSettings, onLocationClick, trailingAction))`: values that are only meaningful together
+      travel as one nullable value, never as parallel nullable parameters.
     - **every pick-one list is a stack of `NimazChoiceCard`s** (`components/molecules/NimazChoiceCard.kt`),
       in a `NimazChoiceList` — never a `NimazMenuGroup` of rows, a filled row, a hand-drawn accent
       name and tick, or a bordered card of the screen's own. One card per choice, 4dp apart, no
@@ -1571,6 +1598,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       drawing at 0.38, not a fainter `outlineVariant` one that all but vanished on the dark theme.
       `canGoPrevious`/`canGoNext`/`indicator` exist for a reader whose arrows mean more than one
       page, as Tafseer's do.
+    - every other hairline is **`NimazDivider(color, thickness, alpha)`**, and the vertical
+      one — the Mushaf spread's spine, the rule between two stats — is
+      **`NimazVerticalDivider(…)`** with the same parameters (`components/atoms/NimazDivider.kt`).
+      Never Material's `HorizontalDivider`/`VerticalDivider`: none remains outside `:core:ui`.
+      `alpha` **replaces** the colour's own alpha, so a faint line is `NimazDivider(alpha = 0.4f)`,
+      not `NimazDivider(color = outlineVariant.copy(alpha = 0.4f))` — the latter draws at full
+      strength;
     - the line between two rows of a `NimazMenuGroup` is **`NimazMenuDivider()`**
       (`components/molecules/NimazMenuItem.kt`), **never** a hand-written `NimazDivider` with its
       own padding and alpha. The same hairline had been spelled out at ~55 call sites in three
@@ -1645,8 +1679,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `0f..1f`) so a zero denominator upstream cannot take a screen down. `gradient = true` ramps
       the fill into gold and is reserved for celebratory progress (the Ramadan strip);
       `fillColor` / `trackColor` escape the tone for a bar on a coloured backdrop, which is what
-      the white-on-gradient Ramadan banner needs. Seven files still hand-roll
-      `LinearProgressIndicator` — see §9 Open; do not add an eighth.
+      the white-on-gradient Ramadan banner needs. The last four hand-rolled
+      `LinearProgressIndicator`s (`QuranSurahInfoComponents`, `SyncScreen`, `WidgetsScreen`, and
+      `AskComponents`' indeterminate one, which went to `NimazProgressLine()`) were converted by
+      fix 5 of the Dec 2026 audit; do not add one back.
+    - a **determinate progress ring** — the ring behind a Mushaf page or juz medallion while a
+      khatam runs, the big ring on the sync screen — is `NimazProgressRing(progress, size = …,
+      strokeWidth = …, color = …, trackColor = …)` (`components/atoms/NimazProgressRing.kt`), not
+      a `CircularProgressIndicator(progress = …)`. It clamps `progress` like `NimazProgressTrack`
+      and reports a determinate range. Not `KhatamProgressRing`, which carries the khatam palette
+      and prints its own percentage.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`
@@ -1655,7 +1697,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `contentDescription` and the line also reports a determinate `ProgressBarRangeInfo`, so
       TalkBack reads it as a progress bar (the page bar: "Page 255 of 604 in the mushaf"); leave
       it `null` where the same number is spoken beside it, as the player's "-24:31" is — the
-      compact player must not expose a range node, which its layout test pins.
+      compact player must not expose a range node, which its layout test pins. Work of **unknown
+      length** — a clip buffering, an answer on its way — is the progress-less overload,
+      `NimazProgressLine(modifier, contentDescription)`: the same thickness and colours with a
+      sweeping segment, reported as an indeterminate range.
     - a **labelled span with a "now" marker** — two named, differently-tinted ends and a position
       between them — is `NimazWindowTrack(startLabel, startValue, endLabel, endValue,
       progress = …)` (`components/atoms/NimazWindowTrack.kt`). Deliberately not `NimazProgressTrack`
@@ -2163,6 +2208,7 @@ copy anything listed as Open.
 | Use-case layer | `Hadith`, `Dua`, `Fasting`, `Prayer`, `Tasbih`, `Tafseer`, `Zakat` now have `XxxUseCases` wrappers; `PrayerTimes/PrayerTracker/Home/Settings/Location`, `Search`, `Bookmarks` ViewModels inject use cases instead of repositories. |
 | Coroutine failure paths | **No ViewModel launches a bare coroutine any more.** All 229 raw `viewModelScope.launch` calls are `launchSafely(telemetry, feature, "label")` — `viewModelScope`'s `SupervisorJob` isolates siblings but does not contain a throw inside a child `launch`, so each of those was a potential crash that reported nothing. `KhatamViewModel` and `OnboardingViewModel` were still on the static `AppAnalytics`/`CrashReporter`; both now inject `Telemetry`. Sites that set `isLoading = true` clear it in `onFailure`; the rest are deliberately telemetry-only — see `CLEAN_ARCHITECTURE_CHECKLIST.md` AP-7.12 for the per-site test, which turns on whether a screen renders the error at all. |
 | Home daily content | **Stale entry removed from Open.** §9 row 1 still claimed `HomeViewModel` injects `FastingDao`/`HadithDao`/`DuaDao`. It does not: it takes `FastingUseCases`/`HadithUseCases`/`DuaUseCases`, and the daily rotation goes through `GetDailyHadithUseCase`/`GetDailyDuaUseCase`. The fix landed with AP-4; only the registry was not updated. |
+| Design-system drift left after the redesigns (Dec 2026 audit, fixes 4–7, 14, 15) | **Raw Material primitives and paired-nullable APIs, gone from outside `:core:ui`.** Sixteen `HorizontalDivider`/`VerticalDivider` calls became `NimazDivider` and the new `NimazVerticalDivider`, carrying each site's colour, thickness and alpha (`alpha` replaces the colour's own, so `outlineVariant.copy(alpha = 0.4f)` became `alpha = 0.4f`). Every raw `CircularProgressIndicator`/`LinearProgressIndicator` outside the Glance widgets became `NimazLoadingState` (with a new `spinnerSize` so a 24dp play-button spinner stays 24dp), `NimazProgressTrack`, the new determinate `NimazProgressRing`, or the new indeterminate `NimazProgressLine()` overload — which closes registry Open #14 ("four files still hand-roll `LinearProgressIndicator`"). The Qur'an player's scrubber moved onto a new `NimazSlider` atom, which `NimazSettingsSlider` now draws its track with. Notification and PDF colours come from `NimazPalette` via `.toArgb()`; the two PDF exporters' private hex palettes became one `PdfPalette`, and the per-prayer notification colours, which were Material's defaults, are now the in-app prayer hues. `NimazSettingsItem`'s `checked`/`onCheckedChange` pair became a separate overload and `PrayerSkyScene`'s `locationName`/`onBack`/`onSettings` became one `PrayerSkyNavigation`, so the half-wired states the `!!`s guarded cannot be written; no `!!` remains in a `:core:ui` component. `MainActivity` stopped injecting `SettingsRepository` and collecting nine flows with `collectAsState`: `MainViewModel` reads the new `AppChromeSettings` seam and exposes one `AppChromeState`, collected with `collectAsStateWithLifecycle` (as is `NavGraph`'s onboarding gate), and `StateCollectionGuardTest` now scans those two `:app` files too. Pinned by `NimazDividerTest`, `NimazSliderTest`, `NimazProgressRingTest`, `NimazProgressLineIndeterminateTest`, `NimazLoadingStateSpinnerSizeTest` and `MainViewModelTest`. |
 | Settings seams | **`SettingsRepository` is no longer injected into feature ViewModels.** It is a flat preference store — 179 members, a `Flow` plus a setter per preference — so wrapping it in per-operation use cases the way `ZakatUseCases` wraps `ZakatRepository` would have meant ~179 one-line classes, the "use case that adds no value" the checklist warns about. Instead `domain/repository/settings/SettingsSeams.kt` declares twelve feature-scoped slices — `QuranPreferences`, `HadithDisplaySettings`, `DuaDisplaySettings`, `TasbihSettings`, `ZakatSettings`, `HijriSettings`, `SearchSettings`, `AiSettings`, `LocationSettings`, `LocationPickerSettings` (the Location screen's remembered tab), `MoreSettings`, `AppSettings` — and `SettingsRepository` **extends all twelve**. The DataStore implementation is untouched and `RepositoryModule` binds every seam to the same `PreferencesDataStore` singleton; what changes is reach. 13 ViewModels now declare the one feature's preferences they consume, `OnboardingViewModel` takes two, and `PrayerTimesViewModel`/`FastingViewModel` injected `SettingsRepository` without ever reading it — those params are gone. `SettingsViewModel` keeps the full repository: it *is* the settings feature and edits nearly every preference. **When adding a preference, put it on the seam its feature reads, not on `SettingsRepository` directly.** |
 | ViewModel package layout | The layer was one flat package of 32 files, documented as deliberate. It is now `viewmodel/<feature>/` across 14 sub-packages, and §2/§4.1 **prescribe** that shape for new features rather than describing a move. The `HighLatitudeRule` enum that `SettingsViewModel` declared — shadowing the domain one, with different member spellings — is deleted; the domain type and its alias-tolerant `fromString` are used everywhere. |
 | Zakat clean-arch leak | `ZakatRepository` now exposes the `ZakatHistoryEntry` domain model (promoted to `domain/model`); entity↔domain mapping lives in `ZakatRepositoryImpl`. |
@@ -2241,7 +2287,6 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 | 12 | Quran / 16-line Mushaf | **A raw page number is not equivalent across Mushaf editions.** A page `Int` means a different slice of the Quran in the 604-page Madani scheme vs. the 548-page IndoPak-16 scheme (unrelated pagination). In-app navigation is safe as of #325: "Continue reading" resolves by surah/ayah (`ContinueReadingCard.onClick` → `onNavigateToQuranAyah(lastSurah, lastAyah)`, `lastReadPage` is display-only), and every in-app page surface — the Page tab grid, its juz sections, the surah page ranges, the jump-to-page field and the reader's page content — now resolves through the active edition's `MushafPagination` rather than the Madani tables. The one real gap is `AnnouncementRoutes.parameterisedAnnouncementRoute`'s `quran/page/N` deep link: it validates against `MushafScript.MAX_TOTAL_PAGES` (now 847, the largest edition) and the reader then clamps to the active edition's count, so it can't crash, but a server-sent page deep link can land the reader on unrelated content if the user's active script differs from the one the link was authored against. Accepted as v1 scope — announcement payloads are first-party/curated, not user input. | If this becomes user-facing (e.g. shared deep links), anchor `quran/page/N` by surah/ayah instead of raw page, or tag the page number with its edition in the route. |
 
 | 13 | Quran / search | **An install made before the index shipped never gets one.** `createFromAsset` copies the artifact exactly once, and neither a Room migration nor a content patch can add a table — so the folded search index reaches fresh installs only. Those installs fall back to the `LIKE` queries, which is the search they already had: working for Latin scripts, empty for Arabic. The repositories ask `ContentSearchIndex.isAvailable()` rather than assuming, so nothing crashes and nothing lies. | Either build the index once in a background `WorkManager` job when it is missing (the folding is already in Kotlin; the cost is ~150k documents written off the critical path, and the reason the *previous* attempt failed was doing it synchronously at first launch), or accept that it lands with the next reinstall. Needs a decision, not just code. |
-| 14 | Design system | **Four files still hand-roll `LinearProgressIndicator`** — `QuranSurahInfoComponents`, `search/AskComponents`, `settings/SyncScreen`, `settings/WidgetsScreen`. `QuranSurahListItem` and `QuranAudioBottomBar` moved onto the atom with the Qur'an redesign, which was already rewriting both — each with its own height, shape and colours. `NimazProgressTrack` (§8) now exists and coerces its input; these predate it. `RamadanCards` was the eighth and moved onto the atom with the fasting redesign, which is what proved the atom's `fillColor` escape hatch was needed at all. The rest were deliberately left so an app-wide sweep did not ride along inside one screen's change. | Convert each to `NimazProgressTrack(progress, tone = …, size = …)`, dropping the local height/shape/colour constants; verify under visual review since several sit on tinted surfaces. |
 | 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | Decide which side is canonical and converge, most likely by pointing `NimazBadgeDefaults` at `NimazToneColors` and deleting its private copies. Needs visual review of every badge, so it is not a mechanical change. |
 
 > **Accepted patterns (NOT deviations):**
@@ -2394,9 +2439,9 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:core:domain`** | `nimaz.jvm.library` | The whole domain layer — models, repository *interfaces*, use cases, `domain/search`, and the four pure calculators domain depends on (`domain/time`, `domain/calendar`, `domain/worship`, `domain/prayer`). **Pure JVM: no AGP, no Android SDK on the classpath.** |
 | **`:core:common`** | `nimaz.android.library` | `core/common` (formatting helpers with no feature attached), `core/monitoring` (the `Telemetry` seam and its Firebase wrappers) and `core/text` (`StringProvider`). Depends on `:core:domain` and Android. **Below `:core:ui`, so no `R`.** |
 | **`:core:database`** | `nimaz.android.library` + `nimaz.android.hilt` | Both Room `@Database` classes, every entity and DAO, the migrations, the user-data slice, the content-artifact installer, and the exported `schemas/` with the `room.schemaLocation` arg that writes them. |
-| **`:core:datastore`** | `nimaz.android.library` + `nimaz.android.hilt` | All three DataStore files — `PreferencesDataStore` and its `PreferenceCodec` registry, the announcement store, and `DeviceIdProvider`. Implements the twelve `SettingsSeams` interfaces, which live in `:core:domain`, so a feature depends on the seam it needs rather than on this. |
+| **`:core:datastore`** | `nimaz.android.library` + `nimaz.android.hilt` | All three DataStore files — `PreferencesDataStore` and its `PreferenceCodec` registry, the announcement store, and `DeviceIdProvider`. Implements the thirteen `SettingsSeams` interfaces (`AppChromeSettings`, read by `:app`'s `MainViewModel`, is the newest), which live in `:core:domain`, so a feature depends on the seam it needs rather than on this. |
 | **`:core:data`** | `nimaz.android.library` + `nimaz.android.hilt` | Eighteen of the nineteen repository implementations, the `data/device`, `data/text` and `data/ai` slices, and the announcement store's repository. It is the only module that sees both `:core:database` and `:core:datastore`, which is what lets every other module depend on a `:core:domain` interface instead of on a DAO. |
-| **`:core:ui`** | `nimaz.android.library` + `nimaz.android.compose` | The design system — 52 atoms, the generic `Nimaz*` molecules, `theme/`, `foundation/`, `presentation/model` and `core/share` — plus **`strings.xml` and its five translations, `colors.xml` and the eight fonts**. The first module to own `res/`, which is why every other module now spells resources `com.arshadshah.nimaz.core.ui.R`. |
+| **`:core:ui`** | `nimaz.android.library` + `nimaz.android.compose` | The design system — 54 atoms, the generic `Nimaz*` molecules, `theme/`, `foundation/`, `presentation/model` and `core/share` — plus **`strings.xml` and its five translations, `colors.xml` and the eight fonts**. The first module to own `res/`, which is why every other module now spells resources `com.arshadshah.nimaz.core.ui.R`. |
 | **`:core:navigation`** | `nimaz.android.library` + `nimaz.android.compose` | The route vocabulary — `Routes.kt`, `ScreenTags`, `taggedComposable`, `ContentTargetRoutes`, and the announcement and help deep-link grammars. Every feature module needs it to declare its destinations. **It may not import `presentation.screens`, `presentation.viewmodel` or `:core:ui`** — a `Route` carries a destination's identity, never its label. `NavGraph.kt` itself is still in `:app`; it is decomposed in PR 12. |
 | **`:core:rail`** | `nimaz.android.library` + `nimaz.android.compose` | **Rail**, the Compose scrollbar library, vendored verbatim from `arshad-shah/rail` (commit in `core/rail/RAIL_VERSION`) so it can be validated in the real app before it is published. Compose foundation/UI/animation only. **Only `:core:ui` depends on it**, as `implementation`: screens use `NimazScrollbarBox`, never Rail directly. Do not edit it here — fix upstream and re-copy. |
 | **`:feature:widget`** | `nimaz.android.library` + `nimaz.android.hilt` + `nimaz.android.compose` | The six Glance widgets, their receivers, the tick receiver and six Workers — plus their manifest entries, `widget_colors.xml`, the `ic_widget_*` drawables, the preview layouts, the provider descriptors and the seventeen strings nothing else uses. **The first feature module**, chosen because it has zero `presentation/` imports. |

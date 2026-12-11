@@ -66,6 +66,8 @@ fun HelpScreen(
             )
         }
     ) { padding ->
+        // Bound once: `state.error` is a property from another module, so it does not smart-cast.
+        val loadError = state.error
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
@@ -105,12 +107,12 @@ fun HelpScreen(
                                 onClick = { onNavigateToTopic(result.topicId) })
                         }
                     }
-                } else if (state.error != null) {
+                } else if (loadError != null) {
                     // SECTION, not FULLSCREEN, and inside the list so the search bar above it
                     // stays usable: search reads a different code path, and a reader whose
                     // topic list failed can still find a topic by name.
                     item {
-                        val error = state.error!!
+                        val error = loadError
                         NimazErrorState(
                             title = stringResource(error.message),
                             message = stringResource(R.string.help_load_failed_body),

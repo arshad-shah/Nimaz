@@ -25,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +59,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.arshadshah.nimaz.presentation.components.atoms.NimazVerticalDivider
 
 private enum class HistoryTab { TODAY, THIS_WEEK, ALL_TIME }
 
@@ -216,9 +216,9 @@ private fun StatsSummaryCard(
 
 @Composable
 private fun StatDivider() {
-    VerticalDivider(
+    NimazVerticalDivider(
         modifier = Modifier.height(36.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        alpha = 0.5f
     )
 }
 

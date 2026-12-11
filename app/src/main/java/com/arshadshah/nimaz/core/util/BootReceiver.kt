@@ -20,7 +20,11 @@ import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.repository.KhatamRepository
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
+import com.arshadshah.nimaz.presentation.theme.NimazColors
+import com.arshadshah.nimaz.presentation.theme.NimazPalette
+import com.arshadshah.nimaz.presentation.theme.color
 import com.arshadshah.nimaz.widget.WidgetUpdateScheduler
+import androidx.compose.ui.graphics.toArgb
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -593,9 +597,9 @@ class BootReceiver : BroadcastReceiver() {
 
         // Choose color based on positive/negative outcome
         val notificationColor = if (content.isPositive) {
-            0xFF4CAF50.toInt() // Green for positive
+            NimazColors.Success.toArgb() // Brand green for positive
         } else {
-            0xFFFF9800.toInt() // Orange for needs improvement
+            NimazColors.Warning.toArgb() // Brand amber for needs improvement
         }
 
         val notification = NotificationCompat.Builder(
@@ -669,7 +673,7 @@ class BootReceiver : BroadcastReceiver() {
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setColorized(true)
-                .setColor(0xFF0D9488.toInt())
+                .setColor(NimazPalette.Teal600.toArgb())
                 .apply { if (!vibrationEnabled) setVibrate(longArrayOf(0L)) }
                 .build()
 
@@ -821,7 +825,7 @@ class BootReceiver : BroadcastReceiver() {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setColor(0xFF0D9488.toInt())
+                .setColor(NimazPalette.Teal600.toArgb())
                 .apply { if (!vibrationEnabled) setVibrate(longArrayOf(0L)) }
                 .build()
 
@@ -841,13 +845,14 @@ class BootReceiver : BroadcastReceiver() {
      */
     private fun getPrayerColor(prayerType: String): Int {
         return when (prayerType.uppercase()) {
-            "FAJR" -> 0xFF3F51B5.toInt()     // Indigo - dawn
-            "SUNRISE" -> 0xFFFF9800.toInt()  // Orange - sun
-            "DHUHR" -> 0xFF2196F3.toInt()    // Blue - midday sky
-            "ASR" -> 0xFF009688.toInt()      // Teal - afternoon
-            "MAGHRIB" -> 0xFFE91E63.toInt()  // Pink - sunset
-            "ISHA" -> 0xFF673AB7.toInt()     // Deep Purple - night
-            else -> 0xFF4CAF50.toInt()       // Green - default
+            // The same per-prayer accents the in-app prayer cards draw (NimazColors.PrayerColors).
+            "FAJR" -> PrayerName.FAJR.color().toArgb()
+            "SUNRISE" -> PrayerName.SUNRISE.color().toArgb()
+            "DHUHR" -> PrayerName.DHUHR.color().toArgb()
+            "ASR" -> PrayerName.ASR.color().toArgb()
+            "MAGHRIB" -> PrayerName.MAGHRIB.color().toArgb()
+            "ISHA" -> PrayerName.ISHA.color().toArgb()
+            else -> NimazPalette.Teal600.toArgb() // Brand teal - default
         }
     }
 

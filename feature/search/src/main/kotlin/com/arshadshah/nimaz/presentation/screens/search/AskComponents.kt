@@ -26,9 +26,7 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +55,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.theme.NimazColors
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressLine
 
 /**
  * The "Ask with Proof" hero cards for the Search screen: thinking, the
@@ -150,12 +150,7 @@ internal fun AskLoadingCard() {
                             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                     )
                 }
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                        .clip(RoundedCornerShape(2.dp)),
-                )
+                NimazProgressLine(modifier = Modifier.padding(top = 16.dp))
             }
         }
     }
@@ -202,7 +197,7 @@ internal fun AskAnswerCard(
                     modifier = Modifier.padding(top = 12.dp),
                 )
 
-                HorizontalDivider(
+                NimazDivider(
                     modifier = Modifier.padding(top = 14.dp),
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )

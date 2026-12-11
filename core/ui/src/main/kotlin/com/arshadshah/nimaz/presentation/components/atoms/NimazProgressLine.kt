@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +82,47 @@ fun NimazProgressLine(
     }
 }
 
+/**
+ * The **indeterminate** form of [NimazProgressLine]: the same edge-to-edge line, with a segment
+ * sweeping along it, for work whose length is unknown — a clip buffering, an answer on its way.
+ *
+ * Same thickness and colours as the determinate line, so a bar that starts indeterminate and
+ * later learns its progress does not change shape underneath the reader.
+ *
+ * @param contentDescription what is in progress, for TalkBack. The line always reports itself
+ *   as an indeterminate progress bar; this names it.
+ */
+@Composable
+fun NimazProgressLine(
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    // The caller's modifier sizes a plain Box: Material's indicator widens its own semantic
+    // bounds vertically for touch, so measuring it would report ~23 dp for a 3 dp line.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(NimazProgressLineThickness)
+    ) {
+        LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (contentDescription != null) {
+                        Modifier.semantics { this.contentDescription = contentDescription }
+                    } else {
+                        Modifier
+                    }
+                ),
+            color = primary,
+            trackColor = primary.copy(alpha = 0.15f),
+            strokeCap = StrokeCap.Butt,
+            gapSize = 0.dp,
+        )
+    }
+}
+
 // ==================== PREVIEWS ====================
 
 @Composable
@@ -90,6 +134,7 @@ private fun NimazProgressLineShowcase() {
         NimazProgressLine(progress = 0f)
         NimazProgressLine(progress = 0.42f)
         NimazProgressLine(progress = 1f)
+        NimazProgressLine()
     }
 }
 

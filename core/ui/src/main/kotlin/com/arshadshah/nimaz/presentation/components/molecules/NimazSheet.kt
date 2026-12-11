@@ -325,16 +325,18 @@ fun NimazSheetActionGrid(
     val rows = buildList {
         var pending: NimazSheetAction? = null
         actions.forEach { action ->
+            // A local, because a captured `var` does not smart-cast.
+            val waiting = pending
             when {
                 action.wide -> {
-                    pending?.let { add(listOf(it)) }
+                    waiting?.let { add(listOf(it)) }
                     pending = null
                     add(listOf(action))
                 }
 
-                pending == null -> pending = action
+                waiting == null -> pending = action
                 else -> {
-                    add(listOf(pending!!, action))
+                    add(listOf(waiting, action))
                     pending = null
                 }
             }

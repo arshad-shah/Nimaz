@@ -872,6 +872,25 @@ rg -n 'Card\(|Surface\(|Box\(.*\.background\(' app/src/main/java/com/arshadshah/
     [ "$c" -eq 0 ] && echo "ORPHAN: $f"
   done
   ```
+- [x] ~~**Raw Material dividers, progress indicators and sliders outside `:core:ui`.**~~
+  **Resolved** (Dec 2026 audit, fixes 4–6). Sixteen `HorizontalDivider`/`VerticalDivider`
+  calls, seventeen `CircularProgressIndicator`/`LinearProgressIndicator` calls and the Qur'an
+  player's `Slider` now go through `NimazDivider`/`NimazVerticalDivider`,
+  `NimazLoadingState`/`NimazProgressTrack`/`NimazProgressRing`/`NimazProgressLine` and
+  `NimazSlider`. The Glance widgets in `:feature:widget` keep theirs: Glance cannot draw Compose UI.
+  ```bash
+  # Should print nothing; the second, only feature/widget (Glance).
+  grep -rnP '(?<![A-Za-z])(HorizontalDivider|VerticalDivider|Slider)\(' app/src/main feature/*/src/main
+  grep -rnP '(?<![A-Za-z])(CircularProgressIndicator|LinearProgressIndicator)\(' app/src/main feature/*/src/main
+  ```
+- [x] ~~**Component APIs whose nullable parameters only make sense together.**~~ **Resolved**
+  (fix 14). `NimazSettingsItem(checked: Boolean?, onCheckedChange: …?)` and
+  `PrayerSkyScene(locationName: String?, onBack: …?, onSettings: …?)` accepted half a pair and
+  forced the rest with `!!`. The first is now two overloads, the second one
+  `PrayerSkyNavigation?`. No `!!` remains in a `:core:ui` component.
+  ```bash
+  grep -rn '!!' core/ui/src/main --include=*.kt | grep -v '^\s*\*\|//'
+  ```
 - [ ] **Cards that need a border still bypass `tone`.** A `NimazTone` resolves container + content
   but **not** a stroke, so any bordered card falls back to an explicit
   `NimazCardDefaults.colors(container = …, border = …)`. 10 files today. Fix by teaching the tone
@@ -951,6 +970,12 @@ those upstreams never actually stop.
   `StateCollectionGuardTest`, which also documents the one case the rule does *not* fit: a
   replay-less `SharedFlow`/`Channel` of one-shot events, which needs `repeatOnLifecycle` and an
   entry in that test's allowlist.
+- [x] ~~**The composition root was outside the guard.**~~ **Resolved** (Dec 2026 audit, fix 15).
+  `MainActivity` collected nine `SettingsRepository` flows with `collectAsState`, and `NavGraph`
+  its onboarding state — both in `:app`, which has no presentation root, so the guard scanned
+  neither. `MainActivity` now collects one `AppChromeState` from `MainViewModel` (which reads the
+  `AppChromeSettings` seam), `NavGraph` uses `collectAsStateWithLifecycle`, and the guard scans
+  both files.
 
 ---
 

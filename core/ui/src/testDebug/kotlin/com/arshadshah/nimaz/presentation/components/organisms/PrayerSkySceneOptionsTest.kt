@@ -22,10 +22,11 @@ import org.robolectric.annotation.Config
  * cannot tell you whether the time reads "13:04". Both pills are `GlassPill`s over the scene's own
  * backdrop, and they are the only two things on the hero a user actually reads.
  *
- * `showTopBar` is an all-three-or-nothing condition — a location *and* both actions — and it also
- * decides whether the status-bar band is reserved. Each partial combination is a real call from a
- * screen that has a location but no navigation, and none of them may draw a half-wired bar under
- * the system clock.
+ * The top bar is all-three-or-nothing — a location *and* both actions — and it also decides
+ * whether the status-bar band is reserved. Those three used to be separate nullable parameters,
+ * so a partial combination was a real call that had to draw nothing; they are now one
+ * [PrayerSkyNavigation], so a half-wired bar cannot be written at all, and what is left to pin is
+ * that the bar appears with one and not without.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -35,9 +36,7 @@ class PrayerSkySceneOptionsTest {
     val composeRule = createComponentComposeRule()
 
     private fun hero(
-        locationName: String? = null,
-        onBack: (() -> Unit)? = null,
-        onSettings: (() -> Unit)? = null,
+        navigation: PrayerSkyNavigation? = null,
         statusLabel: String,
     ) = @androidx.compose.runtime.Composable {
         Box(Modifier.fillMaxWidth().height(300.dp)) {
@@ -51,9 +50,7 @@ class PrayerSkySceneOptionsTest {
                 cloudsEnabled = false,
                 sunriseFraction = 0.24f,
                 sunsetFraction = 0.84f,
-                locationName = locationName,
-                onBack = onBack,
-                onSettings = onSettings,
+                navigation = navigation,
             )
         }
     }
@@ -72,9 +69,11 @@ class PrayerSkySceneOptionsTest {
     fun `the top bar appears only with a location and both actions`() {
         composeRule.setThemedContent {
             hero(
-                locationName = "Abbeyleix",
-                onBack = {},
-                onSettings = {},
+                navigation = PrayerSkyNavigation(
+                    locationName = "Abbeyleix",
+                    onBack = {},
+                    onSettings = {},
+                ),
                 statusLabel = "Dhuhr in 2 hours",
             )()
         }
@@ -83,11 +82,10 @@ class PrayerSkySceneOptionsTest {
     }
 
     @Test
-    fun `a location with no navigation draws no bar`() {
-        // The partial combinations. A bar wired to one of the three would render half a control
-        // under the system clock, on a screen that deliberately has no navigation.
+    fun `a scene with no navigation draws no bar`() {
+        // The Home hero: labels over the sky, nothing under the system clock.
         composeRule.setThemedContent {
-            hero(locationName = "Abbeyleix", statusLabel = "no nav")()
+            hero(statusLabel = "no nav")()
         }
 
         composeRule.onNodeWithText("Abbeyleix").assertDoesNotExist()
@@ -95,11 +93,21 @@ class PrayerSkySceneOptionsTest {
     }
 
     @Test
-    fun `navigation with no location draws no bar either`() {
+    fun `the navigation's location click and trailing action reach the bar`() {
         composeRule.setThemedContent {
-            hero(onBack = {}, onSettings = {}, statusLabel = "no location")()
+            hero(
+                navigation = PrayerSkyNavigation(
+                    locationName = "Abbeyleix",
+                    onBack = {},
+                    onSettings = {},
+                    onLocationClick = {},
+                    trailingAction = { androidx.compose.material3.Text("Today") },
+                ),
+                statusLabel = "with action",
+            )()
         }
 
-        composeRule.onNodeWithText("no location").assertExists()
+        composeRule.onNodeWithText("Abbeyleix").assertExists()
+        composeRule.onNodeWithText("Today").assertExists()
     }
 }

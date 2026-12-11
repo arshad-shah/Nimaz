@@ -35,6 +35,15 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
+/**
+ * A settings row that **opens or shows** something: a title, an optional second line, and a
+ * trailing chevron, value or custom slot.
+ *
+ * A row that **toggles** a setting is the other overload, which takes `checked` and
+ * `onCheckedChange` as a non-null pair. They used to be two nullable parameters here, which let a
+ * caller pass one without the other — a row that drew a switch nothing could flip, or forced
+ * `!!` inside. Two overloads make the half-wired row a compile error instead.
+ */
 @Composable
 fun NimazSettingsItem(
     title: String,
@@ -45,24 +54,94 @@ fun NimazSettingsItem(
     iconBackground: Color = Color.Unspecified,
     tintIcon: Boolean = false,
     value: String? = null,
-    checked: Boolean? = null,
-    onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     showArrow: Boolean = false,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
+    SettingsItemRow(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        icon = icon,
+        iconTint = iconTint,
+        iconBackground = iconBackground,
+        tintIcon = tintIcon,
+        value = value,
+        toggle = null,
+        onClick = onClick,
+        showArrow = showArrow,
+        enabled = enabled,
+        trailingContent = trailingContent,
+    )
+}
+
+/**
+ * A settings row that **toggles** a setting: the whole row is one switch control.
+ *
+ * @param checked the switch's current state.
+ * @param onCheckedChange called with the new state when the row is tapped.
+ */
+@Composable
+fun NimazSettingsItem(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconBackground: Color = Color.Unspecified,
+    tintIcon: Boolean = false,
+    value: String? = null,
+    enabled: Boolean = true,
+) {
+    SettingsItemRow(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        icon = icon,
+        iconTint = iconTint,
+        iconBackground = iconBackground,
+        tintIcon = tintIcon,
+        value = value,
+        toggle = SettingsToggle(checked, onCheckedChange),
+        onClick = null,
+        showArrow = false,
+        enabled = enabled,
+        trailingContent = null,
+    )
+}
+
+/** A switch row's state and callback — always both, never one. */
+private class SettingsToggle(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit)
+
+@Composable
+private fun SettingsItemRow(
+    title: String,
+    modifier: Modifier,
+    subtitle: String?,
+    icon: ImageVector?,
+    iconTint: Color,
+    iconBackground: Color,
+    tintIcon: Boolean,
+    value: String?,
+    toggle: SettingsToggle?,
+    onClick: (() -> Unit)?,
+    showArrow: Boolean,
+    enabled: Boolean,
+    trailingContent: (@Composable () -> Unit)?,
+) {
     // A switch row is ONE control: the row carries `toggleable` with `Role.Switch`, so TalkBack
     // says "Haptic feedback, switch, on" and the whole row flips it. It used to be a plain
     // `clickable` row ("double-tap to activate", never on or off) with a mute switch drawn
     // inside. `enabled = false` reaches the semantics too, so a disabled row cannot be toggled.
-    val isSwitchRow = checked != null && onCheckedChange != null && onClick == null
     val clickModifier = when {
-        isSwitchRow -> Modifier.toggleable(
-            value = checked!!,
+        toggle != null -> Modifier.toggleable(
+            value = toggle.checked,
             enabled = enabled,
             role = Role.Switch,
-            onValueChange = { onCheckedChange!!(it) },
+            onValueChange = toggle.onCheckedChange,
         )
         !enabled -> Modifier
         onClick != null -> Modifier.clickable(onClick = onClick)
@@ -143,18 +222,18 @@ fun NimazSettingsItem(
 
         when {
             trailingContent != null -> trailingContent()
-            checked != null && onCheckedChange != null -> {
+            toggle != null -> {
                 // The enclosing Row is the toggleable control, so the switch is drawing only:
                 // no click of its own and no semantics of its own (one node, not two).
                 NimazSwitch(
-                    checked = checked,
+                    checked = toggle.checked,
                     onCheckedChange = null,
                     enabled = enabled,
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             }
 
-            showArrow || (onClick != null && checked == null) -> {
+            showArrow || onClick != null -> {
                 // Same glyph, same tint, same 18dp as NimazMenuItem's trailing chevron. It used
                 // to be a 20dp chevron at half opacity here and an 18dp one at full
                 // `onSurfaceVariant` there, so the identical affordance on the Settings list and

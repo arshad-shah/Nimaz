@@ -83,6 +83,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.arshadshah.nimaz.presentation.components.organisms.PrayerSkyNavigation
 
 /** How far a horizontal drag must travel before it counts as paging a day. */
 private val PageThreshold = 64.dp
@@ -257,35 +258,37 @@ fun PrayerTimesScreen(
                         sunriseFraction = state.sunriseFraction,
                         sunsetFraction = state.sunsetFraction,
                         shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                        // Never assert a city the reader has not chosen: with no location set the
-                        // times below come from FallbackLocation, and the header says so.
-                        locationName = if (state.isUsingFallbackLocation) {
-                            stringResource(R.string.location_using_default)
-                        } else {
-                            state.locationName
-                        },
-                        onBack = onNavigateBack,
-                        onSettings = onNavigateToSettings,
-                        // The place sits in the top bar, between back and settings, and is the
-                        // way to change it.
-                        onLocationClick = onNavigateToLocation,
-                        // The way back to today, as a third glass pill rather than a badge floating
-                        // at a hand-measured offset below the bar.
-                        trailingAction = if (!state.isToday) {
-                            {
-                                NimazBadge(
-                                    text = stringResource(R.string.today),
-                                    size = NimazBadgeSize.LARGE,
-                                    colors = NimazBadgeDefaults.colors(
-                                        tone = NimazTone.ACCENT,
-                                        emphasis = NimazBadgeEmphasis.FILLED,
-                                    ),
-                                    onClick = { viewModel.onEvent(PrayerTimesEvent.GoToToday) },
-                                )
-                            }
-                        } else {
-                            null
-                        },
+                        navigation = PrayerSkyNavigation(
+                            // Never assert a city the reader has not chosen: with no location set the
+                            // times below come from FallbackLocation, and the header says so.
+                            locationName = if (state.isUsingFallbackLocation) {
+                                stringResource(R.string.location_using_default)
+                            } else {
+                                state.locationName
+                            },
+                            onBack = onNavigateBack,
+                            onSettings = onNavigateToSettings,
+                            // The place sits in the top bar, between back and settings, and is the
+                            // way to change it.
+                            onLocationClick = onNavigateToLocation,
+                            // The way back to today, as a third glass pill rather than a badge floating
+                            // at a hand-measured offset below the bar.
+                            trailingAction = if (!state.isToday) {
+                                {
+                                    NimazBadge(
+                                        text = stringResource(R.string.today),
+                                        size = NimazBadgeSize.LARGE,
+                                        colors = NimazBadgeDefaults.colors(
+                                            tone = NimazTone.ACCENT,
+                                            emphasis = NimazBadgeEmphasis.FILLED,
+                                        ),
+                                        onClick = { viewModel.onEvent(PrayerTimesEvent.GoToToday) },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(260.dp + statusBarTop),

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 /**
  * A surah's opening, as a printed mushaf sets it: **hairline, name, hairline**.
@@ -66,9 +66,10 @@ fun RuledSurahHeading(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HorizontalDivider(
+            NimazDivider(
                 thickness = 1.dp,
                 color = rule,
+                alpha = rule.alpha,
                 modifier = Modifier.weight(1f),
             )
             ArabicText(
@@ -76,9 +77,10 @@ fun RuledSurahHeading(
                 size = ArabicTextSize.SMALL,
                 color = gold,
             )
-            HorizontalDivider(
+            NimazDivider(
                 thickness = 1.dp,
                 color = rule,
+                alpha = rule.alpha,
                 modifier = Modifier.weight(1f),
             )
         }

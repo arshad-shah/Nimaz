@@ -275,11 +275,11 @@ fun NimazCard(
 ) {
     val containerColor = colors.container(selected)
     val contentColor = colors.content(selected)
-    val borderStroke =
-        colors.border(selected)?.let { BorderStroke(colors.strokeWidth(selected), it) }
-            ?: if (style == NimazCardStyle.OUTLINED) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            } else null
+    val toneBorder = colors.border(selected)?.let { BorderStroke(colors.strokeWidth(selected), it) }
+    // An outlined card always has a border — the tone's, or the scheme outline — so it gets its
+    // own non-null value rather than a `!!` on the shared nullable one.
+    val outlinedBorder = toneBorder ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    val borderStroke = if (style == NimazCardStyle.OUTLINED) outlinedBorder else toneBorder
 
     when (style) {
         NimazCardStyle.GRADIENT -> {
@@ -358,13 +358,13 @@ fun NimazCard(
             if (onClick != null) {
                 OutlinedCard(
                     onClick = onClick, modifier = modifier, enabled = enabled, shape = shape,
-                    colors = cardColors, elevation = cardElevation, border = borderStroke!!,
+                    colors = cardColors, elevation = cardElevation, border = outlinedBorder,
                     content = content,
                 )
             } else {
                 OutlinedCard(
                     modifier = modifier, shape = shape, colors = cardColors,
-                    elevation = cardElevation, border = borderStroke!!, content = content,
+                    elevation = cardElevation, border = outlinedBorder, content = content,
                 )
             }
         }

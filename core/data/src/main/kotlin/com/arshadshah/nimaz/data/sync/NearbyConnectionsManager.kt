@@ -509,9 +509,10 @@ class NearbyConnectionsManager @Inject constructor(
         } else {
             // Too large for BYTES — fall back to FILE payload
             Log.d(TAG, "sendData: compressed too large for BYTES, using FILE payload")
-            pendingSendFile = File(context.cacheDir, "sync_export.gz")
-            pendingSendFile!!.writeBytes(compressed)
-            val payload = Payload.fromFile(pendingSendFile!!)
+            val sendFile = File(context.cacheDir, "sync_export.gz")
+            pendingSendFile = sendFile
+            sendFile.writeBytes(compressed)
+            val payload = Payload.fromFile(sendFile)
             Log.d(TAG, "sendData: created FILE payload id=${payload.id}")
             connectionsClient.sendPayload(endpointId, payload)
                 .addOnFailureListener { e ->

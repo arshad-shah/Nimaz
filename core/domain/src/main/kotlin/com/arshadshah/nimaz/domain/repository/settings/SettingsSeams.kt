@@ -199,6 +199,30 @@ interface MoreSettings {
     suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>)
 }
 
+/**
+ * The preferences the app's chrome is drawn from — theme, colour, ornament, feedback, clock and
+ * language — read once, at the composition root, by `MainViewModel`.
+ *
+ * `MainActivity` used to inject the whole `SettingsRepository` and collect nine of its flows
+ * straight into `setContent`, without lifecycle awareness and with no way to test the mapping
+ * from stored strings to a theme. This is the slice it needed. [appLanguage] is also on
+ * [AppSettings]; both seams declare it, and the one implementation serves both.
+ */
+interface AppChromeSettings {
+    /** "light", "dark", or anything else for the system theme. */
+    val themeMode: Flow<String>
+    val dynamicColor: Flow<Boolean>
+    val hapticFeedback: Flow<Boolean>
+    val animationsEnabled: Flow<Boolean>
+    val use24HourFormat: Flow<Boolean>
+    val useHijriPrimary: Flow<Boolean>
+    val showIslamicPatterns: Flow<Boolean>
+
+    /** The ornament style, as a `NimazPatternStyle` name; "NONE" means off. */
+    val patternStyle: Flow<String>
+    val appLanguage: Flow<String>
+}
+
 /** First-run state and the app's language, read outside the settings screen. */
 interface AppSettings {
     val onboardingCompleted: Flow<Boolean>
