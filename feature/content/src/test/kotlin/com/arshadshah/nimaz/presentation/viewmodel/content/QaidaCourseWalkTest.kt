@@ -25,7 +25,6 @@ import com.arshadshah.nimaz.domain.usecase.MarkCellHeardUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedCellsUseCase
 import com.arshadshah.nimaz.domain.usecase.QaidaUseCases
 import com.arshadshah.nimaz.domain.usecase.ResetQaidaProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.UnlockNextLessonUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -82,7 +81,6 @@ class QaidaCourseWalkTest {
             getLetters = getLetters,
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = mockk<MarkCellHeardUseCase>(relaxed = true),
-            unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
             getCourseProgress = getCourseProgress,
             resetProgress = mockk<ResetQaidaProgressUseCase>(relaxed = true),
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),

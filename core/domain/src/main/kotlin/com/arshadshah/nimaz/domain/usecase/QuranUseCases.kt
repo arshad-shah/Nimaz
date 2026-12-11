@@ -23,7 +23,6 @@ import com.arshadshah.nimaz.domain.model.TopicCatalog
 import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
-import com.arshadshah.nimaz.domain.model.Translator
 import com.arshadshah.nimaz.domain.repository.QuranRepository
 import com.arshadshah.nimaz.domain.search.SearchMatch
 import kotlinx.coroutines.flow.Flow
@@ -93,12 +92,6 @@ class SearchQuranUseCase @Inject constructor(
         repository.searchQuran(query, translatorId, match)
 }
 
-class GetAvailableTranslatorsUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    suspend operator fun invoke(): List<Translator> = repository.getAvailableTranslators()
-}
-
 class ToggleQuranBookmarkUseCase @Inject constructor(
     private val repository: QuranRepository
 ) {
@@ -111,12 +104,6 @@ class GetQuranBookmarksUseCase @Inject constructor(
     private val repository: QuranRepository
 ) {
     operator fun invoke(): Flow<List<QuranBookmark>> = repository.getAllBookmarks()
-}
-
-class IsAyahBookmarkedUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    operator fun invoke(ayahId: Int): Flow<Boolean> = repository.isAyahBookmarked(ayahId)
 }
 
 class InsertQuranBookmarkUseCase @Inject constructor(
@@ -183,14 +170,6 @@ class UpdateReadingPositionUseCase @Inject constructor(
     }
 }
 
-class IncrementAyahsReadUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    suspend operator fun invoke(count: Int) {
-        repository.incrementAyahsRead(count)
-    }
-}
-
 class GetSurahInfoUseCase @Inject constructor(
     private val repository: QuranRepository
 ) {
@@ -224,27 +203,7 @@ class GetThemeForAyahUseCase @Inject constructor(
         repository.getThemeForAyah(surahNumber, ayahNumber)
 }
 
-class GetTopicTreeRootsUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    suspend operator fun invoke(tree: TopicTree): List<QuranTopic> =
-        repository.getTopicTreeRoots(tree)
-}
-
-/**
- * What a tree row needs, and nothing more.
- *
- * Expanding a node wants its children; drawing a level wants to know which of its rows are
- * branches. [GetTopicDetailUseCase] answers both as a side effect, but it also walks the
- * breadcrumb, resolves the related topics and reads every citation — 153 of them for "Allah" —
- * which is a lot of work to decide whether to draw a chevron.
- */
-/**
- * Every topic in the catalogue, for the recursive verse roll-up.
- *
- * Its own use case rather than a flag on [GetTopicChildrenUseCase], because it answers a
- * different question: children are what to *draw*, this is what to *count over*.
- */
+/** Every topic in the catalogue, for the recursive verse roll-up. */
 class GetAllTopicsUseCase @Inject constructor(
     private val repository: QuranRepository
 ) {
@@ -256,16 +215,6 @@ class GetAllTopicsUseCase @Inject constructor(
      */
     suspend fun catalog(): TopicCatalog =
         TopicCatalog(repository.getAllTopics(), repository.getTopicAyahIds())
-}
-
-class GetTopicChildrenUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    suspend operator fun invoke(topicId: Int, tree: TopicTree): List<QuranTopic> =
-        repository.getTopicChildren(topicId, tree)
-
-    /** The ids in [tree] that have children. One query, good for the session. */
-    suspend fun branchesIn(tree: TopicTree): Set<Int> = repository.getBranchTopicIds(tree)
 }
 
 class GetTopicDetailUseCase @Inject constructor(
@@ -298,26 +247,6 @@ class GetTopicsForSurahUseCase @Inject constructor(
 
     /** Just the number of them — what a menu row needs to say how much is behind it. */
     suspend fun count(surahNumber: Int): Int = repository.countTopicsForSurah(surahNumber)
-}
-
-class SearchTopicsUseCase @Inject constructor(
-    private val repository: QuranRepository
-) {
-    suspend operator fun invoke(query: String, limit: Int = 60): List<QuranTopic> =
-        repository.searchTopics(query, limit)
-
-    /**
-     * Where each result sits, so a flat list of matches is not a list of free-floating words.
-     *
-     * Resolved for the whole result set at once — see
-     * [QuranRepository.getTopicBreadcrumbs] — because sixty results at one breadcrumb each
-     * would be a query storm to draw a subline.
-     */
-    suspend fun pathsFor(
-        topics: List<QuranTopic>,
-        tree: TopicTree
-    ): Map<Int, List<QuranTopic>> =
-        repository.getTopicBreadcrumbs(topics.map { it.id }, tree)
 }
 
 /**
@@ -477,10 +406,8 @@ data class QuranUseCases(
     val getAyahsByPage: GetAyahsByPageUseCase,
     val getSajdaAyahs: GetSajdaAyahsUseCase,
     val searchQuran: SearchQuranUseCase,
-    val getAvailableTranslators: GetAvailableTranslatorsUseCase,
     val toggleBookmark: ToggleQuranBookmarkUseCase,
     val getBookmarks: GetQuranBookmarksUseCase,
-    val isAyahBookmarked: IsAyahBookmarkedUseCase,
     val insertBookmark: InsertQuranBookmarkUseCase,
     val updateBookmark: UpdateQuranBookmarkUseCase,
     val deleteBookmark: DeleteQuranBookmarkUseCase,
@@ -489,18 +416,14 @@ data class QuranUseCases(
     val getFavoriteAyahIds: GetQuranFavoriteAyahIdsUseCase,
     val getReadingProgress: GetReadingProgressUseCase,
     val updateReadingPosition: UpdateReadingPositionUseCase,
-    val incrementAyahsRead: IncrementAyahsReadUseCase,
     val getSurahInfo: GetSurahInfoUseCase,
     val getSurahOverview: GetSurahOverviewUseCase,
     val getSurahThemes: GetSurahThemesUseCase,
     val getThemeForAyah: GetThemeForAyahUseCase,
-    val getTopicTreeRoots: GetTopicTreeRootsUseCase,
-    val getTopicChildren: GetTopicChildrenUseCase,
     val getAllTopics: GetAllTopicsUseCase,
     val getTopicDetail: GetTopicDetailUseCase,
     val getTopicsForAyah: GetTopicsForAyahUseCase,
     val getTopicsForSurah: GetTopicsForSurahUseCase,
-    val searchTopics: SearchTopicsUseCase,
     val hasThematicContent: HasThematicContentUseCase,
     val getPageAyahRanges: GetPageAyahRangesUseCase,
     val getMushafPagination: GetMushafPaginationUseCase,

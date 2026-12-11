@@ -324,7 +324,7 @@ class KhatamProgressCalculatorTest {
     // ── Daily logs derived from read timestamps ─────────────────────────────────────────
     //
     // `khatam_daily_log` is written by exactly one function, `logDailyProgress`, and nothing
-    // in the app ever calls it — its only reference is its own DI wiring. So the table was
+    // in the app ever calls it (its never-invoked use case was deleted). So the table was
     // always empty, `currentStreak` and `longestStreak` always computed from an empty list,
     // and the "streak" stat on the khatam detail screen was permanently 0 for every user.
     //

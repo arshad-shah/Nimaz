@@ -49,7 +49,6 @@ import com.arshadshah.nimaz.domain.usecase.GetAllProphetsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAllTopicsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAsmaUlHusnaByIdUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAsmaUnNabiByIdUseCase
-import com.arshadshah.nimaz.domain.usecase.GetAvailableTranslatorsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAyahByIdUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAyahTranslationUseCase
 import com.arshadshah.nimaz.domain.usecase.GetAyahsByJuzUseCase
@@ -134,9 +133,7 @@ import com.arshadshah.nimaz.domain.usecase.GetTafseerNotesUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTasbihStatsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetThemeForAyahUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTodayPrayerRecordsUseCase
-import com.arshadshah.nimaz.domain.usecase.GetTopicChildrenUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTopicDetailUseCase
-import com.arshadshah.nimaz.domain.usecase.GetTopicTreeRootsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTopicsForAyahUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTopicsForSurahUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTotalCountInRangeUseCase
@@ -147,7 +144,6 @@ import com.arshadshah.nimaz.domain.usecase.GetVoluntaryFastCountUseCase
 import com.arshadshah.nimaz.domain.usecase.HadithUseCases
 import com.arshadshah.nimaz.domain.usecase.HasThematicContentUseCase
 import com.arshadshah.nimaz.domain.usecase.HelpUseCases
-import com.arshadshah.nimaz.domain.usecase.IncrementAyahsReadUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertCalculationUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertDuaBookmarkUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertFastRecordUseCase
@@ -157,12 +153,10 @@ import com.arshadshah.nimaz.domain.usecase.InsertMakeupFastUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertPresetUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertQuranBookmarkUseCase
 import com.arshadshah.nimaz.domain.usecase.InsertSessionUseCase
-import com.arshadshah.nimaz.domain.usecase.IsAyahBookmarkedUseCase
 import com.arshadshah.nimaz.domain.usecase.IsDuaFavoriteUseCase
 import com.arshadshah.nimaz.domain.usecase.IsHadithBookmarkedUseCase
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
-import com.arshadshah.nimaz.domain.usecase.LogDailyProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.MarkAsPaidUseCase
 import com.arshadshah.nimaz.domain.usecase.MarkAyahsReadUseCase
 import com.arshadshah.nimaz.domain.usecase.MarkCellHeardUseCase
@@ -196,7 +190,6 @@ import com.arshadshah.nimaz.domain.usecase.SearchHadithsInBookUseCase
 import com.arshadshah.nimaz.domain.usecase.SearchHadithsUseCase
 import com.arshadshah.nimaz.domain.usecase.SearchHelpUseCase
 import com.arshadshah.nimaz.domain.usecase.SearchQuranUseCase
-import com.arshadshah.nimaz.domain.usecase.SearchTopicsUseCase
 import com.arshadshah.nimaz.domain.usecase.SeedMissingDefaultsUseCase
 import com.arshadshah.nimaz.domain.usecase.SetActiveKhatamUseCase
 import com.arshadshah.nimaz.domain.usecase.SetCurrentLocationUseCase
@@ -273,10 +266,8 @@ object UseCaseModule {
             getAyahsByPage = GetAyahsByPageUseCase(repository),
             getSajdaAyahs = GetSajdaAyahsUseCase(repository),
             searchQuran = SearchQuranUseCase(repository),
-            getAvailableTranslators = GetAvailableTranslatorsUseCase(repository),
             toggleBookmark = ToggleQuranBookmarkUseCase(repository),
             getBookmarks = GetQuranBookmarksUseCase(repository),
-            isAyahBookmarked = IsAyahBookmarkedUseCase(repository),
             insertBookmark = InsertQuranBookmarkUseCase(repository),
             updateBookmark = UpdateQuranBookmarkUseCase(repository),
             deleteBookmark = DeleteQuranBookmarkUseCase(repository),
@@ -285,18 +276,14 @@ object UseCaseModule {
             getFavoriteAyahIds = GetQuranFavoriteAyahIdsUseCase(repository),
             getReadingProgress = GetReadingProgressUseCase(repository),
             updateReadingPosition = UpdateReadingPositionUseCase(repository),
-            incrementAyahsRead = IncrementAyahsReadUseCase(repository),
             getSurahInfo = GetSurahInfoUseCase(repository),
             getSurahOverview = GetSurahOverviewUseCase(repository),
             getSurahThemes = GetSurahThemesUseCase(repository),
             getThemeForAyah = GetThemeForAyahUseCase(repository),
-            getTopicTreeRoots = GetTopicTreeRootsUseCase(repository),
-            getTopicChildren = GetTopicChildrenUseCase(repository),
             getAllTopics = GetAllTopicsUseCase(repository),
             getTopicDetail = GetTopicDetailUseCase(repository),
             getTopicsForAyah = GetTopicsForAyahUseCase(repository),
             getTopicsForSurah = GetTopicsForSurahUseCase(repository),
-            searchTopics = SearchTopicsUseCase(repository),
             hasThematicContent = HasThematicContentUseCase(repository),
             getPageAyahRanges = GetPageAyahRangesUseCase(repository),
             getMushafPagination = GetMushafPaginationUseCase(repository),
@@ -332,7 +319,6 @@ object UseCaseModule {
             observeCompletedKhatams = ObserveCompletedKhatamsUseCase(repository),
             observeAbandonedKhatams = ObserveAbandonedKhatamsUseCase(repository),
             observeKhatamById = ObserveKhatamByIdUseCase(repository),
-            logDailyProgress = LogDailyProgressUseCase(repository),
             observeKhatamStats = ObserveKhatamStatsUseCase(repository),
             getNextUnreadPosition = GetNextUnreadPositionUseCase(repository),
             unmarkAyahRead = UnmarkAyahReadUseCase(repository),
@@ -397,14 +383,12 @@ object UseCaseModule {
     fun provideQaidaUseCases(
         repository: QaidaRepository
     ): QaidaUseCases {
-        val unlockNextLesson = UnlockNextLessonUseCase(repository)
         return QaidaUseCases(
             getLessons = GetQaidaLessonsUseCase(repository),
             getLessonContent = GetQaidaLessonContentUseCase(repository),
             getLetters = GetQaidaLettersUseCase(repository),
             getCell = GetQaidaCellUseCase(repository),
-            markCellHeard = MarkCellHeardUseCase(repository, unlockNextLesson),
-            unlockNextLesson = unlockNextLesson,
+            markCellHeard = MarkCellHeardUseCase(repository, UnlockNextLessonUseCase(repository)),
             getCourseProgress = GetCourseProgressUseCase(repository),
             resetProgress = ResetQaidaProgressUseCase(repository),
             observeCompletedCells = ObserveCompletedCellsUseCase(repository),

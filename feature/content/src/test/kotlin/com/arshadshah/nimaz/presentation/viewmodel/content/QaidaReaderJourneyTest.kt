@@ -21,7 +21,6 @@ import com.arshadshah.nimaz.domain.usecase.MarkCellHeardUseCase
 import com.arshadshah.nimaz.domain.usecase.ObserveCompletedCellsUseCase
 import com.arshadshah.nimaz.domain.usecase.QaidaUseCases
 import com.arshadshah.nimaz.domain.usecase.ResetQaidaProgressUseCase
-import com.arshadshah.nimaz.domain.usecase.UnlockNextLessonUseCase
 import com.arshadshah.nimaz.presentation.screens.qaida.qaidaCell
 import com.arshadshah.nimaz.presentation.screens.qaida.qaidaLesson
 import com.arshadshah.nimaz.presentation.screens.qaida.qaidaLessonContent
@@ -92,7 +91,6 @@ class QaidaReaderJourneyTest {
             getLetters = mockk<GetQaidaLettersUseCase> { every { this@mockk.invoke() } returns flowOf(emptyList()) },
             getCell = mockk<GetQaidaCellUseCase>(relaxed = true),
             markCellHeard = markCellHeard,
-            unlockNextLesson = mockk<UnlockNextLessonUseCase>(relaxed = true),
             getCourseProgress = getCourseProgress,
             resetProgress = resetProgress,
             observeCompletedCells = mockk<ObserveCompletedCellsUseCase>(relaxed = true),

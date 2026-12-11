@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
  * The preferences that take a prayer as an argument, and the one migration that rewrites them.
  *
  * `PreferencesDataStoreTest` covers the plain pairs. These are different in shape and in risk: a
- * `when (prayer.lowercase())` over six arms, written three times over, each arm one line long and
+ * `when (prayer.lowercase())` over six arms, written twice over, each arm one line long and
  * each line differing from its neighbour by one word. A crossed arm — Asr's toggle writing
  * Maghrib's key — is not visible in the settings screen (both switches move independently, one of
  * them just moves the wrong prayer) and it is not visible in the key golden, because both keys
@@ -37,7 +37,6 @@ class PreferencesDataStoreKeyedTest {
 
     /** Sunrise has an adjustment and a notification, but never an adhan. */
     private val allPrayers = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
-    private val adhanPrayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     @Before
     fun setUp() {
@@ -60,14 +59,6 @@ class PreferencesDataStoreKeyedTest {
         "asr" -> store.asrNotificationEnabled
         "maghrib" -> store.maghribNotificationEnabled
         else -> store.ishaNotificationEnabled
-    }
-
-    private fun adhan(prayer: String): Flow<Boolean> = when (prayer) {
-        "fajr" -> store.fajrAdhanEnabled
-        "dhuhr" -> store.dhuhrAdhanEnabled
-        "asr" -> store.asrAdhanEnabled
-        "maghrib" -> store.maghribAdhanEnabled
-        else -> store.ishaAdhanEnabled
     }
 
     // ---- Time adjustments ----
@@ -162,54 +153,6 @@ class PreferencesDataStoreKeyedTest {
 
         assertThat(store.fajrNotificationEnabled.first()).isTrue()
         assertThat(store.ishaNotificationEnabled.first()).isTrue()
-    }
-
-    // ---- Per-prayer adhan toggles ----
-
-    @Test
-    fun `each prayer's adhan toggle reaches that prayer and no other`() = runTest {
-        store.clearAllData()
-
-        adhanPrayers.forEach { prayer ->
-            store.setPrayerAdhanEnabled(prayer, false)
-
-            adhanPrayers.forEach { other ->
-                assertWithMessage("$other after toggling $prayer")
-                    .that(adhan(other).first())
-                    .isEqualTo(other != prayer)
-            }
-            store.clearAllData()
-        }
-    }
-
-    @Test
-    fun `sunrise never gets an adhan, whatever is written`() = runTest {
-        // There is no sunrise adhan key; the setter has no arm for it and the reader answers
-        // false outright, so a sync payload naming it cannot turn one on.
-        store.clearAllData()
-
-        store.setPrayerAdhanEnabled("sunrise", true)
-
-        assertThat(store.isAdhanEnabledForPrayer("sunrise").first()).isFalse()
-    }
-
-    @Test
-    fun `the adhan lookup answers per prayer`() = runTest {
-        store.clearAllData()
-        store.setPrayerAdhanEnabled("asr", false)
-
-        adhanPrayers.forEach { prayer ->
-            assertWithMessage(prayer)
-                .that(store.isAdhanEnabledForPrayer(prayer).first())
-                .isEqualTo(prayer != "asr")
-        }
-    }
-
-    @Test
-    fun `the adhan lookup answers no for a prayer it has never heard of`() = runTest {
-        store.clearAllData()
-
-        assertThat(store.isAdhanEnabledForPrayer("tahajjud").first()).isFalse()
     }
 
     // ---- Alert style and pre-reminder ----

@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.data.local.database.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "prophets")
@@ -23,15 +22,4 @@ data class ProphetEntity(
     @ColumnInfo(name = "place_of_preaching") val placeOfPreaching: String,
     val miracles: String, // JSON array stored as string
     @ColumnInfo(name = "display_order") val displayOrder: Int
-)
-
-@Entity(
-    tableName = "prophet_bookmarks",
-    indices = [Index(value = ["prophet_id"], unique = true)]
-)
-data class ProphetBookmarkEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "prophet_id") val prophetId: Int,
-    @ColumnInfo(name = "is_favorite") val isFavorite: Boolean = true,
-    @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis()
 )

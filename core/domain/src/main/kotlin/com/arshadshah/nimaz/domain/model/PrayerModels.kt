@@ -312,10 +312,3 @@ data class PrayerStats(
     val startDate: Long,
     val endDate: Long
 )
-
-data class CurrentPrayerInfo(
-    val currentPrayer: PrayerName?,
-    val nextPrayer: PrayerName,
-    val nextPrayerTime: LocalDateTime,
-    val timeUntilNext: Long // in millis
-)
