@@ -138,7 +138,7 @@ fun MoreMenuScreen(
     if (showPinSheet) {
         PinnedShortcutsSheet(
             pinned = state.pinnedShortcuts,
-            onPinnedChange = { viewModel.onEvent(MoreEvent.SetPins(it)) },
+            onToggle = { viewModel.onEvent(MoreEvent.TogglePin(it)) },
             onDismiss = { showPinSheet = false },
         )
     }

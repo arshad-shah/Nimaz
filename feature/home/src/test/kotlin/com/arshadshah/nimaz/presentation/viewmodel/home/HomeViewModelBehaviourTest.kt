@@ -251,6 +251,26 @@ class HomeViewModelBehaviourTest {
 
     // ── The daily dua card ──────────────────────────────────────────────────────
 
+    /**
+     * Home left open across a category boundary. The dua was picked from the hour read once at
+     * construction, so a Home opened at 15:00 offered morning adhkar all evening.
+     */
+    @Test
+    fun `a new hour re-picks the dua of the moment, and the same hour does not`() = withScope {
+        coEvery { duaRepository.getCategoryById(any()) } returns category()
+        coEvery { duaRepository.getDuasByCategoryOnce(any()) } returns listOf(dua())
+        val viewModel = viewModel()
+        // An hour whose category (evening, "2") differs from whatever init picked — or, if init
+        // ran in the evening, a morning hour ("1").
+        val evening = java.time.LocalTime.now().hour in 16..20
+        val (hour, category) = if (evening) 8 to "1" else 18 to "2"
+
+        viewModel.onEvent(HomeEvent.RefreshDailyDua(hour))
+        viewModel.onEvent(HomeEvent.RefreshDailyDua(hour))
+
+        coVerify(exactly = 1) { duaRepository.getDuasByCategoryOnce(category) }
+    }
+
     @Test
     fun `the daily dua carries its category label and icon for the card chip`() = withScope {
         coEvery { duaRepository.getCategoryById(any()) } returns category()
@@ -382,6 +402,26 @@ class HomeViewModelBehaviourTest {
             telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementDismissed>()
                 .map { it.id }
         ).contains("a1")
+        collector.cancel()
+    }
+
+    /**
+     * A pushed Eid card's X. It was wired to `DismissAnnouncement`, which acts on the *banner*'s
+     * announcement — and the banner filters celebrations out, so the X did nothing at all.
+     */
+    @Test
+    fun `dismissing a celebration card dismisses that celebration`() = withScope {
+        val viewModel = viewModel()
+        val collector = launch { viewModel.announcement.collect { } }
+        announcements.value = announcement(type = AnnouncementType.CELEBRATION)
+
+        viewModel.onEvent(HomeEvent.DismissCelebration("a1"))
+
+        coVerify(exactly = 1) { announcementRepository.dismiss("a1") }
+        assertThat(
+            telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementDismissed>()
+                .map { it.id }
+        ).containsExactly("a1")
         collector.cancel()
     }
 

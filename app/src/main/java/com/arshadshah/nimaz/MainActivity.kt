@@ -33,6 +33,7 @@ import com.arshadshah.nimaz.presentation.app.AppIdentity
 import com.arshadshah.nimaz.presentation.app.LocalAppIdentity
 import com.arshadshah.nimaz.presentation.update.LocalAppUpdateController
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -118,8 +119,9 @@ class MainActivity : ComponentActivity() {
         val appInitializer = (application as? NimazApp)?.appInitializer
         splashScreen.setKeepOnScreenCondition { appInitializer?.isReady?.value == false }
 
-        // Check if opened from prayer notification - stop adhan if so
-        handleIntent(intent)
+        // What the opening intent asks for — once. A configuration change or a process restore
+        // (savedInstanceState != null) re-delivers the same intent; LaunchEntries ignores it then.
+        handleIntent(intent, restoring = savedInstanceState != null)
 
         // Initialize in-app update manager
         inAppUpdateManager = InAppUpdateManager(this)
@@ -130,6 +132,7 @@ class MainActivity : ComponentActivity() {
             // Collected lifecycle-aware: the preferences stop being read while the app is in
             // the background, and StateFlow replays the current value on return.
             val chrome by mainViewModel.state.collectAsStateWithLifecycle()
+            val startDestination by mainViewModel.startDestination.collectAsStateWithLifecycle()
 
             CompositionLocalProvider(
                 LocalAppUpdateController provides inAppUpdateManager,
@@ -159,6 +162,7 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             NavGraph(
+                                startDestination = startDestination,
                                 pendingQuranSurah = pendingQuranSurah,
                                 onPendingQuranSurahConsumed = { pendingQuranSurah = null },
                                 pendingIslamicCalendar = pendingIslamicCalendar,
@@ -203,7 +207,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIntent(intent)
+        // Without setIntent a later getIntent() — and a recreation — still saw the intent that
+        // first opened the activity, not this one.
+        setIntent(intent)
+        handleIntent(intent, restoring = false)
     }
 
     /**
@@ -212,17 +219,21 @@ class MainActivity : ComponentActivity() {
      * - Quran audio notification → deep-link to the playing surah.
      * - Hijri calendar widget → deep-link to the Islamic Calendar screen.
      * - Worship reminder notification → the screen that reminder is about.
-     * - FCM announcement notification tap → persist the announcement so the
-     *   Home banner shows, and deep-link to its route if it names one.
+     * - FCM announcement notification tap → deep-link to the route of the announcement
+     *   `NimazMessagingService` already stored, if the tap names it. Nothing is stored from
+     *   the intent: this activity is exported, so its extras can come from any app.
      */
-    private fun handleIntent(intent: Intent?) {
-        val entries = LaunchEntries.read(intent, announcementPayloadMapper)
+    private fun handleIntent(intent: Intent?, restoring: Boolean) {
+        val entries = LaunchEntries.read(intent, announcementPayloadMapper, restoring)
 
-        entries.announcement?.let { announcement ->
-            lifecycleScope.launch { announcementUseCases.setAnnouncement(announcement) }
-            // Tapping the notification implies intent to act — navigate when a route is
-            // present; otherwise land on Home with the banner showing.
-            announcement.route?.let { pendingAnnouncementRoute = it }
+        entries.announcementId?.let { tappedId ->
+            lifecycleScope.launch {
+                val stored = announcementUseCases.observeActiveAnnouncement().first()
+                // Tapping the notification implies intent to act — navigate when the stored
+                // announcement names a route; otherwise land on Home with the banner showing.
+                LaunchEntries.routeForTappedAnnouncement(tappedId, stored)
+                    ?.let { pendingAnnouncementRoute = it }
+            }
         }
         if (entries.stopAdhan) AdhanPlaybackService.stopAdhan(this)
         if (entries.openPlayingSurah) {

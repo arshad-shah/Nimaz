@@ -529,4 +529,26 @@ class OnboardingViewModelTest {
             assertThat(vm.hasLocationPermission()).isTrue()
             assertThat(vm.hasNotificationPermission()).isFalse()
         }
+
+    /**
+     * Leaving onboarding cancels its ViewModel's scope. The completion write's
+     * `catch (e: Exception)` caught that cancellation as a failure: it reported a crash that
+     * never happened and raised an error on a screen nobody was looking at any more.
+     */
+    @Test
+    fun `a cancelled completion is not reported as a failure`() = runTest(dispatcher) {
+        val telemetry = RecordingTelemetry()
+        val vm = viewModel(
+            appSettings = FakeAppSettings(writeFailsWith = kotlinx.coroutines.CancellationException("left")),
+            telemetry = telemetry,
+        )
+        advanceUntilIdle()
+
+        vm.onEvent(OnboardingEvent.CompleteOnboarding)
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.error).isNull()
+        assertThat(telemetry.exceptions).isEmpty()
+        assertThat(vm.state.value.onboardingCompleted).isFalse()
+    }
 }

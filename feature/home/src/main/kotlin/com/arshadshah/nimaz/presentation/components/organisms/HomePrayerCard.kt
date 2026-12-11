@@ -12,6 +12,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -177,11 +179,24 @@ private fun PrayerRow(
     val bgColor = if (prayer.isNext) MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
                   else Color.Transparent
 
+    // A screen reader heard a bare "double-tap to activate" on a row that opens a status picker,
+    // and nothing said whether it was open. Say what the tap does, and which state the row is in.
+    val toggleLabel = stringResource(if (isExpanded) R.string.cd_collapse else R.string.cd_expand)
+    val expansionState =
+        stringResource(if (isExpanded) R.string.cd_state_expanded else R.string.cd_state_collapsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(bgColor)
-            .then(if (canExpand) Modifier.clickable(onClick = onToggleExpand) else Modifier)
+            .then(
+                if (canExpand) {
+                    Modifier
+                        .clickable(onClickLabel = toggleLabel, onClick = onToggleExpand)
+                        .semantics { stateDescription = expansionState }
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

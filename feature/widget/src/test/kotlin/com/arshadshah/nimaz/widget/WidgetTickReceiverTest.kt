@@ -86,4 +86,22 @@ class WidgetTickReceiverTest {
 
         coVerify(timeout = 5_000) { any<PrayerTimesWidget>().updateAll(any()) }
     }
+
+    @Test
+    fun `the refresh helper runs every refresh even when one throws`() = kotlinx.coroutines.test.runTest {
+        val ran = mutableListOf<String>()
+
+        refreshTickWidgets(
+            { ran += "first"; throw IllegalStateException("host busy") },
+            { ran += "second" },
+        )
+
+        org.junit.Assert.assertEquals(listOf("first", "second"), ran)
+    }
+
+    /** A cancelled tick stops; it is not logged as a widget failure and carried on past. */
+    @Test(expected = kotlinx.coroutines.CancellationException::class)
+    fun `the refresh helper does not swallow cancellation`() = kotlinx.coroutines.test.runTest {
+        refreshTickWidgets({ throw kotlinx.coroutines.CancellationException("tick cancelled") })
+    }
 }

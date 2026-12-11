@@ -62,9 +62,20 @@ class OnboardingScreenTest {
     private val events = mutableListOf<OnboardingEvent>()
     private var completed = 0
 
+    /** Whether CompleteOnboarding's write "lands" — off for the tests that hold it in flight. */
+    private var saves = true
+
     private val viewModel: OnboardingViewModel = mockk(relaxed = true) {
         every { this@mockk.state } returns this@OnboardingScreenTest.state
-        every { onEvent(any()) } answers { events += firstArg<OnboardingEvent>() }
+        every { onEvent(any()) } answers {
+            val event = firstArg<OnboardingEvent>()
+            events += event
+            // The real ViewModel reports completion once the flag is written.
+            if (event == OnboardingEvent.CompleteOnboarding && saves) {
+                this@OnboardingScreenTest.state.value =
+                    this@OnboardingScreenTest.state.value.copy(onboardingCompleted = true)
+            }
+        }
     }
 
     private fun str(@StringRes id: Int): String =
@@ -469,5 +480,43 @@ class OnboardingScreenTest {
         composeRule.waitForIdle()
 
         assertThat(events).contains(OnboardingEvent.DismissError)
+    }
+
+    /**
+     * Navigating away pops this destination and clears its ViewModel — and the viewModelScope
+     * the completion write is running in. Leaving before the write lands can lose it.
+     */
+    @Test
+    fun `begin leaves onboarding only once completion is saved`() {
+        saves = false
+        launch()
+        openSetup()
+
+        composeRule.onNodeWithText(str(R.string.onboarding_intro_begin)).performClick()
+        composeRule.waitForIdle()
+        assertThat(events.filterIsInstance<OnboardingEvent.CompleteOnboarding>()).hasSize(1)
+        assertThat(completed).isEqualTo(0)
+
+        state.value = state.value.copy(onboardingCompleted = true)
+        composeRule.waitForIdle()
+        assertThat(completed).isEqualTo(1)
+    }
+
+    @Test
+    fun `a failed save leaves begin usable`() {
+        saves = false
+        launch()
+        openSetup()
+        composeRule.onNodeWithText(str(R.string.onboarding_intro_begin)).performClick()
+        composeRule.waitForIdle()
+
+        state.value = state.value.copy(error = R.string.error_onboarding_complete)
+        composeRule.waitForIdle()
+        state.value = state.value.copy(error = null)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.onboarding_intro_begin)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events.filterIsInstance<OnboardingEvent.CompleteOnboarding>()).hasSize(2)
     }
 }

@@ -50,6 +50,41 @@ destinations, and none of them should need the `NavHost`.
 | `core/navigation/TopLevelNavigation.kt` | `asTab` / `navigateFromOutside` / `navigateInApp` — a link to a tab switches tabs | `TopLevelNavigation*Test` |
 | `app/…/core/navigation/LaunchEntries.kt` + `PendingEntryEffects.kt` | what an opening intent asks for, and where each entry lands | `LaunchEntriesTest`, `PendingEntryEffectsTest` |
 
+### The start destination, and the entries from outside
+
+**The start destination is decided once.** `MainViewModel.startDestination` reads the first-run
+flag (`AppSettings.onboardingCompleted`) a single time and latches `Route.Home` or
+`Route.Onboarding`; `NavGraph` shows a loading state until it has, and only then composes the
+`NavHost`. It must never change under a live host — a `NavHost` handed a new start destination
+rebuilds its graph and drops the back stack — so finishing onboarding does not move it:
+Onboarding pops itself onto Home (`popUpTo(Onboarding) { inclusive = true }`). That leaves a first
+session whose graph *starts* on a destination no longer on the back stack, which is why every tab
+switch — the bar, `navigateToTab`, and a link to a tab through `navigateFromOutside` — pops to
+**`Route.Home` by name**, never to `graph.findStartDestination()`. Popping to the start
+destination popped nothing on that first session and stacked every tab: `[Home, Quran, Tasbih,
+Home]`, two `HomeViewModel`s, a Back that walked every tab ever touched
+(`TopLevelNavigationHostTest`).
+
+**Outside entries wait for the graph.** `MainActivity` reads its opening intent into
+`LaunchEntries` and sets a pending value (`pendingRoute`, `pendingIslamicCalendar`,
+`pendingAnnouncementRoute`, `pendingQuranSurah`); `PendingEntryEffects` turns each into
+navigation. On a cold start those are set in `onCreate`, before the `NavHost` exists, so
+`PendingEntryEffects` is composed *after* the host in `NavGraph` and each effect also suspends
+until the controller has a graph. Composed above the loading gate, it navigated a controller with
+no graph and crashed the launch — every widget tap, worship reminder and announcement tap that
+had to start the process (`PendingEntryEffectsTest`, the cold-start cases).
+
+**An intent is read once.** `LaunchEntries.read` returns nothing when the activity is being
+recreated (`savedInstanceState != null` — a rotation or a process restore re-delivers the intent
+that opened it) or was launched from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), and strips
+the extras and action it consumed; `onNewIntent` calls `setIntent`. Before, a rotation re-ran the
+calendar widget's navigation over wherever the reader had gone since.
+
+**A tapped announcement is an id.** `MainActivity` is exported, so its extras can come from any
+app; it never stores an announcement from them, and follows only the route of the announcement
+`NimazMessagingService` stored, when the tapped id matches it — see §4 and
+[`SUBSYSTEMS.md` §12.1](SUBSYSTEMS.md#121-delivery-model).
+
 ### The graph is eleven files, not one
 
 `NavGraph.kt` was 1,420 lines: it imported 69 screen composables and registered all 94
@@ -92,7 +127,11 @@ build error.
 `private` inside `NavGraph.kt` and now lives in `core/navigation/TaggedComposable.kt`, because a
 helper every feature module must call cannot be private to the app —
 which wraps the screen in a full-size container carrying a stable `ScreenTags.X` tag; bottom-nav
-items carry `ScreenTags.bottomNav(label)`. Instrumented UI tests assert *which screen is shown*
+items carry `ScreenTags.bottomNav(BottomNavDestination.title)` — the destination's stable English
+key, **not** the label on screen, which is a `@StringRes` resolved in the reader's language
+(`nav_tab_home`, `quran`, `nav_tab_tasbih`, `nav_tab_qibla`, `more`). The labels were hard-coded
+English until the audit after #675; the icon carries no `contentDescription`, because the label
+beside it already names the tab. Instrumented UI tests assert *which screen is shown*
 by these tags rather than by on-screen text, so they survive copy and locale changes. A bare
 `composable<Route.X>` is a bug — `NAV-04` fails the build for it.
 
@@ -441,6 +480,12 @@ Domain therefore never names a `Route` — but the two halves must agree, or a b
 that goes nowhere (or hides one that would have worked), so
 `AnnouncementCtaJourneyTest` asserts the predicate and the allowlist agree for **every** static key,
 reading the keys out of `AnnouncementRoutes.kt` rather than from a hand-copied list.
+
+**A tapped notification follows the stored route, not the intent's.** The `route` a
+notification tap acts on is read from the announcement `NimazMessagingService` stored from the FCM
+delivery, and only when the tap's `id` matches it (`LaunchEntries.routeForTappedAnnouncement`).
+The tap intent's own `route` extra is ignored: `MainActivity` is exported, and an https value
+there could have come from any installed app.
 
 ```mermaid
 flowchart TD

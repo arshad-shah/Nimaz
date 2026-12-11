@@ -44,9 +44,9 @@ class StateCollectionGuardTest {
         // extraction; a guard still pointing at `:app` would pass by scanning nothing.
         PresentationSourceRoots.assertAllExist(PresentationSourceRoots.ALL)
         // Plus `:app`'s composition root, which has no presentation root of its own but collects
-        // the app's chrome state (`MainActivity`) and the onboarding gate (`NavGraph`). Both
-        // used `collectAsState` until fix 15 of the audit — a guard over the feature modules
-        // alone could not have seen them.
+        // the app's chrome state and the start destination (`MainActivity`, from `MainViewModel`)
+        // and still holds `NavGraph`. Both files used `collectAsState` until fix 15 of the audit —
+        // a guard over the feature modules alone could not have seen them.
         val compositionRoot = APP_COMPOSITION_ROOT.map { File(it) }
         compositionRoot.forEach { assert(it.exists()) { "Missing composition-root source: ${it.path}" } }
         val roots = PresentationSourceRoots.ALL.map { File(it) } + compositionRoot

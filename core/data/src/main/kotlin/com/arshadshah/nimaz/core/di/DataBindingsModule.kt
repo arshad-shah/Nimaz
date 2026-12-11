@@ -7,6 +7,8 @@ import com.arshadshah.nimaz.data.device.AndroidHaptics
 import com.arshadshah.nimaz.data.device.AndroidPermissionChecker
 import com.arshadshah.nimaz.data.device.AndroidPowerSettings
 import com.arshadshah.nimaz.data.platform.AndroidAppLocale
+import com.arshadshah.nimaz.data.repository.AiRepositoryImpl
+import com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl
 import com.arshadshah.nimaz.data.repository.AsmaUlHusnaRepositoryImpl
 import com.arshadshah.nimaz.data.repository.AsmaUnNabiRepositoryImpl
 import com.arshadshah.nimaz.data.repository.DuaRepositoryImpl
@@ -24,6 +26,8 @@ import com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl
 import com.arshadshah.nimaz.data.repository.UserDataRepositoryImpl
 import com.arshadshah.nimaz.data.repository.ZakatRepositoryImpl
 import com.arshadshah.nimaz.data.text.AndroidStringProvider
+import com.arshadshah.nimaz.domain.repository.AiRepository
+import com.arshadshah.nimaz.domain.repository.AnnouncementRepository
 import com.arshadshah.nimaz.domain.repository.AppLocale
 import com.arshadshah.nimaz.domain.repository.AsmaUlHusnaRepository
 import com.arshadshah.nimaz.domain.repository.AsmaUnNabiRepository
@@ -67,6 +71,18 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class DataBindingsModule {
 
+    /**
+     * Bound here, not in `:app`'s `AnnouncementModule` / `AiModule`, where they were `@Provides`
+     * passthroughs until the audit after #675: neither implementation needs `BuildConfig` — only
+     * the use cases and the HTTP client around them do, and those stay in `:app`.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindAnnouncementRepository(impl: AnnouncementRepositoryImpl): AnnouncementRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAiRepository(impl: AiRepositoryImpl): AiRepository
 
     @Binds
     @Singleton

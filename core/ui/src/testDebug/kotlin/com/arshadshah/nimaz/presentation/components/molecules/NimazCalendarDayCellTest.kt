@@ -103,6 +103,41 @@ class NimazCalendarDayCellTest {
         composeRule.onNodeWithContentDescription(a11y(today, isToday = false)).assertDoesNotExist()
     }
 
+    /** Left open past midnight, the ring has to move — it read the date once, at first draw. */
+    @Test
+    fun `today follows the clock past midnight`() {
+        composeRule.mainClock.autoAdvance = false
+        val zone = java.time.ZoneId.systemDefault()
+        val day = LocalDate.of(2026, 3, 14)
+        var now = kotlin.time.Instant.fromEpochMilliseconds(
+            day.atTime(23, 59).atZone(zone).toInstant().toEpochMilli(),
+        )
+        composeRule.setThemedContent {
+            com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock(
+                resolution = com.arshadshah.nimaz.presentation.components.atoms.TickResolution.MINUTES,
+                timeSource = { now },
+            ) {
+                NimazCalendar(
+                    displayedMonth = YearMonth.from(day),
+                    selectedDate = null,
+                    onDateSelected = {},
+                    onPreviousMonth = {},
+                    onNextMonth = {},
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithContentDescription(a11y(day, isToday = true)).assertExists()
+
+        now = now.plus(kotlin.time.Duration.parse("2m"))
+        composeRule.mainClock.advanceTimeBy(120_000)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(a11y(day.plusDays(1), isToday = true)).assertExists()
+        composeRule.onNodeWithContentDescription(a11y(day, isToday = false)).assertExists()
+    }
+
     @Test
     fun `a day announces its weekday, its number, its month and its year`() {
         val other = if (today.dayOfMonth > 1) today.withDayOfMonth(1) else today.withDayOfMonth(2)

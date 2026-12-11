@@ -197,6 +197,16 @@ interface MoreSettings {
 
     /** Persists [shortcuts] in order. Over-long lists are capped, not rejected. */
     suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>)
+
+    /**
+     * Pins or unpins [shortcut] against what is **stored**, in one atomic read-modify-write —
+     * see [PinnedShortcut.toggle] for the rule.
+     *
+     * The More sheet used to compute the whole new list from the snapshot it had drawn and hand
+     * it to [setPinnedShortcuts]. Two taps before the store re-emitted both started from the same
+     * snapshot, so the second write silently undid the first.
+     */
+    suspend fun togglePinnedShortcut(shortcut: PinnedShortcut)
 }
 
 /**

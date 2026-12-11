@@ -1809,34 +1809,48 @@ is inert by default.
 
 ```mermaid
 flowchart TD
-    Console["Firebase console composer<br/>notification + custom data<br/>topic: announcements"] --> App{"app state"}
-
-    App -->|foreground| Fg["NimazMessagingService.onMessageReceived"]
-    Fg --> Map["AnnouncementPayloadMapper.fromPayload"]
-
-    App -->|"backgrounded / killed"| Bg["OS posts the tray notification itself<br/>channel nimaz_announcements<br/>(onMessageReceived is NOT called)"]
-    Bg -->|"user taps"| Intent["MainActivity.handleIntent"]
-    Intent --> MapI["AnnouncementPayloadMapper.fromIntentExtras"]
-    Bg -->|"user does not tap"| Gap["nothing shown — accepted gap"]
-
-    Map --> Store
+    Console["Firebase console composer<br/>notification + custom data<br/>topic: announcements"] --> Deliver["NimazMessagingService.handleIntent<br/>(every delivery, foreground or not)"]
+    Deliver --> MapI["AnnouncementPayloadMapper.fromIntentExtras"]
     MapI --> Store["AnnouncementRepository →<br/>DataStore nimaz_announcements"]
+    Deliver --> App{"app state"}
+    App -->|foreground| Fg["onMessageReceived — stores nothing<br/>(the delivery already has)"]
+    App -->|"backgrounded / killed"| Bg["SDK posts the tray notification<br/>channel nimaz_announcements"]
+    Bg -->|"user taps"| Tap["MainActivity → LaunchEntries<br/>keeps only the tapped id"]
+    Tap --> Match{"id == the stored<br/>active announcement?"}
+    Match -->|yes| Nav["navigate to the STORED route"]
+    Match -->|no| Home["open on Home, nothing else"]
     Store --> Gate["ObserveActiveAnnouncementUseCase<br/>dismissed? expired? not started? version window?"]
     Gate -->|"type != celebration"| Banner["AnnouncementBanner on Home"]
     Gate -->|"type == celebration"| Cards["ObserveEventCardsUseCase →<br/>EventsCarousel on Home"]
 ```
 
-*Accepted gap:* when the app was backgrounded, opening it **without** tapping the notification
-shows no banner — the payload only reaches the app through the tap intent. The console can only
-send notification-bearing messages, so the foreground banner and the background tray are mutually
-exclusive surfaces per delivery.
+**Stored from the delivery, never from a tap.** `NimazMessagingService` overrides
+`handleIntent` — which every FCM delivery passes through, in the app's process, *before* the SDK
+decides whether to call `onMessageReceived` (foreground) or post the tray notification itself
+(background) — and stores the announcement there. The intent is trustworthy: the service is not
+exported, and the SDK receiver that forwards to it requires
+`com.google.android.c2dm.permission.SEND`, which only Google Play services holds.
+
+`MainActivity`, by contrast, **is** exported (it is the launcher), so any installed app can start
+it with whatever extras it likes. It used to map a tap's extras to an `Announcement` and store
+it, which let another app plant a Home banner of its choosing — its own title and body,
+`dismissable=false`, no expiry, an https CTA. A tap is now **navigation only**: `LaunchEntries`
+keeps the tapped `id` and nothing else, and `MainActivity` navigates to the route of the
+*stored* active announcement only when that id matches it
+(`LaunchEntries.routeForTappedAnnouncement`). A planted intent opens the app on Home and does
+nothing more; an https route can only ever come from FCM.
+
+This also closed what used to be the *accepted gap* here: a backgrounded delivery reached the app
+only through the tap intent, so opening the app without tapping showed no banner. Storing in
+`handleIntent` means the banner is waiting either way.
 
 ### 12.2 Key files
 
 | File | Role |
 |---|---|
-| `data/announcement/NimazMessagingService.kt` | the app's **only** `FirebaseMessagingService` (`@AndroidEntryPoint`; parse-and-write only; `onNewToken` logs only) |
+| `data/announcement/NimazMessagingService.kt` | the app's **only** `FirebaseMessagingService` (`@AndroidEntryPoint`; stores from `handleIntent` — the one place an announcement is stored; `onMessageReceived` is a no-op; `onNewToken` logs only) |
 | `data/announcement/AnnouncementPayloadMapper.kt` | `Map<String,String>` / intent extras → `Announcement?`; returns null, never throws |
+| `app/…/core/navigation/LaunchEntries.kt` | a tap intent → the tapped `id` only; `routeForTappedAnnouncement` matches it against the stored announcement |
 | `data/announcement/AnnouncementBootstrap.kt` | per-launch channel create + idempotent `subscribeToTopic("announcements")`, called from `AppInitializer` (§9); no-ops when Firebase isn't initialized (no `google-services.json`) |
 | `data/local/datastore/AnnouncementLocalDataSource.kt` | the `nimaz_announcements` DataStore, plus the `@Serializable AnnouncementEntity` JSON DTO it stores (a DataStore DTO — **not** a Room entity) and its `toDomain()`/`toEntity()` mapping |
 | `data/repository/AnnouncementRepositoryImpl.kt` | implements `domain/repository/AnnouncementRepository` |
@@ -1844,7 +1858,7 @@ exclusive surfaces per delivery.
 | `domain/usecase/AnnouncementUseCases.kt` | `ObserveActiveAnnouncementUseCase` (applies `isActiveFor` — start, expiry, version window; **dismissal is filtered one layer down**, by `AnnouncementRepositoryImpl`), `SetAnnouncementUseCase`, `DismissAnnouncementUseCase`, `ResolveAnnouncementRouteUseCase` |
 | `domain/usecase/ObserveEventCardsUseCase.kt` | merges local calendar occasions with a pushed celebration |
 | `core/navigation/AnnouncementRoutes.kt` | `announcementRoute(key)` — the route allowlist and grammar |
-| `core/di/AnnouncementModule.kt` | the DI wiring |
+| `core/di/AnnouncementModule.kt` (`:app`) | `AnnouncementUseCases` (reads `BuildConfig.VERSION_CODE` and the route allowlist) and the channel labels. The repository binding is in `DataBindingsModule` (`:core:data`); `ObserveLocalEventsUseCase` / `ObserveEventCardsUseCase` are provided by `UseCaseModule` (`:core:domain`) |
 | `presentation/components/molecules/AnnouncementBanner.kt` | the banner; state in `HomeViewModel.announcement` (`StateFlow<AnnouncementUiState>`) |
 | `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** an announcement shares with the permission/update warnings — see below |
 
@@ -1864,8 +1878,9 @@ sheet, because the single remaining banner is already on the screen behind it.
 ### 12.3 Payload contract
 
 Console → *Additional options* → *Custom data*. Every key below is a string; the mapper's
-`PAYLOAD_KEYS` list is what gets copied off the tap intent, so **a key missing from that list is
-invisible in the background path** even if `fromPayload` would read it.
+`PAYLOAD_KEYS` list is what `fromIntentExtras` reads off the FCM delivery intent — which is now the
+**only** path that stores — so **a key missing from that list is never stored at all**, even if
+`fromPayload` would read it.
 
 | Key | Required | Format | On malformed |
 |---|---|---|---|
@@ -1946,6 +1961,11 @@ A stored announcement reaches Home through **exactly one** of two paths, decided
 Splitting them this way is what stops the same occasion appearing twice — once as a banner and
 once as a card.
 
+**A pushed card's X dismisses that card.** `occasionEventCards` hands its `onDismiss` the card's
+own `announcementId`, which Home sends as `HomeEvent.DismissCelebration(id)`. It used to send
+`DismissAnnouncement`, which acts on the *banner's* announcement — and the banner filters
+celebrations out — so the X on a pushed Eid card did nothing.
+
 **Both Home layouts render the merged list.** Compact does it through `HomeOccasionsSection`
 (between the banner slot and the prayer card); tablet prepends the worship and Jumu'ah cards and
 renders the lot in one `EventsCarousel`. Both map the domain cards with the *same*
@@ -1985,15 +2005,18 @@ for this subsystem: a spike means a console typo or an allowlist that never ship
 
 ### 12.10 Gotchas
 
-- `POST_NOTIFICATIONS` denied → no tray in the background; the banner still works for foreground
-  receipt and the notification-tap entry is simply never exercised.
+- `POST_NOTIFICATIONS` denied → no tray in the background; the banner still appears (the delivery
+  is stored either way) and the notification-tap entry is simply never exercised.
+- **Never store from an intent `MainActivity` received.** It is exported; its extras can come from
+  any app. A tap is honoured only by matching its `id` to the stored announcement, and only the
+  stored route is followed (§12.1).
 - Old app versions ignore route keys they don't know — **never serialize `Route` objects into
   payloads**; extend the allowlist instead, and use `min_version_code` to gate a key that only
   newer builds understand.
 - `khatam/{id}` route keys reference a **local** row id, so a broadcast using one resolves on
   essentially no device but the author's. Prefer feature-level keys for broadcasts.
-- Adding a payload key means adding it to `PAYLOAD_KEYS` too, or the background tap path will
-  silently drop it.
+- Adding a payload key means adding it to `PAYLOAD_KEYS` too, or the delivery path will silently
+  drop it.
 
 
 ---

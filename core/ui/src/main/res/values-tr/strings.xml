@@ -2159,4 +2159,7 @@
     <string name="tasbih_target_and_today">Hedef ve bugünkü sayım</string>
     <string name="qaida_path_unlock_hint">%1$d. dersi bitir</string>
     <string name="qaida_path_you_are_here">Buradasın</string>
+    <string name="nav_tab_home">Ana Sayfa</string>
+    <string name="nav_tab_tasbih">Tesbih</string>
+    <string name="nav_tab_qibla">Kıble</string>
 </resources>
