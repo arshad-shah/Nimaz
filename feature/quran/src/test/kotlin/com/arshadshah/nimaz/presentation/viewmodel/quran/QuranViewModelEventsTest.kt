@@ -586,4 +586,23 @@ class QuranViewModelEventsTest {
         assertThat(vm.homeState.value.sajdahSurahs).containsExactly(96)
         verify(exactly = 1) { useCases.getSurahRukuCounts() }
     }
+
+    @Test
+    fun `a slow surah info read cannot overwrite the surah opened after it`() = runTest {
+        val baqarah = com.arshadshah.nimaz.domain.model.SurahInfo("Al-Baqarah", listOf("law"))
+        val imran = com.arshadshah.nimaz.domain.model.SurahInfo("Al-Imran", listOf("family"))
+        coEvery { useCases.getSurahInfo.invoke(2) } coAnswers {
+            kotlinx.coroutines.delay(5_000)
+            baqarah
+        }
+        coEvery { useCases.getSurahInfo.invoke(3) } returns imran
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.LoadSurahInfo(2))
+        vm.onEvent(QuranEvent.LoadSurahInfo(3))
+        advanceUntilIdle()
+
+        assertThat(vm.surahInfo.value).isEqualTo(imran)
+    }
 }

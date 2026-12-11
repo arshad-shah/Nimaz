@@ -12,6 +12,8 @@ import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.domain.model.TasbihSession
 import com.arshadshah.nimaz.domain.repository.settings.TasbihSettings
 import com.arshadshah.nimaz.domain.usecase.TasbihUseCases
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -226,6 +228,7 @@ class TasbihViewModel @Inject constructor(
             }
 
             TasbihEvent.UndoReset -> undoReset()
+            TasbihEvent.DismissWriteError -> _counterState.update { it.copy(writeError = null) }
             TasbihEvent.LoadPresets -> loadPresets()
             TasbihEvent.LoadHistory -> loadHistory()
             TasbihEvent.LoadStats -> loadStats()
@@ -353,6 +356,14 @@ class TasbihViewModel @Inject constructor(
      * explicit selection writes.
      */
     private fun selectPreset(preset: TasbihPreset, persist: Boolean = true) {
+        // Choosing the dhikr already on the counter is not a switch. Falling through reset the
+        // count to 0 and dropped the live session (without completing it, since the ids match),
+        // so re-opening the sheet and tapping the highlighted row wiped what the user had counted.
+        if (_counterState.value.selectedPreset?.id == preset.id) {
+            _counterState.update { it.copy(selectedPreset = preset) }
+            return
+        }
+
         // Auto-complete the current session if switching to a different preset with some count
         val currentSession = _counterState.value.currentSession
         val currentCount =
@@ -471,7 +482,15 @@ class TasbihViewModel @Inject constructor(
         telemetry.featureUsed(DOMAIN, "session_started")
         sessionStartTime = System.currentTimeMillis()
 
-        launchSafely(telemetry, DOMAIN, "start_session_and_increment") {
+        launchSafely(
+            telemetry,
+            DOMAIN,
+            "start_session_and_increment",
+            // `startingSession` was cleared only on success, so one Room error left it set for
+            // the life of the screen: every later tap went to `pendingTaps` and the counter sat
+            // at 0. Clearing both here lets the next tap try again.
+            onFailure = { sessionStartFailed() },
+        ) {
             val session = TasbihSession(
                 id = 0,
                 presetId = preset?.id,
@@ -491,6 +510,17 @@ class TasbihViewModel @Inject constructor(
             )
             val sessionId = tasbihUseCases.insertSession(session)
             val insertedSession = tasbihUseCases.getSessionById(sessionId)
+            if (insertedSession == null) {
+                // Inserted but not readable back: counting on with no session would write
+                // nothing, so treat it as the failure it is.
+                telemetry.failure(
+                    DOMAIN,
+                    "start_session_and_increment",
+                    IllegalStateException("Inserted tasbih session $sessionId could not be read back"),
+                )
+                sessionStartFailed()
+                return@launchSafely
+            }
 
             // Taps that arrived while the insert was in flight are added rather than
             // discarded, so a fast double-tap reads 2 and not 1.
@@ -504,14 +534,22 @@ class TasbihViewModel @Inject constructor(
                     isActive = true,
                     count = startCount,
                     laps = 0,
+                    writeError = null,
                 )
             }
-            insertedSession?.let {
-                tasbihUseCases.updateSessionCount(it.id, startCount, 0)
-            }
+            tasbihUseCases.updateSessionCount(insertedSession.id, startCount, 0)
 
             // Refresh stats to include the new session
             loadStats()
+        }
+    }
+
+    /** Unlatch the session start so the next tap retries it, and tell the user this one failed. */
+    private fun sessionStartFailed() {
+        startingSession = false
+        pendingTaps = 0
+        _counterState.update {
+            it.copy(writeError = UiError(R.string.tasbih_session_start_failed))
         }
     }
 

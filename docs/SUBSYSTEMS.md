@@ -1261,7 +1261,7 @@ suspend fun setCalculationMethod(method: String) = put(PreferencesKeys.CALCULATI
 ```
 Getters expose `Flow<…>` only (never `MutableStateFlow`/`LiveData`); writes are `suspend`. Internal helpers `preference(key, default)` / `preference(key)` / `put(key, value)` keep the surface uniform. `private object PreferencesKeys` holds all typed keys and is private to the class — consumers never touch raw keys.
 
-**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and by the Islamic calendar screen (`CalendarViewModel`, through `HijriSettings`, which passes it as `offsetDays` to `CalendarUseCases` so the grid and its event days move with it), and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
+**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and by the Islamic calendar screen (`CalendarViewModel`, through `HijriSettings`, which passes it as `offsetDays` to `CalendarUseCases` so the grid and its event days move with it), and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Also read by the fasting tracker (`FastingViewModel`: Ramadan day/remaining, RAMADAN vs VOLUNTARY on write, and whether a missed day owes a make-up fast) and the monthly prayer table (`MonthlyPrayerTimesViewModel`: Ramadan detection, per-row Hijri dates, the Ramadan export range and the PDF), both through `UserHijriCalendar`, whose functions take the offset as a required argument. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
 
 **Zakat basis.** `zakat_gold_price_per_gram: Double` (default 65.0),
 `zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default `USD`) and
@@ -1338,7 +1338,7 @@ still being searched) are applied in `SearchPreferences.sanitised` on every read
 **One `SettingsViewModel` per screen — so settings state must be *collected*, not snapshotted.**
 `hiltViewModel()` scopes a ViewModel to the **nav back-stack entry**, so a settings hub and every
 subscreen it opens run their own `SettingsViewModel`. A screen that snapshots DataStore once (a
-`.first()` read in `loadSettings()`) therefore keeps showing what was true when it was
+`.first()` read at construction) therefore keeps showing what was true when it was
 constructed, however many other screens have written since. That is not theoretical: the reciter
 and translation pickers wrote the new value and updated **their own** `_quranState`, and returning
 to `QuranSettingsScreen` showed the old reciter and the old translator until that screen was
@@ -1349,13 +1349,17 @@ ViewModel and let every instance see the same live value:
 
 - `observeQuranSettings()` folds all twelve Quran preferences into `quranState` (three grouped
   `combine`s, because `combine` takes at most five typed flows).
+- `observeSettings()` does the same for every other block — general (theme, language, Hijri
+  offset…), prayer (method, Asr, high-latitude rule, the six adjustments), notifications, Dua and
+  Hadith. Each block is its own `combine` → `distinctUntilChanged` → `catchAndReport` chain, so a
+  corrupt preference is reported and leaves the other blocks loading.
 - `notificationSummary` does the same for the notification rollup other screens show as subtitles — including every row of the Notifications hub (prayers, sound, worship count, weekly). The hub used to read the last three from `notificationState`, its own construction-time snapshot, so turning Jumu'ah on in the Weekly screen and going back still said it was off.
 
 The optimistic `_quranState.update` in `onEvent` stays: it paints the change on the frame of the
-tap, and the observer reconciles right behind it. **When you add a Quran/notification preference,
-add it to the observer** — `loadSettings()` no longer reads the Quran block at all. (The Dua,
-Hadith, general and prayer blocks are still one-shot; they have no cross-screen picker today, but
-the same trap applies the moment one is added.)
+tap, and the observer reconciles right behind it. **When you add a settings preference, add it to
+the observer for its block** — there is no one-shot loader any more (`loadSettings()` was removed:
+it left the Settings hub showing the theme, calculation method and notification values it read on
+opening, after a sub-screen had changed them).
 
 **Aggregate.** `val userPreferences: Flow<UserPreferences>` maps a curated subset of keys into a top-level `data class UserPreferences(...)` for one-shot reads of the common cross-cutting settings (used by `SettingsViewModel`, `LocationViewModel`, `AppInitializer`, `BootReceiver`, `WidgetsScreen`).
 
@@ -1539,7 +1543,7 @@ no deps). All third-party usage is isolated here.
 
 **Inputs/outputs.** `getPrayerTimes(lat, lon, date, method, asr, highLat, adjustments)` → `List<PrayerTime>` (raw `Instant`s; supports per-prayer minute `adjustments`). `calculatePrayerTimes(date, location)` / `…ForRange(...)` take a domain `Location` and return `PrayerTimes`/`List<PrayerTimes>` (Adhan `Instant`s converted to `LocalDateTime` in the location's zone). Returns **domain models** (`domain/model/PrayerModels.kt`), never Adhan types. Settings come from `PreferencesDataStore` (string prefs parsed to enums by the caller).
 
-**Hijri conversion** — `domain/calendar/HijriDateCalculator.kt` in `:core:domain`, a stateless Kotlin `object` (no Hilt). It does **not** use `ummalqura`; it delegates to the platform `java.time.chrono.HijrahChronology.INSTANCE` (OS-updated Umm al-Qura). Provides `toHijri`/`toGregorian`, Ramadan helpers, validity checks, and a hardcoded Islamic-events calendar (`getIslamicEvents`/`getUpcomingEvents`). **Day-offset support:** `today(offsetDays = 0)` returns today's Hijri date adjusted by the user's `hijriDayOffset` preference (§6), used for local event matching and both Hijri widgets. Other `now()` helpers (`isTodayRamadan`, `daysUntilNextRamadan`, …) currently ignore the offset — see deferred follow-up in §9.
+**Hijri conversion** — `domain/calendar/HijriDateCalculator.kt` in `:core:domain`, a stateless Kotlin `object` (no Hilt). It does **not** use `ummalqura`; it delegates to the platform `java.time.chrono.HijrahChronology.INSTANCE` (OS-updated Umm al-Qura). Provides `toHijri`/`toGregorian`, Ramadan helpers, validity checks, and a hardcoded Islamic-events calendar (`getIslamicEvents`/`getUpcomingEvents`). **Day-offset support:** `today(offsetDays = 0)` returns today's Hijri date adjusted by the user's `hijriDayOffset` preference (§6), used for local event matching and both Hijri widgets. `UserHijriCalendar` (same package) is the offset-applying layer over it — `hijriOf(date, offsetDays)`, `isRamadan(date, offsetDays)`, `ramadanDays(hijriYear, offsetDays)` (tabular dates `− offset`, the rule `IslamicEventProjection.inYear` uses) — with **no default** for the offset, so a new caller cannot forget it. Other `now()` helpers (`isTodayRamadan`, `daysUntilNextRamadan`, …) currently ignore the offset — see deferred follow-up in §9.
 
 **Wiring.** No module — both are constructor-injected / static. `PrayerTimeCalculator` is injected into `PrayerRepositoryImpl`, into `PrayerNotificationScheduler`, and (a deviation from the use-case rule) into `WidgetsScreen`. The widget data sources used to take it too and are the one place that has been closed: they go through `PrayerRepository` now, so they honour the user's calculation settings ([§2](#2-glance-widgets)).
 

@@ -682,6 +682,15 @@
     <string name="fasting_sheet_status">Status</string>
     <string name="fasting_sheet_note">Catatan</string>
     <string name="fasting_sheet_save">Simpan</string>
+    <string name="fasting_reason_missed_ramadan">Puasa Ramadan terlewat</string>
+    <string name="fasting_exemption_travel">Perjalanan</string>
+    <string name="fasting_exemption_illness">Sakit</string>
+    <string name="fasting_exemption_menstruation">Haid</string>
+    <string name="fasting_exemption_pregnancy">Kehamilan</string>
+    <string name="fasting_exemption_breastfeeding">Menyusui</string>
+    <string name="fasting_exemption_elderly">Lanjut usia</string>
+    <string name="fasting_exemption_other">Lainnya</string>
+    <string name="tasbih_session_start_failed">Hitungan tidak dapat disimpan. Ketuk untuk mencoba lagi.</string>
     <string name="fasting_sheet_edit_makeup">Edit Puasa Qadha</string>
     <string name="fasting_sheet_reason">Alasan</string>
     <string name="fasting_sheet_fidya_amount">Jumlah Fidyah</string>

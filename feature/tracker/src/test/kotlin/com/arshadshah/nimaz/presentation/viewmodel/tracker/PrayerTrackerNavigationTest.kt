@@ -176,6 +176,10 @@ class PrayerTrackerNavigationTest {
         // Grouped by month for the list's headings; two different days of one month are one
         // group, not two.
         assertThat(vm.qadaState.value.groupedByMonth).hasSize(1)
+        // Keyed by the month itself, not by `"${month.name} $year"` — that was uppercase English
+        // ("MARCH 2026") in every locale. The heading is formatted at the composable.
+        assertThat(vm.qadaState.value.groupedByMonth.keys)
+            .containsExactly(java.time.YearMonth.from(today.minusDays(2)))
         assertThat(vm.qadaState.value.isLoading).isFalse()
     }
 

@@ -65,6 +65,10 @@ class FastingRepositoryImpl @Inject constructor(
         return fastingDao.getMakeupFastCountForDate(originalDate)
     }
 
+    override suspend fun deletePendingMakeupFastForDate(originalDate: Long) {
+        fastingDao.deletePendingMakeupFastForDate(originalDate)
+    }
+
     override fun getPendingMakeupFasts(): Flow<List<MakeupFast>> {
         return fastingDao.getPendingMakeupFasts().mapItems { it.toDomain() }
     }
