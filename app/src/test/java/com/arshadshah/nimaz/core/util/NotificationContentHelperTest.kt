@@ -35,6 +35,29 @@ class NotificationContentHelperTest {
         assertThat(title).isEqualTo("Fajr · 5:30 AM")
     }
 
+    // ── displayPrayerTime (#695) ────────────────────────────────────
+
+    @Test
+    fun `the scheduler's ISO extra is shown as a clock time, not as ISO text`() {
+        // What the scheduler really stores: LocalDateTime.toString(), seconds and millis included.
+        val stored = java.time.LocalDateTime.of(2026, 12, 11, 12, 47, 13, 512_000_000).toString()
+
+        assertThat(NotificationContentHelper.displayPrayerTime(stored, use24Hour = true))
+            .isEqualTo("12:47")
+        assertThat(NotificationContentHelper.displayPrayerTime(stored, use24Hour = false))
+            .startsWith("12:47")
+        assertThat(NotificationContentHelper.displayPrayerTime(stored, use24Hour = false))
+            .doesNotContain("2026")
+    }
+
+    @Test
+    fun `an already human-readable time is left as it is`() {
+        // The "test all notifications" action sends display strings, not ISO.
+        assertThat(NotificationContentHelper.displayPrayerTime("05:30 AM", use24Hour = true))
+            .isEqualTo("05:30 AM")
+        assertThat(NotificationContentHelper.displayPrayerTime("", use24Hour = true)).isEmpty()
+    }
+
     @Test
     fun `getPrayerTitle is case insensitive`() {
         assertThat(NotificationContentHelper.getPrayerTitle(context, "fajr")).isEqualTo("Fajr")

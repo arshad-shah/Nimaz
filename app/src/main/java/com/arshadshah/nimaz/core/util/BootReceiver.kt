@@ -12,6 +12,7 @@ import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.LocaleHelper
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import com.arshadshah.nimaz.data.audio.AdhanAudioManager
 import com.arshadshah.nimaz.data.audio.AdhanDownloadService
 import com.arshadshah.nimaz.data.audio.AdhanPlaybackService
@@ -192,12 +193,23 @@ class BootReceiver : BroadcastReceiver() {
         // "notifications don't fire on time" failure mode.
         val deliveryLatencySeconds = deliveryLatencySeconds(prayerTime)
 
+        // What the title shows. The extra stays ISO for the latency above; the title gets it in
+        // the user's clock format (#695). 12-hour until the preference is read, so the fallback
+        // in the catch below is formatted too.
+        var displayTime = NotificationContentHelper.displayPrayerTime(prayerTime, use24Hour = false)
+
         try {
             val prayerNotificationEnabled = isPrayerNotificationEnabled(prayerType)
             if (!prayerNotificationEnabled) {
                 AppAnalytics.logNotificationSuppressed(prayerType, reason = "prayer_disabled")
                 return
             }
+
+            // A preference that cannot be read costs the 24-hour format, never the notification.
+            val use24Hour = runCatchingCancellable {
+                preferencesDataStore.use24HourFormat.first()
+            }.getOrDefault(false)
+            displayTime = NotificationContentHelper.displayPrayerTime(prayerTime, use24Hour)
 
             // Honor Do Not Disturb: when the pref is on and the system is in a DND
             // mode, silence the adhan audio — the (silent) visual notification is
@@ -249,7 +261,7 @@ class BootReceiver : BroadcastReceiver() {
             val shouldPlayBeep = globalAdhanEnabled && isSunrise && !dndBlocksAdhan
 
             // Get notification content for merging into adhan service notification
-            val notifTitle = NotificationContentHelper.getPrayerTitle(context, prayerType, prayerTime)
+            val notifTitle = NotificationContentHelper.getPrayerTitle(context, prayerType, displayTime)
             val notifMessage = NotificationContentHelper.getShortMessage(context, prayerType)
             val notifColor = getPrayerColor(prayerType)
 
@@ -297,7 +309,7 @@ class BootReceiver : BroadcastReceiver() {
                         context = context,
                         prayerName = prayerName,
                         prayerType = prayerType,
-                        prayerTime = prayerTime,
+                        prayerTime = displayTime,
                         adhanEnabled = false,
                         vibrationEnabled = vibrationEnabled,
                         muted = muted
@@ -324,7 +336,7 @@ class BootReceiver : BroadcastReceiver() {
                         context = context,
                         prayerName = prayerName,
                         prayerType = prayerType,
-                        prayerTime = prayerTime,
+                        prayerTime = displayTime,
                         adhanEnabled = false,
                         vibrationEnabled = vibrationEnabled
                     )
@@ -335,7 +347,7 @@ class BootReceiver : BroadcastReceiver() {
                     context = context,
                     prayerName = prayerName,
                     prayerType = prayerType,
-                    prayerTime = prayerTime,
+                    prayerTime = displayTime,
                     adhanEnabled = false,
                     vibrationEnabled = vibrationEnabled,
                     muted = muted
@@ -358,7 +370,7 @@ class BootReceiver : BroadcastReceiver() {
                 context,
                 prayerName,
                 prayerType,
-                prayerTime,
+                displayTime,
                 false,
                 true
             )
@@ -461,6 +473,7 @@ class BootReceiver : BroadcastReceiver() {
         context: Context,
         prayerName: String,
         prayerType: String,
+        /** Already formatted for display — see [NotificationContentHelper.displayPrayerTime]. */
         prayerTime: String,
         adhanEnabled: Boolean = false,
         vibrationEnabled: Boolean = true,

@@ -89,6 +89,7 @@ class BootReceiverTest {
     private val fridayReminderEnabled = MutableStateFlow(true)
     private val khatamReminderEnabled = MutableStateFlow(true)
     private val appLanguage = MutableStateFlow("")
+    private val use24HourFormat = MutableStateFlow(false)
     private val worshipEnabled = mutableMapOf<String, MutableStateFlow<Boolean>>()
 
     /** Stands in for the application scope; virtual time, so the receive budget costs nothing. */
@@ -128,6 +129,7 @@ class BootReceiverTest {
             every { fridayReminderEnabled } returns this@BootReceiverTest.fridayReminderEnabled
             every { khatamReminderEnabled } returns this@BootReceiverTest.khatamReminderEnabled
             every { appLanguage } returns this@BootReceiverTest.appLanguage
+            every { use24HourFormat } returns this@BootReceiverTest.use24HourFormat
             every { worshipReminderEnabled(any()) } answers {
                 worshipEnabled.getValue(firstArg())
             }
@@ -806,6 +808,120 @@ class BootReceiverTest {
         assertThat(finishedFuture(pending).isDone).isTrue()
         // BootReceiver.RECEIVER_BUDGET_MS is under Android's 10 s foreground-broadcast limit.
         assertThat(BootReceiver.RECEIVER_BUDGET_MS).isLessThan(10_000L)
+    }
+
+    // ── The title the user reads, from the string the scheduler really stores (#695) ──────────
+
+    /**
+     * Arms today's alarms with the **real** scheduler and returns the intent it put on Dhuhr's.
+     *
+     * The tests this replaces fed the receiver hand-written times ("5:30 AM"), which is not what
+     * the scheduler stores: it stores `LocalDateTime.toString()`, and that went into the title
+     * verbatim — "Dhuhr · 2026-10-14T12:47:13.512" on every prayer notification.
+     */
+    private fun scheduledDhuhrIntent(): Intent {
+        val london = java.time.ZoneId.of("Europe/London")
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(london))
+        val clock = java.time.Clock.fixed(
+            java.time.LocalDate.of(2026, 10, 14).atTime(3, 0).atZone(london).toInstant(),
+            london,
+        )
+        val settings = mockk<com.arshadshah.nimaz.domain.repository.SettingsRepository>(
+            relaxed = true,
+        ) {
+            every { khatamReminderEnabled } returns MutableStateFlow(false)
+            every { khatamReminderTime } returns MutableStateFlow("06:00")
+            every { hijriDayOffset } returns MutableStateFlow(0)
+            every { worshipReminderEnabled(any()) } returns MutableStateFlow(false)
+            every { worshipReminderOffset(any(), any()) } returns MutableStateFlow(0)
+            every { worshipReminderMode(any(), any()) } returns MutableStateFlow("after_isha")
+        }
+        val realScheduler = PrayerNotificationScheduler(
+            context,
+            com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator(),
+            settings,
+        ) { clock }
+        kotlinx.coroutines.runBlocking {
+            realScheduler.scheduleTodaysPrayerNotifications(
+                latitude = 51.5074,
+                longitude = -0.1278,
+                notificationsEnabled = true,
+                enabledPrayers = null,
+                preReminders = emptyMap(),
+                calculationMethod = com.arshadshah.nimaz.domain.model.CalculationMethod.MUSLIM_WORLD_LEAGUE,
+                asrCalculation = com.arshadshah.nimaz.domain.model.AsrCalculation.STANDARD,
+                highLatitudeRule = null,
+                adjustments = emptyMap(),
+                fridayReminderEnabled = false,
+                fridayReminderMinutes = 30,
+            )
+        }
+        val alarmManager =
+            context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        return shadowOf(alarmManager).scheduledAlarms
+            .map { shadowOf(it.operation).savedIntent }
+            .single {
+                it.action == PrayerNotificationScheduler.ACTION_PRAYER_NOTIFICATION &&
+                    it.getStringExtra(PrayerNotificationScheduler.EXTRA_PRAYER_TYPE) == "DHUHR" &&
+                    !it.getBooleanExtra(PrayerNotificationScheduler.EXTRA_IS_PRE_REMINDER, false)
+            }
+    }
+
+    private fun withDefaultZoneRestored(block: () -> Unit) {
+        val original = java.util.TimeZone.getDefault()
+        try {
+            block()
+        } finally {
+            java.util.TimeZone.setDefault(original)
+        }
+    }
+
+    @Test
+    fun `a scheduled prayer is titled with its time in the 12-hour clock, not ISO text`() =
+        withDefaultZoneRestored {
+            use24HourFormat.value = false
+            val intent = scheduledDhuhrIntent()
+
+            receive(intent)
+
+            val title = awaitNotification("Dhuhr".hashCode())
+                .extras.getString(Notification.EXTRA_TITLE).orEmpty()
+            assertThat(title).matches("Dhuhr · \\d{1,2}:\\d{2}\\s?[AaPp]\\.?[Mm]\\.?")
+            assertThat(title).doesNotContain("T")
+            assertThat(title).doesNotContain("2026")
+        }
+
+    @Test
+    fun `a scheduled prayer is titled in the 24-hour clock when the user asked for it`() =
+        withDefaultZoneRestored {
+            use24HourFormat.value = true
+            val intent = scheduledDhuhrIntent()
+            val stored = intent.getStringExtra(PrayerNotificationScheduler.EXTRA_PRAYER_TIME)!!
+
+            receive(intent)
+
+            val title = awaitNotification("Dhuhr".hashCode())
+                .extras.getString(Notification.EXTRA_TITLE).orEmpty()
+            assertThat(title).matches("Dhuhr · \\d{2}:\\d{2}")
+            // The extra itself stays ISO: the receiver parses it for delivery latency.
+            val scheduledAt = LocalDateTime.parse(stored)
+            assertThat(title).endsWith("%02d:%02d".format(scheduledAt.hour, scheduledAt.minute))
+        }
+
+    @Test
+    fun `the adhan notification gets the same formatted title`() = withDefaultZoneRestored {
+        use24HourFormat.value = true
+        alertStyles.getValue("DHUHR").value = PrayerAlertStyle.ADHAN
+        adhanEnabled.value = true
+        val intent = scheduledDhuhrIntent()
+
+        receive(intent)
+
+        val started = startedServices().single {
+            it.component?.className == AdhanPlaybackService::class.java.name
+        }
+        val title = started.getStringExtra(AdhanPlaybackService.EXTRA_NOTIFICATION_TITLE).orEmpty()
+        assertThat(title).matches("Dhuhr · \\d{2}:\\d{2}")
     }
 
     private companion object {
