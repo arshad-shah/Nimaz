@@ -1,67 +1,74 @@
-Nimaz ist eine umfassende islamische App — komplett offline und 100% werbefrei. Erhalte genaue Gebetszeiten, lies den Heiligen Quran, finde die Qibla-Richtung, zähle Tasbih, durchsuche Hadith- und Dua-Sammlungen und vieles mehr.
-
-Nimaz vereint alle wichtigen islamischen Werkzeuge in einer einzigen, datenschutzfreundlichen App.
+Nimaz ist ein umfassender muslimischer Begleiter: Gebetszeiten und Adhan, der Heilige Quran mit Rezitation, Hadith, Duas, Qibla, Tasbih und mehr – in einer ruhigen App, die offline funktioniert und niemals Werbung zeigt.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
-🕌 GENAUE GEBETSZEITEN & ADHAN
-• Präzise Salah-Zeiten für Fajr, Dhuhr, Asr, Maghrib und Isha basierend auf deinem Standort
-• Mehrere Berechnungsmethoden (MWL, ISNA, Ägypten, Mekka, Karachi und mehr)
-• Anpassbare Gebetszeit-Benachrichtigungen und Adhan-Erinnerungen
-• Sonnenaufgang und Mitternachtszeiten inklusive
+🕌 GEBETSZEITEN & ADHAN
+• Genaue Zeiten für Fajr, Dhuhr, Asr, Maghrib und Isha, auf deinem Gerät aus deinem Standort berechnet
+• Viele Berechnungsmethoden (Muslimische Weltliga, ISNA, Ägypten, Mekka, Karachi …), hanafitischer oder Standard-Asr sowie Regeln für hohe Breitengrade
+• Verständlich erklärt: wie deine Zeiten berechnet werden und warum sich die Methoden unterscheiden
+• Voller Adhan oder sanfte Erinnerung vor jedem Gebet, mit mehreren Adhan-Stimmen zur Wahl
+• Monatsübersicht, dazu Sonnenaufgang und die Zeiten fürs Nachtgebet
 
-📖 QURAN-LESER MIT MUSHAF-ANSICHT
-• Lies den kompletten Heiligen Quran im authentischen Mushaf-Seitenlayout
-• Khatam-Tracker — verfolge deinen Quran-Abschluss-Fortschritt
-• Integrierter Tafseer für tieferes Verständnis jeder Ayah
-• Lesezeichen setzen und dort weiterlesen, wo du aufgehört hast
-• Flüssige Seitennavigation
+📖 QURAN-LESER & REZITATION
+• Der vollständige Quran auf authentischen Mushaf-Seiten oder Vers für Vers mit Übersetzung
+• Nach Sure, Juz oder Seite blättern
+• Rezitation bekannter Rezitatoren deiner Wahl: Lies mit, während jeder Vers hervorgehoben wird, wiederhole Verse oder Abschnitte und ändere das Tempo
+• Tafsir aus mehreren Quellen, mit eigenen Markierungen und Notizen
+• Khatam-Planer: Schließe den Quran in deinem eigenen Tempo ab, immer wieder
+• Lesezeichen, Favoriten und Notizen an einem Ort; Verse als Bild teilen
 
-📚 HADITH-SAMMLUNGEN
-• Durchsuche Hadith aus großen Sammlungen
-• Speichere deine Lieblings-Hadith für schnellen Zugriff
-• Einfache Suche und Navigation
+🕋 LESEN LERNEN & BETEN LERNEN
+• Qaida: Lerne Schritt für Schritt Arabisch lesen, ab dem ersten Buchstaben, mit Audio für jeden Laut
+• Beten lernen: eine Schritt-für-Schritt-Anleitung zur Salah, mit der Rezitation für jede Position
 
-🤲 DUA- & AZKAR-BIBLIOTHEK
-• Umfassende Sammlung täglicher Duas und Azkar
-• Nach Kategorien geordnet: Morgen, Abend, Reise, Schlaf und mehr
+🔍 SUCHE & OPTIONALE KI-ANTWORTEN
+• Durchsuche Quran, Hadith und Duas gemeinsam; Ergebnisse erscheinen beim Tippen, komplett offline
+• Optional „Mit Beleg fragen“: Stelle eine Frage und erhalte eine Antwort mit Quranversen und Hadithen als Beleg, geöffnet aus deiner eigenen Bibliothek auf dem Gerät
+• Aus, bis du es einschaltest; gesendet wird nur die Frage, die du eintippst
 
-🧭 QIBLA-KOMPASS & RICHTUNGSFINDER
-• Finde die Qibla-Richtung von überall auf der Welt
-• Funktioniert offline mit Gerätekompass und GPS
+📚 HADITH
+• Hadith-Sammlungen, darunter Sahih al-Bukhari und Sahih Muslim, mit Kapiteln und Bewertungen
+• Hadith des Tages und Lesezeichen
 
-📿 TASBIH-ZÄHLER & DHIKR-TRACKER
-• Digitaler Tasbih-Zähler mit anpassbaren Voreinstellungen
-• Verfolge dein tägliches Dhikr: SubhanAllah, Alhamdulillah, Allahu Akbar
-• Einfache, ablenkungsfreie Zählerfahrung
+🤲 DUAS & AZKAR
+• Tägliche Duas und Azkar nach Kategorie und Anlass: Morgen, Abend, Reise, Schlaf und mehr
+• Favoriten, tägliche Zähler und Teilen
 
-🕋 GEBETS-TRACKER & FASTEN-PROTOKOLL
-• Verfolge deine fünf täglichen Gebete
-• Protokolliere deine Fastentage im Ramadan und freiwilliges Fasten
-• Visueller Fortschritt zur Motivation
+🧭 QIBLA-KOMPASS
+• Finde die Qibla überall, mit Kompass und Standort deines Handys
+
+📿 TASBIH-ZÄHLER
+• Schiebe für jedes Gedenken eine Perle weiter, mit sanfter Vibration
+• Eigene Dhikr-Vorlagen, mit Verlauf und Statistiken
+
+🌙 NACHTGEBET, GEBETS-TRACKER & FASTEN
+• Sieh, wann das letzte Drittel der Nacht beginnt, und halte Tahajjud und Witr fest
+• Verfolge deine fünf Gebete (pünktlich, verspätet oder nachgeholt) und hole versäumte Gebete (Qada) nach
+• Protokolliere Ramadan- und freiwillige Fastentage
 
 💰 ZAKAT-RECHNER
-• Berechne deine Zakat schnell und genau
-• Unterstützt Gold, Silber, Bargeld und Investitionen
+• Berechne deine Zakat auf Gold, Silber, Bargeld und Investitionen, mit Verlauf
+
+📅 ISLAMISCHER KALENDER & WISSEN
+• Hidschri-Kalender mit wichtigen Daten, anpassbar an die örtliche Mondsichtung
+• Die 99 Namen Allahs mit Bedeutungen, die Namen des Propheten ﷺ und die Geschichten der Propheten
 
 🏠 STARTBILDSCHIRM-WIDGETS
-• Schöne Gebetszeit-Widgets für deinen Startbildschirm
-• Mehrere Widget-Stile und -Größen zur Auswahl
-• Sieh das nächste Gebet auf einen Blick
+• Sechs Widgets: nächstes Gebet, heutige Gebetszeiten, Gebets-Tracker, Hidschri-Datum und Hidschri-Kalender
 
-🌍 MEHRSPRACHIGE UNTERSTÜTZUNG
-• Verfügbar auf Deutsch, Englisch, العربية (Arabisch), Français (Französisch), Türkçe (Türkisch), Bahasa Indonesia, Bahasa Melayu und اردو (Urdu)
+🔄 UMZUG AUF EIN NEUES HANDY
+• Übertrage Fortschritt, Lesezeichen und Einstellungen auf ein anderes Handy in der Nähe – ohne Konto
+
+🌍 SPRACHEN
+• English, Deutsch, Français, Türkçe, Bahasa Indonesia und Bahasa Melayu
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 ✨ WARUM NIMAZ?
 
-✅ 100% Offline — alle Funktionen ohne Internet
-✅ Komplett werbefrei — keine Banner, keine Pop-ups
-✅ Datenschutz zuerst — keine Datenerfassung, kein Tracking
-✅ Leichtgewichtig — schnelle Leistung, minimaler Speicher
-✅ Regelmäßige Updates und Verbesserungen
+✅ Offline nutzbar: Alles außer den optionalen KI-Antworten läuft ohne Internet
+✅ Keine Werbung: keine Banner, keine Pop-ups
+✅ Kein Konto: Deine Gebete, Notizen und dein Fortschritt bleiben auf deinem Handy
+✅ Respektiert deine Privatsphäre: Anonyme Absturzberichte und Nutzungsstatistiken helfen uns, Probleme zu beheben – niemals dein Name, dein Konto oder dein Standort
 
-Ob du eine zuverlässige Gebetszeiten-App suchst, einen schönen Quran-Leser oder ein Werkzeug zum Aufbau besserer islamischer Gewohnheiten — Nimaz ist als dein täglicher Begleiter konzipiert.
-
-Lade Nimaz jetzt herunter — dein komplettes islamisches Toolkit, immer in deiner Tasche.
+Ob zuverlässige Gebetszeiten, ein schöner Quran mit Rezitation oder Hilfe für tägliche islamische Gewohnheiten – Nimaz ist als dein täglicher Begleiter gedacht.

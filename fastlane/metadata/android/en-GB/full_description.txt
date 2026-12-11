@@ -1,76 +1,74 @@
-Nimaz is an all-in-one Muslim prayer app and Islamic guide — offline first and 100% ad-free. Get accurate prayer times, read and listen to the Holy Quran, search your whole Islamic library as you type, find Qibla direction, count Tasbeeh, explore Hadith and Dua collections, and much more.
-
-Nimaz brings together every essential Islamic tool in one beautiful, privacy-focused app.
+Nimaz is a complete Muslim companion: prayer times and adhan, the Holy Quran with recitation, Hadith, duas, Qibla, Tasbeeh and more, in one calm app that works offline and never shows ads.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
-🕌 ACCURATE PRAYER TIMES & ADHAN
-• Precise salah times for Fajr, Dhuhr, Asr, Maghrib, and Isha based on your location
-• Multiple calculation methods (MWL, ISNA, Egypt, Makkah, Karachi, and more)
-• Customisable prayer time notifications and Adhan reminders
-• Monthly prayer timetable, plus sunrise and midnight times
+🕌 PRAYER TIMES & ADHAN
+• Accurate times for Fajr, Dhuhr, Asr, Maghrib and Isha, worked out on your device from your location
+• Many calculation methods (Muslim World League, ISNA, Egypt, Makkah, Karachi and more), Hanafi or standard Asr, and high-latitude rules
+• A plain-language guide to how your times are calculated, and why the methods differ
+• Full adhan or a gentle reminder before each prayer, with a choice of adhan voices
+• Monthly timetable, plus sunrise and the times for night prayer
 
-📖 QURAN READER WITH MUSHAF VIEW
-• The complete Holy Quran in an authentic Mushaf page layout — browse by surah, juz, or page
-• Audio recitation with your choice of reciter and a floating player that follows you around the app
-• Tafseer, reimagined — multiple sources, gesture highlighting, and your own editable notes
-• Khatam tracker — plan and track your Quran completion, again and again
-• Bookmarks, favourites, and beautiful branded verse sharing
+📖 QURAN READER & RECITATION
+• The complete Quran on authentic Mushaf pages, or verse by verse with translation
+• Browse by surah, juz or page
+• Recitation from a choice of renowned reciters: follow along as each verse is highlighted, repeat a verse or a passage, and change the speed
+• Tafseer from several sources, with your own highlights and notes
+• Khatam planner to complete the Quran at your own pace, again and again
+• Bookmarks, favourites and notes, all in one Saved screen, plus verse sharing as images
 
-🔍 SMART SEARCH & OPTIONAL AI ANSWERS
-• Search the Quran, Hadith, and duas together — results appear as you type, fully offline
-• Optionally ask a question and get an answer backed by Quran verses and hadith cited straight from your local library
-• Off by default and privacy-first — only the question text ever leaves your device
+🕋 LEARN TO READ & LEARN TO PRAY
+• Qaida: learn to read Arabic step by step, from the very first letter, with audio for every sound
+• Learn to Pray: a step-by-step guide to salah, with the recitation for each position
 
-📚 HADITH COLLECTIONS
-• Authentic Hadith from the six major collections, including Sahih al-Bukhari and Sahih Muslim
-• Hadith of the day, bookmarks, and easy search
+🔍 SEARCH & OPTIONAL AI ANSWERS
+• Search the Quran, Hadith and duas together; results appear as you type, fully offline
+• Optional Ask with Proof: ask a question and get an answer backed by Quran verses and hadith, opened from your own library on the device
+• Off until you turn it on; only the question you type is sent
 
-🤲 DUA & AZKAR LIBRARY
-• Comprehensive daily Duas and Azkar, organised by category: morning, evening, travel, sleep, and more
-• Favourites and branded dua sharing for building a consistent dhikr habit
+📚 HADITH
+• Hadith collections including Sahih al-Bukhari and Sahih Muslim, with their chapters and grades
+• Hadith of the day and bookmarks
 
-🧭 QIBLA COMPASS & DIRECTION FINDER
-• Find the Qibla direction from anywhere in the world
-• Works offline using your device compass and GPS
+🤲 DUAS & AZKAR
+• Daily duas and azkar by category and occasion: morning, evening, travel, sleep and more
+• Favourites, daily counts and sharing
 
-📿 TASBEEH COUNTER & DHIKR TRACKER
-• Digital Tasbih counter with customisable presets
-• History and stats for your daily dhikr
-• Simple, distraction-free counting experience
+🧭 QIBLA COMPASS
+• Find the Qibla from anywhere, using your phone's compass and location
 
-🕋 PRAYER TRACKER & FASTING LOG
-• Track your five daily salah, catch up on Qada prayers, and watch your stats grow
-• Log Ramadan and voluntary fasts — including how long you fasted
-• Visual progress to keep you motivated
+📿 TASBEEH COUNTER
+• Slide a bead for every remembrance, with a gentle vibration
+• Your own dhikr presets, with history and stats
+
+🌙 NIGHT WORSHIP, PRAYER TRACKER & FASTING
+• See when the last third of the night begins, and track Tahajjud and Witr
+• Track your five daily prayers, on time, late or made up, and catch up on missed (Qada) prayers
+• Log Ramadan and voluntary fasts
 
 💰 ZAKAT CALCULATOR
-• Calculate your Zakat obligation quickly and accurately
-• Supports gold, silver, cash, and investment calculations, with history
+• Work out your Zakat on gold, silver, cash and investments, and keep a history
 
-🌙 LEARN & REFLECT
-• Asma ul Husna — the 99 Names of Allah with meanings
-• Names of the Prophet ﷺ and stories of the Prophets
-• Islamic (Hijri) calendar with important dates
-• Qaida lessons — learn to read Arabic step by step
+📅 ISLAMIC CALENDAR & LEARNING
+• Hijri calendar with key dates, adjustable to your local moon sighting
+• The 99 Names of Allah with meanings, the names of the Prophet ﷺ, and stories of the Prophets
 
 🏠 HOME SCREEN WIDGETS
-• Beautiful prayer time widgets in multiple styles and sizes
-• See the next prayer at a glance without opening the app
+• Six widgets: next prayer, today's prayer times, prayer tracker, Hijri date and Hijri calendar
 
-🌍 MULTI-LANGUAGE SUPPORT
-• Available in English, العربية (Arabic), Deutsch (German), Français (French), Türkçe (Turkish), Bahasa Indonesia, Bahasa Melayu, and اردو (Urdu)
+🔄 MOVE TO A NEW PHONE
+• Send your progress, bookmarks and settings straight to another phone nearby, with no account
+
+🌍 LANGUAGES
+• English, Deutsch, Français, Türkçe, Bahasa Indonesia and Bahasa Melayu
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 ✨ WHY NIMAZ?
 
-✅ Offline First — every core feature works without internet; optional AI answers are the only online extra, and they are off by default
-✅ Completely Ad-Free — no banners, no pop-ups, ever
-✅ Privacy First — zero data collection, no tracking
-✅ Lightweight — fast performance, minimal storage
-✅ Open to Feedback — regular updates and improvements
+✅ Works offline: everything except the optional AI answers works without internet
+✅ No ads: no banners, no pop-ups
+✅ No account: your prayers, notes and progress stay on your phone
+✅ Privacy-respecting: anonymous crash reports and usage statistics help us fix problems; never your name, your account or your location
 
-Whether you are looking for a reliable prayer times app, a beautiful Quran reader with audio, or a tool to build better Islamic habits, Nimaz is designed to be your daily companion.
-
-Download Nimaz now — your complete Islamic toolkit, always in your pocket.
+Whether you want reliable prayer times, a beautiful Quran with recitation, or help building daily Islamic habits, Nimaz is designed to be your daily companion.

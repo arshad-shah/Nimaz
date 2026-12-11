@@ -1,67 +1,74 @@
-Nimaz, eksiksiz bir İslami uygulama — tamamen çevrimdışı ve %100 reklamsız. Doğru namaz vakitlerini öğrenin, Kur'an-ı Kerim'i okuyun, kıble yönünü bulun, tesbih çekin, hadis ve dua koleksiyonlarını keşfedin ve çok daha fazlası.
-
-Nimaz, tüm temel İslami araçları gizliliğe önem veren tek bir güzel uygulamada bir araya getirir.
+Nimaz eksiksiz bir Müslüman yol arkadaşıdır: namaz vakitleri ve ezan, kıraatiyle Kur'an-ı Kerim, hadisler, dualar, kıble, tesbih ve daha fazlası; çevrimdışı çalışan ve asla reklam göstermeyen sakin bir uygulamada.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
-🕌 DOĞRU NAMAZ VAKİTLERİ & EZAN
-• Konumunuza göre Fajr, Öğle, İkindi, Akşam ve Yatsı için hassas namaz vakitleri
-• Birden fazla hesaplama yöntemi (Diyanet, MWL, ISNA, Mısır, Mekke, Karaçi ve daha fazlası)
-• Özelleştirilebilir namaz vakti bildirimleri ve ezan hatırlatıcıları
-• Güneşin doğuşu ve gece yarısı vakitleri dahil
+🕌 NAMAZ VAKİTLERİ & EZAN
+• Sabah, Öğle, İkindi, Akşam ve Yatsı için doğru vakitler, konumunuza göre doğrudan cihazınızda hesaplanır
+• Pek çok hesaplama yöntemi (Diyanet, Dünya Müslüman Birliği, ISNA, Mısır, Mekke, Karaçi ve daha fazlası), Hanefi veya standart İkindi ve yüksek enlem kuralları
+• Vakitlerinizin nasıl hesaplandığını ve yöntemlerin neden farklı olduğunu sade bir dille anlatan rehber
+• Her namazdan önce tam ezan veya nazik bir hatırlatma, farklı ezan sesleri arasından seçim imkânıyla
+• Aylık vakit çizelgesi, ayrıca güneşin doğuşu ve gece namazı vakitleri
 
-📖 MUSHAF GÖRÜNÜMÜYLE KUR'AN OKUYUCU
-• Orijinal Mushaf sayfa düzeniyle Kur'an-ı Kerim'in tamamını okuyun
-• Hatim takibi — Kur'an tamamlama ilerlemenizi takip edin
-• Her ayetin daha derin anlaşılması için yerleşik tefsir
-• Yer işareti koyun ve kaldığınız yerden devam edin
-• Akıcı sayfa navigasyonu
+📖 KUR'AN OKUYUCU & KIRAAT
+• Kur'an-ı Kerim'in tamamı, orijinal Mushaf sayfalarında veya mealiyle ayet ayet
+• Sure, cüz veya sayfaya göre gezinin
+• Seçtiğiniz tanınmış kârilerden kıraat: her ayet vurgulanırken takip edin, bir ayeti veya bölümü tekrarlayın, hızı değiştirin
+• Birden fazla kaynaktan tefsir, kendi vurgularınız ve notlarınızla
+• Kur'an'ı kendi hızınızda, tekrar tekrar bitirmeniz için hatim planlayıcı
+• Yer imleri, favoriler ve notlar tek bir yerde; ayrıca ayetleri görsel olarak paylaşma
 
-📚 HADİS KOLEKSİYONLARI
-• Büyük koleksiyonlardan hadisleri inceleyin
-• Favori hadislerinizi hızlı erişim için kaydedin
-• Kolay arama ve gezinme
+🕋 OKUMAYI ÖĞREN & NAMAZ KILMAYI ÖĞREN
+• Qaida: Arapça okumayı ilk harften başlayarak adım adım öğrenin, her ses için sesli anlatımla
+• Namaz Kılmayı Öğren: her duruşun okunuşuyla birlikte adım adım namaz rehberi
 
-🤲 DUA & ZİKİR KÜTÜPHANESİ
-• Günlük dualar ve zikirlerin kapsamlı koleksiyonu
-• Kategorilere göre düzenlenmiş: sabah, akşam, yolculuk, uyku ve daha fazlası
+🔍 ARAMA & İSTEĞE BAĞLI YAPAY ZEKÂ YANITLARI
+• Kur'an, hadis ve duaları birlikte arayın; sonuçlar siz yazarken, tamamen çevrimdışı görünür
+• İsteğe bağlı Delille Sor: bir soru sorun, cihazınızdaki kendi kitaplığınızdan açılan ayet ve hadislerle desteklenen bir yanıt alın
+• Siz açana kadar kapalıdır; yalnızca yazdığınız soru gönderilir
 
-🧭 KIBLE PUSULASI & YÖN BULUCU
-• Dünyanın her yerinden kıble yönünü bulun
-• Cihaz pusulası ve GPS ile çevrimdışı çalışır
+📚 HADİS
+• Sahih-i Buhari ve Sahih-i Müslim dahil hadis koleksiyonları, bölümleri ve dereceleriyle
+• Günün hadisi ve yer imleri
 
-📿 TESBİH SAYACI & ZİKİR TAKİPÇİSİ
-• Özelleştirilebilir ön ayarlara sahip dijital tesbih sayacı
-• Günlük zikrinizi takip edin: Sübhanallah, Elhamdülillah, Allahu Ekber
-• Basit, dikkat dağıtmayan sayma deneyimi
+🤲 DUALAR & ZİKİRLER
+• Kategoriye ve duruma göre günlük dualar ve zikirler: sabah, akşam, yolculuk, uyku ve daha fazlası
+• Favoriler, günlük sayaçlar ve paylaşım
 
-🕋 NAMAZ TAKİPÇİSİ & ORUÇ GÜNLÜĞÜ
-• Beş vakit namazınızı takip edin
-• Ramazan ve nafile oruç günlerinizi kaydedin
-• Motivasyon için görsel ilerleme
+🧭 KIBLE PUSULASI
+• Telefonunuzun pusulası ve konumuyla her yerden kıbleyi bulun
+
+📿 TESBİH SAYACI
+• Her zikir için bir tane kaydırın, hafif bir titreşimle
+• Kendi zikir ön ayarlarınız, geçmiş ve istatistiklerle
+
+🌙 GECE İBADETİ, NAMAZ TAKİBİ & ORUÇ
+• Gecenin son üçte birinin ne zaman başladığını görün, Teheccüd ve Vitir'i takip edin
+• Beş vakit namazınızı vaktinde, geç veya kaza olarak takip edin ve kaçırdığınız (kaza) namazları telafi edin
+• Ramazan ve nafile oruçlarınızı kaydedin
 
 💰 ZEKAT HESAPLAYICI
-• Zekatınızı hızlı ve doğru bir şekilde hesaplayın
-• Altın, gümüş, nakit ve yatırım hesaplamalarını destekler
+• Altın, gümüş, nakit ve yatırımlarınızın zekatını hesaplayın ve geçmişini saklayın
+
+📅 İSLAMİ TAKVİM & ÖĞRENME
+• Önemli günleriyle Hicri takvim, yerel hilal gözlemine göre ayarlanabilir
+• Anlamlarıyla Allah'ın 99 ismi (Esmâü'l-Hüsnâ), Peygamber Efendimiz'in ﷺ isimleri ve peygamber kıssaları
 
 🏠 ANA EKRAN WİDGET'LARI
-• Ana ekranınız için güzel namaz vakti widget'ları
-• Birden fazla widget stili ve boyutu
-• Uygulamayı açmadan bir bakışta sonraki namazı görün
+• Altı widget: sonraki namaz, bugünün namaz vakitleri, namaz takibi, Hicri tarih ve Hicri takvim
 
-🌍 ÇOK DİLLİ DESTEK
-• Türkçe, English (İngilizce), العربية (Arapça), Deutsch (Almanca), Français (Fransızca), Bahasa Indonesia, Bahasa Melayu ve اردو (Urduca) dillerinde mevcut
+🔄 YENİ TELEFONA GEÇİŞ
+• İlerlemenizi, yer imlerinizi ve ayarlarınızı hesap gerekmeden yakındaki başka bir telefona doğrudan gönderin
+
+🌍 DİLLER
+• English, Deutsch, Français, Türkçe, Bahasa Indonesia ve Bahasa Melayu
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 ✨ NEDEN NIMAZ?
 
-✅ %100 Çevrimdışı — tüm özellikler internet olmadan çalışır
-✅ Tamamen reklamsız — banner yok, pop-up yok
-✅ Gizlilik öncelikli — veri toplama yok, izleme yok
-✅ Hafif — hızlı performans, minimum depolama
-✅ Düzenli güncellemeler ve iyileştirmeler
+✅ Çevrimdışı çalışır: isteğe bağlı yapay zekâ yanıtları dışında her şey internetsiz çalışır
+✅ Reklam yok: banner yok, pop-up yok
+✅ Hesap yok: namazlarınız, notlarınız ve ilerlemeniz telefonunuzda kalır
+✅ Gizliliğe saygılı: anonim çökme raporları ve kullanım istatistikleri sorunları gidermemize yardımcı olur; adınız, hesabınız veya konumunuz asla gönderilmez
 
-İster güvenilir bir namaz vakitleri uygulaması, ister güzel bir Kur'an okuyucu, ister daha iyi İslami alışkanlıklar oluşturmak için bir araç arıyor olun — Nimaz günlük yoldaşınız olarak tasarlanmıştır.
-
-Nimaz'ı şimdi indirin — eksiksiz İslami araç setiniz, her zaman cebinizde.
+İster güvenilir namaz vakitleri, ister kıraatiyle güzel bir Kur'an, ister günlük İslami alışkanlıklar edinmek için destek arıyor olun, Nimaz her gün yanınızda olacak bir yol arkadaşı olarak tasarlandı.
