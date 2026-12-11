@@ -149,7 +149,7 @@ Every widget also refreshes when a setting it is computed from changes, via
 Each is a separate file on disk; a new one is a new migration surface, so prefer adding keys to
 `nimaz_preferences` unless the slice is genuinely self-contained.
 
-Three are Preferences DataStores created with `preferencesDataStore(name = …)`. The fourth entry
+Two are Preferences DataStores created with `preferencesDataStore(name = …)`. The third entry
 is a **typed** DataStore built by hand with `DataStoreFactory.create`, which takes its file name
 as a parameter rather than a literal — so it is listed by its owner.
 
@@ -157,7 +157,6 @@ as a parameter rather than a literal — so it is listed by its owner.
 |---|---|---|---|
 | `nimaz_preferences` | `core/datastore/PreferencesDataStore.kt` | every user setting; the sync payload's `preferences` block | [§6](#6-preferences-datastore) |
 | `nimaz_announcements` | `core/datastore/AnnouncementLocalDataSource.kt` | the current announcement (JSON) + permanently dismissed ids | [§12](#12-engagement-announcements-fcm) |
-| `nimaz_ai_device` | `core/datastore/DeviceIdProvider.kt` | the rotating pseudonymous device id sent with Ask-with-Proof calls | [`ai-ask-with-proof.md`](ai-ask-with-proof.md) |
 | `<widget>_widget` × 6 | `JsonGlanceStateDefinition` (`widget/core/`) | one JSON-serialized Glance state per widget: `next_prayer_widget`, `prayer_times_widget`, `prayer_tracker_widget`, `hijri_date_widget`, `hijri_calendar_widget`, `khatam_widget` | [§2](#2-glance-widgets) |
 
 The widget stores hold **rendered state, never user data**: each is a cache a worker refills, and
@@ -1240,7 +1239,8 @@ local calendar dates, including days with zero reading, for the accessible activ
 device transfer on 12+) are **include-only**: the user database (`nimaz_user_database` and its
 `-wal`/`-shm`) and the two user-facing DataStore files, `nimaz_preferences` and
 `nimaz_announcements`. Nothing else — not the content database, downloaded audio, Qaida lesson
-audio and journey, widget state, or `nimaz_ai_device`, a per-device id.
+audio and journey, widget state, or `nimaz_ai_device` — a per-install AI id that builds before
+#723 wrote and nothing reads or writes any more, left on those installs as an orphan.
 
 Include-only is deliberate. Cloud backup has a **25 MB quota, and an app over it gets nothing
 backed up at all**. The exclude-list these files used to be let the content database count
@@ -1251,7 +1251,7 @@ database and preferences in, nothing large or re-downloadable.
 
 ## 6. Preferences (DataStore)
 
-The app has **three** Preferences DataStore files plus the per-widget Glance state stores, all
+The app has **two** Preferences DataStore files plus the per-widget Glance state stores, all
 listed in [§0.5](#05-datastore-files). This section is about the main one; the others are
 self-contained slices documented where they are used.
 
@@ -1261,7 +1261,7 @@ backed by a Jetpack Preferences DataStore (`preferencesDataStore(name = "nimaz_p
 > **Adding another DataStore file is a decision, not a detail.** Each one is an independent
 > migration and export surface: the sync payload (§10) carries `nimaz_preferences` only, so a
 > setting that lives anywhere else silently does not sync. Add keys to `nimaz_preferences`
-> unless the slice is genuinely not user settings (as announcements and the AI device id are).
+> unless the slice is genuinely not user settings (as announcements are).
 
 **It implements the `domain/repository/SettingsRepository` interface.** Presentation code
 (ViewModels, `MainActivity`) injects **`SettingsRepository`**, not the concrete class (bound via

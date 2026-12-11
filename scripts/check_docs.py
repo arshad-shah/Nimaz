@@ -523,9 +523,9 @@ MINIMUMS: dict[str, int] = {
     "SUB-04": 6,    # widget packages
     "SUB-05": 11,   # notification channel ids (12 until the two sounding adhan
                     #   channels and the unused playback one became two soundless ones)
-    "SUB-06": 10,   # DataStore files: 3 preferencesDataStore + the Glance state
+    "SUB-06": 9,    # DataStore files: 2 preferencesDataStore + the Glance state
                     #                  definition and the 6 widget files it writes
-    "SUB-06-PREFS": 3,   # of which, `preferencesDataStore(name = …)` files
+    "SUB-06-PREFS": 2,   # of which, `preferencesDataStore(name = …)` files
     "SUB-06-GLANCE": 6,  # of which, per-widget Glance state files
 }
 

@@ -3,7 +3,6 @@ package com.arshadshah.nimaz.data.repository
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.data.ai.AiApiClient
 import com.arshadshah.nimaz.data.ai.AiHttpResult
-import com.arshadshah.nimaz.core.datastore.DeviceIdProvider
 import com.arshadshah.nimaz.data.ai.IntegrityTokenProvider
 import com.arshadshah.nimaz.data.ai.dto.AssistInput
 import com.arshadshah.nimaz.data.ai.dto.AssistOutput
@@ -16,6 +15,7 @@ import com.arshadshah.nimaz.domain.model.SearchAssist
 import com.arshadshah.nimaz.domain.repository.AiRepository
 import com.arshadshah.nimaz.domain.repository.AiRequestException
 import kotlinx.serialization.json.Json
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -24,7 +24,6 @@ import javax.inject.Singleton
 class AiRepositoryImpl @Inject constructor(
     private val apiClient: AiApiClient,
     private val integrityTokenProvider: IntegrityTokenProvider,
-    private val deviceIdProvider: DeviceIdProvider,
     @param:Named("aiJson") private val json: Json,
 ) : AiRepository {
 
@@ -35,7 +34,11 @@ class AiRepositoryImpl @Inject constructor(
             // fails open (verification "unavailable") — only an explicit
             // failed Play Integrity verdict is rejected.
             integrityToken = integrityTokenProvider.getToken(),
-            deviceId = deviceIdProvider.getOrCreate(),
+            // The Worker's envelope still requires a `deviceId` (8..128 chars) but
+            // ignores it. A fresh UUID per request satisfies the schema without
+            // giving any two questions a shared identifier (#723). Never store or
+            // reuse this value.
+            deviceId = UUID.randomUUID().toString(),
             input = json.encodeToJsonElement(
                 AssistInput.serializer(),
                 AssistInput(question = question),

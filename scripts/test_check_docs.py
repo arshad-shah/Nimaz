@@ -295,7 +295,7 @@ WIDGET_PACKAGES = [
 # suffixes have to be letters — digits would not match, and a fixture that quietly
 # fails to trip a scan proves nothing.
 CHANNELS = [f"channel_{chr(c)}" for c in range(ord("a"), ord("a") + 11)]
-PREFERENCE_STORES = ["nimaz_preferences", "nimaz_announcements", "nimaz_ai_device"]
+PREFERENCE_STORES = ["nimaz_preferences", "nimaz_announcements"]
 PAYLOAD_KEYS = ["title", "body", "route"]
 ANNOUNCEMENT_TYPES = ["info", "celebration"]
 CELEBRATION_EVENTS = ["eid_al_fitr", "eid_al_adha"]

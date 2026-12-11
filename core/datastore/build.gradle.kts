@@ -33,10 +33,10 @@ nimazCoverage {
     branchFloor.set(0.80)
 }
 
-// The three DataStore files and everything that reads or writes them: `PreferencesDataStore`
-// (990 LOC, ~109 key literals), its `PreferenceCodec` type registry, the prayer-notification
-// preference migration, the announcement store, and `DeviceIdProvider` — which owns
-// `nimaz_ai_device` and would otherwise leave SUB-06's subject split across two modules.
+// The two Preferences DataStore files and everything that reads or writes them:
+// `PreferencesDataStore` (990 LOC, ~109 key literals), its `PreferenceCodec` type registry, the
+// prayer-notification preference migration, and the announcement store. (A third,
+// `nimaz_ai_device`, held a per-install AI id until #723 stopped sending one.)
 //
 // It implements the eleven `SettingsSeams` interfaces, all of which live in `:core:domain`, so
 // every feature module can depend on the seam it needs without seeing this implementation.

@@ -8,6 +8,10 @@ import kotlinx.serialization.json.JsonElement
  * Envelope for `POST /v1/invoke`. Mirrors the Worker's InvokeEnvelopeSchema.
  * [input] is a raw [JsonElement] so one envelope serves every capability — the
  * repository encodes the capability-specific input into it.
+ *
+ * [deviceId] exists only because the Worker's schema still requires the field; the Worker
+ * ignores it. `AiRepositoryImpl` sends a fresh random UUID per request — never a stored or
+ * per-install value (#723).
  */
 @Serializable
 data class InvokeRequest(

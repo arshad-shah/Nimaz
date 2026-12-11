@@ -615,7 +615,6 @@ that is the failure the round-trip table is for.
 | Export / import | same | a payload round-tripping across all five type families, and a key from a newer build skipped rather than guessed at — DataStore keys are typed, so guessing is how an import ends in a `ClassCastException` on read |
 | The one-shot migration | same | it runs once, and **never resets a choice the reader has since made** |
 | The announcement store | `AnnouncementLocalDataSourceTest` | an FCM payload surviving JSON and a later build; an unknown type resolving to no banner rather than a half-built one; an unknown *occasion* falling back to the generic treatment rather than costing the banner; dismissal being permanent |
-| The AI install id | `DeviceIdProviderTest` | stable across process restarts, and a generated UUID — **never** a hardware identifier |
 
 ### The first run, drawn and driven (`:feature:onboarding/src/test` and `src/testDebug`)
 

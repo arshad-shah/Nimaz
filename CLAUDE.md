@@ -44,7 +44,7 @@ The eighteen modules that came out of it, and what each one owns:
   the exported `schemas/`. **`room.schemaLocation` lives here**, and the migration/DAO
   instrumented tests deliberately stay in `app/src/androidTest` because CI runs exactly one
   androidTest APK. `ExportedSchemaIdentityTest` pins both identity hashes.
-- **`:core:datastore`** (`core/datastore/`) — all three DataStore files. **A screen or ViewModel
+- **`:core:datastore`** (`core/datastore/`) — both DataStore files. **A screen or ViewModel
   must never construct `PreferencesDataStore` itself** — read through the `SettingsSeams`
   interface for the feature. A renamed preference key is silent, permanent data loss, so
   `preference-keys.golden` records all 109 and removals need a `retired-preference-keys.txt`

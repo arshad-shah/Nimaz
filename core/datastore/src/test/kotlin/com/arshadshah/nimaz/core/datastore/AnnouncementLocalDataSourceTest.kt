@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The announcement store, and the device id beside it.
+ * The announcement store.
  *
  * An announcement arrives from FCM — a payload this build did not write and cannot type-check —
  * and is then persisted as JSON and read back on a later launch, possibly by a *different build*.
@@ -26,9 +26,6 @@ import org.robolectric.RobolectricTestRunner
  * including the optional half that only celebrations use; a payload naming a type this build has
  * never heard of resolves to nothing rather than a half-built banner; and a dismissal is
  * permanent, which is the one thing a reader will notice if it breaks.
- *
- * `DeviceIdProvider` is here because it shares the shape and the file boundary. Its contract is
- * short and worth pinning exactly: stable across calls, and **never** a hardware identifier.
  */
 @RunWith(RobolectricTestRunner::class)
 class AnnouncementLocalDataSourceTest {
