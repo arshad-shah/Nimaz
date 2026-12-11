@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
@@ -48,8 +49,12 @@ class CalendarViewModelTest {
         Dispatchers.setMain(dispatcher)
         useCases = mockk(relaxed = true)
         coEvery { useCases.getAllEvents() } returns flowOf(emptyList<IslamicEvent>())
+        viewModel = newViewModel(LocalDate.now())
+    }
+
+    private fun newViewModel(today: LocalDate): CalendarViewModel {
         val forDate = GetEventsForDateUseCase()
-        viewModel = CalendarViewModel(
+        return CalendarViewModel(
             useCases,
             CalendarUseCases(
                 buildGregorianMonth = BuildCalendarMonthUseCase(forDate),
@@ -58,10 +63,11 @@ class CalendarViewModelTest {
                 upcomingEvents = GetUpcomingEventsUseCase(),
                 eventsForDate = forDate,
             ),
-            FakeTodayProvider(LocalDate.now()),
+            FakeTodayProvider(today),
             RecordingTelemetry(),
             dispatcher,
             FakeHijriSettings(),
+            SavedStateHandle(),
         )
     }
 
@@ -127,8 +133,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `navigating across a year boundary keeps the year in step`() = runTest(dispatcher) {
-        advanceUntilIdle()
-        viewModel.onEvent(CalendarEvent.NavigateToMonth(12, 2026))
+        viewModel = newViewModel(LocalDate.of(2026, 12, 15))
         advanceUntilIdle()
         assertThat(viewModel.calendarState.value.currentMonth?.displayedMonth)
             .isEqualTo(YearMonth.of(2026, 12))

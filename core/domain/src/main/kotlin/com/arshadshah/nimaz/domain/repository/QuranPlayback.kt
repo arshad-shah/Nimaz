@@ -22,7 +22,7 @@ data class AyahAudioItem(
  * cannot move down into `:feature:quran` either: it has one consumer above the feature and one
  * inside it.
  *
- * **Thirteen of the manager's thirty-nine members.** The rest are the service's own lifecycle
+ * **Fourteen of the manager's thirty-nine members.** The rest are the service's own lifecycle
  * (`bindMediaSession`, download batching, player construction) and were never called from a
  * ViewModel. Keeping the port to what the reader actually uses is what makes it a seam rather
  * than a second copy of the class.
@@ -36,7 +36,15 @@ interface QuranPlayback {
 
     fun playSurah(surahNumber: Int, surahName: String, ayahs: List<AyahAudioItem>)
 
-    fun playFromAyah(ayahGlobalId: Int, allAyahs: List<AyahAudioItem>, title: String)
+    /**
+     * Plays [allAyahs] from [ayahGlobalId] on. Returns **false**, playing nothing, when the verse
+     * is not in the list — there is no honest index to start at — so a caller cannot mistake a
+     * miss for a start. It used to return `Unit` and fall through silently.
+     */
+    fun playFromAyah(ayahGlobalId: Int, allAyahs: List<AyahAudioItem>, title: String): Boolean
+
+    /** Plays one verse on its own — the last resort when no playlist holds it. */
+    fun playAyah(ayahGlobalNumber: Int, surahNumber: Int, ayahNumber: Int)
 
     fun togglePlayPause()
 

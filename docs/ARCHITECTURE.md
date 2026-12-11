@@ -476,7 +476,9 @@ Rules:
 - A destination whose content is named by a **route argument** reads it from the
   `SavedStateHandle` (keyed by the route's property name, e.g. `Route.HelpGuide::guideId.name`)
   and starts loading with the ViewModel. One instance then only ever holds one request, so no
-  `Job` bookkeeping is needed for it (`HelpDocumentViewModel`).
+  `Job` bookkeeping is needed for it (`HelpDocumentViewModel`). `CalendarViewModel` reads
+  `Route.IslamicMonth`'s optional month and year the same way, where the screen used to forward
+  them from a `LaunchedEffect` that re-fired on every rotation.
 - Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
   screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
   ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).
@@ -996,8 +998,8 @@ which the screen renders as its empty state. Collect the flow.
 
 #### CPU-bound work goes on the injected `@DefaultDispatcher`
 
-`viewModelScope.launch` is `Dispatchers.Main`. `CalendarViewModel.navigateToYear` did ~365
-Hijri conversions plus a filter per day there. Inject
+`viewModelScope.launch` is `Dispatchers.Main`. `CalendarViewModel`'s year overview did ~365
+Hijri conversions plus a filter per day there (each month grid still does ~30). Inject
 `@DefaultDispatcher CoroutineDispatcher` (`core/di/TimeModule.kt`) and `withContext` it —
 injected rather than `Dispatchers.Default` directly, because a test that substitutes its own
 scheduler stays deterministic, and one that does not has nothing for `advanceUntilIdle()` to

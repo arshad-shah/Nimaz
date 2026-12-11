@@ -7365,6 +7365,8 @@
      }
     ],
     "screens": [
+     "BrowseRecitationPlayer",
+     "QuranBrowseScreen",
      "QuranHomeScreen",
      "QuranReaderScreen",
      "SurahInfoSheetHost"
@@ -10258,7 +10260,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6631,
+   "lines": 6637,
    "manifest": {
     "components": 8,
     "present": true
@@ -10327,7 +10329,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8523,
+   "lines": 8532,
    "manifest": {
     "components": 0,
     "present": true
@@ -10395,7 +10397,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 137,
-   "lines": 13384,
+   "lines": 13393,
    "manifest": {
     "components": 0,
     "present": false
@@ -10506,7 +10508,7 @@
    "dir": "feature/calendar",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 1158,
+   "lines": 804,
    "manifest": {
     "components": 0,
     "present": false
@@ -10611,8 +10613,8 @@
    },
    "dir": "feature/quran",
    "kind": "feature",
-   "ktFiles": 86,
-   "lines": 23822,
+   "ktFiles": 87,
+   "lines": 24038,
    "manifest": {
     "components": 0,
     "present": false

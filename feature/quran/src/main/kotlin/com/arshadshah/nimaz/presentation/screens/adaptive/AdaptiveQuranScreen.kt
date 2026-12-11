@@ -69,6 +69,8 @@ fun AdaptiveQuranScreen(
             onOpenSubjects = pane.onOpenSubjects,
             selectedSurahNumber = pane.selectedSurahNumber,
             topBarActions = pane.shortcuts,
+            onNavigateToReciters = pane.onOpenReciters,
+            showPlayer = pane.showPlayer,
         )
     },
 ) {
@@ -167,6 +169,12 @@ fun AdaptiveQuranScreen(
                             onOpenPassages = { onNavigate(Route.SurahPassages(it)) },
                             onOpenSubjects = { onNavigate(Route.SurahSubjects(it)) },
                             selectedSurahNumber = currentArgs?.surahNumber,
+                            // The detail pane's reader draws the same player from the same
+                            // AudioState. With nothing selected there is no reader, so the list
+                            // keeps it — the tablet case where "Listen" would otherwise have
+                            // nowhere to show.
+                            showPlayer = currentArgs == null,
+                            onOpenReciters = { onNavigate(Route.SelectReciter) },
                             // The tablet shows Browse instead of Quran home, so home's ways
                             // out — search, saved verses, khatam, subjects, settings — have to
                             // be offered here or a tablet has no way to reach them.
@@ -263,6 +271,9 @@ data class QuranBrowsePane(
     /** A "continued" row: open the surah at the verse this juz picks it up from. */
     val onOpenAyah: (surah: Int, ayah: Int) -> Unit = { surah, _ -> onOpenSurah(surah) },
     val shortcuts: @Composable RowScope.() -> Unit = {},
+    /** Whether the list pane draws the recitation player (not while a reader is beside it). */
+    val showPlayer: Boolean = true,
+    val onOpenReciters: () -> Unit = {},
 )
 
 /**
