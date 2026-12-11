@@ -288,6 +288,30 @@ class AdhanPlaybackServiceTest {
         assertThat(shadowOf(controller.get()).isStoppedBySelf).isTrue()
     }
 
+    /**
+     * The playing notification is the prayer notification. Stopping the sound used to stop the
+     * foreground service without detaching, which took the reminder out of the shade with it —
+     * and so did the adhan simply finishing, with the phone in another room.
+     */
+    @Test
+    fun `stopping the adhan leaves the prayer notification in the shade, without a Stop button`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Asr", title = "Asr · 16:31")
+        assertThat(notificationFor("Asr")!!.actions).isNotEmpty()
+
+        controller.withIntent(
+            Intent(context, AdhanPlaybackService::class.java).apply {
+                action = AdhanPlaybackService.ACTION_STOP
+            },
+        ).startCommand(0, 1)
+
+        assertThat(shadowOf(controller.get()).isStoppedBySelf).isTrue()
+        val left = notificationFor("Asr")
+        assertThat(left).isNotNull()
+        assertThat(left!!.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Asr · 16:31")
+        assertThat(left.actions).isNull()
+    }
+
     @Test
     fun `a restart with a null intent stops rather than playing something arbitrary`() {
         // START_NOT_STICKY makes this unlikely, not impossible; playing "whatever was last
