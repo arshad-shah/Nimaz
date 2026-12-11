@@ -33,6 +33,7 @@ on:
       - '**/src/main/AndroidManifest.xml'
       - 'gradle/libs.versions.toml'
       - 'build-logic/**'
+      - 'fastlane/metadata/**'
   pull_request:
     paths:
       - 'docs/**'
@@ -57,6 +58,7 @@ on:
       - '**/src/main/AndroidManifest.xml'
       - 'gradle/libs.versions.toml'
       - 'build-logic/**'
+      - 'fastlane/metadata/**'
 
 jobs:
   docs:
@@ -84,6 +86,9 @@ jobs:
       # docs/system-map/ is generated from the code. Regenerate it in memory and fail, naming
       # each stale output, if the committed copy differs. Fix: run the same command without
       # --check and commit. Stdlib Python, no toolchain — see docs/ARCHITECTURE.md §2.2.
+      - name: Check the store listing fits Play's limits
+        run: python3 scripts/check_store_listing.py
+
       - name: Check the system map is current
         run: python3 scripts/system_map/generate.py --check
 

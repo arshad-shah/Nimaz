@@ -6,9 +6,11 @@
 > `-PstoreShots` gate in build-logic, and `scripts/store_screenshots/`.
 > **Update when:** you change which screens are on the listing, their captions, the frame or
 > feature-graphic design,
-> the locales the listing ships in, or how the renders are gated.
+> the locales the listing ships in, how the renders are gated, or the limits the listing text is
+> checked against.
 > **Verified by:** review only — the renders are deliberately outside every test task and CI lane.
 > Look at the contact sheets before committing new images.
+> The listing **text** is checked in CI by `scripts/check_store_listing.py` (§5).
 > **Related:** [`TESTING.md`](TESTING.md) for the unit-test suites the renders stay out of,
 > [`FONT_LICENSES.md`](FONT_LICENSES.md) for the fonts the captions are set in.
 
@@ -114,3 +116,16 @@ the circle every mask keeps.
 There is no monochrome layer, so Android 13 themed icons fall back to the full-colour icon. The
 splash screen (`Theme.Nimaz` in `app/src/main/res/values/themes.xml`) shows only the foreground mark
 on white, so it does not use the icon background.
+
+## 5. Listing text limits
+
+`scripts/check_store_listing.py` checks every locale's `title.txt` (30), `short_description.txt`
+(80) and `full_description.txt` (4,000) against Google Play's limits, and the title and short
+description for price or promotion words ("free", "ad-free", "best", "#1", "download now"). It runs
+in the *Docs match the code* workflow, which also triggers on `fastlane/metadata/**`.
+
+Play counts **UTF-16 code units**, not characters: an emoji outside the Basic Multilingual Plane —
+every section icon in the full descriptions (🕌 📖 🔍 …) — counts as two. A description of 3,988
+characters with fourteen such icons is 4,002 to Play. Because `upload_to_play_store` sends the AAB,
+the text and every image as one edit, that one over-long description rejected the whole deploy,
+release included (fr-FR, December 2026). Keep each full description comfortably under the limit.
