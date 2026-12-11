@@ -290,7 +290,7 @@ settings and audio-cache events were never sent. The number was deterministic (i
 commit before and after, in UTC and UTC+14), so the earlier green was not a measurement of this
 module: `coverageFloor` runs without `--continue`, and while `:app:coverageFloor` was failing in
 the same step Gradle could stop before reaching this one. `QaidaReaderJourneyTest` covers that
-wiring against a present and an absent store, and `QaidaJourneyStoreTest` /
+wiring (the stores are now non-null ports, so there is no absent-store path left to cover), and `QaidaJourneyStoreTest` /
 `QaidaLessonAudioStoreTest` cover the store and manifest-refusal arms.
 `:feature:tracker` is the **eighth** Compose module to hold the standard, at **81.3%** across
 three trackers, twelve screens and two drawn surfaces — with **131 of its 280 missing branches**
@@ -1157,21 +1157,20 @@ nothing".
 
 | Area | Covered by | What it pins |
 |---|---|---|
-| The four ways into the hadith reader | `HadithReaderScreenTest` | one `LaunchedEffect` turns four route shapes into four different loads, and their guards overlap by construction — `bookId` is empty for a search hit *and* for a grade shelf. The order is what keeps a **bookmark** from being looked up as a primary key, which lands the reader on a real narration from an arbitrary book rather than crashing |
+| The four ways into the hadith reader | `HadithReaderScreenTest`, `HadithReaderViewModelTest` | each route states its `HadithReaderTarget` — chapter, id, book-and-number, grade — so the screen forwards it rather than inferring a load from which strings were empty. Every target resolves through one path to a chapter key and an anchor |
 | Each display toggle removing its own element | same, and `DuaReaderScreenTest` | Arabic, translation, grade and chain in the hadith reader; Arabic, transliteration and translation in the dua reader. The transliteration is guarded **twice** — the setting, and whether the artifact carries one — so "off" and "absent" have to produce the same page |
 | A narration with no grade, narrator or reference | `HadithReaderScreenTest` | renders none of the three badges rather than three empty pills. The chain of whitespace is not offered at all |
-| What names the reader | `HadithReaderScreenTest`, `HadithReaderAnchorTest` | the **book** is the title and "Chapter N · name" the line under it. The chapter's name used to be the title, and some collections ship it as just "Chapter 1", so the bar read "Chapter 1" twice — the count of "Chapter 1" nodes was 2 before the fix. The ViewModel carries the chapter's book for it |
+| What names the reader | `HadithReaderScreenTest`, `HadithReaderViewModelTest` | the **book** is the title and "Chapter N · name" the line under it. The chapter's name used to be the title, and some collections ship it as just "Chapter 1", so the bar read "Chapter 1" twice — the count of "Chapter 1" nodes was 2 before the fix. The ViewModel carries the chapter's book for it |
 | How a reference is cited | `HadithReaderScreenTest` | the data's `bukhari:299` becomes "Bukhari 299" on the chip and in the copied text; a collection the app does not ship is shown as it came rather than under a wrong name |
 | The first line, at the start | `HadithReaderScreenTest` | on a phone-height window, a long narration at a large Arabic size opens below the top bar, not under it |
 | The isnād, expanded | same | collapsed by default; expanding splits the chain on its four separators and lists the narrators. A chain the separators do not match is shown **whole** instead of as a one-dot timeline |
 | "Narrated by" not said twice | same | the dataset carries the prefix inline for some collections and a bare name for others. Prefixing unconditionally yields "Narrated by Narrated by Abu Huraira" |
 | Failure vs emptiness, on five screens | `HadithChaptersScreenTest`, `HadithReaderScreenTest`, `HadithCollectionScreenTest`, `DuaOccasionScreenTest`, `DuaReaderScreenTest` | the error branch sits **before** the empty branch on every one of them, because the list is empty in both cases. Getting it back to front tells a reader their collection is empty when the database could not be read |
-| Retry re-issuing the right load | same five | `HadithEvent.Retry` re-runs only the failing surface; the dua screens re-issue the **route's** id, not whatever the ViewModel loaded last |
+| Retry re-issuing the right load | same five | each hadith ViewModel retries its own surface; the dua screens re-issue the **route's** id, not whatever the ViewModel loaded last |
 | The hadith of the day's two lives | `HadithCollectionScreenTest` | `getHadithOfTheDay` is best-effort, so `hadithOfTheDay` is null on a healthy screen and the card shows shipped fallback text. Nothing distinguishes the two at a glance, and bookmarking while the fallback is up must dispatch **nothing** rather than the fallback's imaginary id |
 | Which grades are browsable | same | exactly Sahih, Hasan and Ḍaʿīf. Mawḍūʿ (fabricated) is a warning label on a narration, not a shelf to invite anyone onto, and the list it is absent from is a private `val` no compiler check guards |
 | Every collection getting its own cover | same | the six Kutub al-Sittah ids plus the default arm, all seven resolved while the card composes |
-| A bookmark citing the number a reader sees | same | the card dispatches `hadithNumberInBook`, not `hadithNumber`. The two differ wherever numbering restarts per volume, and a bookmark saved under the wrong one reopens on a different narration |
-| The chapter search being derived | `HadithChaptersScreenTest` | rows come from `filteredChapters`, which recomputes from `searchQuery` on every read. Rendering `chapters` instead passes every test that does not search — and the header still renders when the search matches nothing, so a typo does not blank the screen |
+| A bookmark citing the number a reader sees | `HadithCollectionViewModelTest`, `HadithReaderViewModelTest` | both the card and the reader cite `hadithNumberInBook`, not `hadithNumber`, because `Route.HadithByNumber` resolves the number in the book. The reader used to send the number in the chapter, so its bookmarks reopened on a different narration |
 | A chapter opened under its own book | same | `onNavigateToChapter(bookId, chapter.id)` carries both, because the reader keys on the composite `bookId_chapterId`; the id alone resolves the chapter header to null |
 | The dua library's two layouts | `DuasCollectionScreenTest` | curated order splits into a four-card grid and a list below it; alphabetical collapses both into one A–Z list. `take(4)`/`drop(4)` are a partition only while both branches run, and nine categories all have to survive the split |
 | Every category emoji resolving to an icon | same | forty-three mapped keys plus an unknown emoji and a category with none. An emoji the artifact starts using turns silently into a mosque, and they all look alike |
@@ -1199,24 +1198,21 @@ nothing".
 | Where a letter is made | `QaidaLettersScreenTest` | `makhrajLabel` and `makhrajEmoji` are two `when`s over the same five-value enum, and the sheet is the only place either runs. This line is the whole of what the sheet teaches |
 | A clip resolving to the right file | `QaidaAudioManagerTest` | a drop-in under `filesDir/qaida_audio/` beats the bundled asset — the entire on-demand delivery mode, one `if`, reachable through no setting. A **truncated** download is a zero-length file that exists, and trusting `exists()` alone plays silence forever with nothing on screen to say why |
 | A tap that should do nothing | same | a cell whose `audio_key` the artifact does not carry is refused rather than queued: queuing `""` asks for `qaida/audio/.mp3`, which fails asynchronously and surfaces as a *playback error* on a tap that should simply have been ignored. A line filters the same way, and one that filters down to a single clip is played as a tap |
-| The dua collection's sort | `DuaCollectionSortTest` | curated `displayOrder` or A–Z by **lowercased** English name — sorting without lowercasing puts every capitalised name before every lowercase one, which reads as no order at all. The toggle persists the state it is moving *to* |
-| The reader's paging window | same | opening a dua loads its whole category so the pager can page; a dua missing from its own category list opens at the top rather than at index **-1**, and one whose category comes back empty opens alone rather than resolving and then claiming "not found" |
-| The hadith reader's anchor | `HadithReaderAnchorTest` | held **by id, not by index**, so a content refresh that inserts a row above the reader keeps them on the hadith they were reading. An index-based anchor passes "a refresh does not reset the reader" and still moves them. A refresh that removes the anchored hadith falls back to the top rather than indexing at -1 |
-| A retry re-running only what failed | same | a retry tapped in the reader must not also re-fetch the book list behind it, and nothing on screen would say whether it did |
+| The dua collection's sort | `DuaCollectionViewModelTest` | curated `displayOrder` or A–Z by **lowercased** English name — sorting without lowercasing puts every capitalised name before every lowercase one, which reads as no order at all. The toggle persists the state it is moving *to* |
+| The reader's paging window | `DuaReaderViewModelTest` | opening a dua loads its whole category so the pager can page; a dua missing from its own category list opens at the top rather than at index **-1**, and one whose category comes back empty opens alone rather than resolving and then claiming "not found" |
+| The hadith reader's anchor | `HadithReaderViewModelTest` | held **by id, not by index**, so a content refresh that inserts a row above the reader keeps them on the hadith they were reading. An index-based anchor passes "a refresh does not reset the reader" and still moves them. A refresh that removes the anchored hadith falls back to the top rather than indexing at -1 |
+| A retry re-running only what failed | `HadithReaderViewModelTest` | each hadith surface has its own ViewModel, so a retry in the reader re-opens the reader's target and cannot re-fetch the book list behind it |
 | What the copy button puts on the clipboard | `HadithReaderScreenTest` | built by a local function nothing else calls, and it is what a reader pastes into a message. Narrator and reference are guarded separately from the page's own guards, so a hadith can render perfectly and paste with "Narrated by " and a trailing blank line |
-| An id with an underscore | same | `bookId.isEmpty() && !chapterId.contains("_")` is the whole classifier, and hadith ids in this dataset **do** contain underscores (`bukhari_1_1`) — the two shapes are one character apart and the rule is a convention, not a proof |
 
 
 **What stays uncovered, and why.** 125 of the 255 missing branches are the Compose compiler's
 `$dirty` bitmask — one per parameter of every restartable composable, on the signature line and
 its closing paren, neither side reachable because which one runs depends on what the *caller*
 changed between recompositions. Discount those and the module stands at **89.4% branches**. Of the
-rest, three pockets account for half: `QaidaAudioManager`'s `Player.Listener` (12 branches —
+rest, two pockets stand out: `QaidaAudioManager`'s `Player.Listener` (12 branches —
 Robolectric has no media pipeline, so the player never leaves `STATE_IDLE` and no callback fires;
 reaching them would mean reflecting into ExoPlayer's private listener set, and its *consumer* is
-covered instead); `DuaViewModel.filterAndSortCategories`'s search arms (10 — **genuinely dead**,
-because `searchQuery` is only ever written as `""` and the collection's search action navigates to
-`:feature:search`'s screen instead); and `QaidaPlayLineButton` (4 — it was behind
+covered instead); and `QaidaPlayLineButton` (4 — it was behind
 `QAIDA_AUDIO_UI_ENABLED`; the flag is gone, and the button now appears whenever a lesson's
 recordings are ready, which `QaidaLessonLinesTest` drives). Sharing the
 hadith of the day is also uncovered: `shareBranded` hops to `Dispatchers.Default` to render a card

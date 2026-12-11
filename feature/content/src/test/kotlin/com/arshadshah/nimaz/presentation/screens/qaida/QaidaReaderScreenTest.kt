@@ -243,7 +243,7 @@ class QaidaReaderScreenTest {
     @Test @Config(qualifiers = "w411dp-h700dp")
     fun `keep going opens on the line of the last sound read`() {
         h.content.value = longLesson()
-        h.resume = 80
+        h.resume.value = 80
         show()
         composeRule.onNodeWithText("s8").assertIsDisplayed()
     }
@@ -258,7 +258,7 @@ class QaidaReaderScreenTest {
 
     @Test fun `the open cell playing shows stop, and stop stops it`() {
         h.download.value = QaidaDownloadState(ready = true)
-        h.audio.value = com.arshadshah.nimaz.data.audio.QaidaAudioState(isPlaying = true, currentKey = ba.audioKey)
+        h.audio.value = com.arshadshah.nimaz.domain.model.QaidaAudioState(isPlaying = true, currentKey = ba.audioKey)
         h.playing.value = ba
         show()
         composeRule.onAllNodesWithText("ba")[0].performClick()

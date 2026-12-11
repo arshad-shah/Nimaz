@@ -309,7 +309,9 @@ class QuranAudioManager @Inject constructor(
             QuranReciter.BASFAR to Pair("ar.abdullahbasfar", 64)
         )
 
-        private val DEFAULT_CDN = Pair("ar.alafasy", 128)
+        // Derived, not written out: a literal here once had to be kept in step with
+        // QuranReciter.DEFAULT by hand, and drifting would label one reciter and play another.
+        private val DEFAULT_CDN = RECITER_CDN_MAP.getValue(QuranReciter.DEFAULT)
 
         /**
          * Which surah a finished playlist rolls into, or `null` for "this is the end".
@@ -786,7 +788,7 @@ class QuranAudioManager @Inject constructor(
         playAyahsSequentially(ayahs, 0, title)
     }
 
-    fun playAyah(ayahGlobalNumber: Int, surahNumber: Int, ayahNumber: Int) {
+    override fun playAyah(ayahGlobalNumber: Int, surahNumber: Int, ayahNumber: Int) {
         advanceJob?.cancel()
         // Single ayah play -- creates a 1-item playlist
         val item = AyahAudioItem(ayahGlobalNumber, surahNumber, ayahNumber)
@@ -838,12 +840,18 @@ class QuranAudioManager @Inject constructor(
 
     /**
      * Play all ayahs starting from a specific one in the list.
+     *
+     * Returns whether playback started, which is **false** when [ayahGlobalId] is not in
+     * [allAyahs] — there is no honest index to start at, and starting at the top would play a
+     * verse the reader did not ask for. It used to return `Unit` and simply fall through, so a
+     * caller handing it a list that did not hold the verse got a play button that did nothing
+     * at all: no sound, no error, no state change. Callers must now decide what a miss means.
      */
-    override fun playFromAyah(ayahGlobalId: Int, allAyahs: List<AyahAudioItem>, title: String) {
+    override fun playFromAyah(ayahGlobalId: Int, allAyahs: List<AyahAudioItem>, title: String): Boolean {
         val startIndex = allAyahs.indexOfFirst { it.ayahGlobalId == ayahGlobalId }
-        if (startIndex >= 0) {
-            playAyahsSequentially(allAyahs, startIndex, title)
-        }
+        if (startIndex < 0) return false
+        playAyahsSequentially(allAyahs, startIndex, title)
+        return true
     }
 
     /**

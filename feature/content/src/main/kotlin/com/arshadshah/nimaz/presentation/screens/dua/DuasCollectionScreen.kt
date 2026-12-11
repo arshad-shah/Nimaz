@@ -68,7 +68,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,8 +99,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazColors
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -112,16 +111,10 @@ fun DuasCollectionScreen(
     onNavigateToCategory: (String) -> Unit,
     onNavigateToBookmarks: () -> Unit,
     onNavigateToSearch: () -> Unit = {},
-    viewModel: DuaViewModel = hiltViewModel()
+    viewModel: DuaCollectionViewModel = hiltViewModel()
 ) {
-    val state by viewModel.collectionState.collectAsStateWithLifecycle()
-    val favoritesState by viewModel.favoritesState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    LaunchedEffect(Unit) {
-        viewModel.onEvent(DuaEvent.LoadFavorites)
-        viewModel.onEvent(DuaEvent.LoadTodayProgress)
-    }
 
     NimazScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -151,7 +144,7 @@ fun DuasCollectionScreen(
                                     else R.string.sort_categories_alphabetically
                                 ),
                                 icon = Icons.Default.SortByAlpha,
-                                onClick = { viewModel.onEvent(DuaEvent.ToggleCategoriesSort) },
+                                onClick = { viewModel.onEvent(DuaCollectionEvent.ToggleCategoriesSort) },
                             ),
                         )
                     )
@@ -172,7 +165,7 @@ fun DuasCollectionScreen(
                 kind = errorRes.kind,
                 details = errorRes.details,
                 primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(DuaEvent.LoadAllCategories) },
+                    onRetry = { viewModel.onEvent(DuaCollectionEvent.Retry) },
                     label = stringResource(R.string.try_again),
                 ),
                 modifier = Modifier.padding(paddingValues),
@@ -190,17 +183,6 @@ fun DuasCollectionScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
-
-                    // Favorites Section
-                    if (favoritesState.favorites.isNotEmpty()) {
-                        item {
-                            NimazSectionHeader(
-                                title = stringResource(R.string.favorites),
-                                modifier = Modifier.padding(start = NimazLayout.ScreenGutter, end = NimazLayout.ScreenGutter, top = 16.dp, bottom = 12.dp),
-                            )
-                        }
-                    }
-
                     if (state.sortAlphabetical) {
                         // Alphabetical mode: a single flat A–Z list (the curated
                         // Daily/Situational split is meaningless once reordered).
@@ -212,7 +194,7 @@ fun DuasCollectionScreen(
                         }
 
                         items(
-                            items = state.filteredCategories,
+                            items = state.categories,
                             key = { it.id }
                         ) { category ->
                             AdhkarListItem(
@@ -233,14 +215,14 @@ fun DuasCollectionScreen(
                         // Category grid (first 4 categories as grid cards)
                         item {
                             DailyAdhkarGrid(
-                                categories = state.filteredCategories.take(4),
+                                categories = state.categories.take(4),
                                 onOpen = onNavigateToCategory,
                                 modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                             )
                         }
 
                         // Situational Duas - list style
-                        if (state.filteredCategories.size > 4) {
+                        if (state.categories.size > 4) {
                             item {
                                 NimazSectionHeader(
                                     title = stringResource(R.string.situational_duas),
@@ -249,7 +231,7 @@ fun DuasCollectionScreen(
                             }
 
                             items(
-                                items = state.filteredCategories.drop(4),
+                                items = state.categories.drop(4),
                                 key = { it.id }
                             ) { category ->
                                 AdhkarListItem(

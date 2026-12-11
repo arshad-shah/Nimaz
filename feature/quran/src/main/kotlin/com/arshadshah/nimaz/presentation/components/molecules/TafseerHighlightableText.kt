@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TafseerHighlight
-import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
+import com.arshadshah.nimaz.presentation.theme.ArabicTextStyles
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.PlusJakartaSansFontFamily
 
@@ -127,17 +127,27 @@ internal fun styledTafseerText(
     text: String, highlights: List<TafseerHighlight>, size: Float,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
-    for (match in ArabicRun.findAll(text)) {
-        // Arabic is cursive: any letter-spacing pulls the joined letters apart, and the
-        // body style carries 0.5sp of it. The run must also be one span from end to end —
-        // a font change mid-word breaks the join just as surely.
-        addStyle(
-            SpanStyle(fontFamily = AmiriFontFamily, fontSize = (size + 8f).sp, letterSpacing = 0.sp),
-            match.range.first, match.range.last + 1,
+    // Amiri at the run's size, no letter spacing (Arabic is cursive: any spacing pulls the joined
+    // letters apart, and the body style carries 0.5sp of it). The line height scales with the
+    // size so a paragraph holding Arabic has room for stacked harakat — the body's 1.7x of the
+    // *Latin* size left vowelled lines crowding into each other.
+    val arabicStyle = ArabicTextStyles.quranMedium.let { base ->
+        base.copy(
+            fontSize = (size + 8f).sp,
+            lineHeight = base.lineHeight * ((size + 8f) / base.fontSize.value),
+            textDirection = TextDirection.Content,
         )
+    }
+    for (match in ArabicRun.findAll(text)) {
+        // The run must be one span from end to end — a font change mid-word breaks the join.
+        addStyle(arabicStyle.toSpanStyle(), match.range.first, match.range.last + 1)
     }
     var offset = 0
     text.split('\n').forEach { line ->
+        if (ArabicRun.containsMatchIn(line)) {
+            // Wrapped Arabic lines need room for stacked marks at the actual Arabic size.
+            addStyle(arabicStyle.toParagraphStyle(), offset, offset + line.length)
+        }
         if (line.isNotBlank() && line.length <= 100 &&
             line.none { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC } &&
             !line.endsWith('.') && !line.endsWith(',') && !line.startsWith('-')

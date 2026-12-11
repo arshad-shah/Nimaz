@@ -12,9 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.arshadshah.nimaz.domain.model.PrayerAudio
 import com.arshadshah.nimaz.domain.model.PrayerAudioState
 import com.arshadshah.nimaz.domain.model.ContentTarget
@@ -68,16 +66,9 @@ fun LearnToPrayScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val audioState by viewModel.audioState.collectAsStateWithLifecycle()
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner, viewModel) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) viewModel.onEvent(LearnPrayEvent.StopAudio)
-        }
-        owner.lifecycle.addObserver(observer)
-        onDispose {
-            owner.lifecycle.removeObserver(observer)
-            viewModel.onEvent(LearnPrayEvent.StopAudio)
-        }
+    // Backgrounding the app and leaving the screen both stop the recitation.
+    LifecycleStartEffect(viewModel) {
+        onStopOrDispose { viewModel.onEvent(LearnPrayEvent.StopAudio) }
     }
     LearnToPrayContent(state, viewModel::onEvent, onNavigateBack, audioState) { target ->
         viewModel.onEvent(LearnPrayEvent.StopAudio)

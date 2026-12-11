@@ -9,9 +9,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.DuaOccasion
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCategoryUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListUiState
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -47,12 +47,12 @@ class DuaOccasionScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val categoryState = MutableStateFlow(DuaCategoryUiState())
-    private val events = mutableListOf<DuaEvent>()
+    private val categoryState = MutableStateFlow(DuaListUiState())
+    private val events = mutableListOf<DuaListEvent>()
 
-    private val viewModel: DuaViewModel = mockk(relaxed = true) {
-        every { this@mockk.categoryState } returns this@DuaOccasionScreenTest.categoryState
-        every { onEvent(any()) } answers { events += firstArg<DuaEvent>() }
+    private val viewModel: DuaListViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@DuaOccasionScreenTest.categoryState
+        every { onEvent(any()) } answers { events += firstArg<DuaListEvent>() }
     }
 
     private val openedDuas = mutableListOf<String>()
@@ -73,18 +73,18 @@ class DuaOccasionScreenTest {
 
     @Test
     fun `opening the screen asks for that occasion's duas`() {
-        categoryState.value = DuaCategoryUiState(isLoading = false)
+        categoryState.value = DuaListUiState(isLoading = false)
 
         setContent(occasion = DuaOccasion.DISTRESS)
 
         assertThat(events).containsExactly(
-            DuaEvent.LoadDuasByOccasion(DuaOccasion.DISTRESS)
+            DuaListEvent.LoadOccasion(DuaOccasion.DISTRESS)
         )
     }
 
     @Test
     fun `the occasion's own name titles the screen and the count follows it`() {
-        categoryState.value = DuaCategoryUiState(
+        categoryState.value = DuaListUiState(
             duas = listOf(dua(id = "d1"), dua(id = "d2")),
             isLoading = false,
         )
@@ -99,7 +99,7 @@ class DuaOccasionScreenTest {
 
     @Test
     fun `the duas gathered for the occasion are listed`() {
-        categoryState.value = DuaCategoryUiState(
+        categoryState.value = DuaListUiState(
             duas = listOf(
                 dua(id = "d1", titleEnglish = "On leaving the house"),
                 dua(id = "d2", titleEnglish = "On boarding a mount"),
@@ -117,7 +117,7 @@ class DuaOccasionScreenTest {
     fun `no category header is rendered over an occasion's list`() {
         // `categoryState` is shared with the category screen, and a stale `category` left in it
         // would put another collection's Arabic name and description above these duas.
-        categoryState.value = DuaCategoryUiState(
+        categoryState.value = DuaListUiState(
             category = category(nameArabic = "أذكار الصباح", description = "Morning adhkar"),
             duas = listOf(dua(id = "d1", titleEnglish = "Travel dua")),
             isLoading = false,
@@ -132,7 +132,7 @@ class DuaOccasionScreenTest {
     @Test
     fun `the occasion label under a row is text here, not a way back to this screen`() {
         // No `onOccasionClick` is passed, so the badge branch of `DuaListItem` must not run.
-        categoryState.value = DuaCategoryUiState(
+        categoryState.value = DuaListUiState(
             duas = listOf(dua(id = "d1", occasion = DuaOccasion.RAIN)),
             isLoading = false,
         )
@@ -146,7 +146,7 @@ class DuaOccasionScreenTest {
 
     @Test
     fun `an occasion nothing is filed under says so rather than looking broken`() {
-        categoryState.value = DuaCategoryUiState(duas = emptyList(), isLoading = false)
+        categoryState.value = DuaListUiState(duas = emptyList(), isLoading = false)
 
         setContent(occasion = DuaOccasion.GRATITUDE)
 
@@ -155,7 +155,7 @@ class DuaOccasionScreenTest {
 
     @Test
     fun `a failed load is reported as a failure, and retrying re-asks for the occasion`() {
-        categoryState.value = DuaCategoryUiState(
+        categoryState.value = DuaListUiState(
             duas = emptyList(),
             isLoading = false,
             error = UiError(message = R.string.dua_category_load_failed, details = "disk I/O"),
@@ -168,13 +168,13 @@ class DuaOccasionScreenTest {
         composeRule.onNodeWithText(string(R.string.dua_occasion_empty)).assertDoesNotExist()
 
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
-        assertThat(events).containsExactly(DuaEvent.LoadDuasByOccasion(DuaOccasion.EATING))
+        assertThat(events).containsExactly(DuaListEvent.LoadOccasion(DuaOccasion.EATING))
     }
 
     @Test
     fun `while loading, neither the list nor the empty message is on screen`() {
         composeRule.mainClock.autoAdvance = false
-        categoryState.value = DuaCategoryUiState(isLoading = true)
+        categoryState.value = DuaListUiState(isLoading = true)
 
         setContent()
 

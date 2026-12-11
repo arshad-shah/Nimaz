@@ -1,10 +1,8 @@
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
-import com.arshadshah.nimaz.data.audio.QaidaAudioManager
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import com.arshadshah.nimaz.domain.model.QaidaLessonProgress
 import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.repository.FakeQaidaRepository
@@ -53,7 +51,7 @@ class QaidaCelebrationTest {
     )
     private val two = qaidaLessonContent(lessonId = 2, cells = listOf(qaidaCell(id = 21, lineId = 2, lessonId = 2)))
     private lateinit var repo: FakeQaidaRepository
-    private val audio: QaidaAudioManager = mockk(relaxed = true)
+    private val audio: QaidaPlayback = mockk(relaxed = true)
     private val completions = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     @Before
@@ -80,7 +78,7 @@ class QaidaCelebrationTest {
             observeCompletedCells = ObserveCompletedCellsUseCase(repo),
             observeLessonReview = ObserveLessonReviewUseCase(repo),
         )
-        return QaidaReaderViewModel(useCases, audio, RecordingTelemetry())
+        return QaidaReaderViewModel(useCases, audio, mockk(relaxed = true), FakeQaidaJourney(), RecordingTelemetry())
     }
 
     private fun read(vm: QaidaReaderViewModel, id: Int) =

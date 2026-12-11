@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.dua
 
 import com.arshadshah.nimaz.domain.model.Dua
-import com.arshadshah.nimaz.domain.model.DuaBookmark
 import com.arshadshah.nimaz.domain.model.DuaCategory
 import com.arshadshah.nimaz.domain.model.DuaOccasion
 
@@ -56,14 +55,4 @@ internal fun dua(
     repeatCount = repeatCount,
     audioUrl = null,
     displayOrder = displayOrder,
-)
-
-internal fun favourite(id: Long, duaId: String = "dua_$id") = DuaBookmark(
-    id = id,
-    duaId = duaId,
-    categoryId = "morning",
-    note = null,
-    isFavorite = true,
-    createdAt = 0L,
-    updatedAt = 0L,
 )

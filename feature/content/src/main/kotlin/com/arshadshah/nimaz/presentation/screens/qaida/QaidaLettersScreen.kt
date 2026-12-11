@@ -43,7 +43,6 @@ fun QaidaLettersScreen(
     viewModel: QaidaReaderViewModel = hiltViewModel(),
 ) {
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onEvent(QaidaReaderEvent.SelectLesson(1)) }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.onEvent(QaidaReaderEvent.StopAudio) } }
     val download by viewModel.download.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         onPauseOrDispose { viewModel.onEvent(QaidaReaderEvent.StopAudio) }
