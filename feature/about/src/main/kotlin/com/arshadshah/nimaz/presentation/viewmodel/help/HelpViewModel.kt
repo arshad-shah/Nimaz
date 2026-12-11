@@ -35,6 +35,7 @@ class HelpViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val language: StateFlow<String> = appSettings.appLanguage
+        .catchAndReport(telemetry, DOMAIN, "observe_language") { emit("en") }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "en")
 
     private val query = MutableStateFlow("")

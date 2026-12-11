@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget
 
+import kotlinx.coroutines.CancellationException
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -246,12 +247,16 @@ class WidgetTickReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             try {
                 NextPrayerWidget().updateAll(context)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
                 Log.e("WidgetTickReceiver", "Failed to update NextPrayerWidget", e)
             }
             try {
                 PrayerTimesWidget().updateAll(context)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
                 Log.e("WidgetTickReceiver", "Failed to update PrayerTimesWidget", e)

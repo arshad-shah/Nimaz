@@ -265,6 +265,9 @@ The obligations, in short:
 2. ViewModels inject **`XxxUseCases`**, not repositories or DAOs.
 3. ViewModels expose `StateFlow<XxxUiState>` (immutable `data class`) + a single
    `onEvent(event: XxxEvent)` (sealed interface). No exposed `MutableStateFlow`/`LiveData`.
+   Every coroutine has a failure path that lets cancellation through: `launchSafely` for a
+   launch, `catchAndReport` before every `.stateIn(…)`, and `runCatchingCancellable` (never
+   `runCatching`) around a suspend call — `docs/ARCHITECTURE.md` §4.1.
 4. Repositories return **domain models**; map at the data layer (`Entity.toDomain()` /
    `Model.toEntity()`).
 5. **A binding lives in the module that owns the implementation.** `@Binds` for interface→impl,

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.TextFields
@@ -98,7 +99,7 @@ fun TafseerScreen(
         val highlights = state.highlights
         scope.launch(Dispatchers.Default) {
             val startedAt = System.nanoTime()
-            runCatching {
+            runCatchingCancellable {
                 val file = TafseerPdfExporter.export(
                     context = context,
                     surahName = surahName,

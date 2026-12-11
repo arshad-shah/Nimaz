@@ -363,6 +363,22 @@ Canonical reference: `presentation/viewmodel/help/HelpViewModel.kt` — a featur
 ViewModel in the sub-package layout, with one exhaustive `onEvent`, `Telemetry` injected, and
 `catchAndReport` applied inside its `flatMapLatest` rather than outside it.
 
+**Every coroutine has a failure path, and none of them swallows cancellation.** Three helpers in
+`:core:common`'s `core/monitoring/`, one per shape:
+
+- **`launchSafely` / `launchBestEffort`** for every launch — never a bare `viewModelScope.launch`.
+- **`catchAndReport` before every `.stateIn(viewModelScope, …)`.** `stateIn` launches a collector
+  in `viewModelScope` too, so an upstream Room or DataStore error kills the app exactly as a bare
+  launch would. It terminates the flow, so on a `flatMapLatest` it goes on the **inner** flow, or
+  one failed lesson stops the selection chain for good (`QaidaReaderViewModelTest` pins this).
+  Where the upstream type is non-null and the fallback is `null`, widen it explicitly:
+  `.catchAndReport<Foo?>(…) { emit(null) }`.
+- **`runCatchingCancellable`** wherever `runCatching { }` or a `catch (e: Exception)` would wrap
+  a suspend call. Both catch `CancellationException`, which turns a normal stop (WorkManager
+  ending a job, the user leaving, a `withTimeout`) into a reported crash and a retry. A catch-all
+  in coroutine code is preceded by `catch (c: CancellationException) { throw c }`; a timeout that
+  is an *expected* outcome is caught by name first, as `BootReceiver.onReceive` does.
+
 **A feature gets its own sub-package, holding three files:**
 
 ```

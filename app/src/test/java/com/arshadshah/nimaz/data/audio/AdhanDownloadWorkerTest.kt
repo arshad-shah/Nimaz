@@ -14,6 +14,12 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
+import org.junit.Assert.assertThrows
+import kotlinx.coroutines.CancellationException
+import io.mockk.verify
+import io.mockk.unmockkObject
+import io.mockk.mockkObject
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -157,5 +163,21 @@ class AdhanDownloadWorkerTest {
 
         assertThat(result).isEqualTo(ListenableWorker.Result.success())
         coVerify { audioManager.downloadAdhan(AdhanSound.MISHARY, false, any(), any()) }
+    }
+
+    @Test
+    fun `being stopped by WorkManager is not reported as a crash or retried`() {
+        // WorkManager stops a job by cancelling its coroutine. The catch-all used to catch that
+        // CancellationException, record it as a crash and return Result.retry() — a normal stop
+        // reported as a failure and scheduled to run again.
+        coEvery { audioManager.downloadAdhan(any(), any(), any(), any()) } throws
+            CancellationException("stopped by WorkManager")
+        mockkObject(CrashReporter)
+        try {
+            assertThrows(CancellationException::class.java) { runBlocking { worker().doWork() } }
+            verify(exactly = 0) { CrashReporter.recordException(any()) }
+        } finally {
+            unmockkObject(CrashReporter)
+        }
     }
 }
