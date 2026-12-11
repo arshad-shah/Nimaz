@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.domain.model.PrayerRecord
 import com.arshadshah.nimaz.domain.model.PrayerStats
 import com.arshadshah.nimaz.domain.model.PrayerTimes
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * [selectedDate] has no default on purpose. It read `LocalDate.now()` as a data-class default,
@@ -29,7 +30,8 @@ data class PrayerStatsUiState(
 
 data class QadaPrayersUiState(
     val missedPrayers: List<PrayerRecord> = emptyList(),
-    val groupedByMonth: Map<String, List<PrayerRecord>> = emptyMap(),
+    /** Missed prayers by month; the heading is formatted at the leaf, in the reader's locale. */
+    val groupedByMonth: Map<YearMonth, List<PrayerRecord>> = emptyMap(),
     val totalMissed: Int = 0,
     val isLoading: Boolean = true
 )
