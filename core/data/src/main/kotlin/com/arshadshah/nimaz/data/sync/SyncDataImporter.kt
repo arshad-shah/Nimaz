@@ -39,6 +39,8 @@ import com.arshadshah.nimaz.data.local.database.entity.TasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.entity.TasbihSessionEntity
 import com.arshadshah.nimaz.data.local.database.entity.ZakatHistoryEntity
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
+import com.arshadshah.nimaz.domain.model.PrayerName
+import com.arshadshah.nimaz.domain.model.PrayerStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -266,19 +268,30 @@ class SyncDataImporter @Inject constructor(
 
     // --- Prayer & Fasting ---
 
+    /**
+     * Rows whose prayer or status this build cannot read are **skipped**, not written verbatim.
+     *
+     * Every reader parses them with the lenient `PrayerName.fromString`, which maps anything
+     * unknown to FAJR (and `PrayerStatus.fromString` to PENDING) — so a prayer a newer peer's
+     * build added would be read here as a second Fajr for that day, shadowing the real one.
+     * Known values are written in the canonical lowercase form this device's own rows use, so
+     * the `(date, prayerName)` merge key matches them.
+     */
     private suspend fun importPrayerRecords(incoming: List<SyncPrayerRecord>) {
         val existing = prayerDao.getAllPrayerRecords().associateBy { "${it.date}_${it.prayerName}" }
         val toInsert = mutableListOf<PrayerRecordEntity>()
         for (item in incoming) {
-            val key = "${item.date}_${item.prayerName}"
+            val prayerName = PrayerName.fromStringOrNull(item.prayerName)?.name?.lowercase() ?: continue
+            val status = PrayerStatus.fromStringOrNull(item.status)?.name?.lowercase() ?: continue
+            val key = "${item.date}_$prayerName"
             val local = existing[key]
             if (local == null || item.updatedAt > local.updatedAt) {
                 toInsert.add(
                     PrayerRecordEntity(
                         id = local?.id ?: 0,
                         date = item.date,
-                        prayerName = item.prayerName,
-                        status = item.status,
+                        prayerName = prayerName,
+                        status = status,
                         prayedAt = item.prayedAt,
                         scheduledTime = item.scheduledTime,
                         isJamaah = item.isJamaah,

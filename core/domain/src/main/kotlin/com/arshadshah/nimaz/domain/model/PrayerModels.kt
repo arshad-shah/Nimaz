@@ -52,16 +52,24 @@ enum class PrayerName {
     ISHA;
 
     companion object {
-        fun fromString(value: String): PrayerName {
-            return when (value.lowercase()) {
-                "fajr" -> FAJR
-                "sunrise" -> SUNRISE
-                "dhuhr", "zuhr" -> DHUHR
-                "asr" -> ASR
-                "maghrib" -> MAGHRIB
-                "isha" -> ISHA
-                else -> FAJR
-            }
+        /**
+         * Lenient: anything unrecognised reads as [FAJR]. Right for a stored row this build
+         * wrote, wrong for input from elsewhere — see [fromStringOrNull].
+         */
+        fun fromString(value: String): PrayerName = fromStringOrNull(value) ?: FAJR
+
+        /**
+         * Null for a value this build does not know. The sync importer needs the difference:
+         * a prayer from a newer peer's build would otherwise be written over this device's Fajr.
+         */
+        fun fromStringOrNull(value: String): PrayerName? = when (value.lowercase()) {
+            "fajr" -> FAJR
+            "sunrise" -> SUNRISE
+            "dhuhr", "zuhr" -> DHUHR
+            "asr" -> ASR
+            "maghrib" -> MAGHRIB
+            "isha" -> ISHA
+            else -> null
         }
     }
 
@@ -86,16 +94,18 @@ enum class PrayerStatus {
     NOT_PRAYED;
 
     companion object {
-        fun fromString(value: String): PrayerStatus {
-            return when (value.lowercase()) {
-                "prayed" -> PRAYED
-                "missed" -> MISSED
-                "qada" -> QADA
-                "pending" -> PENDING
-                "late" -> LATE
-                "not_prayed", "notprayed" -> NOT_PRAYED
-                else -> PENDING
-            }
+        /** Lenient: anything unrecognised reads as [PENDING]. See [fromStringOrNull]. */
+        fun fromString(value: String): PrayerStatus = fromStringOrNull(value) ?: PENDING
+
+        /** Null for a value this build does not know, for input from another device. */
+        fun fromStringOrNull(value: String): PrayerStatus? = when (value.lowercase()) {
+            "prayed" -> PRAYED
+            "missed" -> MISSED
+            "qada" -> QADA
+            "pending" -> PENDING
+            "late" -> LATE
+            "not_prayed", "notprayed" -> NOT_PRAYED
+            else -> null
         }
     }
 }

@@ -1716,7 +1716,7 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 | tasbih presets | `name` |
 | tasbih sessions | `startedAt` |
 | makeup fasts | `originalDate` (the missed day) |
-| prayer records | `(date, prayerName)` — was already correct |
+| prayer records | `(date, prayerName)` — was already correct; a row whose prayer or status this build cannot parse (`PrayerName`/`PrayerStatus.fromStringOrNull`) is **skipped**, because every reader's lenient `fromString` turns an unknown prayer into FAJR and a newer peer's prayer would shadow this device's Fajr. Known values are written in canonical lowercase so the key matches local rows |
 | fast records | `date` — was already correct |
 | locations | `(latitude, longitude)` — was already correct |
 
