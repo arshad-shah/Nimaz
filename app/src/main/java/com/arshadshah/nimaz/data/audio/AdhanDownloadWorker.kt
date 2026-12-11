@@ -44,17 +44,23 @@ class AdhanDownloadWorker @AssistedInject constructor(
                 ?.let { AdhanSound.fromName(it) }
                 ?: AdhanSound.MISHARY
 
-            // Download both variants; failures are tolerated per-variant so a
-            // single bad URL doesn't abort the whole job.
-            adhanAudioManager.downloadAdhan(sound, isFajr = false)
-            adhanAudioManager.downloadAdhan(sound, isFajr = true)
+            // Download both variants; one failing never stops the other from being fetched.
+            // `downloadAdhan` reports failure by returning false rather than throwing, which the
+            // job used to ignore: it returned success with nothing on disk, so the retry below
+            // never ran and the prayer fell back to the beep.
+            val regular = adhanAudioManager.downloadAdhan(sound, isFajr = false)
+            val fajr = adhanAudioManager.downloadAdhan(sound, isFajr = true)
 
             // Always ensure the beep fallback exists (generated locally).
             if (!adhanAudioManager.isDownloaded(AdhanSound.SIMPLE_BEEP, false)) {
                 adhanAudioManager.downloadAdhan(AdhanSound.SIMPLE_BEEP, false)
             }
 
-            Result.success()
+            when {
+                regular && fajr -> Result.success()
+                runAttemptCount < MAX_RETRIES -> Result.retry()
+                else -> Result.failure()
+            }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {
@@ -71,8 +77,15 @@ class AdhanDownloadWorker @AssistedInject constructor(
         const val WORK_NAME = "adhan_download_work"
 
         /**
+         * The unique-work name for one sound. Per sound, not one name for all: with a single
+         * name and `KEEP`, a queued default download silently swallowed the request for the
+         * sound the user had just chosen.
+         */
+        fun workName(sound: AdhanSound?): String = "$WORK_NAME:${sound?.name ?: "default"}"
+
+        /**
          * Enqueues a background download. A null [sound] downloads the default
-         * adhan. Existing work is kept so repeated triggers don't pile up.
+         * adhan. Existing work for the same sound is kept so repeated triggers don't pile up.
          */
         fun enqueue(context: Context, sound: AdhanSound?) {
             val data = Data.Builder().apply {
@@ -89,7 +102,7 @@ class AdhanDownloadWorker @AssistedInject constructor(
                 .build()
 
             WorkManager.getInstance(context)
-                .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork(workName(sound), ExistingWorkPolicy.KEEP, request)
         }
     }
 }

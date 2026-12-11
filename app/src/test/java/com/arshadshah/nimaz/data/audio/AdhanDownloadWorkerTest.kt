@@ -154,14 +154,15 @@ class AdhanDownloadWorkerTest {
     }
 
     @Test
-    fun `one variant failing does not abort the other`() {
+    fun `one variant failing does not abort the other, and the job retries for it`() {
         // Downloads are tolerated per variant: a bad Fajr URL must not cost the regular adhan.
         coEvery { audioManager.downloadAdhan(any(), eq(false), any(), any()) } returns true
         coEvery { audioManager.downloadAdhan(any(), eq(true), any(), any()) } returns false
 
         val result = runBlocking { worker().doWork() }
 
-        assertThat(result).isEqualTo(ListenableWorker.Result.success())
+        // A false return is a failure: it used to report success with the Fajr file missing.
+        assertThat(result).isEqualTo(ListenableWorker.Result.retry())
         coVerify { audioManager.downloadAdhan(AdhanSound.MISHARY, false, any(), any()) }
     }
 
