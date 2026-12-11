@@ -1,22 +1,17 @@
 package com.arshadshah.nimaz.presentation.screens.help
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Timelapse
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,100 +29,40 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
-import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
-import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
-import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
-import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazColors
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpEvent
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
-import androidx.compose.foundation.lazy.rememberLazyListState
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpDocumentEvent
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * One step-by-step guide. The guide id is the route's, and [HelpGuideViewModel] reads it from the
+ * destination itself.
+ *
+ * @param onDeepLink a step's breadcrumb key, for the host to resolve into a route.
+ */
 @Composable
 fun HelpGuideScreen(
-    guideId: String,
     onNavigateBack: () -> Unit,
     onDeepLink: (String) -> Unit,
-    viewModel: HelpViewModel = hiltViewModel()
+    viewModel: HelpGuideViewModel = hiltViewModel()
 ) {
-    val state by viewModel.guideState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(guideId) { viewModel.onEvent(HelpEvent.LoadGuide(guideId)) }
-
-    val guide = state.guide
-
-    NimazScreenScaffold(
-        topBar = {
-            NimazBackTopAppBar(
-                title = stringResource(R.string.help_guide_title),
-                onBackClick = onNavigateBack
+    HelpDocumentScaffold(
+        title = stringResource(R.string.help_guide_title),
+        state = state,
+        unavailable = R.string.help_guide_unavailable,
+        onNavigateBack = onNavigateBack,
+        onRetry = { viewModel.onEvent(HelpDocumentEvent.Retry) },
+    ) { guide ->
+        item { HelpGuideHero(guide) }
+        item {
+            HelpStepTimeline(
+                steps = guide.steps,
+                onPathChipClick = { step -> step.deeplinkRoute?.let(onDeepLink) }
             )
         }
-    ) { padding ->
-        val error = state.error
-        when {
-            state.isLoading && guide == null -> {
-                NimazLoadingState(modifier = Modifier.padding(padding))
-            }
-
-            // Before the null-guide branch: a failed load also leaves `guide` null, and
-            // "this guide isn't available" is the wrong thing to say about one that is.
-            error != null -> NimazErrorState(
-                title = stringResource(error.message),
-                message = stringResource(R.string.help_load_failed_body),
-                kind = error.kind,
-                details = error.details,
-                primaryAction = NimazErrorDefaults.retry(
-                    onRetry = { viewModel.onEvent(HelpEvent.Retry) },
-                    label = stringResource(R.string.try_again),
-                ),
-                modifier = Modifier.padding(padding),
-            )
-
-            guide == null -> {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding), contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.help_guide_unavailable),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            else -> {
-                val scrollbarState = rememberLazyListState()
-                NimazScrollbarBox(
-                    state = scrollbarState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                ) {
-                    LazyColumn(
-                        state = scrollbarState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item { HelpGuideHero(guide) }
-                        item {
-                            HelpStepTimeline(
-                                steps = guide.steps,
-                                onPathChipClick = { step -> step.deeplinkRoute?.let(onDeepLink) }
-                            )
-                        }
-                        item { HelpGuideDone() }
-                    }
-                }
-            }
-        }
+        item { HelpGuideDone() }
     }
 }
 
@@ -138,7 +73,7 @@ private fun HelpGuideHero(guide: HelpGuideDetail) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        HelpIconBox(iconKey = "tune", tint = MaterialTheme.colorScheme.primary, boxSize = 52.dp)
+        HelpIconBox(icon = Icons.Filled.Tune, tint = MaterialTheme.colorScheme.primary, boxSize = 52.dp)
         Text(
             text = guide.title,
             style = MaterialTheme.typography.titleMedium,
