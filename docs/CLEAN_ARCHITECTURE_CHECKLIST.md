@@ -574,7 +574,10 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
     (`DuaViewModelLoadScopeTest`)
   - `HelpViewModel.loadTopic` / `loadGuide` — these collect `language.flatMapLatest { … }`, and
     `language` is a `StateFlow`, so the collector never completes however the inner repository
-    flow behaves. (`HelpViewModelLoadScopeTest`)
+    flow behaves. First fixed with a `topicJob` / `guideJob`; since removed at the root — a topic
+    and a guide each have their own ViewModel (`HelpTopicViewModel`, `HelpGuideViewModel`) that
+    reads its one id from the destination's `SavedStateHandle` and exposes a `stateIn` flow, so
+    there is no second load for a handle to cancel. (`HelpDocumentViewModelTest`)
   - `PrayerTrackerViewModel.loadHistory` — the one range loader without a handle, beside a
     `loadForDate` that has always had `dateRecordsJob`. (`PrayerTrackerViewModelHistoryScopeTest`)
   - `HadithViewModel` — `search` / `searchInBook` / `loadBook` / `loadChapter` /

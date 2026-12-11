@@ -9,17 +9,17 @@
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6620 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6631 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2111 | 0.80 | 0.80 | 0 |
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8523 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6573 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1651 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 134 | 13294 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 134 | 13295 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 164 | 33522 | 0.80 | 0.80 | — |
-| `:feature:about` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 22 | 4557 | 0.80 | 0.80 | — |
+| `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 1158 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11389 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4794 | 0.80 | 0.80 | — |
@@ -234,14 +234,32 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
 
 ### `:feature:about`
 
-- **`HelpViewModel`** — screens: `HelpGuideScreen`, `HelpScreen`, `HelpTopicDetailScreen`
+- **`HelpGuideViewModel`** — screens: `HelpGuideScreen`
   - `AppSettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `HelpUseCases` [usecase · :core:domain]
     - `HelpRepository` [port · :core:domain]
       - `HelpRepositoryImpl` [impl · :core:data]
         - `HelpDao` [room · :core:database]
-- **`LicensesViewModel`** — screens: `LicenseDetailScreen`, `LicensesScreen`
+- **`HelpTopicViewModel`** — screens: `HelpTopicDetailScreen`
+  - `AppSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `HelpUseCases` [usecase · :core:domain]
+    - `HelpRepository` [port · :core:domain]
+      - `HelpRepositoryImpl` [impl · :core:data]
+        - `HelpDao` [room · :core:database]
+- **`HelpViewModel`** — screens: `HelpScreen`
+  - `AppSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `HelpUseCases` [usecase · :core:domain]
+    - `HelpRepository` [port · :core:domain]
+      - `HelpRepositoryImpl` [impl · :core:data]
+        - `HelpDao` [room · :core:database]
+- **`LicenseDetailViewModel`** — screens: `LicenseDetailScreen`
+  - `LicensesUseCases` [usecase · :core:domain]
+    - `LibraryRepository` [port · :core:domain]
+      - `LibraryRepositoryImpl` [impl · :app]
+- **`LicensesViewModel`** — screens: `LicensesScreen`
   - `LicensesUseCases` [usecase · :core:domain]
     - `LibraryRepository` [port · :core:domain]
       - `LibraryRepositoryImpl` [impl · :app]

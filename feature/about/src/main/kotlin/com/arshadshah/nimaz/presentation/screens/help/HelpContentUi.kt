@@ -96,7 +96,7 @@ fun helpColor(key: String): Color = when (key) {
 }
 
 @Composable
-fun HelpIconBox(iconKey: String?, tint: Color, boxSize: Dp = 38.dp) {
+fun HelpIconBox(icon: ImageVector, tint: Color, boxSize: Dp = 38.dp) {
     Box(
         modifier = Modifier
             .size(boxSize)
@@ -105,7 +105,7 @@ fun HelpIconBox(iconKey: String?, tint: Color, boxSize: Dp = 38.dp) {
         contentAlignment = Alignment.Center
     ) {
         NimazIcon(
-            imageVector = helpIcon(iconKey),
+            imageVector = icon,
             contentDescription = null,
             tint = tint,
             iconSize = boxSize * 0.55f
@@ -121,7 +121,7 @@ fun HelpTopicTile(topic: HelpTopic, modifier: Modifier = Modifier, onClick: () -
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            HelpIconBox(topic.iconKey, tint)
+            HelpIconBox(helpIcon(topic.iconKey), tint)
             Text(
                 text = topic.title,
                 style = MaterialTheme.typography.titleSmall,
@@ -179,7 +179,7 @@ fun HelpGuideRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HelpIconBox(guide.iconKey, tint, boxSize = 38.dp)
+            HelpIconBox(helpIcon(guide.iconKey), tint)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = guide.title,

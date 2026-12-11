@@ -3,11 +3,12 @@ package com.arshadshah.nimaz.domain.model
 /**
  * A dependency's licence record, in the shape the About screens need.
  *
- * [id] is derived from the Maven coordinate rather than the source object's hash, so a
- * version bump does not change which library a detail route points at.
+ * [coordinate] is its identity — the Maven coordinate (`androidx.compose.ui:ui`), unique in the
+ * catalogue and stable across version bumps, so it is what a detail route and a list key carry.
+ * It replaced an `id` that was this string's 32-bit `hashCode()`: the same key, plus a chance of
+ * collision.
  */
 data class OpenSourceLibrary(
-    val id: Int,
     val name: String,
     val coordinate: String,
     val version: String?,

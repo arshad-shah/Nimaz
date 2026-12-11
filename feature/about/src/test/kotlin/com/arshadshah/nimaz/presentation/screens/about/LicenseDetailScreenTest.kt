@@ -16,8 +16,7 @@ import com.arshadshah.nimaz.domain.model.OpenSourceLibrary
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorKind
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailUiState
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesEvent
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -57,19 +56,16 @@ class LicenseDetailScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val detailState = MutableStateFlow(LicenseDetailUiState())
-    private val events = mutableListOf<LicensesEvent>()
 
-    private val viewModel: LicensesViewModel = mockk(relaxed = true) {
-        every { this@mockk.detailState } returns this@LicenseDetailScreenTest.detailState
-        every { onEvent(any()) } answers { events += firstArg<LicensesEvent>() }
+    private val viewModel: LicenseDetailViewModel = mockk(relaxed = true) {
+        every { state } returns detailState
     }
 
     private var backs = 0
 
-    private fun setContent(libraryId: Int = 1) {
+    private fun setContent() {
         composeRule.setThemedContent {
             LicenseDetailScreen(
-                libraryId = libraryId,
                 onNavigateBack = { backs++ },
                 viewModel = viewModel,
             )
@@ -89,7 +85,6 @@ class LicenseDetailScreenTest {
             LibraryLicense("Apache License 2.0", url = null, content = LICENCE_TEXT),
         ),
     ) = OpenSourceLibrary(
-        id = 1,
         name = name,
         coordinate = coordinate,
         version = version,
@@ -100,14 +95,6 @@ class LicenseDetailScreenTest {
 
     private fun loaded(library: OpenSourceLibrary = library()) =
         LicenseDetailUiState(library = library, isLoading = false)
-
-    @Test
-    fun `opening the screen asks for the library the route named`() {
-        detailState.value = loaded()
-        setContent(libraryId = 42)
-
-        assertThat(events).contains(LicensesEvent.LoadLibrary(42))
-    }
 
     @Test
     fun `a fully described library reports every field it published`() {

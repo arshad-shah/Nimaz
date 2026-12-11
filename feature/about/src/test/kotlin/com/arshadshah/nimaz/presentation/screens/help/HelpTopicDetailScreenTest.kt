@@ -17,9 +17,9 @@ import com.arshadshah.nimaz.domain.model.HelpItem
 import com.arshadshah.nimaz.domain.model.HelpTopic
 import com.arshadshah.nimaz.domain.model.HelpTopicDetail
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpEvent
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicUiState
-import com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpDocumentEvent
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpDocumentUiState
+import com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -54,20 +54,19 @@ class HelpTopicDetailScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val topicState = MutableStateFlow(HelpTopicUiState())
-    private val events = mutableListOf<HelpEvent>()
+    private val topicState = MutableStateFlow(HelpDocumentUiState<HelpTopicDetail>())
+    private val events = mutableListOf<HelpDocumentEvent>()
 
-    private val viewModel: HelpViewModel = mockk(relaxed = true) {
-        every { this@mockk.topicState } returns this@HelpTopicDetailScreenTest.topicState
-        every { onEvent(any()) } answers { events += firstArg<HelpEvent>() }
+    private val viewModel: HelpTopicViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@HelpTopicDetailScreenTest.topicState
+        every { onEvent(any()) } answers { events += firstArg<HelpDocumentEvent>() }
     }
 
     private val guidesOpened = mutableListOf<String>()
 
-    private fun setContent(topicId: String = "prayer", itemId: String? = null) {
+    private fun setContent(itemId: String? = null) {
         composeRule.setThemedContent {
             HelpTopicDetailScreen(
-                topicId = topicId,
                 expandedItemId = itemId,
                 onNavigateBack = {},
                 onOpenGuide = { guidesOpened += it },
@@ -114,19 +113,9 @@ class HelpTopicDetailScreenTest {
         )
 
     @Test
-    fun `opening the screen asks for the topic it was routed to`() {
-        topicState.value = HelpTopicUiState(detail = detail(), isLoading = false)
-        setContent(topicId = "qibla")
-
-        // The route argument, not a default: the screen is one destination reused for every
-        // topic, so the id is the whole of what distinguishes one visit from another.
-        assertThat(events).contains(HelpEvent.LoadTopic("qibla"))
-    }
-
-    @Test
     fun `a loaded topic shows its hero and both sections`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(
+        topicState.value = HelpDocumentUiState(
+            content = detail(
                 questions = listOf(question("q1", "When is Fajr?", "At dawn.")),
                 guides = listOf(guide("g1", "Set a prayer alert")),
             ),
@@ -145,8 +134,8 @@ class HelpTopicDetailScreenTest {
     fun `a topic with no guides renders no step-by-step heading`() {
         // Content this build did not write: a topic that is all questions is a shape the
         // renderer meets, and an empty heading reads as content that failed to load.
-        topicState.value = HelpTopicUiState(
-            detail = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
             isLoading = false,
         )
         setContent()
@@ -157,7 +146,7 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a topic with neither questions nor guides still renders its hero`() {
-        topicState.value = HelpTopicUiState(detail = detail(subtitle = ""), isLoading = false)
+        topicState.value = HelpDocumentUiState(content = detail(subtitle = ""), isLoading = false)
         setContent()
 
         // The title is on the app bar as well as on the hero, so both nodes carry it.
@@ -168,8 +157,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `an answer is hidden until its question is tapped`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
             isLoading = false,
         )
         setContent()
@@ -183,8 +172,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a question says whether its answer is open or closed (U28)`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(questions = listOf(question("q1", "When is Fajr?", "At dawn."))),
             isLoading = false,
         )
         setContent()
@@ -199,8 +188,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `several questions each expand on their own`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(
+        topicState.value = HelpDocumentUiState(
+            content = detail(
                 questions = listOf(
                     question("q1", "When is Fajr?", "At dawn."),
                     question("q2", "Why did the adhan not play?", "Check the alert style."),
@@ -221,8 +210,8 @@ class HelpTopicDetailScreenTest {
     fun `opened at a question, that answer is already showing and the others stay shut`() {
         // A settings picker's "How it works" lands here with the answer it is about: the reader
         // asked one question, so the page opens on that one rather than on a list to search.
-        topicState.value = HelpTopicUiState(
-            detail = detail(
+        topicState.value = HelpDocumentUiState(
+            content = detail(
                 questions = listOf(
                     question("q1", "When is Fajr?", "At dawn."),
                     question("q2", "Why are there two Asr times?", "Two shadow lengths."),
@@ -238,8 +227,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a guide row opens that guide`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(guides = listOf(guide("g1", "Set a prayer alert"), guide("g2", "Fix qibla"))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(guides = listOf(guide("g1", "Set a prayer alert"), guide("g2", "Fix qibla"))),
             isLoading = false,
         )
         setContent()
@@ -251,8 +240,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a guide with no estimate says step-by-step instead of a time`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(guides = listOf(guide("g1", "Set a prayer alert", minutes = null))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(guides = listOf(guide("g1", "Set a prayer alert", minutes = null))),
             isLoading = false,
         )
         setContent()
@@ -262,8 +251,8 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a guide with an estimate reports it`() {
-        topicState.value = HelpTopicUiState(
-            detail = detail(guides = listOf(guide("g1", "Set a prayer alert", minutes = 5))),
+        topicState.value = HelpDocumentUiState(
+            content = detail(guides = listOf(guide("g1", "Set a prayer alert", minutes = 5))),
             isLoading = false,
         )
         setContent()
@@ -275,8 +264,8 @@ class HelpTopicDetailScreenTest {
     fun `a failed load says the load failed, not that the topic is missing`() {
         // Both leave `detail` null. Only the branch order tells them apart, and getting it
         // wrong blames the catalogue for a transient failure.
-        topicState.value = HelpTopicUiState(
-            detail = null,
+        topicState.value = HelpDocumentUiState(
+            content = null,
             isLoading = false,
             error = UiError(message = R.string.help_topic_load_failed),
         )
@@ -288,7 +277,7 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `the failed load can be retried`() {
-        topicState.value = HelpTopicUiState(
+        topicState.value = HelpDocumentUiState(
             isLoading = false,
             error = UiError(message = R.string.help_topic_load_failed),
         )
@@ -296,7 +285,7 @@ class HelpTopicDetailScreenTest {
 
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
 
-        assertThat(events).contains(HelpEvent.Retry)
+        assertThat(events).contains(HelpDocumentEvent.Retry)
     }
 
     @Test
@@ -304,7 +293,7 @@ class HelpTopicDetailScreenTest {
         // The spinner animates forever, so the clock is pinned before `setContent` — otherwise
         // `waitForIdle` never returns. Only this test renders a loading state.
         composeRule.mainClock.autoAdvance = false
-        topicState.value = HelpTopicUiState(detail = null, isLoading = true)
+        topicState.value = HelpDocumentUiState(content = null, isLoading = true)
         setContent()
 
         // "This topic is unavailable" during the load would be a verdict delivered before the
@@ -314,7 +303,7 @@ class HelpTopicDetailScreenTest {
 
     @Test
     fun `a topic that is genuinely absent says so`() {
-        topicState.value = HelpTopicUiState(detail = null, isLoading = false, error = null)
+        topicState.value = HelpDocumentUiState(content = null, isLoading = false, error = null)
         setContent()
 
         composeRule.onNodeWithText(string(R.string.help_topic_unavailable)).assertExists()
