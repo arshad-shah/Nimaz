@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
@@ -29,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
@@ -87,12 +90,7 @@ class AboutScreenTest {
             Harness(controller) {
                 AboutScreen(
                     onNavigateBack = { taps += "back" },
-                    onNavigateToPrivacyPolicy = { taps += "privacy" },
-                    onNavigateToTerms = { taps += "terms" },
                     onNavigateToLicenses = { taps += "licenses" },
-                    onRateApp = { taps += "rate" },
-                    onShareApp = { taps += "share" },
-                    onContactUs = { taps += "contact" },
                 )
             }
         }
@@ -134,14 +132,32 @@ class AboutScreenTest {
 
     @Test
     fun `each link row does its own thing`() {
+        // About opens its own pages and writes its own mail; only the licence list is navigation.
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.contact_support)).performClick()
         composeRule.onNodeWithText(string(R.string.privacy_policy)).performClick()
         composeRule.onNodeWithText(string(R.string.terms_of_service)).performClick()
         composeRule.onNodeWithText(string(R.string.open_source_licenses)).performClick()
 
-        assertThat(taps).containsExactly("contact", "privacy", "terms", "licenses").inOrder()
+        assertThat(openedUris).containsExactly(
+            "https://nimaz.arshadshah.com/privacy",
+            "https://nimaz.arshadshah.com/terms",
+        ).inOrder()
+        assertThat(taps).containsExactly("licenses")
+    }
+
+    @Test
+    fun `contacting support writes a mail to the support address`() {
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.contact_support)).performClick()
+
+        val mail = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .nextStartedActivity
+        assertThat(mail.action).isEqualTo(Intent.ACTION_SENDTO)
+        assertThat(mail.data.toString()).isEqualTo("mailto:" + string(R.string.contact_email))
+        assertThat(mail.getStringExtra(Intent.EXTRA_SUBJECT))
+            .isEqualTo(string(R.string.contact_email_subject))
     }
 
     @Test
@@ -173,13 +189,25 @@ class AboutScreenTest {
     }
 
     @Test
-    fun `the quick actions rate and share`() {
+    fun `share opens the invite sheet in place`() {
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.about_share)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.share_app_title)).assertIsDisplayed()
+        assertThat(taps).isEmpty()
+    }
+
+    @Test
+    fun `rate is absorbed rather than navigating`() {
+        // The Play review flow cannot complete without Play services; what must hold is that the
+        // tap neither throws out of the composition nor leaves the screen.
         setContent()
 
         composeRule.onNodeWithText(string(R.string.about_rate)).performClick()
-        composeRule.onNodeWithText(string(R.string.about_share)).performClick()
+        composeRule.waitForIdle()
 
-        assertThat(taps).containsExactly("rate", "share").inOrder()
+        assertThat(taps).isEmpty()
     }
 
     @Test

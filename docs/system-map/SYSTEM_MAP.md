@@ -19,7 +19,7 @@
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 164 | 33511 | 0.80 | 0.80 | — |
-| `:feature:about` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 24 | 4572 | 0.80 | 0.80 | — |
+| `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 1158 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11370 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4787 | 0.80 | 0.80 | — |
@@ -234,7 +234,21 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
 
 ### `:feature:about`
 
-- **`HelpViewModel`** — screens: `HelpGuideScreen`, `HelpScreen`, `HelpTopicDetailScreen`
+- **`HelpGuideViewModel`** — screens: `HelpGuideScreen`
+  - `AppSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `HelpUseCases` [usecase · :core:domain]
+    - `HelpRepository` [port · :core:domain]
+      - `HelpRepositoryImpl` [impl · :core:data]
+        - `HelpDao` [room · :core:database]
+- **`HelpTopicViewModel`** — screens: `HelpTopicDetailScreen`
+  - `AppSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `HelpUseCases` [usecase · :core:domain]
+    - `HelpRepository` [port · :core:domain]
+      - `HelpRepositoryImpl` [impl · :core:data]
+        - `HelpDao` [room · :core:database]
+- **`HelpViewModel`** — screens: `HelpScreen`
   - `AppSettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `HelpUseCases` [usecase · :core:domain]

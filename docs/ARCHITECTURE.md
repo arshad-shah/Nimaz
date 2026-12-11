@@ -467,10 +467,16 @@ Rules:
 - Expose immutable state as `StateFlow<XxxUiState>` via `asStateFlow()`. A ViewModel
   **may** expose more than one `StateFlow` when a feature has genuinely distinct
   sub-screens (e.g. a list state and a detail state) — that is the established house
-  style. Keep each one an immutable `data class`. **That holds only while both screens share
-  one back-stack entry.** A detail with its own `Route` gets its own `hiltViewModel()`, so a
-  shared class leaves half of every instance unused: give it its own ViewModel that reads the
-  route argument from `SavedStateHandle` (`LicenseDetailViewModel`).
+  style. Keep each one an immutable `data class`. **That holds only while the screens share one
+  back-stack entry.** Each destination gets its own `hiltViewModel()`, so one class serving several
+  only makes every instance carry (and run) the others' state and pipelines. Help was that shape —
+  a topic screen also ran the topic-list query and the search pipeline — and is now `HelpViewModel`
+  (home) plus `HelpTopicViewModel` / `HelpGuideViewModel`; Licenses split the same way
+  (`LicensesViewModel` + `LicenseDetailViewModel`).
+- A destination whose content is named by a **route argument** reads it from the
+  `SavedStateHandle` (keyed by the route's property name, e.g. `Route.HelpGuide::guideId.name`)
+  and starts loading with the ViewModel. One instance then only ever holds one request, so no
+  `Job` bookkeeping is needed for it (`HelpDocumentViewModel`).
 - Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
   screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
   ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).

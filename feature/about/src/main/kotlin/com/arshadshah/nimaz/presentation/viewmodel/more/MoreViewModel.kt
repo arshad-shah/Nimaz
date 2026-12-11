@@ -73,10 +73,12 @@ class MoreViewModel @Inject constructor(
     private val _state = MutableStateFlow(MoreUiState())
     val state: StateFlow<MoreUiState> = _state.asStateFlow()
 
+    // The next worship reminder is not resolved here: the screen dispatches `Refresh` every time
+    // it comes into view, its first appearance included, so resolving it at construction as well
+    // ran the resolver twice on every visit to More.
     init {
         observePins()
         observeReportedState()
-        refreshNextWorship()
     }
 
     fun onEvent(event: MoreEvent) {
@@ -170,7 +172,7 @@ class MoreViewModel @Inject constructor(
      *
      * Its own launch, not part of the combine: the resolver is a suspend computation over a dozen
      * settings, and folding it into a flow that re-emits whenever any other figure changes would
-     * run it far more often than a menu subtitle is worth. The screen asks again on resume.
+     * run it far more often than a menu subtitle is worth. The screen asks on every resume.
      */
     private fun refreshNextWorship() {
         launchBestEffort(telemetry, FEATURE, "next_worship") {

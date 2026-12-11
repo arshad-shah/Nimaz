@@ -3535,6 +3535,162 @@
       "com.arshadshah.nimaz.domain.repository.HelpRepository"
      ],
      [
+      "com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HelpUseCases"
+     ]
+    ],
+    "file": "feature/about/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/help/HelpDocumentViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HelpDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HelpDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HelpRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HelpRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HelpRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "AppSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HelpUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HelpUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.help.HelpGuideViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:about",
+      "name": "HelpGuideViewModel"
+     }
+    ],
+    "screens": [
+     "HelpGuideScreen"
+    ],
+    "viewModel": "HelpGuideViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HelpDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HelpRepository",
+      "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.HelpUseCases",
+      "com.arshadshah.nimaz.domain.repository.HelpRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HelpUseCases"
+     ]
+    ],
+    "file": "feature/about/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/help/HelpDocumentViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HelpDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HelpDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HelpRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HelpRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HelpRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "AppSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HelpUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HelpUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.help.HelpTopicViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:about",
+      "name": "HelpTopicViewModel"
+     }
+    ],
+    "screens": [
+     "HelpTopicDetailScreen"
+    ],
+    "viewModel": "HelpTopicViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HelpDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HelpRepository",
+      "com.arshadshah.nimaz.data.repository.HelpRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.HelpUseCases",
+      "com.arshadshah.nimaz.domain.repository.HelpRepository"
+     ],
+     [
       "com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.AppSettings"
      ],
@@ -3590,9 +3746,7 @@
      }
     ],
     "screens": [
-     "HelpGuideScreen",
-     "HelpScreen",
-     "HelpTopicDetailScreen"
+     "HelpScreen"
     ],
     "viewModel": "HelpViewModel"
    },
@@ -9800,8 +9954,8 @@
    },
    "dir": "feature/about",
    "kind": "feature",
-   "ktFiles": 24,
-   "lines": 4572,
+   "ktFiles": 27,
+   "lines": 4356,
    "manifest": {
     "components": 0,
     "present": false
@@ -9810,7 +9964,6 @@
    "path": ":feature:about",
    "plugins": [
     "nimaz.android.feature",
-    "kotlin-parcelize",
     "jacoco"
    ]
   },

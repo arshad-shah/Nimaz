@@ -1,8 +1,5 @@
 plugins {
     id("nimaz.android.feature")
-    // `AdaptiveMoreScreen`'s two-pane navigator persists which detail pane is showing, so its
-    // args type is @Parcelize.
-    id("kotlin-parcelize")
     // Merged into :app:jacocoTestReport via `coverageModules`. A module that leaves :app without
     // this makes the reported coverage rise by measuring less.
     jacoco
@@ -30,10 +27,10 @@ android {
  * by #610 — the sixth Compose module in a row to hold 80/80, so nothing is softened here. The
  * module started this pass at 17.8% lines / 23.0% branches, with nine screen files at zero.
  *
- * **What is left uncovered is one thing, and it is structural.** 122 of the 143 uncovered lines
- * are the seven destination bodies inside `aboutGraph`: each builds a screen with its navigation
- * lambdas, and none of it runs until a composed `NavHost` reaches the destination — which resolves
- * `MoreViewModel`, `HelpViewModel` and `LicensesViewModel` through `hiltViewModel()` on a
+ * **What is left uncovered is mostly one thing, and it is structural:** the seven destination
+ * bodies inside `aboutGraph`. Each builds a screen with its navigation lambdas, and none of it runs
+ * until a composed `NavHost` reaches the destination — which resolves the about ViewModels
+ * through `hiltViewModel()` on a
  * *`NavBackStackEntry`* owner, and that path constructs a `HiltViewModelFactory` against the
  * hosting activity before the store is ever consulted. A library module has no Hilt-injected
  * activity to give it. `AboutGraphTest` covers the registration those bodies hang off — the
