@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.domain.usecase.notification
 
+import com.arshadshah.nimaz.core.common.IoDispatcher
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
@@ -9,7 +10,6 @@ import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.enabledPrayerTypes
 import com.arshadshah.nimaz.domain.repository.preReminderMinutesByPrayer
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -38,22 +38,17 @@ import javax.inject.Inject
  * Reading DataStore here closes both, and being a use case means no ViewModel can reintroduce
  * either by passing its own state in — there is nothing to pass.
  */
-class RescheduleNotificationsUseCase internal constructor(
+class RescheduleNotificationsUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val scheduler: PrayerAlarmScheduler,
     /**
-     * Where the scheduler call runs. It is blocking — `AlarmManager` IPC per alarm, and the
-     * khatam/worship preference reads inside it — and the settings screens call this from the
-     * main thread, so toggling a switch stalled a frame for every rebuild (S11).
+     * Where the scheduler call runs. It is blocking — `AlarmManager` IPC per alarm — and the
+     * settings screens call this from the main thread, so toggling a switch stalled a frame for
+     * every rebuild (S11). Injected rather than `Dispatchers.IO`, which a secondary constructor
+     * used to hard-code, so a test of a caller can keep the whole re-arm on its own scheduler.
      */
-    private val dispatcher: CoroutineDispatcher,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
-
-    @Inject
-    constructor(
-        settingsRepository: SettingsRepository,
-        scheduler: PrayerAlarmScheduler,
-    ) : this(settingsRepository, scheduler, Dispatchers.IO)
 
     suspend operator fun invoke() {
         val prefs = settingsRepository.userPreferences.first()

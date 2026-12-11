@@ -113,6 +113,7 @@ internal fun SettingsEvent.asSettingChange(): Pair<String, String>? = when (this
     // -- Not setting changes ---------------------------------------------------
     is SettingsEvent.PreviewAdhanSound,
     SettingsEvent.StopAdhanPreview,
+    SettingsEvent.ClearAdhanPreviewError,
     SettingsEvent.StopReciterPreview,
     SettingsEvent.TestNotification,
     SettingsEvent.TestAllNotifications,

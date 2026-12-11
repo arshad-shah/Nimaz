@@ -25,6 +25,8 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +69,9 @@ class NearbyConnectionsManagerTest {
     private lateinit var client: ConnectionsClient
     private lateinit var manager: NearbyConnectionsManager
 
+    /** Stands in for the application scope the stream read is launched on. */
+    private val testScope = TestScope()
+
     private val lifecycle = slot<ConnectionLifecycleCallback>()
     private val discovery = slot<EndpointDiscoveryCallback>()
     private val payloads = slot<PayloadCallback>()
@@ -91,7 +96,7 @@ class NearbyConnectionsManagerTest {
         every { client.acceptConnection(any(), capture(payloads)) } returns Tasks.forResult(null)
         every { client.sendPayload(any<String>(), capture(sent)) } returns Tasks.forResult(null)
 
-        manager = NearbyConnectionsManager(context)
+        manager = NearbyConnectionsManager(context, testScope)
         manager.setOnDataReceived { received += it }
         manager.setOnSignalReceived { signals += it }
     }
@@ -103,7 +108,7 @@ class NearbyConnectionsManagerTest {
 
     @Test
     fun `a device starts idle and advertises when asked`() {
-        assertThat(NearbyConnectionsManager(context).connectionState.value)
+        assertThat(NearbyConnectionsManager(context, testScope).connectionState.value)
             .isEqualTo(ConnectionState.Idle)
 
         manager.startAdvertising("Pixel")
@@ -741,10 +746,12 @@ class NearbyConnectionsManagerTest {
         }
     }
 
-    /** The stream is read off the main thread, so the assertion has to wait for it. */
+    /**
+     * The stream is read on the injected application scope — here [testScope] — so run it to the
+     * end, then require [condition]. It used to poll a raw background thread with `Thread.sleep`.
+     */
     private fun awaitUntil(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 5_000_000_000L
-        while (!condition() && System.nanoTime() < deadline) Thread.sleep(5)
+        testScope.advanceUntilIdle()
         assertThat(condition()).isTrue()
     }
 

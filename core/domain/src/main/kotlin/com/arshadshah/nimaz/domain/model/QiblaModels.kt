@@ -17,7 +17,8 @@ data class CompassData(
     val pitch: Float = 0f,         // Device tilt forward/backward
     val roll: Float = 0f,          // Device tilt left/right
     val accuracy: CompassAccuracy = CompassAccuracy.MEDIUM,
-    val timestamp: Long = System.currentTimeMillis()
+    /** When the reading was taken. No default — the sensor callback stamps it from a `Clock`. */
+    val timestamp: Long,
 )
 
 enum class CompassAccuracy {

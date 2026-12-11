@@ -23,6 +23,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
+import java.time.Clock
 
 @HiltViewModel
 class SearchSettingsViewModel @Inject constructor(
@@ -30,6 +31,12 @@ class SearchSettingsViewModel @Inject constructor(
     private val searchSettings: SearchSettings,
     searchPreferences: ObserveSearchPreferencesUseCase,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -192,7 +199,7 @@ class SearchSettingsViewModel @Inject constructor(
             onFailure = { _uiState.update { it.copy(consentFailed = true) } },
         ) {
             aiSettings.setAiAskEnabled(true)
-            aiSettings.setAiConsentTimestamp(System.currentTimeMillis())
+            aiSettings.setAiConsentTimestamp(clock.millis())
             telemetry.settingChanged("ai_ask", "on")
             _uiState.update { it.copy(showConsentSheet = false, consentFailed = false) }
         }

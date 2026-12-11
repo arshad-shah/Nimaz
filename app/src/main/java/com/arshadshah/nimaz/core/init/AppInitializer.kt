@@ -5,6 +5,7 @@ import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
+import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.LocaleHelper
 import com.arshadshah.nimaz.core.util.PrayerRescheduler
 import com.arshadshah.nimaz.data.announcement.AnnouncementBootstrap
@@ -17,8 +18,6 @@ import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,11 +39,15 @@ class AppInitializer @Inject constructor(
     private val announcementBootstrap: AnnouncementBootstrap,
     private val userDataMigrator: UserDataMigrator,
     private val widgetSettingsWatcher: WidgetSettingsWatcher,
+    /**
+     * Start-up outlives the Activity that asked for it, so it runs on the process scope rather
+     * than one built here — which also lets a test drive it with a `TestScope` instead of
+     * polling `isReady` on a real thread.
+     */
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val _isReady = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
-
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val fullStarted = AtomicBoolean(false)
 

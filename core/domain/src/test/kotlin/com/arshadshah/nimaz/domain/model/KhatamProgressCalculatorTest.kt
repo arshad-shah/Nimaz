@@ -226,7 +226,7 @@ class KhatamProgressCalculatorTest {
             name = "Test",
             dailyTarget = 100,
             totalAyahsRead = 1000,
-            startedAt = now - 10 * day,
+            startedAt = now - 10 * day, createdAt = 0L, updatedAt = 0L,
         )
         val juz = List(30) { i ->
             JuzProgressInfo(juzNumber = i + 1, totalAyahs = 200, readAyahs = if (i < 5) 200 else 0)
@@ -247,7 +247,7 @@ class KhatamProgressCalculatorTest {
     @Test
     fun `current juz is the first incomplete one, not completed plus one`() {
         val khatam = Khatam(id = 1, name = "Out of order", totalAyahsRead = 200,
-            startedAt = now - 5 * day)
+            startedAt = now - 5 * day, createdAt = 0L, updatedAt = 0L)
         // Only the LAST juz is finished — reading out of order.
         val juz = List(30) { i ->
             JuzProgressInfo(juzNumber = i + 1, totalAyahs = 200,
@@ -264,7 +264,7 @@ class KhatamProgressCalculatorTest {
     @Test
     fun `current juz advances past finished juz read in order`() {
         val khatam = Khatam(id = 1, name = "In order", totalAyahsRead = 1400,
-            startedAt = now - 7 * day)
+            startedAt = now - 7 * day, createdAt = 0L, updatedAt = 0L)
         val juz = List(30) { i ->
             JuzProgressInfo(juzNumber = i + 1, totalAyahs = 200,
                 readAyahs = if (i < 7) 200 else 0)
@@ -282,7 +282,7 @@ class KhatamProgressCalculatorTest {
             id = 1,
             name = "Done",
             totalAyahsRead = Khatam.TOTAL_QURAN_AYAHS,
-            startedAt = now - 30 * day,
+            startedAt = now - 30 * day, createdAt = 0L, updatedAt = 0L,
         )
         val juz = List(30) { i ->
             JuzProgressInfo(juzNumber = i + 1, totalAyahs = 200, readAyahs = 200)

@@ -1,14 +1,12 @@
 package com.arshadshah.nimaz.data.widget
 
-import com.arshadshah.nimaz.core.common.IoDispatcher
+import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.WidgetRefresher
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -38,10 +36,9 @@ class WidgetSettingsWatcher @Inject constructor(
     private val prayerRepository: PrayerRepository,
     private val settingsRepository: SettingsRepository,
     private val widgetRefresher: WidgetRefresher,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    /** The collection lives as long as the process, so it runs on the process scope. */
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
-
-    private val scope = CoroutineScope(dispatcher + SupervisorJob())
 
     fun start() {
         scope.launch {

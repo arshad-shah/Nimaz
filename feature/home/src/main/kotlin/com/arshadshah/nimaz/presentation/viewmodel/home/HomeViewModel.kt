@@ -63,6 +63,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Instant
+import java.time.Clock
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -81,6 +82,12 @@ class HomeViewModel @Inject constructor(
     private val observeEventCards: ObserveEventCardsUseCase,
     private val nextWorshipResolver: NextWorshipResolver,
     private val todayProvider: TodayProvider,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -352,7 +359,7 @@ class HomeViewModel @Inject constructor(
      * Loads a dua matching the current time of day (morning / evening / before
      * sleep adhkar) and rotates the specific dua daily within that category.
      */
-    private fun loadDailyDua(hourOfDay: Int = LocalTime.now().hour) {
+    private fun loadDailyDua(hourOfDay: Int = LocalTime.now(clock).hour) {
         dailyDuaHour = hourOfDay
         dailyDuaJob?.cancel()
         dailyDuaJob = launchSafely(telemetry, AppAnalytics.Feature.HOME, "load_daily_dua") {
@@ -455,7 +462,7 @@ class HomeViewModel @Inject constructor(
             val newStatus =
                 if (currentStatus == PrayerStatus.PRAYED) PrayerStatus.NOT_PRAYED else PrayerStatus.PRAYED
             val prayedAt =
-                if (newStatus == PrayerStatus.PRAYED) System.currentTimeMillis() else null
+                if (newStatus == PrayerStatus.PRAYED) clock.millis() else null
 
             prayerUseCases.updatePrayerStatus(todayEpoch, prayerName, newStatus, prayedAt, false)
             // `prayerTracked`, not `featureUsed`. The generic call recorded that *a* prayer
@@ -487,7 +494,7 @@ class HomeViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.HOME, "set_prayer_status") {
             val prayerName = PrayerName.valueOf(prayerType.name)
             val todayEpoch = todayProvider.today().toUtcMidnightMillis()
-            val prayedAt = if (status == PrayerStatus.PRAYED || status == PrayerStatus.LATE) System.currentTimeMillis() else null
+            val prayedAt = if (status == PrayerStatus.PRAYED || status == PrayerStatus.LATE) clock.millis() else null
             prayerUseCases.updatePrayerStatus(todayEpoch, prayerName, status, prayedAt, false)
             telemetry.prayerTracked(prayerName.name, status.name, isJamaah = false)
             _prayerRecords.update { it + (prayerName to status) }
@@ -716,7 +723,7 @@ class HomeViewModel @Inject constructor(
                         if (expiry == null) {
                             FALLBACK_WORSHIP_RECHECK_MS
                         } else {
-                            java.time.Duration.between(LocalDateTime.now(), expiry)
+                            java.time.Duration.between(LocalDateTime.now(clock), expiry)
                                 .toMillis()
                                 .coerceIn(MIN_WORSHIP_RECHECK_MS, FALLBACK_WORSHIP_RECHECK_MS)
                         }
@@ -739,7 +746,7 @@ class HomeViewModel @Inject constructor(
         // escaping exception would reach the uncaught handler and crash the app.
         // The card is optional — on failure we simply show nothing.
         val card = runCatchingCancellable {
-            val now = LocalDateTime.now()
+            val now = LocalDateTime.now(clock)
             val cached = worshipOccurrence
             // An occurrence stays valid until its window closes (or its event, if it has no
             // window) — not merely until its event begins. Re-resolving on `eventAt` alone would

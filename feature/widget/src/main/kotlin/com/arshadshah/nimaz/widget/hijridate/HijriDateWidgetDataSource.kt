@@ -29,7 +29,7 @@ class HijriDateWidgetDataSource @Inject constructor(
 
     suspend fun load(): HijriDateData {
         val offset = settingsRepository.hijriDayOffset.first()
-        val hijriDate = HijriDateCalculator.today(offset)
+        val hijriDate = HijriDateCalculator.today(offset, todayProvider.today())
 
         // See the class KDoc: the offset is applied to the Gregorian half too. Preserved.
         val today = todayProvider.today().plusDays(offset.toLong())

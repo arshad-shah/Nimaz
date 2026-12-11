@@ -68,9 +68,10 @@ class QaidaReaderViewModel @Inject constructor(
     private var downloadJob: Job? = null
     private val _cacheBytes = MutableStateFlow(0L)
     val cacheBytes: StateFlow<Long> = _cacheBytes.asStateFlow()
+    /** A read-only query (where a lesson resumes), so it stays a function rather than an event. */
     fun resumeCell(lessonId: Int): Int? = journey?.resumeCell(lessonId)
-    fun savePosition(cell: QaidaCell) { journey?.setResume(cell.lessonId,cell.id) }
-    fun refreshCacheSize() {
+    private fun savePosition(cell: QaidaCell) { journey?.setResume(cell.lessonId,cell.id) }
+    private fun refreshCacheSize() {
         launchBestEffort(telemetry, AppAnalytics.Feature.QAIDA, "cache_size") { _cacheBytes.value = lessonAudio?.sizeBytes() ?: 0L }
     }
 
@@ -200,6 +201,8 @@ class QaidaReaderViewModel @Inject constructor(
                 }
             }
             QaidaReaderEvent.DismissCelebration -> _celebration.value = null
+            is QaidaReaderEvent.SavePosition -> savePosition(event.cell)
+            QaidaReaderEvent.RefreshCacheSize -> refreshCacheSize()
             is QaidaReaderEvent.SetSlow -> updateSettings(settings.value.copy(slowPlayback = event.enabled))
             is QaidaReaderEvent.SetTransliteration -> updateSettings(settings.value.copy(showTransliteration = event.enabled))
             QaidaReaderEvent.RetryAudio -> lessonContent.value?.let { prepareAudio(it, refresh = true) }

@@ -45,7 +45,7 @@ class KhatamEditFormTest {
         name = "Stored name",
         notes = "Stored notes",
         dailyTarget = 20,
-        totalAyahsRead = 100,
+        totalAyahsRead = 100, createdAt = 0L, updatedAt = 0L,
     )
 
     @Before

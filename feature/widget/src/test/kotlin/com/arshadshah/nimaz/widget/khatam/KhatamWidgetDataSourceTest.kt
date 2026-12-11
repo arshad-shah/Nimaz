@@ -35,7 +35,7 @@ class KhatamWidgetDataSourceTest {
         name = name,
         isActive = true,
         dailyTarget = dailyTarget,
-        totalAyahsRead = totalAyahsRead,
+        totalAyahsRead = totalAyahsRead, createdAt = 0L, updatedAt = 0L,
     )
 
     private fun snapshot(khatam: Khatam, insights: KhatamInsights) = mockk<KhatamDetailSnapshot> {

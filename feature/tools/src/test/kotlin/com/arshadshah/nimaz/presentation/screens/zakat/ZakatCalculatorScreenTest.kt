@@ -412,7 +412,7 @@ class ZakatCalculatorScreenTest {
                 nisabType = NisabType.GOLD,
                 nisabValue = 5_686.20,
                 isAboveNisab = false,
-                zakatDue = 0.0,
+                zakatDue = 0.0, calculatedAt = 0L,
             ),
         )
         render()

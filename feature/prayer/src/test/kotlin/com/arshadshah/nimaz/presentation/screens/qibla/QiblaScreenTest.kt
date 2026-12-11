@@ -138,7 +138,7 @@ class QiblaScreenTest {
             longitude = -6.26,
             distanceToMecca = 4_900.0,
         ),
-        compassData = CompassData(azimuth = bearing.toFloat(), accuracy = accuracy),
+        compassData = CompassData(azimuth = bearing.toFloat(), accuracy = accuracy, timestamp = 0L),
         isCompassReady = true,
         isLoading = false,
     )
