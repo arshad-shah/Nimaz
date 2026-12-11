@@ -309,7 +309,9 @@ class QuranAudioManager @Inject constructor(
             QuranReciter.BASFAR to Pair("ar.abdullahbasfar", 64)
         )
 
-        private val DEFAULT_CDN = Pair("ar.alafasy", 128)
+        // Derived, not written out: a literal here once had to be kept in step with
+        // QuranReciter.DEFAULT by hand, and drifting would label one reciter and play another.
+        private val DEFAULT_CDN = RECITER_CDN_MAP.getValue(QuranReciter.DEFAULT)
 
         /**
          * Which surah a finished playlist rolls into, or `null` for "this is the end".

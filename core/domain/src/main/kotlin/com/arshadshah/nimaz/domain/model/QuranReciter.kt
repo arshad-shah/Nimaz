@@ -129,8 +129,13 @@ enum class QuranReciter(
     );
 
     companion object {
-        /** The reciter a user has if they never picked one. */
-        val DEFAULT = MISHARY
+        /**
+         * The reciter a user has if they never picked one. Anyone who did pick one keeps it —
+         * their stored [id] still resolves through [fromId] — so changing this moves only users
+         * with no choice on disk. The audio edition follows: `QuranAudioManager` derives its
+         * fallback CDN edition from this, so the name and the voice cannot disagree.
+         */
+        val DEFAULT = SUDAIS
 
         /**
          * Resolve a stored id — including the [aliases] older builds wrote — falling back to

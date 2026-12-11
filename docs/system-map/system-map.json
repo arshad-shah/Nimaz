@@ -9766,7 +9766,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6631,
+   "lines": 6633,
    "manifest": {
     "components": 8,
     "present": true
@@ -9903,7 +9903,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 134,
-   "lines": 13295,
+   "lines": 13300,
    "manifest": {
     "components": 0,
     "present": false
