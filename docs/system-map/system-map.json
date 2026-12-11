@@ -66,27 +66,6 @@
     "component": "SingletonComponent",
     "declaredIn": ":app",
     "dependsOn": [
-     "AiRepositoryImpl"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.data.repository.AiRepositoryImpl"
-    ],
-    "diModule": "AiModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/AiModule.kt",
-    "function": "provideAiRepository",
-    "implementation": "AiRepositoryImpl",
-    "implementationFqn": "com.arshadshah.nimaz.data.repository.AiRepositoryImpl",
-    "kind": "provides",
-    "qualifier": null,
-    "type": "AiRepository",
-    "typeFqn": "com.arshadshah.nimaz.domain.repository.AiRepository",
-    "typeText": "AiRepository",
-    "via": "parameter"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
      "Context"
     ],
     "dependsOnFqn": [
@@ -129,27 +108,6 @@
     "component": "SingletonComponent",
     "declaredIn": ":app",
     "dependsOn": [
-     "AnnouncementRepositoryImpl"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl"
-    ],
-    "diModule": "AnnouncementModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/AnnouncementModule.kt",
-    "function": "provideAnnouncementRepository",
-    "implementation": "AnnouncementRepositoryImpl",
-    "implementationFqn": "com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl",
-    "kind": "provides",
-    "qualifier": null,
-    "type": "AnnouncementRepository",
-    "typeFqn": "com.arshadshah.nimaz.domain.repository.AnnouncementRepository",
-    "typeText": "AnnouncementRepository",
-    "via": "parameter"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
      "AnnouncementRepository"
     ],
     "dependsOnFqn": [
@@ -165,50 +123,6 @@
     "type": "AnnouncementUseCases",
     "typeFqn": "com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases",
     "typeText": "AnnouncementUseCases",
-    "via": "constructor"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
-     "ObserveLocalEventsUseCase",
-     "AnnouncementUseCases"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.domain.usecase.ObserveLocalEventsUseCase",
-     "com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases"
-    ],
-    "diModule": "AnnouncementModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/AnnouncementModule.kt",
-    "function": "provideObserveEventCardsUseCase",
-    "implementation": null,
-    "implementationFqn": null,
-    "kind": "provides",
-    "qualifier": null,
-    "type": "ObserveEventCardsUseCase",
-    "typeFqn": "com.arshadshah.nimaz.domain.usecase.ObserveEventCardsUseCase",
-    "typeText": "ObserveEventCardsUseCase",
-    "via": "constructor"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
-     "SettingsRepository"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.domain.repository.SettingsRepository"
-    ],
-    "diModule": "AnnouncementModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/AnnouncementModule.kt",
-    "function": "provideObserveLocalEventsUseCase",
-    "implementation": null,
-    "implementationFqn": null,
-    "kind": "provides",
-    "qualifier": null,
-    "type": "ObserveLocalEventsUseCase",
-    "typeFqn": "com.arshadshah.nimaz.domain.usecase.ObserveLocalEventsUseCase",
-    "typeText": "ObserveLocalEventsUseCase",
     "via": "constructor"
    },
    {
@@ -467,6 +381,48 @@
     "typeFqn": null,
     "typeText": "CoroutineDispatcher",
     "via": "factory"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:data",
+    "dependsOn": [
+     "AiRepositoryImpl"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.repository.AiRepositoryImpl"
+    ],
+    "diModule": "DataBindingsModule",
+    "file": "core/data/src/main/kotlin/com/arshadshah/nimaz/core/di/DataBindingsModule.kt",
+    "function": "bindAiRepository",
+    "implementation": "AiRepositoryImpl",
+    "implementationFqn": "com.arshadshah.nimaz.data.repository.AiRepositoryImpl",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "AiRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.AiRepository",
+    "typeText": "AiRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:data",
+    "dependsOn": [
+     "AnnouncementRepositoryImpl"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl"
+    ],
+    "diModule": "DataBindingsModule",
+    "file": "core/data/src/main/kotlin/com/arshadshah/nimaz/core/di/DataBindingsModule.kt",
+    "function": "bindAnnouncementRepository",
+    "implementation": "AnnouncementRepositoryImpl",
+    "implementationFqn": "com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "AnnouncementRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.AnnouncementRepository",
+    "typeText": "AnnouncementRepository",
+    "via": "binds"
    },
    {
     "component": "SingletonComponent",
@@ -2103,6 +2059,50 @@
     "component": "SingletonComponent",
     "declaredIn": ":core:domain",
     "dependsOn": [
+     "ObserveLocalEventsUseCase",
+     "AnnouncementUseCases"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.domain.usecase.ObserveLocalEventsUseCase",
+     "com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases"
+    ],
+    "diModule": "UseCaseModule",
+    "file": "core/domain/src/main/kotlin/com/arshadshah/nimaz/core/di/UseCaseModule.kt",
+    "function": "provideObserveEventCardsUseCase",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "ObserveEventCardsUseCase",
+    "typeFqn": "com.arshadshah.nimaz.domain.usecase.ObserveEventCardsUseCase",
+    "typeText": "ObserveEventCardsUseCase",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:domain",
+    "dependsOn": [
+     "SettingsRepository"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+    ],
+    "diModule": "UseCaseModule",
+    "file": "core/domain/src/main/kotlin/com/arshadshah/nimaz/core/di/UseCaseModule.kt",
+    "function": "provideObserveLocalEventsUseCase",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "ObserveLocalEventsUseCase",
+    "typeFqn": "com.arshadshah.nimaz.domain.usecase.ObserveLocalEventsUseCase",
+    "typeText": "ObserveLocalEventsUseCase",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:domain",
+    "dependsOn": [
      "PrayerRepository"
     ],
     "dependsOnFqn": [
@@ -3471,7 +3471,15 @@
       "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings"
      ],
      [
+      "com.arshadshah.nimaz.MainViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ]
     ],
@@ -3495,6 +3503,12 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "AppChromeSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.AppSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "AppSettings"
      }
     ],
     "screens": [],
@@ -9513,7 +9527,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6422,
+   "lines": 6539,
    "manifest": {
     "components": 8,
     "present": true
@@ -9582,7 +9596,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8492,
+   "lines": 8512,
    "manifest": {
     "components": 0,
     "present": true
@@ -9627,7 +9641,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 8,
-   "lines": 1641,
+   "lines": 1651,
    "manifest": {
     "components": 0,
     "present": false
@@ -9650,7 +9664,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 133,
-   "lines": 13152,
+   "lines": 13207,
    "manifest": {
     "components": 0,
     "present": false
@@ -9673,7 +9687,7 @@
    "dir": "core/navigation",
    "kind": "core",
    "ktFiles": 9,
-   "lines": 1015,
+   "lines": 1023,
    "manifest": {
     "components": 0,
     "present": false
@@ -9717,7 +9731,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 164,
-   "lines": 33507,
+   "lines": 33511,
    "manifest": {
     "components": 0,
     "present": false
@@ -9740,7 +9754,7 @@
    "dir": "feature/about",
    "kind": "feature",
    "ktFiles": 22,
-   "lines": 4540,
+   "lines": 4557,
    "manifest": {
     "components": 0,
     "present": false
@@ -9805,7 +9819,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 20,
-   "lines": 4726,
+   "lines": 4787,
    "manifest": {
     "components": 0,
     "present": false
@@ -9826,7 +9840,7 @@
    "dir": "feature/onboarding",
    "kind": "feature",
    "ktFiles": 7,
-   "lines": 1090,
+   "lines": 1111,
    "manifest": {
     "components": 0,
     "present": false
@@ -9976,7 +9990,7 @@
    "dir": "feature/widget",
    "kind": "feature",
    "ktFiles": 39,
-   "lines": 3733,
+   "lines": 3731,
    "manifest": {
     "components": 7,
     "present": true
