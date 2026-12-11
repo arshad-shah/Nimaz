@@ -31,7 +31,6 @@ import kotlin.math.min
 val IllumGold = NimazColors.Gold500
 val IllumGoldDeep = OnboardingArtColors.GoldDeep
 val IllumCream = OnboardingArtColors.Cream
-val IllumTextSoft = OnboardingArtColors.TextSoft
 private val IllumNiche = OnboardingArtColors.Niche
 private val IllumTealTop = OnboardingArtColors.TealTop
 private val IllumTealMid = NimazColors.OnboardingBgBottom

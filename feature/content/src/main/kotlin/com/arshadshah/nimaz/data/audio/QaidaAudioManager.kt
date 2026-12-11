@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.audio
 
+import androidx.media3.common.C
+import androidx.media3.common.AudioAttributes
 import com.arshadshah.nimaz.domain.model.AudioState
 import android.content.Context
 import androidx.annotation.OptIn
@@ -79,6 +81,17 @@ class QaidaAudioManager @Inject constructor(
     private fun getOrCreatePlayer(): ExoPlayer {
         return player ?: ExoPlayer.Builder(context).build().also { newPlayer ->
             player = newPlayer
+            // Recitation is media: take audio focus (pause for a call, duck under navigation) and
+            // stop when headphones are unplugged rather than carrying on through the loudspeaker.
+            // PrayerAudioManager has always done this; these two never did.
+            newPlayer.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
+                    .build(),
+                true,
+            )
+            newPlayer.setHandleAudioBecomingNoisy(true)
             newPlayer.setPlaybackSpeed(playbackSpeed)
             newPlayer.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {

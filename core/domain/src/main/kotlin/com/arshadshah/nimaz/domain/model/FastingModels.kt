@@ -143,13 +143,3 @@ data class FastingStats(
     val startDate: Long,
     val endDate: Long
 )
-
-data class RamadanProgress(
-    val year: Int,
-    val totalDays: Int,
-    val fastedDays: Int,
-    val missedDays: Int,
-    val exemptedDays: Int,
-    val remainingDays: Int,
-    val records: List<FastRecord>
-)

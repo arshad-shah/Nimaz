@@ -55,33 +55,3 @@ data class DuaEntity(
     @ColumnInfo(name = "display_order")
     val displayOrder: Int
 )
-
-@Entity(
-    tableName = "dua_bookmarks",
-    indices = [Index(value = ["duaId"])]
-)
-data class DuaBookmarkEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val duaId: Int,
-    val categoryId: Int,
-    val note: String?,
-    val isFavorite: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
-)
-
-@Entity(
-    tableName = "dua_progress",
-    indices = [Index(value = ["duaId"]), Index(value = ["date"])]
-)
-data class DuaProgressEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val duaId: Int,
-    val date: Long, // Date in millis (start of day)
-    val completedCount: Int, // Times completed on this date
-    val targetCount: Int, // Target repetitions
-    val isCompleted: Boolean,
-    val createdAt: Long = System.currentTimeMillis()
-)

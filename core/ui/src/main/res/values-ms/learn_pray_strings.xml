@@ -22,7 +22,6 @@
     <string name="learn_pray_recite">Apa yang dibaca</string>
     <string name="learn_pray_transliteration">Panduan sebutan</string>
     <string name="learn_pray_meaning">Maksud</string>
-    <string name="learn_pray_transition">Semasa bergerak</string>
     <string name="learn_pray_guide_language">Baca teks Arab. Transliterasi dan terjemahan maksud ialah alat bantu pembelajaran.</string>
     <string name="learn_pray_source_unavailable">Rujukan ini tidak dapat dibuka. Cuba lagi dengan pelayar yang dipasang.</string>
     <string name="learn_pray_takbir_title">Mulakan dengan takbir</string>
@@ -99,7 +98,6 @@
     <string name="learn_pray_dua_ar">اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ جَهَنَّمَ وَمِنْ عَذَابِ الْقَبْرِ وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ</string>
     <string name="learn_pray_dua_tr">Allahumma inni a‘udhu bika min ‘adhabi jahannam, wa min ‘adhabi al-qabr, wa min fitnati al-mahya wa al-mamat, wa min sharri fitnati al-masihi ad-dajjal.</string>
     <string name="learn_pray_dua_en">Ya Allah, lindungilah aku daripada azab neraka, azab kubur, ujian kehidupan dan kematian, serta kejahatan ujian Al-Masih Ad-Dajjal.</string>
-    <string name="learn_pray_illustrations">Ilustrasi</string>
     <string name="learn_pray_man">Lelaki</string>
     <string name="learn_pray_woman">Wanita</string>
     <string name="learn_pray_clothing">Pakaian dan perbezaan</string>

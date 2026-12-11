@@ -37,11 +37,6 @@ interface PrayerRepository {
      * passed?" is being asked in.
      */
     fun getPrayerTimesForDate(date: LocalDate, settings: PrayerCalculationSettings): PrayerTimes
-    fun getPrayerTimesForRange(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        location: Location
-    ): List<PrayerTimes>
 
     /**
      * The user's own calculation settings — location, method, school, high-latitude rule and the

@@ -21,7 +21,8 @@ import javax.inject.Singleton
 // Separate DataStore file: the main "nimaz_preferences" delegate is private to
 // PreferencesDataStore and announcements are a self-contained slice of state.
 private val Context.announcementDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "nimaz_announcements"
+    name = "nimaz_announcements",
+    corruptionHandler = resetOnCorruption("nimaz_announcements"),
 )
 
 /**

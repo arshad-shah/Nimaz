@@ -47,6 +47,9 @@ class AdhanPlaybackService : Service() {
     private var notificationColor: Int = 0
     private var currentPrayerName: String = "Prayer"
 
+    /** Whether the prayer notification is still attached to this service as its foreground one. */
+    private var isForeground = false
+
     /** The user's vibration preference, carried by the play intent. */
     private var vibrate: Boolean = true
 
@@ -145,8 +148,10 @@ class AdhanPlaybackService : Service() {
             }
 
             ACTION_STOP -> {
+                // The playing notification is also the prayer notification. Stopping the sound
+                // must not take the reminder out of the shade with it.
                 stopPlayback()
-                stopSelf()
+                if (isForeground) leavePrayerNotificationAndStop(currentPrayerName) else stopSelf()
             }
 
             else -> {
@@ -206,6 +211,8 @@ class AdhanPlaybackService : Service() {
     }
 
     private fun goForeground(prayerName: String) {
+        isForeground = true
+        currentPrayerName = prayerName
         val notifId = prayerName.hashCode()
         val notification = createPlaybackNotification(prayerName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -221,6 +228,7 @@ class AdhanPlaybackService : Service() {
      * and stop.
      */
     private fun leavePrayerNotificationAndStop(prayerName: String) {
+        isForeground = false
         stopForeground(STOP_FOREGROUND_DETACH)
         getSystemService(android.app.NotificationManager::class.java).notify(
             prayerName.hashCode(),
@@ -252,8 +260,10 @@ class AdhanPlaybackService : Service() {
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) {
+                        // Detach, don't stop: stopping a foreground service removes its
+                        // notification, and this one is the only prayer notification there is.
                         stopPlayback()
-                        stopSelf()
+                        leavePrayerNotificationAndStop(prayerName)
                     }
                 }
 
@@ -269,7 +279,7 @@ class AdhanPlaybackService : Service() {
                         playFile(fb, fbName)
                     } else {
                         stopPlayback()
-                        stopSelf()
+                        leavePrayerNotificationAndStop(prayerName)
                     }
                 }
             })

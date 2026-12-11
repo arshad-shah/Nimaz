@@ -5,6 +5,10 @@ import com.arshadshah.nimaz.data.local.database.dao.TasbihDao
 import com.arshadshah.nimaz.data.local.user.PresetUsageStat
 import com.arshadshah.nimaz.data.local.user.PresetUsageWithSessions
 import com.arshadshah.nimaz.data.local.user.TasbihSessionDao
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import com.arshadshah.nimaz.data.local.database.entity.TasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.entity.TasbihSessionEntity
 import com.arshadshah.nimaz.domain.model.DefaultTasbihPresets
@@ -21,49 +25,59 @@ import javax.inject.Singleton
 
 @Singleton
 /**
- * Presets come from the content database, sessions from the user's own.
+ * Shipped presets come from the content database; the ones a person makes, and every session,
+ * from the user's own.
  *
- * `tasbih_presets` holds both the presets we ship and the ones a person creates, which makes
- * it the one table in the app that is genuinely both; the sessions have no such ambiguity and
- * moved out wholesale. Composing the two here is the repository doing its job.
+ * Custom presets used to be written to `tasbih_presets` in the content database too — which a
+ * content release deletes wholesale. They live in `custom_tasbih_presets` now and are composed
+ * with the shipped list here. New ones are numbered from [CUSTOM_ID_FLOOR] so an id can never
+ * name both a shipped preset and a custom one; ids rescued from the old table keep their values,
+ * which sessions and the selected-preset preference refer to.
  */
 class TasbihRepositoryImpl @Inject constructor(
     private val tasbihDao: TasbihDao,
     private val sessionDao: TasbihSessionDao,
+    private val customPresetDao: CustomPresetDao,
 ) : TasbihRepository {
 
-    override fun getAllPresets(): Flow<List<TasbihPreset>> {
-        return tasbihDao.getAllPresets().mapItems { it.toDomain() }
-    }
+    override fun getAllPresets(): Flow<List<TasbihPreset>> =
+        combine(tasbihDao.getDefaultPresets(), customPresetDao.observe()) { shipped, custom ->
+            val customIds = custom.mapTo(HashSet()) { it.id }
+            // A shipped id that collides with a rescued custom one would put two rows with one key
+            // into a lazy list, which throws. The person's own preset wins.
+            shipped.filter { it.id !in customIds }.map { it.toDomain() } + custom.map { it.toDomain() }
+        }
 
     override fun getDefaultPresets(): Flow<List<TasbihPreset>> {
         return tasbihDao.getDefaultPresets().mapItems { it.toDomain() }
     }
 
-    override fun getCustomPresets(): Flow<List<TasbihPreset>> {
-        return tasbihDao.getCustomPresets().mapItems { it.toDomain() }
-    }
+    override fun getCustomPresets(): Flow<List<TasbihPreset>> =
+        customPresetDao.observe().mapItems { it.toDomain() }
 
-    override fun getPresetsByCategory(category: TasbihCategory): Flow<List<TasbihPreset>> {
-        // No category column in database, filter in memory
-        return tasbihDao.getAllPresets().mapItems { it.toDomain() }
-    }
+    override fun getPresetsByCategory(category: TasbihCategory): Flow<List<TasbihPreset>> =
+        getAllPresets().map { all -> all.filter { it.category == category } }
 
-    override suspend fun getPresetById(id: Long): TasbihPreset? {
-        return tasbihDao.getPresetById(id)?.toDomain()
-    }
+    override suspend fun getPresetById(id: Long): TasbihPreset? =
+        customPresetDao.find(id)?.toDomain()
+            ?: tasbihDao.getPresetById(id)?.takeIf { it.isCustom == 0 }?.toDomain()
 
     override suspend fun insertPreset(preset: TasbihPreset): Long {
-        return tasbihDao.insertPreset(preset.toEntity())
+        val id = if (preset.id != 0L) preset.id else nextCustomId()
+        return customPresetDao.upsert(preset.toCustomEntity(id))
+            .let { if (it == -1L) id else it }
     }
 
     override suspend fun updatePreset(preset: TasbihPreset) {
-        tasbihDao.updatePreset(preset.toEntity())
+        customPresetDao.upsert(preset.toCustomEntity(preset.id))
     }
 
     override suspend fun deleteCustomPreset(id: Long) {
-        tasbihDao.deleteCustomPreset(id)
+        customPresetDao.delete(id)
     }
+
+    private suspend fun nextCustomId(): Long =
+        maxOf(customPresetDao.maxId() ?: 0L, tasbihDao.maxPresetId() ?: 0L, CUSTOM_ID_FLOOR - 1) + 1
 
     override fun getSessionsForDate(date: Long): Flow<List<TasbihSession>> {
         return sessionDao.getSessionsForDate(date).mapItems { it.toDomain() }
@@ -114,7 +128,7 @@ class TasbihRepositoryImpl @Inject constructor(
         val completedSessions = sessionDao.getCompletedSessionsInRange(startDate, endDate)
         val totalDuration = sessionDao.getTotalDurationInRange(startDate, endDate) ?: 0L
         val mostUsedPresets = sessionDao.getMostUsedPresetsWithSessions(5).mapNotNull { stat ->
-            val preset = tasbihDao.getPresetById(stat.presetId)
+            val preset = getPresetById(stat.presetId)
             preset?.let {
                 PresetUsage(
                     presetId = it.id,
@@ -160,6 +174,39 @@ class TasbihRepositoryImpl @Inject constructor(
     override suspend fun hasDefaultPresets(): Boolean {
         return tasbihDao.getDefaultPresets().first().isNotEmpty()
     }
+
+    private companion object {
+        /** New custom presets are numbered from here, far clear of any shipped id. */
+        const val CUSTOM_ID_FLOOR = 100_000L
+    }
+
+    private fun CustomTasbihPresetEntity.toDomain() = TasbihPreset(
+        id = id,
+        name = name,
+        arabicText = arabic,
+        transliteration = transliteration,
+        translation = translation,
+        targetCount = targetCount,
+        category = TasbihCategory.fromString(category),
+        reference = null,
+        isDefault = false,
+        displayOrder = displayOrder,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+
+    private fun TasbihPreset.toCustomEntity(id: Long) = CustomTasbihPresetEntity(
+        id = id,
+        name = name,
+        arabic = arabicText ?: "",
+        transliteration = transliteration ?: "",
+        translation = translation ?: "",
+        targetCount = targetCount,
+        displayOrder = displayOrder,
+        category = category?.name?.lowercase(),
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
 
     // Mapping functions
     private fun TasbihPresetEntity.toDomain(): TasbihPreset {

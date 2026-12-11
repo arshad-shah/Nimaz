@@ -33,6 +33,20 @@ interface ContentArtifactStore {
     fun setLegacyImportComplete()
 
     /**
+     * Whether the custom tasbih presets written to the content database have been copied into
+     * the user database.
+     *
+     * Until this change the repository wrote every preset a person made to `tasbih_presets` in
+     * the **content** database, which [ContentArtifactInstaller] deletes on every content
+     * release. `LegacyUserDataImport` would have copied them, but it stops for good once the user
+     * database holds any bookmark or progress, so for nearly everyone it never did. The installer
+     * waits on this flag the way it waits on [legacyImportComplete].
+     */
+    fun customPresetsRescued(): Boolean
+
+    fun setCustomPresetsRescued()
+
+    /**
      * How many launches in a row have deferred the content replace.
      *
      * A deferral is meant to last exactly one launch — `UserDataMigrator` runs every launch and
@@ -74,6 +88,13 @@ class SharedPreferencesContentArtifactStore(
         prefs.edit(commit = true) { putBoolean(LEGACY_KEY, true) }
     }
 
+    override fun customPresetsRescued(): Boolean = prefs.getBoolean(PRESETS_KEY, false)
+
+    override fun setCustomPresetsRescued() {
+        // `commit`, for the same reason as the legacy flag: it licenses a delete.
+        prefs.edit(commit = true) { putBoolean(PRESETS_KEY, true) }
+    }
+
     override fun consecutiveDeferrals(): Int = prefs.getInt(DEFERRAL_KEY, 0)
 
     override fun recordDeferral() {
@@ -91,5 +112,6 @@ class SharedPreferencesContentArtifactStore(
         const val KEY = "installed_artifact_sha256"
         const val LEGACY_KEY = "legacy_user_data_import_complete"
         const val DEFERRAL_KEY = "consecutive_deferrals"
+        const val PRESETS_KEY = "custom_tasbih_presets_rescued"
     }
 }

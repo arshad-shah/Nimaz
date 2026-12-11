@@ -61,9 +61,6 @@ interface QaidaDao {
     @Query("SELECT * FROM qaida_cells WHERE lesson_id = :lessonId ORDER BY line_id ASC, position ASC")
     fun getCellsForLesson(lessonId: Int): Flow<List<QaidaCellEntity>>
 
-    @Query("SELECT * FROM qaida_cells WHERE line_id = :lineId ORDER BY position ASC")
-    suspend fun getCellsForLine(lineId: Int): List<QaidaCellEntity>
-
     @Query("SELECT COUNT(*) FROM qaida_cells WHERE lesson_id = :lessonId")
     suspend fun countCellsForLesson(lessonId: Int): Int
 

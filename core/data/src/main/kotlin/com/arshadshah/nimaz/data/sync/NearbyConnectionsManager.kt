@@ -25,6 +25,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.inject.Inject
@@ -65,7 +66,23 @@ class NearbyConnectionsManager @Inject constructor(
 
         // Prefix byte to distinguish compressed data from signal JSON
         private const val DATA_PREFIX: Byte = 0x1F // same as GZIP magic byte
+
+        // The second GZIP magic byte. A FILE payload carries the gzip stream with no
+        // [DATA_PREFIX] in front, so it starts with the full 0x1F 0x8B header.
+        private const val GZIP_MAGIC_2: Byte = 0x8B.toByte()
+
+        /**
+         * The most a peer may make this device hold in memory, before or after decompression.
+         *
+         * The input comes from another phone. Without a ceiling a 20 KB gzip of zeros inflates
+         * to gigabytes inside `readBytes()` and the receiver dies of OOM in the payload
+         * callback. A real export is a few hundred kilobytes of JSON, so 16 MB is generous.
+         */
+        internal const val MAX_INCOMING_BYTES = 16 * 1024 * 1024
     }
+
+    /** A peer sent more than [MAX_INCOMING_BYTES]; reported as an error, never read further. */
+    private class PayloadTooLargeException : IOException("Received data is too large")
 
     private val connectionsClient by lazy { Nearby.getConnectionsClient(context) }
 
@@ -89,6 +106,12 @@ class NearbyConnectionsManager @Inject constructor(
 
     // Temp file used by sender — must survive until transfer completes
     private var pendingSendFile: File? = null
+
+    // The FILE payload wrapping [pendingSendFile]. It holds an open descriptor on the file, so it
+    // is closed before the file is deleted: otherwise every large sync leaks a descriptor, and on
+    // a filesystem that refuses to delete an open file (Windows, where the unit tests also run)
+    // the temp file outlives the transfer.
+    private var pendingSendPayload: Payload? = null
 
     private val connectionLifecycleCallback = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
@@ -159,18 +182,16 @@ class NearbyConnectionsManager @Inject constructor(
                         Log.d(TAG, "BYTES payload ${payload.id}: asBytes() returned null")
                         return
                     }
-                    Log.d(
-                        TAG,
-                        "BYTES payload ${payload.id}: ${bytes.size} bytes, first byte=0x${
-                            String.format(
-                                "%02X",
-                                bytes[0]
-                            )
-                        }"
-                    )
+                    // Size only: reading bytes[0] for this log crashed the callback on an empty
+                    // payload, and the content is the user's data.
+                    Log.d(TAG, "BYTES payload ${payload.id}: ${bytes.size} bytes")
+                    if (bytes.isEmpty()) {
+                        Log.d(TAG, "BYTES payload ${payload.id}: empty, ignored")
+                        return
+                    }
 
                     // Check for compressed data (prefix byte 0x1F = GZIP magic)
-                    if (bytes.isNotEmpty() && bytes[0] == DATA_PREFIX) {
+                    if (bytes[0] == DATA_PREFIX) {
                         Log.d(TAG, "BYTES payload ${payload.id}: detected compressed data")
                         // Skip transfer updates for this data payload
                         signalPayloadIds.add(payload.id)
@@ -187,6 +208,9 @@ class NearbyConnectionsManager @Inject constructor(
                                     _connectionState.value =
                                         ConnectionState.Error("No data handler registered")
                                 }
+                        } catch (e: PayloadTooLargeException) {
+                            Log.e(TAG, "BYTES data payload: over the size limit", e)
+                            _connectionState.value = ConnectionState.Error(e.message.orEmpty())
                         } catch (e: Exception) {
                             CrashReporter.recordException(e)
                             Log.e(TAG, "BYTES data payload: decompression failed", e)
@@ -204,10 +228,8 @@ class NearbyConnectionsManager @Inject constructor(
                         onSignalReceived?.invoke(signal)
                             ?: Log.d(TAG, "WARNING: onSignalReceived is null!")
                     } else {
-                        Log.d(
-                            TAG,
-                            "BYTES payload is not a signal or data, raw: ${String(bytes).take(100)}"
-                        )
+                        // Never the content: it came from another device, and this logs in release.
+                        Log.d(TAG, "BYTES payload ${payload.id} is not a signal or data; ignored")
                     }
                 }
 
@@ -221,7 +243,8 @@ class NearbyConnectionsManager @Inject constructor(
                             val inputStream = stream?.asInputStream()
                                 ?: throw IOException("No input stream available")
                             Log.d(TAG, "STREAM ${payload.id}: reading bytes...")
-                            val data = inputStream.use { it.readBytes() }
+                            // Capped, and inflated if the peer gzipped it — see decodeIncoming.
+                            val data = decodeIncoming(inputStream.use { readCapped(it) })
                             Log.d(TAG, "STREAM ${payload.id}: read ${data.size} bytes")
                             if (data.isEmpty()) {
                                 Log.d(TAG, "STREAM ${payload.id}: ERROR - empty data!")
@@ -242,6 +265,9 @@ class NearbyConnectionsManager @Inject constructor(
                                     _connectionState.value =
                                         ConnectionState.Error("No data handler registered")
                                 }
+                        } catch (e: PayloadTooLargeException) {
+                            Log.e(TAG, "STREAM ${payload.id}: over the size limit", e)
+                            _connectionState.value = ConnectionState.Error(e.message.orEmpty())
                         } catch (e: Exception) {
                             CrashReporter.recordException(e)
                             Log.e(TAG, "STREAM ${payload.id}: read failed", e)
@@ -333,7 +359,24 @@ class NearbyConnectionsManager @Inject constructor(
                             TAG,
                             "Receiver FILE payload ${update.payloadId}: reading via ContentResolver"
                         )
-                        val data = readFilePayload(payload)
+                        val data = try {
+                            // The sender writes the gzip stream itself to the file, so it is
+                            // inflated here exactly as the BYTES path does. Handing it on
+                            // compressed failed every sync too large for a BYTES payload.
+                            decodeIncoming(readFilePayload(payload))
+                        } catch (e: PayloadTooLargeException) {
+                            Log.e(TAG, "Receiver FILE payload: over the size limit", e)
+                            _connectionState.value = ConnectionState.Error(e.message.orEmpty())
+                            return
+                        } catch (e: Exception) {
+                            CrashReporter.recordException(e)
+                            Log.e(TAG, "Receiver FILE payload: read failed", e)
+                            _connectionState.value =
+                                ConnectionState.Error("Failed to read data: ${e.message}")
+                            return
+                        } finally {
+                            payload.close()
+                        }
                         Log.d(
                             TAG,
                             "Receiver FILE payload ${update.payloadId}: read ${data.size} bytes"
@@ -389,18 +432,51 @@ class NearbyConnectionsManager @Inject constructor(
             return byteArrayOf()
         }
         Log.d(TAG, "readFilePayload: uri=$uri")
-        val data = context.contentResolver.openInputStream(uri)?.use {
-            it.readBytes()
-        } ?: byteArrayOf()
-        Log.d(TAG, "readFilePayload: read ${data.size} bytes from ContentResolver")
         try {
-            context.contentResolver.delete(uri, null, null)
-        } catch (e: Exception) {
-            // Best-effort cleanup, but never silently: a leaked payload file here
-            // is the kind of thing only Crashlytics will ever surface.
-            CrashReporter.recordException(e)
+            val data = context.contentResolver.openInputStream(uri)?.use {
+                readCapped(it)
+            } ?: byteArrayOf()
+            Log.d(TAG, "readFilePayload: read ${data.size} bytes from ContentResolver")
+            return data
+        } finally {
+            // Also when the file was over the limit: nothing else will ever delete it.
+            try {
+                context.contentResolver.delete(uri, null, null)
+            } catch (e: Exception) {
+                // Best-effort cleanup, but never silently: a leaked payload file here
+                // is the kind of thing only Crashlytics will ever surface.
+                CrashReporter.recordException(e)
+            }
         }
-        return data
+    }
+
+    /**
+     * Inflates a STREAM or FILE payload when it is gzip, and passes anything else through.
+     *
+     * This sender only ever puts gzip in a FILE (and never sends a STREAM), but sniffing the
+     * two-byte header rather than assuming keeps both transports reading what they are given.
+     * Exported JSON cannot start with 0x1F 0x8B.
+     */
+    private fun decodeIncoming(data: ByteArray): ByteArray =
+        if (data.size >= 2 && data[0] == DATA_PREFIX && data[1] == GZIP_MAGIC_2) {
+            gzipDecompress(data)
+        } else {
+            data
+        }
+
+    /** Reads [input] to the end, or throws [PayloadTooLargeException] past [MAX_INCOMING_BYTES]. */
+    private fun readCapped(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_INCOMING_BYTES) throw PayloadTooLargeException()
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     fun startAdvertising(deviceName: String) {
@@ -509,9 +585,10 @@ class NearbyConnectionsManager @Inject constructor(
         } else {
             // Too large for BYTES — fall back to FILE payload
             Log.d(TAG, "sendData: compressed too large for BYTES, using FILE payload")
-            pendingSendFile = File(context.cacheDir, "sync_export.gz")
-            pendingSendFile!!.writeBytes(compressed)
-            val payload = Payload.fromFile(pendingSendFile!!)
+            val file = File(context.cacheDir, "sync_export.gz").apply { writeBytes(compressed) }
+            pendingSendFile = file
+            val payload = Payload.fromFile(file)
+            pendingSendPayload = payload
             Log.d(TAG, "sendData: created FILE payload id=${payload.id}")
             connectionsClient.sendPayload(endpointId, payload)
                 .addOnFailureListener { e ->
@@ -530,8 +607,9 @@ class NearbyConnectionsManager @Inject constructor(
         return bos.toByteArray()
     }
 
+    /** Capped: see [MAX_INCOMING_BYTES]. A zip bomb ends as an error, not an OOM. */
     private fun gzipDecompress(data: ByteArray): ByteArray {
-        return GZIPInputStream(ByteArrayInputStream(data)).use { it.readBytes() }
+        return GZIPInputStream(ByteArrayInputStream(data)).use { readCapped(it) }
     }
 
     /**
@@ -574,6 +652,9 @@ class NearbyConnectionsManager @Inject constructor(
     }
 
     private fun cleanupSendFile() {
+        // Release the descriptor the payload holds before deleting the file under it.
+        pendingSendPayload?.close()
+        pendingSendPayload = null
         pendingSendFile?.let {
             Log.d(TAG, "Cleaning up temp send file: ${it.exists()}")
             it.delete()

@@ -54,15 +54,11 @@
     <string name="time_until_jumuah">Masa sehingga Jumaat</string>
     <string name="prayer_settings">Tetapan Solat</string>
     <string name="calculation_method">Kaedah Pengiraan</string>
-    <string name="calculation_method_subtitle">Tetapan pengiraan waktu solat</string>
     <string name="location_subtitle">Urus lokasi waktu solat</string>
-    <string name="notifications_subtitle">Azan &amp; peringatan</string>
     <string name="quran">Al-Quran</string>
     <string name="quran_settings">Tetapan Al-Quran</string>
     <string name="quran_settings_subtitle">Keutamaan bacaan dan audio</string>
     <string name="app_settings">Tetapan Aplikasi</string>
-    <string name="appearance_subtitle">Tema &amp; paparan</string>
-    <string name="language_subtitle">Keutamaan bahasa aplikasi</string>
     <string name="widgets_subtitle">Widget skrin utama</string>
     <string name="data">Data</string>
     <string name="reset_settings">Tetapkan Semula Tetapan</string>
@@ -73,42 +69,22 @@
     <string name="more">Lagi</string>
     <string name="daily_practice">Amalan Harian</string>
     <string name="prayer_tracker">Penjejak Solat</string>
-    <string name="prayer_tracker_subtitle">Jejak solat harian &amp; qada anda</string>
-    <string name="fasting_subtitle">Penjejak dan jadual puasa</string>
     <string name="khatam_quran">Khatam Al-Quran</string>
-    <string name="khatam_quran_subtitle">Jejak penyempurnaan Al-Quran anda</string>
     <string name="learning">Pembelajaran</string>
-    <string name="allahs_99_names">99 Nama Allah</string>
-    <string name="allahs_99_names_subtitle">Pelajari nama-nama indah Allah</string>
-    <string name="prophets_99_names">99 Nama Nabi</string>
-    <string name="prophets_99_names_subtitle">Nama dan sifat Nabi Muhammad (SAW)</string>
-    <string name="prophets_of_islam">Nabi-nabi dalam Islam</string>
-    <string name="prophets_of_islam_subtitle">Kisah dan pengajaran daripada 25 nabi</string>
     <string name="hadith">Hadis</string>
-    <string name="hadith_subtitle">Koleksi hadis sahih</string>
     <string name="duas">Doa</string>
-    <string name="duas_subtitle">Doa harian dan munajat</string>
     <string name="tafseer">Tafsir</string>
-    <string name="tafseer_subtitle">Tafsir dan ulasan Al-Quran</string>
     <string name="tools">Alatan</string>
     <string name="calendar">Kalendar</string>
-    <string name="calendar_subtitle">Kalendar dan peristiwa Islam</string>
     <string name="monthly_prayer_times">Waktu Solat Bulanan</string>
-    <string name="monthly_prayer_times_subtitle">Waktu solat untuk sebulan</string>
     <string name="qaida">Qaida</string>
-    <string name="qaida_subtitle">Belajar membaca al-Quran, huruf demi huruf</string>
-    <string name="prayer_times_menu_subtitle">Waktu solat harian dengan paparan bulanan</string>
     <string name="zakat">Zakat</string>
-    <string name="zakat_subtitle">Kalkulator zakat</string>
     <string name="support">Sokongan</string>
     <string name="about_nimaz">Tentang Nimaz</string>
-    <string name="about_nimaz_subtitle">Versi, kredit dan maklumat</string>
     <string name="help_support">Bantuan &amp; Sokongan</string>
-    <string name="help_support_subtitle">Soalan lazim dan hubungi kami</string>
     <string name="share_app">Kongsi Aplikasi</string>
     <string name="share_app_subtitle">Kongsi Nimaz dengan rakan-rakan</string>
     <string name="rate_us">Nilaikan Kami</string>
-    <string name="rate_us_subtitle">Nilaikan Nimaz di gedung aplikasi</string>
     <string name="delete_all_data">Padam Semua Data</string>
     <string name="delete_all_data_subtitle">Padam semua data anda secara kekal</string>
     <string name="delete_all_data_dialog_title">Padam Semua Data</string>
@@ -159,20 +135,15 @@
     <string name="nimaz_support_request">Permintaan Sokongan Nimaz</string>
     <string name="guide_qibla_title">Kompas Kiblat</string>
     <string name="compass">Kompas</string>
-    <string name="ar">AR</string>
     <string name="facing_qibla">Menghadap Kiblat</string>
     <string name="turn_right_format">Pusing kanan %d\u00B0</string>
     <string name="turn_left_format">Pusing kiri %d\u00B0</string>
     <string name="compass_accuracy">Ketepatan Kompas</string>
     <string name="calibrate">Tentukur</string>
     <string name="calibrate_compass">Tentukur Kompas</string>
-    <string name="current_accuracy_format">Ketepatan semasa: %s</string>
-    <string name="improve_accuracy">Untuk meningkatkan ketepatan kompas:</string>
     <string name="calibration_step_1">Pegang telefon anda jauh dari objek logam dan magnet</string>
     <string name="calibration_step_2">Gerakkan telefon anda perlahan-lahan dalam corak angka-8</string>
     <string name="calibration_step_3">Putar corak angka-8 dalam ketiga-tiga paksi</string>
-    <string name="calibration_step_4">Ulang sehingga ketepatan bertambah baik kepada Sederhana atau Tinggi</string>
-    <string name="calibration_tip">Petua: Jika ketepatan kekal rendah, cuba bergerak ke lokasi lain yang jauh daripada peranti elektronik.</string>
     <string name="got_it">Faham</string>
     <string name="qibla_aim_notch">ARAH</string>
     <string name="accuracy_high">Tinggi</string>
@@ -187,7 +158,6 @@
     <string name="camera_permission_message">Akses kamera diperlukan untuk memaparkan paparan AR Kiblat. Suapan kamera digunakan untuk menindih arah kiblat pada dunia sebenar. Tiada imej ditangkap atau disimpan.</string>
     <string name="grant_permission">Beri Kebenaran</string>
     <string name="not_now">Bukan Sekarang</string>
-    <string name="unknown_error">Ralat tidak diketahui</string>
     <string name="prayer_settings_title">Tetapan Solat</string>
     <string name="asr_calculation">Pengiraan Asar</string>
     <string name="asr_standard">Standard (Syafi\'i, Maliki, Hanbali)</string>
@@ -202,20 +172,14 @@
     <string name="cd_open_favourites">Buka kegemaran</string>
     <string name="favourites_empty_message">Ketik ikon hati pada sesuatu nama untuk menyimpannya di sini.</string>
 
-    <string name="asma_ul_husna_title">99 Nama Allah</string>
-    <string name="asma_ul_husna_search_hint">Cari mengikut nama atau makna\u2026</string>
     <string name="asma_ul_husna_no_names_found">Tiada nama ditemui</string>
     <string name="asma_ul_husna_meaning">Makna</string>
     <string name="asma_ul_husna_explanation">Penjelasan</string>
     <string name="asma_ul_husna_benefits">Kelebihan</string>
     <string name="asma_ul_husna_quran_references">Rujukan Al-Quran</string>
     <string name="asma_ul_husna_usage_in_dua">Penggunaan dalam Doa</string>
-    <string name="asma_un_nabi_title">99 Nama Nabi</string>
-    <string name="asma_un_nabi_search_hint">Cari mengikut nama atau makna\u2026</string>
     <string name="asma_un_nabi_no_names_found">Tiada nama ditemui</string>
     <string name="asma_un_nabi_source">Sumber</string>
-    <string name="prophets_title">Nabi-nabi dalam Islam</string>
-    <string name="prophets_search_hint">Cari nabi\u2026</string>
     <string name="prophets_no_found">Tiada nabi ditemui</string>
     <string name="prophets_story">Kisah</string>
     <string name="prophets_key_lessons">Pengajaran Utama</string>
@@ -239,7 +203,6 @@
     <string name="khatam_new">Khatam Baharu</string>
     <string name="khatam_name_label">Nama Khatam</string>
     <string name="khatam_name_placeholder">cth., Khatam Ramadan 2026</string>
-    <string name="khatam_notes_label">Nota (Pilihan)</string>
     <string name="khatam_notes_placeholder">Sebarang nota peribadi\u2026</string>
     <string name="khatam_detail">Perincian Khatam</string>
     <string name="khatam_continue_reading">Teruskan Membaca</string>
@@ -268,7 +231,6 @@
     <string name="khatam_section_journey">Perjalanan anda</string>
     <string name="khatam_journey_progress">%1$d / %2$d</string>
     <string name="khatam_stat_streak">Hari berturut-turut</string>
-    <string name="khatam_stat_juz_done">Juzuk selesai</string>
     <string name="khatam_edit">Sunting</string>
     <string name="khatam_not_found">Khatam ini tidak lagi tersedia</string>
     <string name="khatam_a11y_juz_complete">Juzuk %1$d, selesai</string>
@@ -343,7 +305,6 @@
     <string name="widget_prayer_times_description">Memaparkan semua waktu solat untuk hari ini</string>
     <string name="widget_prayer_tracker_description">Jejak solat harian anda dengan kotak semak ketik</string>
     <string name="widget_hijri_calendar_description">Memaparkan kalendar bulan Hijri penuh dengan peristiwa hari ini</string>
-    <string name="qada">Qada</string>
     <string name="prayer_status_not_recorded">Belum direkodkan</string>
     <string name="prayer_recorded_count_format">%1$d daripada %2$d direkodkan</string>
     <string name="back_to_today">Kembali ke hari ini</string>
@@ -383,8 +344,6 @@
     <string name="target_format">Sasaran: %d</string>
     <string name="tap_to_count">Ketik untuk mengira</string>
     <string name="reset_action">Tetapkan Semula</string>
-    <string name="toggle_sound">Togol Bunyi</string>
-    <string name="toggle_vibration">Togol Getaran</string>
     <string name="tasbih_history">Sejarah Tasbih</string>
     <string name="this_week">Minggu Ini</string>
     <string name="no_sessions_yet">Belum ada sesi</string>
@@ -395,7 +354,6 @@
         <item quantity="other">%d pusingan</item>
     </plurals>
     <string name="done">Selesai</string>
-    <string name="name_required">Nama *</string>
     <string name="name_required_error">Nama diperlukan</string>
     <string name="preset_name_placeholder">cth., SubhanAllah wa Bihamdihi</string>
     <string name="arabic_text">Teks Arab</string>
@@ -431,7 +389,6 @@
     <plurals name="duas_count_format">
         <item quantity="other">%d doa</item>
     </plurals>
-    <string name="bookmarks_title">Penanda Buku</string>
     <string name="no_bookmarks_yet">Belum ada yang disimpan</string>
     <string name="no_bookmarks_hint">Simpan ayat, hadis dan doa untuk akses pantas</string>
     <string name="share">Kongsi</string>
@@ -458,7 +415,6 @@
     <string name="recent_searches">Carian Terkini</string>
     <string name="no_results_format">Tiada hasil untuk \"%s\"</string>
     <string name="no_results_hint">Cuba kata kunci atau penapis yang berbeza</string>
-    <string name="remove">Buang</string>
     <plurals name="surah_ayahs_format">
         <item quantity="other">%1$s \u2022 %2$d ayat</item>
     </plurals>
@@ -520,12 +476,9 @@
     <!-- Quran Home Screen -->
     <string name="quran_home_title">Al-Quran</string>
     <string name="quran_home_search">Cari</string>
-    <string name="quran_home_bookmarks">Penanda Buku</string>
     <string name="quran_home_quran_settings">Tetapan Al-Quran</string>
-    <string name="quran_home_tab_home">Utama</string>
     <string name="quran_home_tab_browse">Layari</string>
     <string name="quran_home_tab_favorites">Kegemaran</string>
-    <string name="quran_home_tab_surah">Surah</string>
     <string name="quran_home_tab_juz">Juzuk</string>
     <string name="quran_home_tab_page">Halaman</string>
     <string name="quran_home_start_reading">Mula Membaca</string>
@@ -533,13 +486,6 @@
     <string name="quran_home_see_all">Lihat Semua</string>
     <string name="see_more">Lihat lagi</string>
     <string name="see_less">Lihat kurang</string>
-    <string name="quran_home_no_favorite_ayahs">Belum ada ayat kegemaran</string>
-    <string name="quran_home_favorite_hint">Ketik ikon hati pada mana-mana ayat untuk menambahkannya di sini</string>
-    <string name="quran_home_no_bookmarks">Belum ada penanda buku</string>
-    <string name="quran_home_bookmark_hint">Ketik ikon penanda buku pada mana-mana ayat untuk menambahkannya di sini</string>
-    <string name="quran_home_jump_to_page">Lompat ke Halaman (1–604)</string>
-    <string name="quran_home_enter_page_number">Masukkan nombor halaman</string>
-    <string name="quran_home_go_to_page">Pergi ke halaman</string>
     <string name="quran_home_verse_format">Ayat %1$d</string>
     <string name="quran_home_juz_format">Juzuk %1$d</string>
     <string name="quran_home_page_format">Halaman %1$d</string>
@@ -550,9 +496,6 @@
     <string name="quran_home_madinah">Madinah</string>
     <plurals name="quran_home_verses_count">
         <item quantity="other">%1$d Ayat</item>
-    </plurals>
-    <plurals name="quran_home_ruku_count">
-        <item quantity="other">%1$d Ruku</item>
     </plurals>
     <string name="quran_home_verse_of_the_day">AYAT HARI INI</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
@@ -598,9 +541,6 @@
     <string name="dua_settings_preview_translation">Ya Allah, aku memohon kepada-Mu ilmu yang bermanfaat</string>
 
     <!-- Fasting Tracker Screen -->
-    <string name="fasting_tab_tracker">Penjejak</string>
-    <string name="fasting_tab_ramadan">Ramadan</string>
-    <string name="fasting_tab_makeup">Ganti</string>
     <string name="fasting_title">Puasa</string>
     <string name="fasting_current">SEMASA</string>
     <string name="fasting_ramadan_day">Ramadan - Hari %1$d</string>
@@ -614,15 +554,9 @@
     <string name="fasting_unlogged_days">Hari Belum Direkod</string>
     <string name="fasting_log_calendar_hint">Ketik tarikh kalendar untuk merekod puasa anda</string>
     <string name="fasting_today">Hari Ini</string>
-    <string name="fasting_status_fasting">Berpuasa</string>
-    <string name="fasting_status_not_fasting">Tidak Berpuasa</string>
-    <string name="fasting_status_exempted">Dikecualikan</string>
-    <string name="fasting_status_makeup_due">Ganti Tertunggak</string>
     <string name="fasting_suhoor_ends">Sahur berakhir</string>
     <string name="fasting_iftar">Iftar</string>
     <string name="fasting_completed">Selesai</string>
-    <string name="fasting_waiting">Menunggu</string>
-    <string name="fasting_recommended_fasts">Puasa yang Disyorkan</string>
     <string name="fasting_monday">Puasa Isnin</string>
     <string name="fasting_thursday">Puasa Khamis</string>
     <string name="fasting_sunnah_desc">Sunnah Nabi \uFDFA</string>
@@ -633,7 +567,6 @@
     <plurals name="fasting_in_days_format">
         <item quantity="other">Dalam %1$d hari</item>
     </plurals>
-    <string name="fasting_log_today">Rekod puasa hari ini</string>
     <string name="fasting_no_makeup">Tiada Puasa Ganti</string>
     <string name="fasting_all_up_to_date">Semua puasa anda sudah dikemas kini!</string>
     <string name="fasting_fasts_to_makeup">Puasa untuk Diganti</string>
@@ -716,52 +649,17 @@
     <string name="notification_settings_test_all_sent">Menguji semua pemberitahuan solat…</string>
     <string name="notification_settings_reset">Tetapkan semula dan jadualkan semula</string>
     <string name="notification_settings_reset_success">Pemberitahuan berjaya diset semula</string>
-    <string name="notification_settings_battery_section">PENGOPTIMUMAN BATERI</string>
-    <string name="notification_settings_battery_title">Pengoptimuman Bateri</string>
-    <string name="notification_settings_battery_disabled">Dinyahaktifkan (disyorkan)</string>
-    <string name="notification_settings_battery_enabled">Diaktifkan — mungkin melambatkan pemberitahuan</string>
-    <string name="notification_settings_battery_exempted">Dikecualikan</string>
     <string name="notification_settings_battery_explanation">Apabila pengoptimuman bateri diaktifkan, Android mungkin melambatkan atau melangkau pemberitahuan solat untuk menjimatkan bateri. Menyahaktifkannya memastikan pemberitahuan tiba tepat pada masanya.</string>
-    <string name="notification_settings_disable_battery">Nyahaktifkan Pengoptimuman Bateri</string>
     <string name="notification_settings_preview">Pratonton</string>
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Selamat Datang ke Nimaz</string>
-    <string name="onboarding_welcome_description">Aplikasi teman Islam lengkap anda untuk waktu solat, Al-Quran, Hadis dan banyak lagi</string>
-    <string name="onboarding_prayer_title">Waktu Solat</string>
-    <string name="onboarding_prayer_description">Jangan terlepas solat dengan waktu tepat berdasarkan lokasi anda</string>
-    <string name="onboarding_quran_title">Al-Quran &amp; Hadis</string>
-    <string name="onboarding_quran_description">Baca dan dengar Al-Quran dengan terjemahan dan terokai hadis sahih</string>
     <string name="onboarding_location_title">Akses Lokasi</string>
-    <string name="onboarding_location_description">Benarkan akses lokasi untuk waktu solat dan arah kiblat yang tepat</string>
     <string name="onboarding_notification_title">Pemberitahuan</string>
-    <string name="onboarding_notification_description">Terima peringatan solat dengan pemberitahuan azan yang indah</string>
     <string name="onboarding_battery_title">Pengoptimuman Bateri</string>
-    <string name="onboarding_battery_description">Nyahaktifkan pengoptimuman bateri untuk pemberitahuan solat yang boleh dipercayai</string>
-    <string name="onboarding_feature_prayer_times">Waktu solat tepat</string>
-    <string name="onboarding_feature_quran">Al-Quran lengkap dengan audio</string>
-    <string name="onboarding_feature_hadith">Koleksi hadis sahih</string>
-    <string name="onboarding_feature_duas">Doa harian dan munajat</string>
-    <string name="onboarding_feature_calc_methods">Pelbagai kaedah pengiraan</string>
-    <string name="onboarding_feature_custom_adjustments">Pelarasan tersuai</string>
-    <string name="onboarding_feature_tracking">Penjejakan solat</string>
-    <string name="onboarding_feature_statistics">Statistik dan rekod berturut-turut</string>
-    <string name="onboarding_feature_translations">Pelbagai terjemahan</string>
-    <string name="onboarding_feature_audio">Bacaan audio</string>
-    <string name="onboarding_feature_bookmarks">Penanda buku dan nota</string>
-    <string name="onboarding_feature_search">Fungsi carian</string>
     <string name="onboarding_skip">Langkau</string>
     <string name="onboarding_back">Kembali</string>
-    <string name="onboarding_next">Seterusnya</string>
-    <string name="onboarding_get_started">Mula</string>
     <string name="onboarding_location_granted">Akses Lokasi Dibenarkan</string>
     <string name="onboarding_notification_granted">Pemberitahuan Diaktifkan</string>
     <string name="onboarding_battery_granted">Pengoptimuman Bateri Dinyahaktifkan</string>
-    <string name="onboarding_grant_location">Benarkan Akses Lokasi</string>
-    <string name="onboarding_enable_notifications">Aktifkan Pemberitahuan</string>
-    <string name="onboarding_disable_battery_opt">Nyahaktifkan Pengoptimuman Bateri</string>
-    <string name="onboarding_permissions_title">Kebenaran</string>
-    <string name="onboarding_permissions_description">Nimaz memerlukan beberapa kebenaran untuk pengalaman terbaik</string>
-    <string name="onboarding_grant">Benarkan</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Muat Turun Azan</string>
@@ -779,15 +677,10 @@
     <string name="adhan_download_failed_subtitle">Semak sambungan internet anda dan cuba semula</string>
     <!-- Fasting sheet / Quran home / free-day labels -->
     <string name="free_count_label">Kiraan bebas</string>
-    <string name="quran_home_page_range_format">ms. %1$d–%2$d</string>
     <string name="quran_home_juz_indicator">Juzuk %1$d</string>
     <string name="fasting_sheet_status">Status</string>
-    <string name="fasting_sheet_type">Jenis Puasa</string>
     <string name="fasting_sheet_note">Nota</string>
     <string name="fasting_sheet_save">Simpan</string>
-    <string name="fasting_sheet_delete">Padam</string>
-    <string name="fasting_sheet_exemption_reason">Sebab Pengecualian</string>
-    <string name="fasting_sheet_select_reason">Pilih sebab</string>
     <string name="fasting_sheet_edit_makeup">Edit Puasa Ganti</string>
     <string name="fasting_sheet_reason">Sebab</string>
     <string name="fasting_sheet_fidya_amount">Jumlah Fidyah</string>
@@ -840,16 +733,13 @@
     <string name="cd_back">Kembali</string>
     <string name="cd_tafseer">Tafsir</string>
     <string name="cd_stop">Hentikan</string>
-    <string name="cd_selected">Dipilih</string>
     <string name="cd_settings">Tetapan</string>
     <string name="cd_previous_month">Bulan sebelumnya</string>
     <string name="cd_next_month">Bulan seterusnya</string>
     <string name="cd_filter">Tapis</string>
-    <string name="cd_favorite">Kegemaran</string>
     <string name="cd_delete">Padam</string>
     <string name="cd_copy">Salin</string>
     <string name="cd_translation">Terjemahan</string>
-    <string name="cd_stop_audio">Hentikan audio</string>
     <string name="cd_reset">Tetap semula</string>
     <string name="cd_previous_page">Halaman sebelumnya</string>
     <string name="cd_preview">Pratonton</string>
@@ -859,7 +749,6 @@
     <string name="cd_new_calculation">Pengiraan baharu</string>
     <string name="cd_increase">Tambah</string>
     <string name="cd_history">Sejarah</string>
-    <string name="cd_edit">Edit</string>
     <string name="cd_dismiss">Tolak</string>
     <string name="cd_decrease">Kurang</string>
     <string name="cd_decrease_named">Kurangkan %1$s</string>
@@ -1033,7 +922,6 @@
     <!-- Skrin Maklumat Surah — lapisan tematik (schemaVersion 24) -->
     <string name="surah_info_background">Latar Belakang</string>
     <string name="surah_info_passages">Bahagian</string>
-    <string name="surah_info_passages_subtitle">%1$d bahagian dalam surah ini</string>
     <string name="surah_info_section_name">Nama</string>
     <string name="surah_info_section_revelation">Tempoh Penurunan</string>
     <string name="surah_info_section_theme">Tema dan Perkara Utama</string>
@@ -1041,9 +929,6 @@
     <string name="surah_info_section_note">Nota</string>
     <string name="surah_info_passage_verses">%1$d ayat</string>
     <string name="surah_info_passage_verse">1 ayat</string>
-    <string name="surah_info_go_deeper">Ketahui lebih lanjut</string>
-    <string name="surah_info_read_more">Baca lagi</string>
-    <string name="surah_info_read_less">Tunjuk kurang</string>
     <string name="surah_info_background_subtitle">%1$d bahagian</string>
     <plurals name="surah_info_passages_row_subtitle">
         <item quantity="other">%1$d bahagian merangkumi %2$d ayat</item>
@@ -1095,12 +980,9 @@
     <string name="quran_topics_scope_thematic">Rangka pilihan — akidah, ibadah, kisah</string>
     <string name="quran_topics_scope_ontology">Mengikut jenis — orang, tempat, peristiwa</string>
     <string name="quran_topics_scope_index">Bentuk indeks buku bercetak</string>
-    <string name="cd_topic_up">Naik satu peringkat</string>
     <string name="cd_tree_expand">Tunjukkan kandungan %1$s</string>
     <string name="cd_tree_collapse">Sembunyikan kandungan %1$s</string>
     <string name="quran_ayah_topics">Topik</string>
-    <string name="cd_switch_to_list_view">Tukar ke paparan senarai</string>
-    <string name="cd_switch_to_page_view">Tukar ke paparan halaman</string>
     <string name="quran_continue_next_surah">Teruskan ke surah seterusnya</string>
     <string name="quran_mark_all_read">Tandakan semua ayat dalam surah ini sebagai dibaca</string>
     <string name="no_ayahs_found">Tiada ayat ditemui.</string>
@@ -1165,18 +1047,12 @@
     <string name="sajdah_wajib">Sajdah (Wajib)</string>
     <string name="sajdah_recommended">Sajdah (Disyorkan)</string>
     <string name="action_play">Main</string>
-    <string name="action_favorite">Kegemaran</string>
     <string name="action_copy">Salin</string>
-    <string name="action_tafseer">Tafsir</string>
-    <string name="unread">Belum dibaca</string>
     <string name="listen">Dengar</string>
     <plurals name="days_count_format">
         <item quantity="other">%1$d hari</item>
     </plurals>
-    <string name="quran_order_label">Susunan</string>
     <string name="quran_juz_label">Juz</string>
-    <string name="quran_makki">Makki</string>
-    <string name="quran_madani">Madani</string>
     <string name="quran_meccan">Makki</string>
     <string name="quran_medinan">Madani</string>
     <string name="juz_page_dot_format">Juz %1$d • Halaman %2$d</string>
@@ -1185,7 +1061,6 @@
     <string name="mushaf_page_progress_description">Halaman %1$d daripada %2$d dalam mushaf</string>
     <string name="previous">Sebelumnya</string>
     <string name="next">Seterusnya</string>
-    <string name="today_uppercase">HARI INI</string>
     <string name="unknown_date">Tarikh tidak diketahui</string>
     <string name="hadith_chapter_format">Bab %1$d</string>
     <string name="no_hadith_found">Tiada hadith ditemui</string>
@@ -1213,13 +1088,9 @@
     <string name="ramadan_year_format">Ramadan %1$d</string>
     <string name="monthly_full_month_subtitle">Sebulan penuh · 1 → hari terakhir</string>
     <string name="ramadan_month_label">BULAN RAMADAN</string>
-    <string name="cd_previous_day">Hari sebelumnya</string>
-    <string name="cd_pick_date">Pilih tarikh</string>
-    <string name="cd_next_day">Hari seterusnya</string>
     <string name="prayer_info_daylight">Siang hari</string>
     <string name="prayer_info_sun">Matahari Terbit / Terbenam</string>
     <string name="prayer_info_method">Kaedah</string>
-    <string name="qaida_lesson_progress">Pelajaran %1$d daripada %2$d</string>
     <string name="save">Simpan</string>
     <string name="edit_tasbih">Edit tasbih</string>
     <string name="save_tasbih">Simpan perubahan</string>
@@ -1231,7 +1102,6 @@
     <string name="tafseer_commentary_range_single">Tafsir tentang %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Tafsir tentang %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Sorot</string>
-    <string name="tafseer_highlight_notes">Nota Sorotan</string>
     <string name="tafseer_no_notes">Belum ada nota. Tekan lama ulasan untuk menyorot dan menambah nota.</string>
     <string name="tafseer_read_in_format">Baca dalam %1$s</string>
     <string name="tafseer_no_commentary_format">Tiada tafsir %1$s untuk ayat ini</string>
@@ -1241,8 +1111,6 @@
     <string name="middle_of_night">Pertengahan Malam</string>
     <string name="seventh_of_night">Satu Per Tujuh Malam</string>
     <string name="twilight_angle">Sudut Senja</string>
-    <string name="manual_adjustments">Pelarasan Manual (Minit)</string>
-    <string name="adhan_notifications">Pemberitahuan Azan</string>
     <string name="asr_standard_desc">Bayang sama dengan panjang objek</string>
     <string name="asr_hanafi_desc">Bayang sama dengan dua kali panjang objek</string>
     <string name="high_lat_middle_desc">Bahagikan malam kepada dua dari matahari terbenam ke terbit</string>
@@ -1388,7 +1256,6 @@
     <string name="audio_preparing">Menyediakan Audio</string>
     <string name="audio_downloading_format">Memuat turun %1$d daripada %2$d ayah</string>
     <string name="audio_ayah_progress_format">Ayah %1$d daripada %2$d</string>
-    <string name="audio_downloading_short_format">Memuat turun %1$d / %2$d…</string>
     <string name="audio_position_ayah_format">Ayah %1$d / %2$d</string>
     <string name="audio_position_page_format">h. %1$d</string>
     <string name="audio_position_juz_format">Juz %1$d</string>
@@ -1420,9 +1287,6 @@
     <string name="sort_categories_alphabetically">Susun kategori mengikut abjad</string>
     <string name="sort_categories_default">Tukar ke susunan lalai</string>
     <string name="tafseer_highlight_hint">Tekan lama ulasan untuk menyorot</string>
-    <string name="tafseer_add_highlight">Tambah sorotan</string>
-    <string name="tafseer_selection_active">Teks dipilih</string>
-    <string name="tafseer_clear">Kosongkan</string>
     <string name="tafseer_colour">Warna</string>
     <string name="tafseer_colour_yellow">Kuning</string>
     <string name="tafseer_colour_green">Hijau</string>
@@ -1441,8 +1305,6 @@
 
     <!-- Notifications, location, prayer-settings & share (added in feat branch) -->
     <string name="contact_email_subject">Maklum Balas Aplikasi Nimaz</string>
-    <string name="favorite_removed">Kegemaran dialih keluar</string>
-    <string name="favorite_type">Kegemaran</string>
     <string name="location_browse_by_region">Semak Ikut Wilayah</string>
     <string name="location_region_all">Semua</string>
     <string name="notif_friday_1">Solat Jumaat semakin hampir — bersedialah untuk Jummah.</string>
@@ -1592,9 +1454,6 @@
     <string name="audio_percent_complete_format">%1$d%% selesai</string>
     <string name="audio_now_playing">Sedang Dimainkan</string>
     <string name="audio_paused">Dijeda</string>
-    <plurals name="surah_ayah_count_format">
-        <item quantity="other">%1$d Ayah</item>
-    </plurals>
     <string name="calendar_a11y_day_format">%1$s, %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s, %2$d %3$s %4$d, hari ini</string>
     <string name="quran_copy_reference_format">- Surah %1$d, Ayah %2$d</string>
@@ -1622,11 +1481,8 @@
     <string name="monthly_fast_length_format">puasa %1$s</string>
     <string name="stats_this_month">Bulan Ini</string>
     <string name="stats_this_year">Tahun Ini</string>
-    <string name="language_english">Inggeris</string>
     <string name="location_detecting_location">Mengesan Lokasi…</string>
     <string name="location_use_current_location">Guna Lokasi Semasa</string>
-    <string name="prayer_settings_your_location">Lokasi anda</string>
-    <string name="prayer_settings_high_latitude_notice_format">%1$s mungkin berada di latitud tinggi. Waktu solat boleh berbeza dengan ketara pada bulan-bulan musim panas. Pertimbangkan kaedah berasaskan sudut atau satu per tujuh malam.</string>
     <string name="version_unknown">Tidak diketahui</string>
     <string name="sync_preparing">Menyediakan…</string>
     <string name="sync_transferred_format">%1$d%% dipindahkan</string>
@@ -1699,11 +1555,7 @@
     <string name="worship_ashura_title">Esok Hari Asyura</string>
     <string name="worship_ashura_body">Puasa Asyura menghapuskan dosa setahun yang lalu. Pertimbangkan juga berpuasa pada 9 (Tasu\'a).</string>
     <string name="worship_card_begins">Bermula</string>
-    <string name="worship_card_begins_in">Bermula dalam</string>
-    <string name="worship_card_at">Pada</string>
     <string name="worship_card_in">Dalam</string>
-    <string name="worship_card_tonight">Malam ini</string>
-    <string name="worship_card_tomorrow">Esok</string>
     <string name="worship_card_now">Sekarang</string>
     <string name="worship_action_duas">Buka doa</string>
     <string name="worship_action_adhkar">Buka zikir</string>
@@ -1718,10 +1570,8 @@
     <string name="countdown_now">Sekarang</string>
     <string name="prayer_sky_status_format">%1$s dalam %2$s</string>
     <string name="worship_settings_title">Peringatan ibadah</string>
-    <string name="worship_settings_subtitle">Tahajud, Sahur, Berbuka, zikir &amp; lain-lain</string>
     <string name="worship_settings_section_night">Ibadah malam</string>
     <string name="worship_settings_section_ramadan">Ramadan</string>
-    <string name="worship_settings_section_ramadan_note">Dipaparkan semasa Ramadan</string>
     <string name="worship_settings_section_fasting">Puasa &amp; Zikir</string>
     <string name="worship_settings_timing">Masa</string>
     <string name="worship_settings_minutes">%d min</string>
@@ -1746,7 +1596,6 @@
 
     <!-- Pusat ibadah malam (destinasi Tahajud / Witir) -->
     <string name="night_worship_title">Ibadah Malam</string>
-    <string name="night_worship_subtitle">Tahajud, Witir dan sepertiga malam terakhir</string>
     <string name="night_worship_last_third">Sepertiga malam terakhir</string>
     <string name="night_worship_open_now">Sedang berlangsung</string>
     <string name="night_worship_opens_in">Bermula dalam</string>
@@ -1814,7 +1663,6 @@
     <string name="notif_diag_reset_confirm_title">Tetapkan semula semua pemberitahuan?</string>
     <string name="notif_diag_reset_confirm_body">Setiap penggera berjadual dibatalkan dan dibina semula daripada tetapan semasa anda. Pilihan anda dikekalkan — hanya jadualnya dilukis semula.</string>
     <string name="notif_diag_reset_confirm_action">Tetapkan semula</string>
-    <string name="prayer_settings_fajr_reminder">Peringatan Subuh</string>
     <plurals name="notif_reminder_minutes_before">
         <item quantity="other">%1$d min sebelum</item>
     </plurals>
@@ -1829,9 +1677,6 @@
     <string name="zakat_form_cleared">Borang dikosongkan</string>
     <string name="zakat_calculation_deleted">Pengiraan dipadam</string>
     <string name="zakat_settings_nisab_hint">Pilih asas yang diikuti mazhab anda — nisab perak lebih rendah daripada nisab emas, jadi ia terpakai kepada lebih ramai orang.</string>
-    <string name="fasting_log_on_subtitle">Direkod — ketik untuk batalkan</string>
-    <string name="fasting_log_off_subtitle">Belum direkod</string>
-    <string name="fasting_log_managed_in_sheet">Diurus dalam butiran hari</string>
     <string name="bookmarks_search_placeholder">Cari yang disimpan</string>
     <string name="bookmarks_sort">Isih</string>
     <string name="bookmarks_sort_newest">Terbaharu dahulu</string>
@@ -1847,11 +1692,7 @@
     <string name="ai_error_consent_title">Tanya dengan Dalil dimatikan</string>
     <string name="ai_error_consent">Hidupkan dalam tetapan carian untuk bertanya. Carian kata kunci dalam al-Quran, hadis dan doa tetap berfungsi di luar talian.</string>
     <string name="ai_consent_save_failed">Tetapan itu tidak dapat disimpan. Sila cuba lagi.</string>
-    <string name="tafseer_notes">Nota</string>
     <string name="tafseer_note_add">Tambah nota</string>
-    <string name="tafseer_note_hint">Renungan anda tentang petikan ini</string>
-    <string name="tafseer_note_edit">Sunting</string>
-    <string name="quran_search_surahs">Cari surah</string>
     <string name="zakat_currency">Mata Wang</string>
 
     <!-- Screen states: failures the app can report -->
@@ -1894,7 +1735,6 @@
     <string name="home_worship_subtitle">Witr dan Tahajjud malam ini</string>
     <string name="home_read_al_kahf">Baca Al-Kahf</string>
     <string name="home_recommended_on_fridays">Disyorkan pada hari Jumaat</string>
-    <string name="home_find_the_direction">Cari arah</string>
     <string name="zakat_calculate_failed">Pengiraan itu tidak dapat diselesaikan</string>
     <string name="zakat_save_failed">Pengiraan itu tidak dapat disimpan</string>
     <string name="zakat_mark_paid_failed">Tidak dapat ditanda sebagai dibayar</string>
@@ -1955,18 +1795,9 @@
     <string name="more_pin_night_worship">Ibadah malam</string>
     <string name="more_pin_qaida">Qaida</string>
     <string name="more_pin_islamic_calendar">Kalendar</string>
-    <string name="fasting_go_deeper">Ketahui lebih lanjut</string>
-    <string name="fasting_log_a_fast">Rekod puasa</string>
-    <string name="fasting_row_calendar">Kalendar puasa</string>
-    <string name="fasting_row_recommended">Puasa yang disarankan</string>
-    <string name="fasting_row_recommended_today">Yang seterusnya hari ini</string>
-    <string name="fasting_row_recommended_tomorrow">Yang seterusnya esok</string>
     <string name="fasting_row_makeup">Puasa qada</string>
     <string name="fasting_row_makeup_none">Tiada yang tertunggak</string>
     <string name="fasting_row_makeup_fidya">Tiada yang tertunggak · fidyah %1$s dibayar</string>
-    <string name="fasting_row_ramadan">Ramadan</string>
-    <string name="fasting_row_ramadan_day">Hari %1$d</string>
-    <string name="fasting_row_ramadan_today">Bermula hari ini</string>
     <plurals name="more_fasting_makeup_pending">
         <item quantity="other">%1$d puasa qada tertunggak</item>
     </plurals>
@@ -1976,17 +1807,8 @@
     <plurals name="more_khatam_juz_behind">
         <item quantity="other">Juzuk %1$d · %2$d hari ketinggalan</item>
     </plurals>
-    <plurals name="fasting_row_calendar_fasted">
-        <item quantity="other">%1$d hari puasa bulan ini</item>
-    </plurals>
-    <plurals name="fasting_row_recommended_in_days">
-        <item quantity="other">Yang seterusnya dalam %1$d hari</item>
-    </plurals>
     <plurals name="fasting_row_makeup_pending">
         <item quantity="other">%1$d masih perlu diqada</item>
-    </plurals>
-    <plurals name="fasting_row_ramadan_in_days">
-        <item quantity="other">Bermula dalam %1$d hari</item>
     </plurals>
     <string name="fasting_makeup_owed">Tertunggak</string>
     <string name="fasting_makeup_settled">Selesai</string>
@@ -2177,7 +1999,6 @@
     <string name="notif_adhan_fallback_title">Azan %1$s</string>
     <string name="notif_adhan_tap_to_stop">Ketik untuk berhenti</string>
     <string name="notif_adhan_stop">Hentikan azan</string>
-    <string name="notif_prayer_fallback_name">Solat</string>
     <string name="notif_reflection_generic">Sudah tiba waktu solat %1$s.</string>
     <string name="notif_summary_big_all_done">Anda telah menunaikan kesemua %1$d solat hari ini.\n\nTeruskan keistiqamahan yang indah ini!\n\"Sesiapa yang memelihara solatnya, baginya cahaya, bukti dan keselamatan pada hari kiamat.\"</string>
     <string name="notif_summary_big_all_missed">Waktu solat hari ini telah berlalu.\n\nJangan berputus asa — rahmat Allah amat luas.\nPertimbangkan untuk mengqada solat yang tertinggal.\n\n\"Katakanlah: Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri, janganlah kamu berputus asa daripada rahmat Allah.\" — Al-Quran 39:53</string>

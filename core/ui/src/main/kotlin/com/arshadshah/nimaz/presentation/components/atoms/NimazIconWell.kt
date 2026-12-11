@@ -31,25 +31,12 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * - [SMALL] (32dp) — in sheets, dialogs and compact contexts.
  * - [STANDARD] (40dp) — in rows and cards; the overwhelming majority of uses.
  * - [LARGE] (48dp) — in empty states and hero positions.
- *
- * Deprecated aliases [MEDIUM] → [STANDARD] remain for source-compatibility.
- * [XSMALL] and [XLARGE] are deleted — they had zero call sites.
  */
 enum class NimazIconWellSize(val container: Dp, val icon: Dp) {
     SMALL(32.dp, 16.dp),
     STANDARD(40.dp, 20.dp),
     LARGE(48.dp, 24.dp),
-
-    /** @suppress Use [STANDARD]. */
-    @Deprecated("Use STANDARD", ReplaceWith("STANDARD"))
-    MEDIUM(40.dp, 20.dp),
 }
-
-/**
- * @suppress Shape is always rounded at [container / 3]. This enum is removed.
- */
-@Deprecated("NimazIconWell shape is always rounded. Remove the shape parameter.")
-enum class NimazIconWellShape { CIRCLE, ROUNDED }
 
 /**
  * A tinted container holding a single icon — the small coloured squircle that sits

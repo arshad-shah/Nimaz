@@ -1,7 +1,5 @@
 package com.arshadshah.nimaz.support
 
-import com.arshadshah.nimaz.data.local.database.entity.AsmaUlHusnaBookmarkEntity
-import com.arshadshah.nimaz.data.local.database.entity.AsmaUnNabiBookmarkEntity
 import com.arshadshah.nimaz.data.local.user.BookmarkEntity
 import com.arshadshah.nimaz.data.local.user.ProgressEntity
 import com.arshadshah.nimaz.data.local.user.ProgressKind
@@ -11,13 +9,10 @@ import com.arshadshah.nimaz.data.local.database.entity.JuzEntity
 import com.arshadshah.nimaz.data.local.database.entity.MushafAyahTextEntity
 import com.arshadshah.nimaz.data.local.database.entity.RukuEntity
 import com.arshadshah.nimaz.data.local.database.entity.SajdaEntity
-import com.arshadshah.nimaz.data.local.database.entity.DuaBookmarkEntity
 import com.arshadshah.nimaz.data.local.database.entity.DuaCategoryEntity
 import com.arshadshah.nimaz.data.local.database.entity.DuaEntity
-import com.arshadshah.nimaz.data.local.database.entity.DuaProgressEntity
 import com.arshadshah.nimaz.data.local.database.entity.FastRecordEntity
 import com.arshadshah.nimaz.data.local.database.entity.HadithBookEntity
-import com.arshadshah.nimaz.data.local.database.entity.HadithBookmarkEntity
 import com.arshadshah.nimaz.data.local.database.entity.HadithEntity
 import com.arshadshah.nimaz.data.local.database.entity.IslamicEventEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamAyahEntity
@@ -26,8 +21,6 @@ import com.arshadshah.nimaz.data.local.database.entity.KhatamEntity
 import com.arshadshah.nimaz.data.local.database.entity.LocationEntity
 import com.arshadshah.nimaz.data.local.database.entity.MakeupFastEntity
 import com.arshadshah.nimaz.data.local.database.entity.PrayerRecordEntity
-import com.arshadshah.nimaz.data.local.database.entity.ProphetBookmarkEntity
-import com.arshadshah.nimaz.data.local.database.entity.QaidaLessonProgressEntity
 import com.arshadshah.nimaz.data.local.database.entity.QuranBookmarkEntity
 import com.arshadshah.nimaz.data.local.database.entity.QuranFavoriteEntity
 import com.arshadshah.nimaz.data.local.database.entity.ReadingProgressEntity
@@ -285,28 +278,6 @@ object TestData {
             displayOrder = 0,
         )
 
-    fun duaBookmark(duaId: Int = 1, categoryId: Int = 1, isFavorite: Boolean = true) =
-        DuaBookmarkEntity(
-            duaId = duaId,
-            categoryId = categoryId,
-            note = null,
-            isFavorite = isFavorite,
-        )
-
-    fun duaProgress(
-        duaId: Int = 1,
-        date: Long = DAY,
-        completedCount: Int = 0,
-        targetCount: Int = 3,
-        isCompleted: Boolean = false,
-    ) = DuaProgressEntity(
-        duaId = duaId,
-        date = date,
-        completedCount = completedCount,
-        targetCount = targetCount,
-        isCompleted = isCompleted,
-    )
-
     // ── Hadith ──────────────────────────────────────────────────────────────
     fun hadithBook(id: Int = 1, nameEnglish: String = "Sahih Bukhari") =
         HadithBookEntity(
@@ -331,15 +302,6 @@ object TestData {
             narrator = "Umar ibn al-Khattab",
             grade = "Sahih",
             reference = "Bukhari 1",
-        )
-
-    fun hadithBookmark(hadithId: Int = 1, bookId: Int = 1, hadithNumber: Int = 1) =
-        HadithBookmarkEntity(
-            hadithId = hadithId,
-            bookId = bookId,
-            hadithNumber = hadithNumber,
-            note = null,
-            color = null,
         )
 
     // ── Zakat ───────────────────────────────────────────────────────────────
@@ -380,28 +342,6 @@ object TestData {
 
     fun tafseerNote(ayahId: Int = 1, tafseerId: String = "ibn-kathir", text: String = "my note") =
         TafseerNoteEntity(ayahId = ayahId, tafseerId = tafseerId, text = text)
-
-    // ── Qaida progress ──────────────────────────────────────────────────────
-    fun qaidaLessonProgress(
-        lessonId: Int = 1,
-        status: String = "IN_PROGRESS",
-        stars: Int = 0,
-        completedCells: Int = 0,
-        totalCells: Int = 10,
-    ) = QaidaLessonProgressEntity(
-        lessonId = lessonId,
-        status = status,
-        stars = stars,
-        lastCellId = null,
-        completedCells = completedCells,
-        totalCells = totalCells,
-        updatedAt = T0,
-    )
-
-    // ── Names of Allah / Prophet bookmarks ──────────────────────────────────
-    fun asmaBookmark(nameId: Int = 1) = AsmaUlHusnaBookmarkEntity(nameId = nameId)
-    fun asmaNabiBookmark(nameId: Int = 1) = AsmaUnNabiBookmarkEntity(nameId = nameId)
-    fun prophetBookmark(prophetId: Int = 1) = ProphetBookmarkEntity(prophetId = prophetId)
 
     // ── Location & events ───────────────────────────────────────────────────
     fun location(

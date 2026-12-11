@@ -132,13 +132,6 @@ class HadithRepositoryImplIdsTest {
     }
 
     @Test
-    fun `a bookmark list for an unparseable book falls back the same way`() = runTest {
-        every { bookmarkDao.inContext(BookmarkKind.HADITH, 0) } returns flowOf(emptyList())
-
-        assertThat(repository.getBookmarksByBook("bukhari").first()).isEmpty()
-    }
-
-    @Test
     fun `a bookmark flag for an unparseable hadith observes nothing rather than crashing`() =
         runTest {
             every { bookmarkDao.observeIsBookmarked(BookmarkKind.HADITH, 0) } returns flowOf(false)
@@ -223,22 +216,6 @@ class HadithRepositoryImplIdsTest {
             assertThat(repository.getHadithsByChapter("intro").first()).isEmpty()
             assertThat(repository.getHadithsByChapter("1_intro").first()).isEmpty()
         }
-
-    @Test
-    fun `searching chapters matches the English name and the Arabic one`() = runTest {
-        every { hadithDao.getChapterCountsForBook(1) } returns flowOf(
-            listOf(
-                HadithChapterCount(chapterId = 0, hadithCount = 1),
-                HadithChapterCount(chapterId = 1, hadithCount = 1),
-            )
-        )
-
-        assertThat(repository.searchChapters("1", "chapter 2").first().map { it.id })
-            .containsExactly("1_1")
-        assertThat(repository.searchChapters("1", "الباب 1").first().map { it.id })
-            .containsExactly("1_0")
-        assertThat(repository.searchChapters("1", "nothing").first()).isEmpty()
-    }
 
     // ── hadith of the day ─────────────────────────────────────────────────────
 
@@ -481,18 +458,6 @@ class HadithRepositoryImplIdsTest {
     }
 
     @Test
-    fun `looking up a bookmark by an unparseable hadith id finds none`() = runTest {
-        assertThat(repository.getBookmarkByHadithId("first")).isNull()
-    }
-
-    @Test
-    fun `looking up a bookmark by hadith id reads the consolidated row`() = runTest {
-        coEvery { bookmarkDao.find(BookmarkKind.HADITH, 7) } returns mark(targetId = 7)
-
-        assertThat(repository.getBookmarkByHadithId("7")!!.hadithId).isEqualTo("7")
-    }
-
-    @Test
     fun `inserting and updating a bookmark both write one consolidated row`() = runTest {
         val saved = mutableListOf<BookmarkEntity>()
         coEvery { bookmarkDao.upsert(capture(saved)) } returns Unit
@@ -534,20 +499,6 @@ class HadithRepositoryImplIdsTest {
     }
 
     // ── initialisation ────────────────────────────────────────────────────────
-
-    @Test
-    fun `an artifact with books in it counts as initialised`() = runTest {
-        repository.initializeHadithData()
-
-        assertThat(repository.isDataInitialized()).isTrue()
-    }
-
-    @Test
-    fun `an artifact with no books counts as uninitialised`() = runTest {
-        every { hadithDao.getAllBooks() } returns flowOf(emptyList())
-
-        assertThat(repository.isDataInitialized()).isFalse()
-    }
 
     @Test
     fun `a book reads back with the counts the catalogue holds`() = runTest {
