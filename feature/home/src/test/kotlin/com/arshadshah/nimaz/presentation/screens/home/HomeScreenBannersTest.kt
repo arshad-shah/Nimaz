@@ -15,7 +15,6 @@ import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.update.AppUpdateController
 import com.arshadshah.nimaz.presentation.update.LocalAppUpdateController
 import com.arshadshah.nimaz.presentation.update.UpdateState
-import com.arshadshah.nimaz.presentation.viewmodel.home.AnnouncementUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeEvent
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel
@@ -50,13 +49,11 @@ class HomeScreenBannersTest {
     val composeRule = createComponentComposeRule()
 
     private val state = MutableStateFlow(loadedState())
-    private val announcement = MutableStateFlow(AnnouncementUiState())
     private val events = mutableListOf<HomeEvent>()
     private val navigated = mutableListOf<String>()
 
     private val viewModel: HomeViewModel = mockk(relaxed = true) {
         every { this@mockk.state } returns this@HomeScreenBannersTest.state
-        every { this@mockk.announcement } returns this@HomeScreenBannersTest.announcement
         every { onEvent(any()) } answers { events += firstArg<HomeEvent>() }
     }
 
@@ -78,12 +75,7 @@ class HomeScreenBannersTest {
             CompositionLocalProvider(LocalAppUpdateController provides controller(update)) {
                 HomeScreen(
                     onNavigateToAlKahf = {},
-                    onNavigateToHadith = {},
                     onNavigateToDua = {},
-                    onNavigateToTasbih = {},
-                    onNavigateToCalendar = {},
-                    onNavigateToFasting = {},
-                    onNavigateToZakat = {},
                     onNavigateToPrayerTracker = {},
                     onNavigateToSettings = {},
                     onNavigateToPrayerSettings = {},

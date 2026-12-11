@@ -720,7 +720,6 @@
     <string name="grade_daif">Da\'if</string>
     <string name="grade_mawdu">Mawdu\'</string>
     <string name="fasting_logged">Kaydedildi</string>
-    <string name="fasting_not_logged">Kaydedilmedi</string>
     <string name="notifications_disabled_subtitle">Namaz hatırlatıcıları gösterilmez</string>
     <string name="location_permission_subtitle">Doğru namaz vakitleri için gerekli</string>
     <string name="battery_optimization_subtitle">Uyarılar gecikebilir</string>
@@ -1458,7 +1457,6 @@
     <string name="zakat_a11y_stat_format">%1$s, %2$s</string>
     <string name="zakat_a11y_plinth_status_format">%1$s, %2$s, %3$s</string>
     <string name="cd_edit_time">Saati düzenle</string>
-    <string name="cd_dismiss_announcement">Duyuruyu kapat</string>
     <string name="cd_page_read">Sayfa okundu</string>
     <string name="cd_mark_page_as_read">Sayfayı okundu olarak işaretle</string>
     <string name="cd_mark_page_unread">Sayfayı okunmadı olarak işaretle</string>
@@ -1483,7 +1481,6 @@
         <item quantity="one">%1$d kaldı</item>
         <item quantity="other">%1$d kaldı</item>
     </plurals>
-    <string name="prayer_times_all_done_today">bugün için hepsi tamam</string>
     <plurals name="prayer_times_passed_upcoming_format">
         <item quantity="one">%1$d geçti · %2$d kaldı</item>
         <item quantity="other">%1$d geçti · %2$d kaldı</item>

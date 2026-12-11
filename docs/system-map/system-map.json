@@ -5551,10 +5551,6 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
-      "com.arshadshah.nimaz.domain.repository.settings.LocationSettings",
-      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
-     ],
-     [
       "com.arshadshah.nimaz.domain.time.TodayProvider",
       "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
      ],
@@ -5601,10 +5597,6 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.HijriSettings"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
-      "com.arshadshah.nimaz.domain.repository.settings.LocationSettings"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
@@ -5821,12 +5813,6 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "HijriSettings"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.repository.settings.LocationSettings",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "LocationSettings"
      },
      {
       "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
@@ -10250,7 +10236,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6639,
+   "lines": 6687,
    "manifest": {
     "components": 8,
     "present": true
@@ -10386,8 +10372,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 137,
-   "lines": 13398,
+   "ktFiles": 138,
+   "lines": 13429,
    "manifest": {
     "components": 0,
     "present": false
@@ -10540,8 +10526,8 @@
    },
    "dir": "feature/home",
    "kind": "feature",
-   "ktFiles": 20,
-   "lines": 4794,
+   "ktFiles": 16,
+   "lines": 3390,
    "manifest": {
     "components": 0,
     "present": false
@@ -10583,7 +10569,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 30,
-   "lines": 5846,
+   "lines": 5847,
    "manifest": {
     "components": 0,
     "present": false
@@ -10604,7 +10590,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 87,
-   "lines": 24038,
+   "lines": 24041,
    "manifest": {
     "components": 0,
     "present": false
@@ -10627,7 +10613,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2308,
+   "lines": 2309,
    "manifest": {
     "components": 0,
     "present": false
@@ -10648,7 +10634,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13221,
+   "lines": 13255,
    "manifest": {
     "components": 0,
     "present": false
@@ -10670,7 +10656,7 @@
    "dir": "feature/tools",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 2091,
+   "lines": 2092,
    "manifest": {
     "components": 0,
     "present": false
@@ -10691,7 +10677,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 34,
-   "lines": 10139,
+   "lines": 10142,
    "manifest": {
     "components": 0,
     "present": false

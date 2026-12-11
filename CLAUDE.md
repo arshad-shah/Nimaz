@@ -137,7 +137,7 @@ The eighteen modules that came out of it, and what each one owns:
   components, and `PrayerTimeCard`/`PrayerSkyScene`).
 
 - **`:feature:home`** (`feature/home/`) — the Home screen: `HomeScreen`, `HomeGraph`, the
-  `HomeViewModel` trio and twelve Home organisms. **The twelfth feature module, and the one #551
+  `HomeViewModel` trio and ten Home organisms. **The twelfth feature module, and the one #551
   stopped short of** — nothing pinned it to `:app`, so extracting it needed no unpicking at all,
   like `:feature:onboarding`. Four components did *not* come with it and went to `:core:ui`
   instead, because their names or families already claimed design-system membership:

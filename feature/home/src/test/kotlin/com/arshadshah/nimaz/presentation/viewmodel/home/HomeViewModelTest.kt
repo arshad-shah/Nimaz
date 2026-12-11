@@ -10,7 +10,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.worship.NextWorshipResolver
-import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerTime
@@ -73,7 +72,6 @@ class HomeViewModelTest {
     private lateinit var fastingRepository: FastingRepository
     private lateinit var hadithRepository: HadithRepository
     private lateinit var duaRepository: DuaRepository
-    private lateinit var settingsRepository: SettingsRepository
     private val hijriOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
     private val hijriSettings = object : com.arshadshah.nimaz.domain.repository.settings.HijriSettings {
         override val hijriDayOffset: kotlinx.coroutines.flow.Flow<Int> = hijriOffset
@@ -90,7 +88,6 @@ class HomeViewModelTest {
         fastingRepository = mockk(relaxed = true)
         hadithRepository = mockk(relaxed = true)
         duaRepository = mockk(relaxed = true)
-        settingsRepository = mockk(relaxed = true)
         announcementRepository = mockk(relaxed = true)
         nextWorshipResolver = mockk(relaxed = true)
         every { announcementRepository.observeCurrentAnnouncement() } returns flowOf(null)
@@ -125,7 +122,7 @@ class HomeViewModelTest {
             fastingUseCases = buildFastingUseCases(fastingRepository),
             hadithUseCases = buildHadithUseCases(hadithRepository),
             duaUseCases = buildDuaUseCases(duaRepository),
-            locationSettings = settingsRepository,
+            clock = java.time.Clock.systemDefaultZone(),
             hijriSettings = hijriSettings,
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases),
@@ -281,8 +278,7 @@ class HomeViewModelTest {
             // `PrayerTimeDisplay.prayerStatus`, and its only caller was `calculatePrayerTimes()`.
             // That runs when the day's schedule is computed — normally *before* Room has emitted
             // — so the card was built from an empty map and nothing republished when the records
-            // landed. Tapping looked like a fix only because the tap handlers patch `_state`
-            // directly.
+            // landed.
             //
             // The ordering below is the real one, which is why the records flow has to be hot: a
             // `flowOf(records)` emits during construction and would pass against the broken code.
@@ -311,26 +307,13 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `a failing announcement store hides the banner instead of crashing Home`() =
-        // withScheduler, not runTest: see its KDoc — the ViewModel's tickers never go idle.
-        withScheduler { scheduler, scope ->
-            every { announcementRepository.observeCurrentAnnouncement() } returns
-                flow { throw IllegalStateException("announcements gone") }
-            val viewModel = createViewModel()
-            val seen = mutableListOf<AnnouncementUiState>()
-            val captured = AtomicReference<Throwable?>(null)
-            val previous = Thread.getDefaultUncaughtExceptionHandler()
-            Thread.setDefaultUncaughtExceptionHandler { _, t -> captured.compareAndSet(null, t) }
-            try {
-                scope.launch { viewModel.announcement.collect { seen += it } }
-                scheduler.advanceTimeBy(100)
-                scheduler.runCurrent()
-            } finally {
-                Thread.setDefaultUncaughtExceptionHandler(previous)
-            }
+    fun `a failing announcement store hides the banner instead of crashing Home`() {
+        every { announcementRepository.observeCurrentAnnouncement() } returns
+            flow { throw IllegalStateException("announcements gone") }
 
-            assertThat(captured.get()).isNull()
-            assertThat(seen.toSet()).containsExactly(AnnouncementUiState())
-        }
+        val uncaught = captureUncaughtDuringConstruction()
 
+        assertThat(uncaught).isNull()
+        assertThat(createViewModel().state.value.announcement).isNull()
+    }
 }

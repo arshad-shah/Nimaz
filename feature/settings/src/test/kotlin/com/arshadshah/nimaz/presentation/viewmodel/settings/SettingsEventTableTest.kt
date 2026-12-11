@@ -136,7 +136,25 @@ class SettingsEventTableTest {
         assertThat(viewModel.generalState.value.language).isEqualTo(AppLanguage.FRENCH)
         coVerify { repo.mock.setAppLanguage("fr") }
         coVerify { harness.appLocale.apply("fr") }
-        assertThat(viewModel.shouldRestart.value).isTrue()
+        assertThat(viewModel.languageApplied.value).isTrue()
+        // Not the reset/delete flag: on a tablet the Settings list shares this ViewModel and
+        // answers that one with a process restart (#694).
+        assertThat(viewModel.shouldRestart.value).isFalse()
+    }
+
+    /**
+     * #694: the ViewModel outlives the `Activity.recreate()` that shows a new language below
+     * API 33, so a flag left raised made the recreated screen recreate again, endlessly.
+     */
+    @Test
+    fun `the applied language is a one-shot, cleared once the host has handled it`() {
+        send(SettingsEvent.SetLanguage(AppLanguage.FRENCH))
+        assertThat(viewModel.languageApplied.value).isTrue()
+
+        send(SettingsEvent.LanguageAppliedHandled)
+
+        assertThat(viewModel.languageApplied.value).isFalse()
+        assertThat(viewModel.shouldRestart.value).isFalse()
     }
 
     /**
@@ -152,6 +170,7 @@ class SettingsEventTableTest {
         coVerify(exactly = 0) { repo.mock.setAppLanguage(any()) }
         coVerify(exactly = 0) { harness.appLocale.apply(any()) }
         assertThat(viewModel.shouldRestart.value).isFalse()
+        assertThat(viewModel.languageApplied.value).isFalse()
     }
 
     @Test

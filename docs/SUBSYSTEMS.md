@@ -554,7 +554,7 @@ the Prayer screen. The use case exists so there is no state to pass in. Reuse
 
 **Scheduling.** `scheduleTodaysPrayerNotifications(...)` is a `suspend fun` on the `PrayerAlarmScheduler` port — it reads the khatam and worship-reminder preferences itself, and those reads used to be `runBlocking` behind a comment promising an off-main caller; its only caller, `RescheduleNotificationsUseCase`, runs it on `@IoDispatcher`. It cancels everything then re-arms enabled prayers, every alarm through one helper, `armAlarm`: `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` when `canScheduleExactAlarms()` allows it, otherwise — or if the exact call throws `SecurityException` — `setAndAllowWhileIdle` (a few minutes late under Doze rather than not at all), with `PendingIntent.getBroadcast` targeting `BootReceiver` (explicit intent). The midnight re-arm is armed **first**, so a failure later in the call cannot break the daily chain. Before this, the first denied exact alarm threw out of the whole call and nothing after it — midnight included — was armed. Request codes: prayer `1000 + ordinal`, pre-reminder `2000 + ordinal`, midnight reschedule `9999` (00:01), daily summary `8889` (23:00), Friday reminder `8890`, Khatam reminder `8891`. Pre-reminders fire at `prayerTime − preReminders[type]` (skipped for Sunrise) — see **per-prayer alert style and reminder** below. The **Friday (Jummah) reminder** (`scheduleFridayReminder`, gated on `fridayReminderEnabled`) is a one-shot at the upcoming Friday's Dhuhr − `fridayReminderMinutes`, re-armed on every reschedule so it always targets the next Friday.
 
-**Firing.** `BootReceiver.onReceive` calls `goAsync()` and runs the branch in a coroutine on the injected `@ApplicationScope` (never a scope of its own — a receiver instance is discarded after each broadcast, and tests swap in a `TestScope`) under a `RECEIVER_BUDGET_MS` (9 s) timeout, calling `finish()` in `finally` — a receiver that only launches a coroutine and returns lets Android freeze the process before the notification is posted or the reboot re-arm runs. It dispatches on action: boot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `com.htc…QUICKBOOT_POWERON`) → reschedule; `TIMEZONE_CHANGED`, `TIME_SET` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → reschedule (armed alarms are wall-clock instants for one zone; all three are exempt from the implicit-broadcast limits); `LOCKED_BOOT_COMPLETED` is not handled — it reaches only direct-boot-aware receivers, and this one reads DataStore, which is unreadable before first unlock; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain — each pass arms, per prayer, the *earlier* of yesterday's and today's occurrence still ahead, because under the middle-of-the-night and one-seventh rules Isha falls after midnight and the 00:01 pass used to cancel it and arm only the next night's); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
+**Firing.** `BootReceiver.onReceive` calls `goAsync()` and runs the branch in a coroutine on the injected `@ApplicationScope` (never a scope of its own — a receiver instance is discarded after each broadcast, and tests swap in a `TestScope`) under a `RECEIVER_BUDGET_MS` (9 s) timeout, calling `finish()` in `finally` — a receiver that only launches a coroutine and returns lets Android freeze the process before the notification is posted or the reboot re-arm runs. It dispatches on action: boot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `com.htc…QUICKBOOT_POWERON`) → reschedule; `TIMEZONE_CHANGED`, `TIME_SET` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → reschedule (armed alarms are wall-clock instants for one zone; all three are exempt from the implicit-broadcast limits) and `TodayProvider.recheck()`, so every `todayChanges` collector re-reads the date the new zone puts it on. That re-read is only right because the injected `Clock` is `SystemZoneClock`, whose zone is read per call — the singleton `Clock.systemDefaultZone()` it replaced kept the zone the process started in, so after a flight `today()`, the widgets and Home stayed on the old zone's date until the process died (#696); `LOCKED_BOOT_COMPLETED` is not handled — it reaches only direct-boot-aware receivers, and this one reads DataStore, which is unreadable before first unlock; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain — each pass arms, per prayer, the *earlier* of yesterday's and today's occurrence still ahead, because under the middle-of-the-night and one-seventh rules Isha falls after midnight and the 00:01 pass used to cancel it and arm only the next night's); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
 
 **Per-prayer alert style and reminder.** Each of the five prayers carries its own
 `PrayerAlertStyle` (`ADHAN` | `NOTIFICATION` | `SILENT`, `domain/model/PrayerAlertStyle.kt`) and
@@ -630,7 +630,12 @@ Below it nothing does, and a recreated Activity builds its resources from the *d
 configuration, so `MainActivity.attachBaseContext` wraps its base context in the chosen locale
 (`LocaleHelper.wrap`) and `LanguageScreen` calls `onLanguageApplied` once the language is stored,
 which recreates the Activity (`showAppliedLanguage`, below API 33 only). Picking the language
-already in use stores, applies and recreates nothing. This never reproduces
+already in use stores, applies and recreates nothing. The signal is a **one-shot**,
+`SettingsViewModel.languageApplied`, which the screen consumes (`SettingsEvent.LanguageAppliedHandled`)
+*before* calling the host: the ViewModel survives `recreate()`, so a flag left raised made the
+recreated screen recreate again, endlessly (#694). It is deliberately separate from `shouldRestart`
+(reset to defaults / delete all data), which the Settings list answers with a process restart and
+which, on a tablet, shares one ViewModel with the language pane. The split-language problem never reproduces
 on a locally built APK, only on an Play-installed build, so **do not re-enable it** without moving
 to Play Core's on-demand language download.
 
@@ -752,6 +757,7 @@ Ramadan.
 **Gotchas.**
 - Declares `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and `SCHEDULE_EXACT_ALARM`, and still checks `canScheduleExactAlarms()` and catches `SecurityException` in `armAlarm`, falling back to inexact alarms: either permission can be withheld on some builds.
 - **Doze / battery optimization** is the main "fired late" failure mode; the code measures `deliveryLatencySeconds` for telemetry but doesn't request the battery exemption itself.
+- **`EXTRA_PRAYER_TIME` is machine text, never display text.** The scheduler stores the alarm's ISO `LocalDateTime` (`2026-12-11T12:47:13.512`), which `BootReceiver` parses for `deliveryLatencySeconds`. The title ("Dhuhr · 12:47" / "Dhuhr · 12:47 PM") is built at fire time by `NotificationContentHelper.displayPrayerTime` — `formatClock` in the user's `use24HourFormat` — and that same title is what `AdhanPlaybackService` posts. It used to go in verbatim, so every prayer and adhan notification read "Dhuhr · 2026-12-11T12:47:13.512" (#695); `BootReceiverTest` now drives the receiver with the intent the real scheduler arms, not a hand-written "5:30 AM".
 - `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op. The Notifications hub is where it is recovered: turning alerts on while notifications are blocked requests the permission, and while they stay blocked an error banner says so with **Allow**, which opens the system's app-notification settings (the only way back after two refusals).
 - Channels exist only once the scheduler singleton is first instantiated by DI.
 
@@ -1564,7 +1570,7 @@ never via ad-hoc `String.format("%d:%02d %s", …, "AM"/"PM")` or `Locale.US`-pi
 It uses the **default locale** (localized am/pm marker and digits — Nimaz is worldwide) and
 honors the user's `use24HourFormat` preference. In composables read the preference from
 `LocalUse24HourFormat.current`; in ViewModels collect `settingsRepository.use24HourFormat`
-(see `HomeViewModel.observeTimeFormat`) and recompute. Durations (e.g. fasting length) use
+and recompute — though Home reads `LocalUse24HourFormat` at the leaf and never recomputes for it. Durations (e.g. fasting length) use
 `formatFastLength(minutes)` and are computed from **raw** times — never by re-parsing already
 formatted strings.
 
@@ -1831,7 +1837,7 @@ flowchart TD
     Match -->|yes| Nav["navigate to the STORED route"]
     Match -->|no| Home["open on Home, nothing else"]
     Store --> Gate["ObserveActiveAnnouncementUseCase<br/>dismissed? expired? not started? version window?"]
-    Gate -->|"type != celebration"| Banner["AnnouncementBanner on Home"]
+    Gate -->|"type != celebration"| Banner["HomeBannerSlot on Home"]
     Gate -->|"type == celebration"| Cards["ObserveEventCardsUseCase →<br/>EventsCarousel on Home"]
 ```
 
@@ -1878,12 +1884,11 @@ its deliveries from a worker thread for that reason, and pins the check.
 | `domain/usecase/ObserveEventCardsUseCase.kt` | merges local calendar occasions with a pushed celebration |
 | `core/navigation/AnnouncementRoutes.kt` | `announcementRoute(key)` — the route allowlist and grammar |
 | `core/di/AnnouncementModule.kt` (`:app`) | `AnnouncementUseCases` (reads `BuildConfig.VERSION_CODE` and the route allowlist) and the channel labels. The repository binding is in `DataBindingsModule` (`:core:data`); `ObserveLocalEventsUseCase` / `ObserveEventCardsUseCase` are provided by `UseCaseModule` (`:core:domain`) |
-| `presentation/components/molecules/AnnouncementBanner.kt` | the banner; state in `HomeViewModel.announcement` (`StateFlow<AnnouncementUiState>`) |
-| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** an announcement shares with the permission/update warnings — see below |
+| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** the announcement shares with the permission/update warnings, on both Home layouts — see below; state in `HomeUiState.announcement` / `showAnnouncementCta` |
 
 **The attention slot.** Everything that interrupts the home screen — a pushed announcement, a
 missing notification or location permission, battery optimisation, an available update — is one
-list, drawn by `HomeBannerSlot`. It shows **one** banner and, when there are more, a
+list, drawn by `HomeBannerSlot` on phone and tablet alike. It shows **one** banner and, when there are more, a
 "N more to deal with" button that opens **a sheet** (`NimazBottomSheet`) listing all of them,
 ranked. It used to expand the overflow *in place*, so a run of queued interruptions grew the home
 screen and pushed the prayer card below the fold; a queue of interruptions is something you open
@@ -1969,7 +1974,8 @@ celebration *merge with* rather than duplicate the locally-computed card.
 A stored announcement reaches Home through **exactly one** of two paths, decided by `type`:
 
 - **Banner.** `HomeViewModel` filters `type == CELEBRATION` **out** of the banner stream, so
-  non-celebration announcements render as the dismissable `AnnouncementBanner`.
+  non-celebration announcements lead the attention slot (`HomeBannerSlot`), dismissable when the
+  payload says so.
 - **Event cards.** `ObserveEventCardsUseCase` combines `ObserveLocalEventsUseCase` (the static
   `IslamicEvents.events` calendar matched against today's Hijri date via
   `HijriDateCalculator.today(hijriDayOffset)`) with any pushed celebration. On a **same-event

@@ -35,7 +35,7 @@ class DuaReaderViewModel @Inject constructor(
     private val tasbihUseCases: TasbihUseCases,
     private val duaSettings: DuaDisplaySettings,
     private val telemetry: Telemetry,
-    /** The wall clock (`TimeModule` binds `Clock.systemDefaultZone()`), so a test can fix "now". */
+    /** The wall clock (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes), so a test can fix "now". */
     private val clock: Clock,
 ) : ViewModel() {
 

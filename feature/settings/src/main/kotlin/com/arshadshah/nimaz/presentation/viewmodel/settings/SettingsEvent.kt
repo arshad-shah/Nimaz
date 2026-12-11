@@ -133,4 +133,12 @@ sealed interface SettingsEvent {
     data object TestAllNotifications : SettingsEvent
     data object ResetNotifications : SettingsEvent
     data object DeleteAllData : SettingsEvent
+
+    /**
+     * The host has shown an applied language (recreated the Activity below API 33): consume
+     * [SettingsViewModel.languageApplied] so it fires once. Without this the flag stayed `true`,
+     * the ViewModel survived `recreate()`, and the recreated `LanguageScreen` saw it again and
+     * recreated again — forever (#694).
+     */
+    data object LanguageAppliedHandled : SettingsEvent
 }

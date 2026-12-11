@@ -52,7 +52,6 @@ class HomePrayerCardLargeTextTest {
                 prayers = prayers,
                 onSettingsClick = {},
                 onTrackerClick = {},
-                onTogglePrayer = {},
                 onSetPrayerStatus = { _, _ -> },
             )
         }

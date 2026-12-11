@@ -96,6 +96,29 @@ class TodaysProgressCardTest {
         composeRule.onNodeWithText("ISHA").assertExists()
     }
 
+    /**
+     * Tablet Home draws this card beside `HomePrayerCard`, which counts a prayer as done when it
+     * was prayed on time, late or made up. This counted only on time, so one late Dhuhr had the
+     * two cards on the same screen disagree ("3 of 5 done" beside "2 of 5 prayers").
+     */
+    @Test
+    fun `a late or made-up prayer counts as done, as the prayer card beside it counts it`() {
+        val prayers = fiveMainPrayers(prayedCount = 1).mapIndexed { index, p ->
+            when (index) {
+                1 -> p.copy(prayerStatus = PrayerStatus.LATE)
+                2 -> p.copy(prayerStatus = PrayerStatus.QADA)
+                3 -> p.copy(prayerStatus = PrayerStatus.MISSED)
+                else -> p
+            }
+        }
+
+        composeRule.setThemedContent {
+            TodaysProgressCard(prayerTimes = prayers)
+        }
+
+        composeRule.onNodeWithText("3 of 5 prayers").assertExists()
+    }
+
     @Test
     fun `excludes non-main prayers like sunrise from the count`() {
         val withSunrise = fiveMainPrayers(prayedCount = 1) + display(

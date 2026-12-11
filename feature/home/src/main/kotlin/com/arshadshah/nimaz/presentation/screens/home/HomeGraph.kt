@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.screens.home
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.material.icons.filled.Home
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -10,7 +9,6 @@ import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.navigation.announcementRoute
 import com.arshadshah.nimaz.core.navigation.taggedComposable
-import com.arshadshah.nimaz.core.navigation.navigateToTab
 import com.arshadshah.nimaz.core.navigation.worshipCardDestination
 
 /**
@@ -35,16 +33,10 @@ fun NavGraphBuilder.homeGraph(navController: NavController, analyticsContext: Co
     taggedComposable<Route.Home>(ScreenTags.Home) {
         HomeScreen(
             onNavigateToAlKahf = { navController.navigate(Route.QuranReader(surahNumber = 18)) },
-            onNavigateToHadith = { navController.navigate(Route.HadithHome) },
             onNavigateToDua = { duaId -> navController.navigate(Route.DuaReader(duaId)) },
-            onNavigateToTasbih = { navController.navigateToTab(Route.Tasbih) },
-            onNavigateToCalendar = { navController.navigate(Route.IslamicCalendar) },
-            onNavigateToFasting = { navController.navigate(Route.FastingHome) },
-            onNavigateToZakat = { navController.navigate(Route.ZakatCalculator) },
             onNavigateToPrayerTracker = { navController.navigate(Route.PrayerTracker) },
             onNavigateToSettings = { navController.navigate(Route.Settings) },
             onNavigateToPrayerSettings = { navController.navigate(Route.SettingsPrayerCalculation) },
-            onNavigateToPrayerTimes = { navController.navigate(Route.PrayerTimes) },
             onOpenHadith = { hadithId -> navController.navigate(Route.HadithReader(hadithId)) },
             // Every worship card now leads somewhere; the mapping is a pure function so
             // it is asserted in a JVM test rather than only through the UI.
