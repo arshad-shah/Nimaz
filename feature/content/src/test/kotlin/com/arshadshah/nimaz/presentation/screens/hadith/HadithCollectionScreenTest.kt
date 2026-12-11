@@ -8,14 +8,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.domain.model.HadithBookmark
 import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorKind
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithBookmarksUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -48,7 +46,7 @@ import org.robolectric.annotation.Config
  *
  * **The failure branch and the empty branch are distinguishable.** `books.isEmpty()` is true in
  * both, so the ordering of the `when` is the whole of what separates "the library could not be
- * read" from "the library is empty", and the retry that reaches `HadithEvent.Retry` is the only
+ * read" from "the library is empty", and the retry that reaches `HadithCollectionEvent.Retry` is the only
  * way out of the first.
  *
  * Rendered tall so the whole `LazyColumn` composes — the book grid is the last of five items.
@@ -63,13 +61,11 @@ class HadithCollectionScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val collectionState = MutableStateFlow(HadithCollectionUiState())
-    private val bookmarksState = MutableStateFlow(HadithBookmarksUiState())
-    private val events = mutableListOf<HadithEvent>()
+    private val events = mutableListOf<HadithCollectionEvent>()
 
-    private val viewModel: HadithViewModel = mockk(relaxed = true) {
-        every { this@mockk.collectionState } returns this@HadithCollectionScreenTest.collectionState
-        every { this@mockk.bookmarksState } returns this@HadithCollectionScreenTest.bookmarksState
-        every { onEvent(any()) } answers { events += firstArg<HadithEvent>() }
+    private val viewModel: HadithCollectionViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@HadithCollectionScreenTest.collectionState
+        every { onEvent(any()) } answers { events += firstArg<HadithCollectionEvent>() }
     }
 
     private val opened = mutableListOf<String>()
@@ -168,9 +164,9 @@ class HadithCollectionScreenTest {
 
     @Test
     fun `the bookmarked tile counts the bookmarks, not the books`() {
-        collectionState.value = HadithCollectionUiState(books = listOf(book()), isLoading = false)
-        bookmarksState.value = HadithBookmarksUiState(
-            bookmarks = listOf(bookmark(1), bookmark(2), bookmark(3)),
+        collectionState.value = HadithCollectionUiState(
+            books = listOf(book()),
+            bookmarkCount = 3,
             isLoading = false,
         )
 
@@ -213,10 +209,7 @@ class HadithCollectionScreenTest {
 
     @Test
     fun `bookmarking the hadith of the day cites the hadith's own book and number`() {
-        // The card is the only place that dispatches `ToggleBookmark` with
-        // `hadithNumberInBook` rather than `hadithNumber`; the two differ for every collection
-        // whose numbering restarts per volume, and a bookmark saved under the wrong one
-        // reopens on a different narration.
+        // The ViewModel cites `hadithNumberInBook` (HadithCollectionViewModelTest).
         collectionState.value = HadithCollectionUiState(
             books = listOf(book()),
             hadithOfTheDay = hadith(
@@ -232,11 +225,7 @@ class HadithCollectionScreenTest {
         composeRule.onNodeWithContentDescription(string(R.string.bookmark)).performClick()
 
         assertThat(events).containsExactly(
-            HadithEvent.ToggleBookmark(
-                hadithId = "muslim_2_9",
-                bookId = "muslim",
-                hadithNumber = 2564,
-            )
+            HadithCollectionEvent.ToggleBookmark(collectionState.value.hadithOfTheDay!!)
         )
     }
 
@@ -286,7 +275,7 @@ class HadithCollectionScreenTest {
         composeRule.onNodeWithText(string(R.string.kutub_al_sittah)).assertDoesNotExist()
 
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
-        assertThat(events).containsExactly(HadithEvent.Retry)
+        assertThat(events).containsExactly(HadithCollectionEvent.Retry)
     }
 
     @Test
@@ -339,14 +328,4 @@ class HadithCollectionScreenTest {
         assertThat(opened).containsExactly("search", "bookmarks").inOrder()
     }
 
-    private fun bookmark(id: Long) = HadithBookmark(
-        id = id,
-        hadithId = "bukhari_1_$id",
-        bookId = "bukhari",
-        hadithNumber = id.toInt(),
-        note = null,
-        color = null,
-        createdAt = 0L,
-        updatedAt = 0L,
-    )
 }

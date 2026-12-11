@@ -47,23 +47,23 @@ class DuaReaderViewModel @Inject constructor(
         observeFavourites()
     }
 
-    fun onEvent(event: DuaReaderEvent) = when (event) {
-        is DuaReaderEvent.LoadDua -> loadDua(event.duaId)
+    fun onEvent(event: DuaReaderEvent) {
+        when (event) {
+            is DuaReaderEvent.LoadDua -> loadDua(event.duaId)
 
-        is DuaReaderEvent.ToggleFavorite -> {
-            telemetry.featureUsed(DOMAIN, "toggle_favorite")
-            launchSafely(telemetry, DOMAIN, "toggle_favorite") {
-                duaUseCases.toggleFavorite(event.dua.id, event.dua.categoryId)
+            is DuaReaderEvent.ToggleFavorite -> {
+                telemetry.featureUsed(DOMAIN, "toggle_favorite")
+                launchSafely(telemetry, DOMAIN, "toggle_favorite") {
+                    duaUseCases.toggleFavorite(event.dua.id, event.dua.categoryId)
+                }
             }
-            Unit
-        }
 
-        is DuaReaderEvent.AddToTasbih -> {
-            telemetry.featureUsed(DOMAIN, "add_to_tasbih")
-            launchSafely(telemetry, DOMAIN, "add_to_tasbih") {
-                tasbihUseCases.insertPreset(event.dua.toTasbihPreset(System.currentTimeMillis()))
+            is DuaReaderEvent.AddToTasbih -> {
+                telemetry.featureUsed(DOMAIN, "add_to_tasbih")
+                launchSafely(telemetry, DOMAIN, "add_to_tasbih") {
+                    tasbihUseCases.insertPreset(event.dua.toTasbihPreset(System.currentTimeMillis()))
+                }
             }
-            Unit
         }
     }
 

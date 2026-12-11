@@ -17,6 +17,7 @@ import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.presentation.screens.hadith.HadithChaptersScreen
 import com.arshadshah.nimaz.presentation.screens.hadith.HadithCollectionScreen
 import com.arshadshah.nimaz.presentation.screens.hadith.HadithReaderScreen
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
 import com.arshadshah.nimaz.presentation.theme.currentWindowSizeClass
 import com.arshadshah.nimaz.presentation.theme.isCompact
 import kotlinx.coroutines.launch
@@ -72,8 +73,7 @@ fun AdaptiveHadithScreen(
                     if (args != null) {
                         if (args.chapterId != null) {
                             HadithReaderScreen(
-                                bookId = args.bookId,
-                                chapterId = args.chapterId,
+                                target = HadithReaderTarget.Chapter(args.chapterId),
                                 onNavigateBack = { scope.launch { navigator.navigateBack() } },
                                 onNavigateToSettings = { onNavigate(Route.HadithSettings) },
                             )

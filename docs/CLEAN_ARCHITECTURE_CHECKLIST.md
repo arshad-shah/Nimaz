@@ -535,7 +535,9 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
   - `PrayerTrackerViewModel.loadHistory` — the one range loader without a handle, beside a
     `loadForDate` that has always had `dateRecordsJob`. (`PrayerTrackerViewModelHistoryScopeTest`)
   - `HadithViewModel` — `search` / `searchInBook` / `loadBook` / `loadChapter` /
-    `loadHadithById` / `filterByGrade` (fixed earlier, see above).
+    `loadHadithById` / `filterByGrade` (fixed earlier, see above). Since split per destination;
+    `HadithChaptersViewModel` and `HadithReaderViewModel` keep one handle each, and the search
+    state, which no screen read, is gone.
 - [x] ~~**`PrayerTrackerViewModel.loadStats` / `loadQadaPrayers` — the two the sweep's own
   heuristic could not see.**~~ **Resolved.** The sweep above split hits by *"takes a parameter,
   so it is re-invoked per value"* versus *"takes none, so it is a one-shot lifetime observer"*.
@@ -573,7 +575,7 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
   that the *capability* is. Check what the feature's data model can express first — here the
   bookmark's shape proved the capability was mandatory. Fixed with a `Route.HadithByNumber`
   carrying both parts, and one reader load path shared by all three entry points.
-  (`HadithReaderTest`)
+  (`HadithReaderViewModelTest`)
 
 Detect:
 
@@ -998,7 +1000,8 @@ rg -n 'val filtered[A-Za-z]*:' app/src/main/java --glob '*ViewModel.kt'
 - [x] ~~**`HadithChaptersUiState.filteredChapters`.**~~ **Resolved.** Same defect, second
   feature: `loadBook`'s collector set `filteredChapters = chapters`, ignoring `searchQuery`, so
   any write to the chapters table wiped the user's search while the field kept their text.
-  (`HadithViewModelChapterFilterTest`)
+  Since removed outright: no event ever set `searchQuery`, so the filter was dead, and the
+  chapter list renders `chapters`.
 - [ ] **Audited and correct — leave alone:** `SearchUiState.filteredResults`,
   `BookmarksUiState.filteredBookmarks`,
   `QuranHomeUiState.filteredSurahs`, and the `filteredNames`/`filteredProphets` trio all pass

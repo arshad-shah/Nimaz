@@ -18,12 +18,12 @@ import com.arshadshah.nimaz.domain.model.Hadith
 import com.arshadshah.nimaz.domain.model.HadithBook
 import com.arshadshah.nimaz.domain.model.HadithChapter
 import com.arshadshah.nimaz.domain.model.HadithGrade
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithBookmarksUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -84,15 +84,14 @@ class AdaptiveHadithScreenTest {
             isLoading = false,
         )
     )
-    private val events = mutableListOf<HadithEvent>()
-
-    private val viewModel: HadithViewModel = mockk(relaxed = true) {
-        every { this@mockk.collectionState } returns this@AdaptiveHadithScreenTest.collectionState
-        every { this@mockk.chaptersState } returns this@AdaptiveHadithScreenTest.chaptersState
-        every { this@mockk.readerState } returns this@AdaptiveHadithScreenTest.readerState
-        every { bookmarksState } returns MutableStateFlow(HadithBookmarksUiState(isLoading = false))
-        every { onEvent(any()) } answers { events += firstArg<HadithEvent>() }
-        every { isHadithBookmarked(any()) } returns flowOf(false)
+    private val collectionViewModel: HadithCollectionViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveHadithScreenTest.collectionState
+    }
+    private val chaptersViewModel: HadithChaptersViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveHadithScreenTest.chaptersState
+    }
+    private val readerViewModel: HadithReaderViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveHadithScreenTest.readerState
     }
 
     private val navigated = mutableListOf<Route>()
@@ -190,7 +189,9 @@ class AdaptiveHadithScreenTest {
 
     private fun seededOwner(): ViewModelStoreOwner {
         val store = ViewModelStore()
-        seed(store, HadithViewModel::class.java, viewModel)
+        seed(store, HadithCollectionViewModel::class.java, collectionViewModel)
+        seed(store, HadithChaptersViewModel::class.java, chaptersViewModel)
+        seed(store, HadithReaderViewModel::class.java, readerViewModel)
         return object : ViewModelStoreOwner {
             override val viewModelStore: ViewModelStore = store
         }

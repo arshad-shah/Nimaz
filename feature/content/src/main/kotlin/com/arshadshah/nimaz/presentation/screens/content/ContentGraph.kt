@@ -29,6 +29,7 @@ import com.arshadshah.nimaz.presentation.screens.prophets.ProphetDetailScreen
 import com.arshadshah.nimaz.presentation.screens.qaida.QaidaHomeScreen
 import com.arshadshah.nimaz.presentation.screens.qaida.QaidaLettersScreen
 import com.arshadshah.nimaz.presentation.screens.qaida.QaidaReaderScreen
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
 
 /**
  * The 19 Content destinations — dua, hadith, qaida, the name catalogues and the prophets.
@@ -110,8 +111,7 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     taggedComposable<Route.HadithChapter>(ScreenTags.HadithChapter) { backStackEntry ->
         val args = backStackEntry.toRoute<Route.HadithChapter>()
         HadithReaderScreen(
-            bookId = args.bookId,
-            chapterId = args.chapterId,
+            target = HadithReaderTarget.Chapter(args.chapterId),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
         )
@@ -120,8 +120,7 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     taggedComposable<Route.HadithReader>(ScreenTags.HadithReader) { backStackEntry ->
         val args = backStackEntry.toRoute<Route.HadithReader>()
         HadithReaderScreen(
-            bookId = "",
-            chapterId = args.hadithId,
+            target = HadithReaderTarget.ById(args.hadithId),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
         )
@@ -130,9 +129,7 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     taggedComposable<Route.HadithByNumber>(ScreenTags.HadithByNumber) { backStackEntry ->
         val args = backStackEntry.toRoute<Route.HadithByNumber>()
         HadithReaderScreen(
-            bookId = args.bookId,
-            chapterId = "",
-            hadithNumber = args.hadithNumber,
+            target = HadithReaderTarget.ByNumber(args.bookId, args.hadithNumber),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
         )
@@ -141,9 +138,10 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     taggedComposable<Route.HadithByGrade>(ScreenTags.HadithByGrade) { backStackEntry ->
         val args = backStackEntry.toRoute<Route.HadithByGrade>()
         HadithReaderScreen(
-            bookId = "",
-            chapterId = "",
-            grade = HadithGrade.entries.firstOrNull { it.name == args.grade },
+            // A grade name this build does not know resolves to nothing, so the reader says so.
+            target = HadithGrade.entries.firstOrNull { it.name == args.grade }
+                ?.let(HadithReaderTarget::ByGrade)
+                ?: HadithReaderTarget.ById(""),
             onNavigateBack = { navController.popBackStack() },
             onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
         )

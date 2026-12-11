@@ -4670,6 +4670,182 @@
       "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl"
      ],
      [
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "com.arshadshah.nimaz.domain.repository.HadithRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithChaptersViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HadithDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HadithDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HadithRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HadithRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HadithUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "HadithChaptersViewModel"
+     }
+    ],
+    "screens": [
+     "HadithChaptersScreen"
+    ],
+    "viewModel": "HadithChaptersViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HadithDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "com.arshadshah.nimaz.domain.repository.HadithRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithCollectionViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HadithDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HadithDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HadithRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HadithRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HadithUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "HadithCollectionViewModel"
+     }
+    ],
+    "screens": [
+     "HadithCollectionScreen"
+    ],
+    "viewModel": "HadithCollectionViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HadithDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
@@ -4678,16 +4854,16 @@
       "com.arshadshah.nimaz.domain.repository.HadithRepository"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
      ]
     ],
-    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithViewModel.kt",
-    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithReaderViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -4744,18 +4920,16 @@
       "name": "HadithUseCases"
      },
      {
-      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "kind": "viewmodel",
       "module": ":feature:content",
-      "name": "HadithViewModel"
+      "name": "HadithReaderViewModel"
      }
     ],
     "screens": [
-     "HadithChaptersScreen",
-     "HadithCollectionScreen",
      "HadithReaderScreen"
     ],
-    "viewModel": "HadithViewModel"
+    "viewModel": "HadithReaderViewModel"
    },
    {
     "edges": [
@@ -10037,8 +10211,8 @@
    },
    "dir": "feature/content",
    "kind": "feature",
-   "ktFiles": 70,
-   "lines": 11247,
+   "ktFiles": 72,
+   "lines": 11121,
    "manifest": {
     "components": 0,
     "present": false

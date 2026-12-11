@@ -309,7 +309,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | `HadithChapter` | `bookId: String, chapterId: String` | HadithChapterScreen |
 | `HadithReader` | `hadithId: String` | HadithReaderScreen |
 | `HadithByNumber` | `bookId: String, hadithNumber: Int` | HadithReaderScreen |
-| `HadithByGrade` | `grade: String` (a `HadithGrade` name) | HadithReaderScreen — every hadith in the collection carrying that grade, read as one list, with the grade's label standing in for the chapter title. Reached from the "Browse by grade" pills on the collection screen; the only producer of `HadithEvent.FilterByGrade` |
+| `HadithByGrade` | `grade: String` (a `HadithGrade` name) | HadithReaderScreen — every hadith in the collection carrying that grade, read as one list, with the grade's label standing in for the chapter title. Reached from the "Browse by grade" pills on the collection screen; opened as `HadithReaderTarget.ByGrade` |
 | `HadithSearch` | — | HadithSearchScreen |
 | `HadithBookmarks` | — | HadithBookmarksScreen |
 | `HadithSettings` | — | HadithSettingsScreen |
