@@ -1596,6 +1596,27 @@
     ],
     "diModule": "SettingsBindingsModule",
     "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/di/SettingsBindingsModule.kt",
+    "function": "bindAppChromeSettings",
+    "implementation": "PreferencesDataStore",
+    "implementationFqn": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "AppChromeSettings",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings",
+    "typeText": "AppChromeSettings",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:datastore",
+    "dependsOn": [
+     "PreferencesDataStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+    ],
+    "diModule": "SettingsBindingsModule",
+    "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/di/SettingsBindingsModule.kt",
     "function": "bindAppSettings",
     "implementation": "PreferencesDataStore",
     "implementationFqn": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -3442,6 +3463,44 @@
   }
  ],
  "flows": {
+  ":app": [
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.MainViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ]
+    ],
+    "file": "app/src/main/java/com/arshadshah/nimaz/MainViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.MainViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.MainViewModel",
+      "kind": "viewmodel",
+      "module": ":app",
+      "name": "MainViewModel"
+     },
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "AppChromeSettings"
+     }
+    ],
+    "screens": [],
+    "viewModel": "MainViewModel"
+   }
+  ],
   ":feature:about": [
    {
     "edges": [
@@ -5301,12 +5360,20 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.settings.HijriSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
       "com.arshadshah.nimaz.domain.time.TodayProvider",
       "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.PrayerUseCases",
       "com.arshadshah.nimaz.domain.repository.PrayerRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.HijriSettings"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesViewModel",
@@ -5361,6 +5428,12 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "SettingsRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.HijriSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HijriSettings"
      },
      {
       "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
@@ -9439,8 +9512,8 @@
    },
    "dir": "app",
    "kind": "app",
-   "ktFiles": 31,
-   "lines": 6319,
+   "ktFiles": 32,
+   "lines": 6422,
    "manifest": {
     "components": 8,
     "present": true
@@ -9488,7 +9561,7 @@
    "dir": "core/common",
    "kind": "core",
    "ktFiles": 19,
-   "lines": 2113,
+   "lines": 2144,
    "manifest": {
     "components": 0,
     "present": true
@@ -9509,7 +9582,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8467,
+   "lines": 8492,
    "manifest": {
     "components": 0,
     "present": true
@@ -9532,7 +9605,7 @@
    "dir": "core/database",
    "kind": "core",
    "ktFiles": 47,
-   "lines": 6564,
+   "lines": 6573,
    "manifest": {
     "components": 0,
     "present": false
@@ -9554,7 +9627,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 8,
-   "lines": 1636,
+   "lines": 1641,
    "manifest": {
     "components": 0,
     "present": false
@@ -9576,8 +9649,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 132,
-   "lines": 13032,
+   "ktFiles": 133,
+   "lines": 13152,
    "manifest": {
     "components": 0,
     "present": false
@@ -9643,8 +9716,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 160,
-   "lines": 33034,
+   "ktFiles": 164,
+   "lines": 33507,
    "manifest": {
     "components": 0,
     "present": false
@@ -9667,7 +9740,7 @@
    "dir": "feature/about",
    "kind": "feature",
    "ktFiles": 22,
-   "lines": 4538,
+   "lines": 4540,
    "manifest": {
     "components": 0,
     "present": false
@@ -9710,7 +9783,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 68,
-   "lines": 11374,
+   "lines": 11370,
    "manifest": {
     "components": 0,
     "present": false
@@ -9732,7 +9805,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 20,
-   "lines": 4700,
+   "lines": 4726,
    "manifest": {
     "components": 0,
     "present": false
@@ -9753,7 +9826,7 @@
    "dir": "feature/onboarding",
    "kind": "feature",
    "ktFiles": 7,
-   "lines": 1086,
+   "lines": 1090,
    "manifest": {
     "components": 0,
     "present": false
@@ -9774,7 +9847,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 30,
-   "lines": 5809,
+   "lines": 5838,
    "manifest": {
     "components": 0,
     "present": false
@@ -9795,7 +9868,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 86,
-   "lines": 23759,
+   "lines": 23776,
    "manifest": {
     "components": 0,
     "present": false
@@ -9839,7 +9912,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13010,
+   "lines": 13205,
    "manifest": {
     "components": 0,
     "present": false
@@ -9881,8 +9954,8 @@
    },
    "dir": "feature/tracker",
    "kind": "feature",
-   "ktFiles": 33,
-   "lines": 9963,
+   "ktFiles": 34,
+   "lines": 10118,
    "manifest": {
     "components": 0,
     "present": false

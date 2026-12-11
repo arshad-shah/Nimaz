@@ -9,27 +9,27 @@
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 31 | 6319 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6422 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
-| `:core:common` | core | `nimaz.android.library`, `jacoco` | 19 | 2113 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8467 | 0.80 | 0.80 | 0 |
-| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6564 | 0.80 | 0.80 | — |
-| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1636 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 132 | 13032 | 0.80 | 0.80 | — |
+| `:core:common` | core | `nimaz.android.library`, `jacoco` | 19 | 2144 | 0.80 | 0.80 | 0 |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8492 | 0.80 | 0.80 | 0 |
+| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6573 | 0.80 | 0.80 | — |
+| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1641 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 133 | 13152 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1015 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
-| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 160 | 33034 | 0.80 | 0.80 | — |
-| `:feature:about` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 22 | 4538 | 0.80 | 0.80 | — |
+| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 164 | 33507 | 0.80 | 0.80 | — |
+| `:feature:about` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 22 | 4540 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 1158 | 0.80 | 0.80 | — |
-| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11374 | 0.80 | 0.79 | — |
-| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4700 | 0.80 | 0.80 | — |
-| `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1086 | 0.80 | 0.80 | — |
-| `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5809 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 86 | 23759 | 0.80 | 0.60 | — |
+| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11370 | 0.80 | 0.79 | — |
+| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4726 | 0.80 | 0.80 | — |
+| `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1090 | 0.80 | 0.80 | — |
+| `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5838 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 86 | 23776 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2301 | 0.80 | 0.80 | — |
-| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13010 | 0.80 | 0.80 | — |
+| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13205 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2083 | 0.80 | 0.75 | — |
-| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 33 | 9963 | 0.80 | 0.80 | — |
+| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 34 | 10118 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 39 | 3733 | 0.80 | 0.80 | 7 |
 
 ## Module dependencies
@@ -144,7 +144,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Dependency injection
 
-106 `@Binds`/`@Provides` bindings. Interface → implementation:
+107 `@Binds`/`@Provides` bindings. Interface → implementation:
 
 - `AiRepository` → `AiRepositoryImpl` (provides, `:app` `AiModule`)
 - `AnnouncementRepository` → `AnnouncementRepositoryImpl` (provides, `:app` `AnnouncementModule`)
@@ -183,6 +183,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `Telemetry` → `FirebaseTelemetry` (binds, `:core:data` `MonitoringModule`)
 - `ContentArtifactStore` → `SharedPreferencesContentArtifactStore` (provides, `:core:database` `DatabaseModule`)
 - `AiSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
+- `AppChromeSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `AppSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `DuaDisplaySettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `HadithDisplaySettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
@@ -222,6 +223,12 @@ Use-case bundles and what each is built from:
 ## Data flows
 
 Per `@HiltViewModel`: the screens that name it, then its constructor dependencies down to storage. `[kind · module]` after each node; a node already expanded above is marked `↑`.
+
+### `:app`
+
+- **`MainViewModel`** — screens: none name it
+  - `AppChromeSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
 
 ### `:feature:about`
 
@@ -420,6 +427,8 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
 ### `:feature:prayer`
 
 - **`MonthlyPrayerTimesViewModel`** — screens: `MonthlyPrayerTimesScreen`
+  - `HijriSettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
   - `PrayerUseCases` [usecase · :core:domain]
     - `PrayerRepository` [port · :core:domain]
       - `PrayerRepositoryImpl` [impl · :core:data]
@@ -427,7 +436,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `PrayerDao` [room · :core:database]
         - `PrayerTimeCalculator` [engine · :core:domain]
         - `SettingsRepository` [port · :core:domain]
-          - `PreferencesDataStore` [datastore · :core:datastore]
+          - `PreferencesDataStore` [datastore · :core:datastore] ↑
   - `TodayProvider` [port · :core:domain]
     - `SystemTodayProvider` [impl · :core:domain]
 - **`NightWorshipViewModel`** — screens: `NightWorshipScreen`
