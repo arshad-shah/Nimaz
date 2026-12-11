@@ -1467,9 +1467,9 @@ against both floors and cannot be driven:
   a parameter read into a local and then not passed on is a real defect: the caller's choice is
   silently ignored, visible only on the one screen that sets it.
 
-Three smaller things are structurally out of reach and are left at zero rather than excluded:
-`SearchResultCard` and its two colour helpers in `NimazSearchBar.kt` are `private` and have no
-caller in the module; `shareFile`'s `FileProvider` lookup needs an authority declared in `:app`'s
+Two smaller things are structurally out of reach and are left at zero rather than excluded
+(a third, the never-called private `SearchResultCard` in `NimazSearchBar.kt`, has since been
+deleted as dead code): `shareFile`'s `FileProvider` lookup needs an authority declared in `:app`'s
 manifest, so a library unit test cannot reach it (`:app`'s instrumented suite does); and the cloud
 band in `PrayerSkyScene` is blitted through `ColorFilter.tint(…, BlendMode.Modulate)`, which does
 not survive Robolectric's canvas — the bake and the wrap-around double blit run, the composite

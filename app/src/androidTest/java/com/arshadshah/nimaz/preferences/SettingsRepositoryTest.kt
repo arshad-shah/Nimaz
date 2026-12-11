@@ -45,11 +45,9 @@ class SettingsRepositoryTest {
     fun booleanToggles_roundTrip() = runTest {
         settings.setHapticFeedback(false)
         settings.setUse24HourFormat(true)
-        settings.setDynamicColor(false)
 
         assertThat(settings.hapticFeedback.first()).isFalse()
         assertThat(settings.use24HourFormat.first()).isTrue()
-        assertThat(settings.dynamicColor.first()).isFalse()
     }
 
     @Test

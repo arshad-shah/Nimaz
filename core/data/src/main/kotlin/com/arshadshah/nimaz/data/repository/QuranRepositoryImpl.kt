@@ -432,12 +432,6 @@ class QuranRepositoryImpl @Inject constructor(
         return bookmarkDao.bookmarks(BookmarkKind.AYAH).mapItems { it.toQuranBookmark() }
     }
 
-    override suspend fun getBookmarkByAyahId(ayahId: Int): QuranBookmark? {
-        return bookmarkDao.find(BookmarkKind.AYAH, ayahId)
-            ?.takeIf { it.bookmarked }
-            ?.toQuranBookmark()
-    }
-
     override fun isAyahBookmarked(ayahId: Int): Flow<Boolean> {
         return bookmarkDao.observeIsBookmarked(BookmarkKind.AYAH, ayahId)
     }
@@ -760,14 +754,6 @@ class QuranRepositoryImpl @Inject constructor(
         val present = quranDao.countThemes() > 0 && quranDao.countTopics() > 0
         thematicContent = present
         return present
-    }
-
-    override suspend fun initializeQuranData() {
-        // Data is pre-populated in the database
-    }
-
-    override suspend fun isDataInitialized(): Boolean {
-        return quranDao.getAllSurahs().first().isNotEmpty()
     }
 
     // Extension functions for mapping

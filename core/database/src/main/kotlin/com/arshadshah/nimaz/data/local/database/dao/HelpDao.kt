@@ -36,7 +36,4 @@ interface HelpDao {
     @Query("SELECT * FROM help_string WHERE lang_code = :lang AND value LIKE '%' || :query || '%'")
     fun searchStrings(lang: String, query: String): Flow<List<HelpStringEntity>>
 
-    @Query("SELECT COUNT(*) FROM help_topic")
-    suspend fun topicCount(): Int
-
 }

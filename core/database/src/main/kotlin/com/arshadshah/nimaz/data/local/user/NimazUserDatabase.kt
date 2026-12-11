@@ -202,6 +202,32 @@ object LegacyUserDataImport {
         }
     }
 
+    /**
+     * Copy the presets a person made out of the content database, whatever [isNeeded] says.
+     *
+     * [run] stops for good once the user database has a bookmark or any progress, and builds
+     * before the Dec 2026 audit kept writing new custom presets to the content table after
+     * that — so for nearly everyone they were never copied, and the next content release
+     * deleted them. `INSERT OR IGNORE` keeps the ids, which sessions and the selected-preset
+     * preference refer to, and makes a repeat harmless.
+     */
+    fun rescueCustomPresets(userPath: String, legacyPath: String): Int {
+        if (!java.io.File(legacyPath).exists()) return 0
+        val db = SQLiteDatabase.create(null)
+        return try {
+            db.execSQL("ATTACH DATABASE ? AS user", arrayOf<Any?>(userPath))
+            db.execSQL("ATTACH DATABASE ? AS legacy", arrayOf<Any?>(legacyPath))
+            db.beginTransactionNonExclusive()
+            try {
+                customPresets(db).also { db.setTransactionSuccessful() }
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     /** Nothing to do once the user database has rows of its own. */
     private fun isNeeded(db: SQLiteDatabase): Boolean =
         isEmpty(db, "bookmarks") && isEmpty(db, "reading_progress")

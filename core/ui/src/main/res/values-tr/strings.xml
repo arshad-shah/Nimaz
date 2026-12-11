@@ -54,15 +54,11 @@
     <string name="time_until_jumuah">Cuma namazına kalan süre</string>
     <string name="prayer_settings">Namaz Ayarları</string>
     <string name="calculation_method">Hesaplama Yöntemi</string>
-    <string name="calculation_method_subtitle">Namaz vakti hesaplama ayarları</string>
     <string name="location_subtitle">Namaz vakti konumlarını yönet</string>
-    <string name="notifications_subtitle">Ezan &amp; hatırlatmalar</string>
     <string name="quran">Kur\'an</string>
     <string name="quran_settings">Kur\'an Ayarları</string>
     <string name="quran_settings_subtitle">Okuma ve ses tercihleri</string>
     <string name="app_settings">Uygulama Ayarları</string>
-    <string name="appearance_subtitle">Tema &amp; görünüm</string>
-    <string name="language_subtitle">Uygulama dil tercihleri</string>
     <string name="widgets_subtitle">Ana ekran widget\'ları</string>
     <string name="data">Veri</string>
     <string name="reset_settings">Ayarları Sıfırla</string>
@@ -73,42 +69,22 @@
     <string name="more">Daha Fazla</string>
     <string name="daily_practice">Günlük İbadet</string>
     <string name="prayer_tracker">Namaz Takibi</string>
-    <string name="prayer_tracker_subtitle">Günlük namazlarınızı &amp; kaza namazlarınızı takip edin</string>
-    <string name="fasting_subtitle">Oruç takibi ve takvimi</string>
     <string name="khatam_quran">Hatim</string>
-    <string name="khatam_quran_subtitle">Kur\'an hatminizi takip edin</string>
     <string name="learning">Öğrenme</string>
-    <string name="allahs_99_names">Allah\'ın 99 İsmi</string>
-    <string name="allahs_99_names_subtitle">Allah\'ın güzel isimlerini öğrenin</string>
-    <string name="prophets_99_names">Peygamberimizin 99 İsmi</string>
-    <string name="prophets_99_names_subtitle">Hz. Muhammed\'in (S.A.V.) isimleri ve sıfatları</string>
-    <string name="prophets_of_islam">İslam Peygamberleri</string>
-    <string name="prophets_of_islam_subtitle">25 peygamberin kıssaları ve öğretileri</string>
     <string name="hadith">Hadis</string>
-    <string name="hadith_subtitle">Sahih hadis koleksiyonları</string>
     <string name="duas">Dualar</string>
-    <string name="duas_subtitle">Günlük dualar ve yakarışlar</string>
     <string name="tafseer">Tefsir</string>
-    <string name="tafseer_subtitle">Kur\'an tefsiri ve yorumu</string>
     <string name="tools">Araçlar</string>
     <string name="calendar">Takvim</string>
-    <string name="calendar_subtitle">İslami takvim ve etkinlikler</string>
     <string name="monthly_prayer_times">Aylık Namaz Vakitleri</string>
-    <string name="monthly_prayer_times_subtitle">Aylık namaz vakitleri</string>
     <string name="qaida">Qaida</string>
-    <string name="qaida_subtitle">Kur\'an\'ı harf harf okumayı öğrenin</string>
-    <string name="prayer_times_menu_subtitle">Aylık görünümlü günlük namaz vakitleri</string>
     <string name="zakat">Zekat</string>
-    <string name="zakat_subtitle">Zekat hesaplayıcı</string>
     <string name="support">Destek</string>
     <string name="about_nimaz">Nimaz Hakkında</string>
-    <string name="about_nimaz_subtitle">Sürüm, tanıtım ve bilgi</string>
     <string name="help_support">Yardım &amp; Destek</string>
-    <string name="help_support_subtitle">SSS ve iletişim</string>
     <string name="share_app">Uygulamayı Paylaş</string>
     <string name="share_app_subtitle">Nimaz\'ı arkadaşlarınızla paylaşın</string>
     <string name="rate_us">Bizi Değerlendirin</string>
-    <string name="rate_us_subtitle">Nimaz\'ı mağazada değerlendirin</string>
     <string name="delete_all_data">Tüm Verileri Sil</string>
     <string name="delete_all_data_subtitle">Tüm verilerinizi kalıcı olarak kaldırın</string>
     <string name="delete_all_data_dialog_title">Tüm Verileri Sil</string>
@@ -159,20 +135,15 @@
     <string name="nimaz_support_request">Nimaz Destek Talebi</string>
     <string name="guide_qibla_title">Kıble Pusulası</string>
     <string name="compass">Pusula</string>
-    <string name="ar">AR</string>
     <string name="facing_qibla">Kıbleye Dönük</string>
     <string name="turn_right_format">Sağa %d° dönün</string>
     <string name="turn_left_format">Sola %d° dönün</string>
     <string name="compass_accuracy">Pusula Doğruluğu</string>
     <string name="calibrate">Kalibre Et</string>
     <string name="calibrate_compass">Pusulayı Kalibre Et</string>
-    <string name="current_accuracy_format">Mevcut doğruluk: %s</string>
-    <string name="improve_accuracy">Pusula doğruluğunu artırmak için:</string>
     <string name="calibration_step_1">Telefonunuzu metal nesnelerden ve mıknatıslardan uzak tutun</string>
     <string name="calibration_step_2">Telefonunuzu yavaşça 8 çizerek hareket ettirin</string>
     <string name="calibration_step_3">8 hareketini üç eksende de tekrarlayın</string>
-    <string name="calibration_step_4">Doğruluk Orta veya Yüksek seviyeye çıkana kadar tekrarlayın</string>
-    <string name="calibration_tip">İpucu: Doğruluk düşük kalırsa, elektronik cihazlardan uzak bir konuma geçmeyi deneyin.</string>
     <string name="got_it">Anladım</string>
     <string name="qibla_aim_notch">HEDEF</string>
     <string name="accuracy_high">Yüksek</string>
@@ -187,7 +158,6 @@
     <string name="camera_permission_message">AR Kıble görünümünü göstermek için kamera erişimi gereklidir. Kamera görüntüsü, kıble yönünü gerçek dünya üzerinde göstermek için kullanılır. Hiçbir görüntü kaydedilmez veya saklanmaz.</string>
     <string name="grant_permission">İzin Ver</string>
     <string name="not_now">Şimdi Değil</string>
-    <string name="unknown_error">Bilinmeyen hata</string>
     <string name="prayer_settings_title">Namaz Ayarları</string>
     <string name="asr_calculation">İkindi Hesaplaması</string>
     <string name="asr_standard">Standart (Şafii, Maliki, Hanbeli)</string>
@@ -202,20 +172,14 @@
     <string name="cd_open_favourites">Favorileri aç</string>
     <string name="favourites_empty_message">Bir ismin yanındaki kalbe dokunarak burada saklayın.</string>
 
-    <string name="asma_ul_husna_title">Allah\'ın 99 İsmi</string>
-    <string name="asma_ul_husna_search_hint">İsim veya anlam ara…</string>
     <string name="asma_ul_husna_no_names_found">İsim bulunamadı</string>
     <string name="asma_ul_husna_meaning">Anlamı</string>
     <string name="asma_ul_husna_explanation">Açıklama</string>
     <string name="asma_ul_husna_benefits">Faydaları</string>
     <string name="asma_ul_husna_quran_references">Kur\'an Referansları</string>
     <string name="asma_ul_husna_usage_in_dua">Duada Kullanımı</string>
-    <string name="asma_un_nabi_title">Peygamberimizin 99 İsmi</string>
-    <string name="asma_un_nabi_search_hint">İsim veya anlam ara…</string>
     <string name="asma_un_nabi_no_names_found">İsim bulunamadı</string>
     <string name="asma_un_nabi_source">Kaynak</string>
-    <string name="prophets_title">İslam Peygamberleri</string>
-    <string name="prophets_search_hint">Peygamber ara…</string>
     <string name="prophets_no_found">Peygamber bulunamadı</string>
     <string name="prophets_story">Kıssa</string>
     <string name="prophets_key_lessons">Önemli Dersler</string>
@@ -239,7 +203,6 @@
     <string name="khatam_new">Yeni Hatim</string>
     <string name="khatam_name_label">Hatim Adı</string>
     <string name="khatam_name_placeholder">örn., Ramazan Hatmi 2026</string>
-    <string name="khatam_notes_label">Notlar (İsteğe Bağlı)</string>
     <string name="khatam_notes_placeholder">Kişisel notlarınız…</string>
     <string name="khatam_detail">Hatim Detayı</string>
     <string name="khatam_continue_reading">Okumaya Devam Et</string>
@@ -268,7 +231,6 @@
     <string name="khatam_section_journey">Yolculuğunuz</string>
     <string name="khatam_journey_progress">%1$d / %2$d</string>
     <string name="khatam_stat_streak">Günlük seri</string>
-    <string name="khatam_stat_juz_done">Biten cüz</string>
     <string name="khatam_edit">Düzenle</string>
     <string name="khatam_not_found">Bu hatim artık mevcut değil</string>
     <string name="khatam_a11y_juz_complete">Cüz %1$d, tamamlandı</string>
@@ -352,7 +314,6 @@
     <string name="widget_prayer_times_description">Bugünün tüm namaz vakitlerini gösterir</string>
     <string name="widget_prayer_tracker_description">Dokunarak işaretleme kutuları ile günlük namazlarınızı takip edin</string>
     <string name="widget_hijri_calendar_description">Bugünün etkinlikleriyle birlikte Hicri ay takvimini gösterir</string>
-    <string name="qada">Kaza</string>
     <string name="prayer_status_not_recorded">Kaydedilmedi</string>
     <string name="prayer_recorded_count_format">%2$d namazdan %1$d kaydedildi</string>
     <string name="back_to_today">Bugüne dön</string>
@@ -395,8 +356,6 @@
     <string name="target_format">Hedef: %d</string>
     <string name="tap_to_count">Saymak için dokunun</string>
     <string name="reset_action">Sıfırla</string>
-    <string name="toggle_sound">Sesi Aç/Kapat</string>
-    <string name="toggle_vibration">Titreşimi Aç/Kapat</string>
     <string name="tasbih_history">Tesbih Geçmişi</string>
     <string name="this_week">Bu Hafta</string>
     <string name="no_sessions_yet">Henüz oturum yok</string>
@@ -408,7 +367,6 @@
         <item quantity="other">%d tur</item>
     </plurals>
     <string name="done">Tamam</string>
-    <string name="name_required">Ad *</string>
     <string name="name_required_error">Ad gereklidir</string>
     <string name="preset_name_placeholder">örn., Sübhanallahi ve Bihamdihi</string>
     <string name="arabic_text">Arapça Metin</string>
@@ -445,7 +403,6 @@
         <item quantity="one">%d dua</item>
         <item quantity="other">%d dua</item>
     </plurals>
-    <string name="bookmarks_title">Yer İmleri</string>
     <string name="no_bookmarks_yet">Henüz kayıt yok</string>
     <string name="no_bookmarks_hint">Hızlı erişim için ayetleri, hadisleri ve duaları kaydedin</string>
     <string name="share">Paylaş</string>
@@ -472,7 +429,6 @@
     <string name="recent_searches">Son Aramalar</string>
     <string name="no_results_format">\"%s\" için sonuç bulunamadı</string>
     <string name="no_results_hint">Farklı anahtar kelimeler veya filtreler deneyin</string>
-    <string name="remove">Kaldır</string>
     <plurals name="surah_ayahs_format">
         <item quantity="one">%1$s • %2$d ayet</item>
         <item quantity="other">%1$s • %2$d ayet</item>
@@ -535,12 +491,9 @@
     <!-- Quran Home Screen -->
     <string name="quran_home_title">Kur\'an</string>
     <string name="quran_home_search">Ara</string>
-    <string name="quran_home_bookmarks">Yer İmleri</string>
     <string name="quran_home_quran_settings">Kur\'an Ayarları</string>
-    <string name="quran_home_tab_home">Ana Sayfa</string>
     <string name="quran_home_tab_browse">Göz At</string>
     <string name="quran_home_tab_favorites">Favoriler</string>
-    <string name="quran_home_tab_surah">Sure</string>
     <string name="quran_home_tab_juz">Cüz</string>
     <string name="quran_home_tab_page">Sayfa</string>
     <string name="quran_home_start_reading">Okumaya Başla</string>
@@ -548,13 +501,6 @@
     <string name="quran_home_see_all">Tümünü Gör</string>
     <string name="see_more">Daha fazla</string>
     <string name="see_less">Daha az</string>
-    <string name="quran_home_no_favorite_ayahs">Henüz favori ayet yok</string>
-    <string name="quran_home_favorite_hint">Buraya eklemek için herhangi bir ayetin kalp simgesine dokunun</string>
-    <string name="quran_home_no_bookmarks">Henüz yer imi yok</string>
-    <string name="quran_home_bookmark_hint">Buraya eklemek için herhangi bir ayetin yer imi simgesine dokunun</string>
-    <string name="quran_home_jump_to_page">Sayfaya Git (1–604)</string>
-    <string name="quran_home_enter_page_number">Sayfa numarası girin</string>
-    <string name="quran_home_go_to_page">Sayfaya git</string>
     <string name="quran_home_verse_format">Ayet %1$d</string>
     <string name="quran_home_juz_format">Cüz %1$d</string>
     <string name="quran_home_page_format">Sayfa %1$d</string>
@@ -566,10 +512,6 @@
     <plurals name="quran_home_verses_count">
         <item quantity="one">%1$d Ayet</item>
         <item quantity="other">%1$d Ayet</item>
-    </plurals>
-    <plurals name="quran_home_ruku_count">
-        <item quantity="one">%1$d Ruku</item>
-        <item quantity="other">%1$d Ruku</item>
     </plurals>
     <string name="quran_home_verse_of_the_day">GÜNÜN AYETİ</string>
     <string name="quran_home_verse_reference">%1$s · %2$d:%3$d</string>
@@ -616,9 +558,6 @@
     <string name="dua_settings_preview_translation">"Allah\'ım, Senden faydalı ilim isterim"</string>
 
     <!-- Fasting Tracker Screen -->
-    <string name="fasting_tab_tracker">Takip</string>
-    <string name="fasting_tab_ramadan">Ramazan</string>
-    <string name="fasting_tab_makeup">Kaza</string>
     <string name="fasting_title">Oruç</string>
     <string name="fasting_current">MEVCUT</string>
     <string name="fasting_ramadan_day">Ramazan - %1$d. Gün</string>
@@ -632,15 +571,9 @@
     <string name="fasting_unlogged_days">Kaydedilmemiş Günler</string>
     <string name="fasting_log_calendar_hint">Oruçlarınızı kaydetmek için takvim tarihlerine dokunun</string>
     <string name="fasting_today">Bugün</string>
-    <string name="fasting_status_fasting">Oruçlu</string>
-    <string name="fasting_status_not_fasting">Oruçsuz</string>
-    <string name="fasting_status_exempted">Muaf</string>
-    <string name="fasting_status_makeup_due">Kaza Borcu</string>
     <string name="fasting_suhoor_ends">Sahur bitiş</string>
     <string name="fasting_iftar">İftar</string>
     <string name="fasting_completed">Tamamlandı</string>
-    <string name="fasting_waiting">Bekleniyor</string>
-    <string name="fasting_recommended_fasts">Tavsiye Edilen Oruçlar</string>
     <string name="fasting_monday">Pazartesi Orucu</string>
     <string name="fasting_thursday">Perşembe Orucu</string>
     <string name="fasting_sunnah_desc">Hz. Peygamber\'in \uFDFA Sünneti</string>
@@ -652,7 +585,6 @@
         <item quantity="one">%1$d gün sonra</item>
         <item quantity="other">%1$d gün sonra</item>
     </plurals>
-    <string name="fasting_log_today">Bugünün orucunu kaydet</string>
     <string name="fasting_no_makeup">Kaza Orucu Yok</string>
     <string name="fasting_all_up_to_date">Tüm oruçlarınız güncel!</string>
     <string name="fasting_fasts_to_makeup">Kaza Edilecek Oruçlar</string>
@@ -736,53 +668,18 @@
     <string name="notification_settings_test_all_sent">Tüm namaz bildirimleri test ediliyor…</string>
     <string name="notification_settings_reset">Sıfırla ve yeniden planla</string>
     <string name="notification_settings_reset_success">Bildirimler başarıyla sıfırlandı</string>
-    <string name="notification_settings_battery_section">PİL OPTİMİZASYONU</string>
-    <string name="notification_settings_battery_title">Pil Optimizasyonu</string>
-    <string name="notification_settings_battery_disabled">Devre dışı (önerilen)</string>
-    <string name="notification_settings_battery_enabled">Etkin — bildirimleri geciktirebilir</string>
-    <string name="notification_settings_battery_exempted">Muaf</string>
     <string name="notification_settings_battery_explanation">Pil optimizasyonu etkinleştirildiğinde, Android pil tasarrufu için namaz bildirimlerini geciktirebilir veya atlayabilir. Devre dışı bırakmak bildirimlerin zamanında ulaşmasını sağlar.</string>
-    <string name="notification_settings_disable_battery">Pil Optimizasyonunu Devre Dışı Bırak</string>
     <string name="notification_settings_preview">Önizleme</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Nimaz\'a Hoş Geldiniz</string>
-    <string name="onboarding_welcome_description">Namaz vakitleri, Kur\'an, Hadis ve daha fazlası için kapsamlı İslami yardımcı uygulamanız</string>
-    <string name="onboarding_prayer_title">Namaz Vakitleri</string>
-    <string name="onboarding_prayer_description">Konumunuza dayalı doğru vakitlerle hiçbir namazı kaçırmayın</string>
-    <string name="onboarding_quran_title">Kur\'an &amp; Hadis</string>
-    <string name="onboarding_quran_description">Kur\'an\'ı çevirilerle okuyun ve dinleyin, sahih hadisleri keşfedin</string>
     <string name="onboarding_location_title">Konum Erişimi</string>
-    <string name="onboarding_location_description">Doğru namaz vakitleri ve kıble yönü için konum erişimine izin verin</string>
     <string name="onboarding_notification_title">Bildirimler</string>
-    <string name="onboarding_notification_description">Güzel ezan bildirimleriyle namazlarınız için hatırlatma alın</string>
     <string name="onboarding_battery_title">Pil Optimizasyonu</string>
-    <string name="onboarding_battery_description">Güvenilir namaz bildirimleri için pil optimizasyonunu devre dışı bırakın</string>
-    <string name="onboarding_feature_prayer_times">Doğru namaz vakitleri</string>
-    <string name="onboarding_feature_quran">Sesli tam Kur\'an</string>
-    <string name="onboarding_feature_hadith">Sahih hadis koleksiyonları</string>
-    <string name="onboarding_feature_duas">Günlük dualar ve yakarışlar</string>
-    <string name="onboarding_feature_calc_methods">Birden fazla hesaplama yöntemi</string>
-    <string name="onboarding_feature_custom_adjustments">Özel ayarlamalar</string>
-    <string name="onboarding_feature_tracking">Namaz takibi</string>
-    <string name="onboarding_feature_statistics">İstatistikler ve seriler</string>
-    <string name="onboarding_feature_translations">Çoklu çeviriler</string>
-    <string name="onboarding_feature_audio">Sesli kıraatler</string>
-    <string name="onboarding_feature_bookmarks">Yer imleri ve notlar</string>
-    <string name="onboarding_feature_search">Arama işlevi</string>
     <string name="onboarding_skip">Atla</string>
     <string name="onboarding_back">Geri</string>
-    <string name="onboarding_next">İleri</string>
-    <string name="onboarding_get_started">Başlayın</string>
     <string name="onboarding_location_granted">Konum Erişimi Verildi</string>
     <string name="onboarding_notification_granted">Bildirimler Etkinleştirildi</string>
     <string name="onboarding_battery_granted">Pil Optimizasyonu Devre Dışı</string>
-    <string name="onboarding_grant_location">Konum Erişimi Ver</string>
-    <string name="onboarding_enable_notifications">Bildirimleri Etkinleştir</string>
-    <string name="onboarding_disable_battery_opt">Pil Optimizasyonunu Devre Dışı Bırak</string>
-    <string name="onboarding_permissions_title">İzinler</string>
-    <string name="onboarding_permissions_description">Nimaz en iyi deneyim için birkaç izne ihtiyaç duyar</string>
-    <string name="onboarding_grant">İzin Ver</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Ezan İndirmeleri</string>
@@ -800,14 +697,10 @@
     <string name="adhan_download_failed_subtitle">İnternet bağlantınızı kontrol edip tekrar deneyin</string>
     <!-- Fasting sheet / Quran home / free-day labels -->
     <string name="free_count_label">Serbest sayısı</string>
-    <string name="quran_home_page_range_format">s. %1$d–%2$d</string>
     <string name="quran_home_juz_indicator">Cüz %1$d</string>
     <string name="fasting_sheet_status">Durum</string>
-    <string name="fasting_sheet_type">Oruç Türü</string>
     <string name="fasting_sheet_note">Not</string>
     <string name="fasting_sheet_save">Kaydet</string>
-    <string name="fasting_sheet_delete">Sil</string>
-    <string name="fasting_sheet_exemption_reason">Muafiyet Nedeni</string>
     <string name="fasting_reason_missed_ramadan">Kaçırılan Ramazan orucu</string>
     <string name="fasting_exemption_travel">Yolculuk</string>
     <string name="fasting_exemption_illness">Hastalık</string>
@@ -817,7 +710,6 @@
     <string name="fasting_exemption_elderly">Yaşlılık</string>
     <string name="fasting_exemption_other">Diğer</string>
     <string name="tasbih_session_start_failed">Sayım kaydedilemedi. Yeniden denemek için dokun.</string>
-    <string name="fasting_sheet_select_reason">Neden seçin</string>
     <string name="fasting_sheet_edit_makeup">Kaza Orucunu Düzenle</string>
     <string name="fasting_sheet_reason">Neden</string>
     <string name="fasting_sheet_fidya_amount">Fidye Tutarı</string>
@@ -871,16 +763,13 @@
     <string name="cd_back">Geri</string>
     <string name="cd_tafseer">Tefsir</string>
     <string name="cd_stop">Durdur</string>
-    <string name="cd_selected">Seçili</string>
     <string name="cd_settings">Ayarlar</string>
     <string name="cd_previous_month">Önceki ay</string>
     <string name="cd_next_month">Sonraki ay</string>
     <string name="cd_filter">Filtrele</string>
-    <string name="cd_favorite">Favori</string>
     <string name="cd_delete">Sil</string>
     <string name="cd_copy">Kopyala</string>
     <string name="cd_translation">Çeviri</string>
-    <string name="cd_stop_audio">Sesi durdur</string>
     <string name="cd_reset">Sıfırla</string>
     <string name="cd_previous_page">Önceki sayfa</string>
     <string name="cd_preview">Önizleme</string>
@@ -890,7 +779,6 @@
     <string name="cd_new_calculation">Yeni hesaplama</string>
     <string name="cd_increase">Artır</string>
     <string name="cd_history">Geçmiş</string>
-    <string name="cd_edit">Düzenle</string>
     <string name="cd_dismiss">Kapat</string>
     <string name="cd_decrease">Azalt</string>
     <string name="cd_decrease_named">%1$s azalt</string>
@@ -1064,7 +952,6 @@
     <!-- Sure Bilgisi ekranı — tematik katman (schemaVersion 24) -->
     <string name="surah_info_background">Arka Plan</string>
     <string name="surah_info_passages">Bölümler</string>
-    <string name="surah_info_passages_subtitle">Bu surede %1$d bölüm</string>
     <string name="surah_info_section_name">Adı</string>
     <string name="surah_info_section_revelation">İniş Dönemi</string>
     <string name="surah_info_section_theme">Konu ve İçerik</string>
@@ -1072,9 +959,6 @@
     <string name="surah_info_section_note">Not</string>
     <string name="surah_info_passage_verses">%1$d ayet</string>
     <string name="surah_info_passage_verse">1 ayet</string>
-    <string name="surah_info_go_deeper">Daha derine in</string>
-    <string name="surah_info_read_more">Devamını oku</string>
-    <string name="surah_info_read_less">Daha az göster</string>
     <string name="surah_info_background_subtitle">%1$d bölüm</string>
     <plurals name="surah_info_passages_row_subtitle">
         <item quantity="one">%2$d ayet boyunca %1$d bölüm</item>
@@ -1127,12 +1011,9 @@
     <string name="quran_topics_scope_thematic">Derlenmiş bir taslak — akide, ibadet, kıssalar</string>
     <string name="quran_topics_scope_ontology">Türüne göre — kişiler, yerler, olaylar</string>
     <string name="quran_topics_scope_index">Basılı bir dizinin biçimi</string>
-    <string name="cd_topic_up">Bir üst düzeye</string>
     <string name="cd_tree_expand">%1$s altındakileri göster</string>
     <string name="cd_tree_collapse">%1$s altındakileri gizle</string>
     <string name="quran_ayah_topics">Konular</string>
-    <string name="cd_switch_to_list_view">Liste görünümüne geç</string>
-    <string name="cd_switch_to_page_view">Sayfa görünümüne geç</string>
     <string name="quran_continue_next_surah">Sonraki sureye geç</string>
     <string name="quran_mark_all_read">Bu suredeki tüm ayetleri okundu olarak işaretle</string>
     <string name="no_ayahs_found">Ayet bulunamadı.</string>
@@ -1197,19 +1078,13 @@
     <string name="sajdah_wajib">Secde (Vacip)</string>
     <string name="sajdah_recommended">Secde (Tavsiye Edilen)</string>
     <string name="action_play">Oynat</string>
-    <string name="action_favorite">Favori</string>
     <string name="action_copy">Kopyala</string>
-    <string name="action_tafseer">Tefsir</string>
-    <string name="unread">Okunmadı</string>
     <string name="listen">Dinle</string>
     <plurals name="days_count_format">
         <item quantity="one">%1$d gün</item>
         <item quantity="other">%1$d gün</item>
     </plurals>
-    <string name="quran_order_label">Sıra</string>
     <string name="quran_juz_label">Cüz</string>
-    <string name="quran_makki">Mekki</string>
-    <string name="quran_madani">Medeni</string>
     <string name="quran_meccan">Mekki</string>
     <string name="quran_medinan">Medeni</string>
     <string name="juz_page_dot_format">Cüz %1$d • Sayfa %2$d</string>
@@ -1218,7 +1093,6 @@
     <string name="mushaf_page_progress_description">Mushafta sayfa %1$d / %2$d</string>
     <string name="previous">Önceki</string>
     <string name="next">Sonraki</string>
-    <string name="today_uppercase">BUGÜN</string>
     <string name="unknown_date">Bilinmeyen tarih</string>
     <string name="hadith_chapter_format">Bölüm %1$d</string>
     <string name="no_hadith_found">Hadis bulunamadı</string>
@@ -1247,13 +1121,9 @@
     <string name="ramadan_year_format">Ramazan %1$d</string>
     <string name="monthly_full_month_subtitle">Tam ay · 1 → son gün</string>
     <string name="ramadan_month_label">RAMAZAN AYI</string>
-    <string name="cd_previous_day">Önceki gün</string>
-    <string name="cd_pick_date">Tarih seç</string>
-    <string name="cd_next_day">Sonraki gün</string>
     <string name="prayer_info_daylight">Gündüz</string>
     <string name="prayer_info_sun">Güneş Doğuşu / Batışı</string>
     <string name="prayer_info_method">Yöntem</string>
-    <string name="qaida_lesson_progress">Ders %1$d / %2$d</string>
     <string name="save">Kaydet</string>
     <string name="edit_tasbih">Tesbihi düzenle</string>
     <string name="save_tasbih">Değişiklikleri kaydet</string>
@@ -1265,7 +1135,6 @@
     <string name="tafseer_commentary_range_single">%1$d:%2$d hakkında tefsir</string>
     <string name="tafseer_commentary_range_span">%1$d:%2$d-%3$d hakkında tefsir</string>
     <string name="tafseer_highlight">Vurgula</string>
-    <string name="tafseer_highlight_notes">Vurgu Notları</string>
     <string name="tafseer_no_notes">Henüz not yok. Vurgulamak ve not eklemek için yoruma basılı tutun.</string>
     <string name="tafseer_read_in_format">%1$s dilinde oku</string>
     <string name="tafseer_no_commentary_format">Bu ayet için %1$s tefsiri yok</string>
@@ -1275,8 +1144,6 @@
     <string name="middle_of_night">Gecenin Ortası</string>
     <string name="seventh_of_night">Gecenin Yedide Biri</string>
     <string name="twilight_angle">Şafak Açısı</string>
-    <string name="manual_adjustments">Manuel Düzenlemeler (Dakika)</string>
-    <string name="adhan_notifications">Ezan Bildirimleri</string>
     <string name="asr_standard_desc">Gölge, nesnenin boyuna eşit</string>
     <string name="asr_hanafi_desc">Gölge, nesnenin boyunun iki katına eşit</string>
     <string name="high_lat_middle_desc">Geceyi gün batımından gün doğumuna kadar ikiye böl</string>
@@ -1425,7 +1292,6 @@
     <string name="audio_preparing">Ses Hazırlanıyor</string>
     <string name="audio_downloading_format">%2$d ayetten %1$d indiriliyor</string>
     <string name="audio_ayah_progress_format">Ayet %1$d / %2$d</string>
-    <string name="audio_downloading_short_format">%1$d / %2$d indiriliyor…</string>
     <string name="audio_position_ayah_format">Ayet %1$d / %2$d</string>
     <string name="audio_position_page_format">s. %1$d</string>
     <string name="audio_position_juz_format">Cüz %1$d</string>
@@ -1458,9 +1324,6 @@
     <string name="sort_categories_alphabetically">Kategorileri alfabetik sırala</string>
     <string name="sort_categories_default">Varsayılan sıralamaya geç</string>
     <string name="tafseer_highlight_hint">Vurgulamak için yoruma basılı tutun</string>
-    <string name="tafseer_add_highlight">Vurgu ekle</string>
-    <string name="tafseer_selection_active">Metin seçildi</string>
-    <string name="tafseer_clear">Temizle</string>
     <string name="tafseer_colour">Renk</string>
     <string name="tafseer_colour_yellow">Sarı</string>
     <string name="tafseer_colour_green">Yeşil</string>
@@ -1479,8 +1342,6 @@
 
     <!-- Notifications, location, prayer-settings & share (added in feat branch) -->
     <string name="contact_email_subject">Nimaz Uygulaması Geri Bildirimi</string>
-    <string name="favorite_removed">Favori kaldırıldı</string>
-    <string name="favorite_type">Favori</string>
     <string name="location_browse_by_region">Bölgeye Göre Gözat</string>
     <string name="location_region_all">Tümü</string>
     <string name="notif_friday_1">Cuma namazı yaklaşıyor — Jummah\'ya hazırlanın.</string>
@@ -1635,10 +1496,6 @@
     <string name="audio_percent_complete_format">%%%1$d tamamlandı</string>
     <string name="audio_now_playing">Şimdi Çalıyor</string>
     <string name="audio_paused">Duraklatıldı</string>
-    <plurals name="surah_ayah_count_format">
-        <item quantity="one">%1$d Ayet</item>
-        <item quantity="other">%1$d Ayet</item>
-    </plurals>
     <string name="calendar_a11y_day_format">%1$s, %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s, %2$d %3$s %4$d, bugün</string>
     <string name="quran_copy_reference_format">- Sure %1$d, Ayet %2$d</string>
@@ -1666,11 +1523,8 @@
     <string name="monthly_fast_length_format">%1$s orucu</string>
     <string name="stats_this_month">Bu Ay</string>
     <string name="stats_this_year">Bu Yıl</string>
-    <string name="language_english">İngilizce</string>
     <string name="location_detecting_location">Konum Algılanıyor…</string>
     <string name="location_use_current_location">Mevcut Konumu Kullan</string>
-    <string name="prayer_settings_your_location">Konumunuz</string>
-    <string name="prayer_settings_high_latitude_notice_format">%1$s yüksek enlemde olabilir. Yaz aylarında namaz vakitleri önemli ölçüde değişebilir. Açı tabanlı veya gecenin yedide biri yöntemini kullanmayı düşünün.</string>
     <string name="version_unknown">Bilinmiyor</string>
     <string name="sync_preparing">Hazırlanıyor…</string>
     <string name="sync_transferred_format">%%%1$d aktarıldı</string>
@@ -1744,11 +1598,7 @@
     <string name="worship_ashura_title">Yarın Aşure Günü</string>
     <string name="worship_ashura_body">Aşure orucu geçen yılın günahlarına kefaret olur. 9. günü (Tasua) da tutmayı düşün.</string>
     <string name="worship_card_begins">Başlıyor</string>
-    <string name="worship_card_begins_in">Başlamasına</string>
-    <string name="worship_card_at">Saat</string>
     <string name="worship_card_in">Kalan</string>
-    <string name="worship_card_tonight">Bu gece</string>
-    <string name="worship_card_tomorrow">Yarın</string>
     <string name="worship_card_now">Şimdi</string>
     <string name="worship_action_duas">Duaları aç</string>
     <string name="worship_action_adhkar">Zikirleri aç</string>
@@ -1763,10 +1613,8 @@
     <string name="countdown_now">Şimdi</string>
     <string name="prayer_sky_status_format">%1$s %2$s içinde</string>
     <string name="worship_settings_title">İbadet hatırlatıcıları</string>
-    <string name="worship_settings_subtitle">Teheccüd, Sahur, İftar, zikir &amp; daha fazlası</string>
     <string name="worship_settings_section_night">Gece ibadeti</string>
     <string name="worship_settings_section_ramadan">Ramazan</string>
-    <string name="worship_settings_section_ramadan_note">Ramazan\'da gösterilir</string>
     <string name="worship_settings_section_fasting">Oruç &amp; Zikir</string>
     <string name="worship_settings_timing">Zamanlama</string>
     <string name="worship_settings_minutes">%d dk</string>
@@ -1791,7 +1639,6 @@
 
     <!-- Gece ibadeti merkezi (Teheccud / Vitir hedefi) -->
     <string name="night_worship_title">Gece İbadeti</string>
-    <string name="night_worship_subtitle">Teheccüd, Vitir ve gecenin son üçte biri</string>
     <string name="night_worship_last_third">Gecenin son üçte biri</string>
     <string name="night_worship_open_now">Şu anda açık</string>
     <string name="night_worship_opens_in">Başlamasına</string>
@@ -1859,7 +1706,6 @@
     <string name="notif_diag_reset_confirm_title">Tüm bildirimler sıfırlansın mı?</string>
     <string name="notif_diag_reset_confirm_body">Zamanlanmış her alarm iptal edilip mevcut ayarlarınızdan yeniden kurulur. Seçimleriniz korunur — yalnızca zamanlama yeniden çizilir.</string>
     <string name="notif_diag_reset_confirm_action">Sıfırla</string>
-    <string name="prayer_settings_fajr_reminder">Sabah hatırlatması</string>
     <plurals name="notif_reminder_minutes_before">
         <item quantity="one">%1$d dk önce</item>
         <item quantity="other">%1$d dk önce</item>
@@ -1875,9 +1721,6 @@
     <string name="zakat_form_cleared">Form temizlendi</string>
     <string name="zakat_calculation_deleted">Hesaplama silindi</string>
     <string name="zakat_settings_nisab_hint">Mezhebinizin esas aldığı ölçüyü seçin — gümüş nisabı altın nisabından düşüktür, bu yüzden daha çok kişiyi kapsar.</string>
-    <string name="fasting_log_on_subtitle">Kaydedildi — geri almak için dokunun</string>
-    <string name="fasting_log_off_subtitle">Henüz kaydedilmedi</string>
-    <string name="fasting_log_managed_in_sheet">Gün ayrıntılarında yönetilir</string>
     <string name="bookmarks_search_placeholder">Kayıtlarda ara</string>
     <string name="bookmarks_sort">Sırala</string>
     <string name="bookmarks_sort_newest">Önce en yeni</string>
@@ -1893,11 +1736,7 @@
     <string name="ai_error_consent_title">Delille Sor kapalı</string>
     <string name="ai_error_consent">Soru sormak için Arama ayarlarından açın. Kur\'an, hadis ve dualarda anahtar kelime araması her durumda çevrimdışı çalışır.</string>
     <string name="ai_consent_save_failed">Bu ayar kaydedilemedi. Lütfen tekrar deneyin.</string>
-    <string name="tafseer_notes">Notlar</string>
     <string name="tafseer_note_add">Not ekle</string>
-    <string name="tafseer_note_hint">Bu bölüm hakkındaki düşünceniz</string>
-    <string name="tafseer_note_edit">Düzenle</string>
-    <string name="quran_search_surahs">Sure ara</string>
     <string name="zakat_currency">Para Birimi</string>
 
     <!-- Screen states: failures the app can report -->
@@ -1940,7 +1779,6 @@
     <string name="home_worship_subtitle">Bu gece Vitr ve Teheccüd</string>
     <string name="home_read_al_kahf">Kehf\'i Oku</string>
     <string name="home_recommended_on_fridays">Cuma günü tavsiye edilir</string>
-    <string name="home_find_the_direction">Yönü bul</string>
     <string name="zakat_calculate_failed">Bu hesaplama tamamlanamadı</string>
     <string name="zakat_save_failed">Bu hesaplama kaydedilemedi</string>
     <string name="zakat_mark_paid_failed">Ödendi olarak işaretlenemedi</string>
@@ -2001,18 +1839,9 @@
     <string name="more_pin_night_worship">Gece ibadeti</string>
     <string name="more_pin_qaida">Kaide</string>
     <string name="more_pin_islamic_calendar">Takvim</string>
-    <string name="fasting_go_deeper">Daha fazlası</string>
-    <string name="fasting_log_a_fast">Oruç işle</string>
-    <string name="fasting_row_calendar">Oruç takvimi</string>
-    <string name="fasting_row_recommended">Tavsiye edilen oruçlar</string>
-    <string name="fasting_row_recommended_today">Sıradaki bugün</string>
-    <string name="fasting_row_recommended_tomorrow">Sıradaki yarın</string>
     <string name="fasting_row_makeup">Kaza oruçları</string>
     <string name="fasting_row_makeup_none">Bekleyen bir şey yok</string>
     <string name="fasting_row_makeup_fidya">Bekleyen bir şey yok · %1$s fidye ödendi</string>
-    <string name="fasting_row_ramadan">Ramazan</string>
-    <string name="fasting_row_ramadan_day">%1$d. gün</string>
-    <string name="fasting_row_ramadan_today">Bugün başlıyor</string>
     <plurals name="more_fasting_makeup_pending">
         <item quantity="one">%1$d kaza orucu bekliyor</item>
         <item quantity="other">%1$d kaza orucu bekliyor</item>
@@ -2025,21 +1854,9 @@
         <item quantity="one">%1$d. cüz · %2$d gün geride</item>
         <item quantity="other">%1$d. cüz · %2$d gün geride</item>
     </plurals>
-    <plurals name="fasting_row_calendar_fasted">
-        <item quantity="one">Bu ay %1$d gün oruç</item>
-        <item quantity="other">Bu ay %1$d gün oruç</item>
-    </plurals>
-    <plurals name="fasting_row_recommended_in_days">
-        <item quantity="one">Sıradaki %1$d gün sonra</item>
-        <item quantity="other">Sıradaki %1$d gün sonra</item>
-    </plurals>
     <plurals name="fasting_row_makeup_pending">
         <item quantity="one">%1$d tanesi hâlâ kaza edilecek</item>
         <item quantity="other">%1$d tanesi hâlâ kaza edilecek</item>
-    </plurals>
-    <plurals name="fasting_row_ramadan_in_days">
-        <item quantity="one">%1$d gün sonra başlıyor</item>
-        <item quantity="other">%1$d gün sonra başlıyor</item>
     </plurals>
     <string name="fasting_makeup_owed">Borç</string>
     <string name="fasting_makeup_settled">Tamamlandı</string>
@@ -2233,7 +2050,6 @@
     <string name="notif_adhan_fallback_title">%1$s ezanı</string>
     <string name="notif_adhan_tap_to_stop">Durdurmak için dokunun</string>
     <string name="notif_adhan_stop">Ezanı durdur</string>
-    <string name="notif_prayer_fallback_name">Namaz</string>
     <string name="notif_reflection_generic">%1$s namazı vakti geldi.</string>
     <string name="notif_summary_big_all_done">Bugün %1$d vakit namazın hepsini kıldınız.\n\nBu güzel istikrarı sürdürün!\n\"Namazlarını koruyanlar için kıyamet gününde nur, delil ve kurtuluş vardır.\"</string>
     <string name="notif_summary_big_all_missed">Bugünün namaz vakitleri geçti.\n\nÜmidinizi kaybetmeyin — Allah\'ın rahmeti geniştir.\nKaçırılan namazları kaza etmeyi düşünün.\n\n\"De ki: Ey kendi aleyhlerine haddi aşan kullarım! Allah\'ın rahmetinden ümidinizi kesmeyin.\" — Kur\'an 39:53</string>

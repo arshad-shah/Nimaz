@@ -26,9 +26,6 @@ interface TafseerDao {
     @Query("SELECT * FROM tafseer_blocks WHERE surah_number = :surahNumber AND tafseer_id = :tafseerId ORDER BY ayah_start ASC")
     fun getTafseerForSurah(surahNumber: Int, tafseerId: String): Flow<List<TafseerBlockEntity>>
 
-    @Query("SELECT * FROM tafseer_blocks WHERE text LIKE '%' || :query || '%' AND tafseer_id = :tafseerId")
-    fun searchTafseer(query: String, tafseerId: String): Flow<List<TafseerBlockEntity>>
-
     // Highlight operations
 
 

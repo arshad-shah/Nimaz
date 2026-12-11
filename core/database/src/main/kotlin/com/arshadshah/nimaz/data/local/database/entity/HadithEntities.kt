@@ -60,19 +60,3 @@ data class HadithEntity(
     @ColumnInfo(name = "narrator_chain")
     val narratorChain: String? = null
 )
-
-@Entity(
-    tableName = "hadith_bookmarks",
-    indices = [Index(value = ["hadithId"])]
-)
-data class HadithBookmarkEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val hadithId: Int,
-    val bookId: Int,
-    val hadithNumber: Int,
-    val note: String?,
-    val color: String?,
-    val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
-)

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
@@ -15,7 +17,6 @@ import com.arshadshah.nimaz.data.local.database.dao.QuranDao
 import com.arshadshah.nimaz.data.local.database.dao.TafseerDao
 import com.arshadshah.nimaz.data.local.database.dao.TasbihDao
 import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
-import com.arshadshah.nimaz.data.local.database.NimazDatabase
 import com.arshadshah.nimaz.data.local.database.entity.FastRecordEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamAyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamDailyLogEntity
@@ -73,6 +74,7 @@ class SyncRoundTripTest {
     private val srcPrayerDao: PrayerDao = mockk(relaxed = true)
     private val srcFastingDao: FastingDao = mockk(relaxed = true)
     private val srcTasbihDao: TasbihDao = mockk(relaxed = true)
+    private val srcCustomPresetDao: CustomPresetDao = mockk(relaxed = true)
     private val srcSessionDao: TasbihSessionDao = mockk(relaxed = true)
     private val srcKhatamDao: KhatamDao = mockk(relaxed = true)
     private val srcTafseerUserDao: TafseerUserDao = mockk(relaxed = true)
@@ -87,6 +89,7 @@ class SyncRoundTripTest {
     private val prayerDao: PrayerDao = mockk(relaxed = true)
     private val fastingDao: FastingDao = mockk(relaxed = true)
     private val tasbihDao: TasbihDao = mockk(relaxed = true)
+    private val customPresetDao: CustomPresetDao = mockk(relaxed = true)
     private val sessionDao: TasbihSessionDao = mockk(relaxed = true)
     private val khatamDao: KhatamDao = mockk(relaxed = true)
     private val tafseerUserDao: TafseerUserDao = mockk(relaxed = true)
@@ -104,13 +107,13 @@ class SyncRoundTripTest {
             srcZakatDao, mockk<AsmaUlHusnaDao>(relaxed = true), mockk<AsmaUnNabiDao>(relaxed = true),
             mockk<ProphetDao>(relaxed = true), mockk<HadithDao>(relaxed = true), srcBookmarkDao,
             srcProgressDao, srcReadingProgressDao, mockk<DuaDao>(relaxed = true),
-            mockk<QaidaDao>(relaxed = true), srcLocationDao, srcPreferences,
+            mockk<QaidaDao>(relaxed = true), srcLocationDao, srcPreferences, srcCustomPresetDao,
         )
     }
 
     private val importer by lazy {
         SyncDataImporter(
-            database = mockk<NimazDatabase>(relaxed = true),
+            transaction = RecordingTransaction(),
             quranDao = mockk(relaxed = true),
             prayerDao = prayerDao,
             fastingDao = fastingDao,
@@ -131,6 +134,7 @@ class SyncRoundTripTest {
             qaidaDao = mockk(relaxed = true),
             locationDao = locationDao,
             preferencesDataStore = preferences,
+            customPresetDao = customPresetDao,
         )
     }
 
@@ -148,7 +152,7 @@ class SyncRoundTripTest {
     private val prayerRecords = mutableListOf<List<PrayerRecordEntity>>()
     private val fastRecords = mutableListOf<List<FastRecordEntity>>()
     private val makeupFasts = mutableListOf<MakeupFastEntity>()
-    private val presets = mutableListOf<TasbihPresetEntity>()
+    private val presets = mutableListOf<CustomTasbihPresetEntity>()
     private val sessions = mutableListOf<TasbihSessionEntity>()
     private val khatamsInserted = mutableListOf<KhatamEntity>()
     private val khatamsUpdated = mutableListOf<KhatamEntity>()
@@ -175,6 +179,7 @@ class SyncRoundTripTest {
             readingProgressDao = srcReadingProgressDao,
             locationDao = srcLocationDao,
             preferences = srcPreferences,
+            customPresetDao = srcCustomPresetDao,
         )
         emptyReceiver()
         recordReceiverWrites()
@@ -189,6 +194,9 @@ class SyncRoundTripTest {
         coEvery { fastingDao.getAllFastRecords() } returns emptyList()
         coEvery { fastingDao.getAllMakeupFastsSync() } returns emptyList()
         coEvery { tasbihDao.getAllPresetsSync() } returns emptyList()
+        coEvery { customPresetDao.all() } returns emptyList()
+        coEvery { customPresetDao.maxId() } returns null
+        coEvery { tasbihDao.maxPresetId() } returns 40L
         coEvery { sessionDao.getAllSessionsSync() } returns emptyList()
         coEvery { khatamDao.getAllKhatamsSync() } returns emptyList()
         coEvery { khatamDao.getDailyLog(any(), any()) } returns null
@@ -210,7 +218,7 @@ class SyncRoundTripTest {
         coEvery { prayerDao.insertPrayerRecords(capture(prayerRecords)) } returns Unit
         coEvery { fastingDao.insertFastRecords(capture(fastRecords)) } returns Unit
         coEvery { fastingDao.insertMakeupFast(capture(makeupFasts)) } returns Unit
-        coEvery { tasbihDao.insertPreset(capture(presets)) } returns 1L
+        coEvery { customPresetDao.upsert(capture(presets)) } returns 1L
         coEvery { sessionDao.insertSession(capture(sessions)) } returns 1L
         // Room hands out fresh local ids; the sender's are never reused.
         coEvery { khatamDao.insertKhatam(capture(khatamsInserted)) } answers
@@ -428,8 +436,8 @@ class SyncRoundTripTest {
             listOf(SyncFixtures.fastRecord().copy(updatedAt = future))
         coEvery { fastingDao.getAllMakeupFastsSync() } returns
             listOf(SyncFixtures.makeupFast().copy(updatedAt = future))
-        coEvery { tasbihDao.getAllPresetsSync() } returns
-            listOf(SyncFixtures.preset().copy(updatedAt = future))
+        coEvery { customPresetDao.all() } returns
+            listOf(SyncFixtures.customPreset().copy(updatedAt = future))
         coEvery { sessionDao.getAllSessionsSync() } returns
             listOf(SyncFixtures.session().copy(updatedAt = future))
         coEvery { zakatDao.getAllHistorySync() } returns
@@ -669,5 +677,23 @@ class SyncRoundTripTest {
 
         assertThat(marks.single().favourite).isFalse()
         assertThat(marks.single().bookmarked).isTrue()
+    }
+
+    @Test
+    fun `an imported session points at this phone's copy of its preset, not the sender's id`() = runTest {
+        // The receiving phone already has the same preset under its own id.
+        coEvery { customPresetDao.all() } returns listOf(SyncFixtures.customPreset().copy(id = 100_005))
+
+        roundTrip()
+
+        assertThat(sessions.single().presetId).isEqualTo(100_005L)
+    }
+
+    @Test
+    fun `a session whose preset this phone does not have keeps no preset id`() = runTest {
+        roundTrip()
+
+        // No local "SubhanAllah": the sender's id would name some other preset here, or none.
+        assertThat(sessions.single().presetId).isNull()
     }
 }

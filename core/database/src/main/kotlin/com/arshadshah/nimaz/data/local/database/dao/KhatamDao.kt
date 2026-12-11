@@ -11,14 +11,6 @@ import com.arshadshah.nimaz.data.local.database.entity.KhatamDailyLogEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamEntity
 import kotlinx.coroutines.flow.Flow
 
-
-/** Room projection for per-juz progress; mapped to `JuzProgressInfo` in the repository. */
-data class JuzProgressRow(
-    val juzNumber: Int,
-    val totalAyahs: Int,
-    val readAyahs: Int
-)
-
 @Dao
 interface KhatamDao {
 

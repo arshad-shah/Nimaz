@@ -100,16 +100,6 @@ class HadithRepositoryImpl @Inject constructor(
         )
     }
 
-    override fun searchChapters(bookId: String, query: String): Flow<List<HadithChapter>> {
-        // Search chapters by name (virtual chapters)
-        return getChaptersByBook(bookId).map { chapters ->
-            chapters.filter {
-                it.nameEnglish.contains(query, ignoreCase = true) ||
-                        it.nameArabic.contains(query)
-            }
-        }
-    }
-
     override fun getHadithsByChapter(chapterId: String): Flow<List<Hadith>> {
         // Composite "{bookId}_{chapterId}": the same chapter_id exists in every book, so the
         // book is half of a chapter's identity. A bare chapter id, or a part that is not a
@@ -229,16 +219,6 @@ class HadithRepositoryImpl @Inject constructor(
         return bookmarkDao.bookmarks(BookmarkKind.HADITH).mapItems { it.toHadithBookmark() }
     }
 
-    override fun getBookmarksByBook(bookId: String): Flow<List<HadithBookmark>> {
-        return bookmarkDao.inContext(BookmarkKind.HADITH, bookId.toIntOrNull() ?: 0)
-            .mapItems { it.toHadithBookmark() }
-    }
-
-    override suspend fun getBookmarkByHadithId(hadithId: String): HadithBookmark? {
-        return bookmarkDao.find(BookmarkKind.HADITH, hadithId.toIntOrNull() ?: return null)
-            ?.toHadithBookmark()
-    }
-
     override fun isHadithBookmarked(hadithId: String): Flow<Boolean> {
         return bookmarkDao.observeIsBookmarked(BookmarkKind.HADITH, hadithId.toIntOrNull() ?: 0)
     }
@@ -277,14 +257,6 @@ class HadithRepositoryImpl @Inject constructor(
 
     override suspend fun deleteBookmark(hadithId: String) {
         bookmarkDao.delete(BookmarkKind.HADITH, hadithId.toIntOrNull() ?: return)
-    }
-
-    override suspend fun initializeHadithData() {
-        // Data is pre-populated in the database
-    }
-
-    override suspend fun isDataInitialized(): Boolean {
-        return hadithDao.getAllBooks().first().isNotEmpty()
     }
 
     // Mapping functions
