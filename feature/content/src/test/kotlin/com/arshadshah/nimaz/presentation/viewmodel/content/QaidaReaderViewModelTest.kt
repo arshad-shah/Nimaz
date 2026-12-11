@@ -1,11 +1,9 @@
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import app.cash.turbine.test
-import com.arshadshah.nimaz.data.audio.QaidaAudioManager
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.LineType
 import com.arshadshah.nimaz.domain.model.QaidaCell
@@ -55,7 +53,7 @@ class QaidaReaderViewModelTest {
     private lateinit var getCourseProgress: GetCourseProgressUseCase
     private lateinit var markCellHeard: MarkCellHeardUseCase
     private lateinit var useCases: QaidaUseCases
-    private lateinit var audioManager: QaidaAudioManager
+    private lateinit var audioManager: QaidaPlayback
     private lateinit var audioStateFlow: MutableStateFlow<QaidaAudioState>
     private lateinit var completionsFlow: MutableSharedFlow<String>
 
@@ -97,7 +95,7 @@ class QaidaReaderViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun createViewModel() = QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry())
+    private fun createViewModel() = QaidaReaderViewModel(useCases, audioManager, mockk(relaxed = true), FakeQaidaJourney(), RecordingTelemetry())
 
     @Test
     fun `tapping a cell plays but does not credit unheard audio`() = runTest {
@@ -268,7 +266,7 @@ class QaidaReaderViewModelTest {
     fun `a lesson whose content fails to load is reported and the next lesson still opens`() = runTest {
         every { getLessonContent.invoke(1) } returns flow { throw IllegalStateException("room gone") }
         val telemetry = RecordingTelemetry()
-        val vm = QaidaReaderViewModel(useCases, audioManager, telemetry)
+        val vm = QaidaReaderViewModel(useCases, audioManager, mockk(relaxed = true), FakeQaidaJourney(), telemetry)
 
         vm.lessonContent.test {
             assertThat(awaitItem()).isNull()
@@ -285,7 +283,7 @@ class QaidaReaderViewModelTest {
     fun `a failing course-progress flow is reported instead of crashing`() = runTest {
         every { getCourseProgress.invoke() } returns flow { throw IllegalStateException("progress gone") }
         val telemetry = RecordingTelemetry()
-        val vm = QaidaReaderViewModel(useCases, audioManager, telemetry)
+        val vm = QaidaReaderViewModel(useCases, audioManager, mockk(relaxed = true), FakeQaidaJourney(), telemetry)
 
         vm.courseProgress.test {
             assertThat(expectMostRecentItem()).isNull()

@@ -309,7 +309,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | `HadithChapter` | `bookId: String, chapterId: String` | HadithChapterScreen |
 | `HadithReader` | `hadithId: String` | HadithReaderScreen |
 | `HadithByNumber` | `bookId: String, hadithNumber: Int` | HadithReaderScreen |
-| `HadithByGrade` | `grade: String` (a `HadithGrade` name) | HadithReaderScreen — every hadith in the collection carrying that grade, read as one list, with the grade's label standing in for the chapter title. Reached from the "Browse by grade" pills on the collection screen; the only producer of `HadithEvent.FilterByGrade` |
+| `HadithByGrade` | `grade: String` (a `HadithGrade` name) | HadithReaderScreen — every hadith in the collection carrying that grade, read as one list, with the grade's label standing in for the chapter title. Reached from the "Browse by grade" pills on the collection screen; opened as `HadithReaderTarget.ByGrade` |
 | `HadithSearch` | — | HadithSearchScreen |
 | `HadithBookmarks` | — | HadithBookmarksScreen |
 | `HadithSettings` | — | HadithSettingsScreen |
@@ -319,7 +319,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `DuaHome` | — | DuasCollectionScreen |
 | `DuaCategory` | `categoryId: String` | DuaCategoryScreen |
-| `DuaOccasion` | `occasion: String` (a `DuaOccasion` name; an unknown value falls back to `GENERAL`) | DuaOccasionScreen — every dua filed under one occasion, across the curated categories. Reached by tapping the occasion under a dua's title in a category list; the only producer of `DuaEvent.LoadDuasByOccasion` |
+| `DuaOccasion` | `occasion: String` (a `DuaOccasion` name; an unknown value falls back to `GENERAL`) | DuaOccasionScreen — every dua filed under one occasion, across the curated categories. Reached by tapping the occasion under a dua's title in a category list; the only producer of `DuaListEvent.LoadOccasion` |
 | `DuaReader` | `duaId: String` | DuaReaderScreen |
 | `DuaFavorites` | — | DuaFavoritesScreen |
 | `DuaSearch` | — | DuaSearchScreen |

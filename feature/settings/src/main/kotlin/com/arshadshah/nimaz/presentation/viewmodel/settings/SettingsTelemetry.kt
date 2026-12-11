@@ -120,6 +120,7 @@ internal fun SettingsEvent.asSettingChange(): Pair<String, String>? = when (this
     SettingsEvent.ResetToDefaults,
     SettingsEvent.ResetNotifications,
     SettingsEvent.DeleteAllData,
+    SettingsEvent.LanguageAppliedHandled,
         -> null
 
     // Previewing a voice is not choosing one — `SetReciter` is what records the change. Logged

@@ -3,8 +3,6 @@ package com.arshadshah.nimaz.presentation.components.organisms
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.HomeEventCard
 import com.arshadshah.nimaz.presentation.foundation.tokens.toOccasion
 
@@ -33,13 +31,11 @@ fun HomeOccasionsSection(
     onOpenRoute: (String) -> Unit,
     onDismiss: (announcementId: String) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 20.dp,
 ) {
     if (cards.isEmpty()) return
     EventsCarousel(
         events = occasionEventCards(cards, onOpenRoute, onDismiss),
         modifier = modifier.testTag(HomeOccasionsTestTag),
-        horizontalPadding = horizontalPadding,
     )
 }
 

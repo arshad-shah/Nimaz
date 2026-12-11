@@ -153,8 +153,6 @@ fun HomeHero(
                         style = MaterialTheme.typography.bodySmall.copy(shadow = shadow),
                         backdrop = backdrop,
                     )
-
-
                 }
             }
         }
@@ -197,7 +195,6 @@ fun HomeHero(
                             text = getArabicPrayerName(nextPrayer),
                             size = ArabicTextSize.SMALL,
                             color = MaterialTheme.colorScheme.primary,
-//                            modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
                         )
                     }
                     if (nextPrayerAt != null) {
@@ -244,8 +241,7 @@ private fun HomeHero_Preview() {
             gregorianDate = "Friday, January 31, 2026",
             nextPrayer = PrayerType.MAGHRIB,
             nextPrayerAt = Clock.System.now() + 1.hours,
-
-            )
+        )
     }
 }
 

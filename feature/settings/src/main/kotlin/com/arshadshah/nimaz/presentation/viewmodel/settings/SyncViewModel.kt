@@ -29,6 +29,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import javax.inject.Inject
+import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
 
 enum class SyncMode { NONE, SEND, RECEIVE }
@@ -54,11 +55,11 @@ class SyncViewModel @Inject constructor(
     private val importer: SyncDataImporter,
     private val telemetry: Telemetry,
     /**
-     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * The wall clock, injected (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes) so a test can fix
      * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
      * passes the bound one.
      */
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = SystemZoneClock,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SyncUiState())

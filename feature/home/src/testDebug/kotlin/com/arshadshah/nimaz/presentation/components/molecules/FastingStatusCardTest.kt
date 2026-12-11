@@ -32,13 +32,4 @@ class FastingStatusCardTest {
 
         composeRule.onNodeWithText("No fast today").assertExists()
     }
-
-    @Test
-    fun `renders with fillHeight enabled`() {
-        composeRule.setThemedContent {
-            FastingStatusCard(fastingToday = true, fillHeight = true)
-        }
-
-        composeRule.onNodeWithText("Fasting").assertExists()
-    }
 }

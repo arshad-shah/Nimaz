@@ -3,6 +3,8 @@ package com.arshadshah.nimaz.data.audio
 import androidx.media3.common.C
 import androidx.media3.common.AudioAttributes
 import com.arshadshah.nimaz.domain.model.AudioState
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -21,21 +23,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reactive playback state for the Qaida tap-to-hear engine.
- *
- * Deliberately tiny compared to [AudioState]: these are sub-second single-clip
- * taps, so there is no playlist position, duration, seek or notification state —
- * just which token is sounding and whether it is loading/playing.
- */
-data class QaidaAudioState(
-    /** The `audio_key` of the clip currently loaded/playing, or null when idle. */
-    val currentKey: String? = null,
-    val isPlaying: Boolean = false,
-    val isLoading: Boolean = false,
-    val error: String? = null
-)
-
-/**
  * Tap-to-hear playback for single Qaida tokens (epic #171, sub-issue F of #177).
  *
  * A stripped-down sibling of [QuranAudioManager]: it reuses the same Media3 /
@@ -50,12 +37,12 @@ data class QaidaAudioState(
 class QaidaAudioManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val lessonAudio: QaidaLessonAudioStore,
-) {
+) : QaidaPlayback {
     private var player: ExoPlayer? = null
     private var playbackSpeed = 1f
 
     private val _state = MutableStateFlow(QaidaAudioState())
-    val state: StateFlow<QaidaAudioState> = _state.asStateFlow()
+    override val state: StateFlow<QaidaAudioState> = _state.asStateFlow()
 
     // Resolved MediaItems keyed by audio_key, so repeated taps never rebuild
     // them — the whole point is instant replay.
@@ -75,7 +62,7 @@ class QaidaAudioManager @Inject constructor(
      * (`MEDIA_ITEM_TRANSITION_REASON_AUTO`) and a natural `STATE_ENDED` emit here — a tap
      * elsewhere, a lesson change or [stop] emit nothing.
      */
-    val completions: SharedFlow<String> = _completions.asSharedFlow()
+    override val completions: SharedFlow<String> = _completions.asSharedFlow()
 
     @OptIn(UnstableApi::class)
     private fun getOrCreatePlayer(): ExoPlayer {
@@ -150,16 +137,16 @@ class QaidaAudioManager @Inject constructor(
      * Play the clip for a single token. Replaces anything currently playing, so
      * rapid taps always cancel cleanly and the latest tap wins.
      */
-    fun play(audioKey: String) {
-        if (audioKey.isBlank()) return
-        sequenceKeys = listOf(audioKey)
-        val item = mediaItemFor(audioKey) ?: run {
+    override fun play(key: String) {
+        if (key.isBlank()) return
+        sequenceKeys = listOf(key)
+        val item = mediaItemFor(key) ?: run {
             stop()
             _state.value = QaidaAudioState(error = "audio_not_downloaded")
             return
         }
         val p = getOrCreatePlayer()
-        _state.update { it.copy(currentKey = audioKey, isLoading = true, error = null) }
+        _state.update { it.copy(currentKey = key, isLoading = true, error = null) }
         p.setMediaItem(item)
         p.prepare()
         p.play()
@@ -169,7 +156,7 @@ class QaidaAudioManager @Inject constructor(
      * Play several tokens back-to-back — the "play whole line" affordance.
      * [currentKey] advances as each clip starts.
      */
-    fun playSequence(keys: List<String>) {
+    override fun playSequence(keys: List<String>) {
         val clean = keys.filter { it.isNotBlank() }
         when (clean.size) {
             0 -> return
@@ -194,7 +181,7 @@ class QaidaAudioManager @Inject constructor(
     }
 
     /** Stop playback and reset to idle, keeping the resolved-item cache warm. */
-    fun stop() {
+    override fun stop() {
         sequenceKeys = emptyList()
         player?.let {
             it.stop()
@@ -212,7 +199,7 @@ class QaidaAudioManager @Inject constructor(
     }
 
     /** Pitch-preserving slower playback; repeats use the same reviewed source clip. */
-    fun setSlow(slow: Boolean) {
+    override fun setSlow(slow: Boolean) {
         playbackSpeed = if (slow) 0.75f else 1f
         player?.setPlaybackSpeed(playbackSpeed)
     }

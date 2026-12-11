@@ -16,7 +16,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +75,8 @@ import com.arshadshah.nimaz.domain.model.Hadith
 import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.presentation.components.atoms.HadithArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
@@ -90,9 +92,10 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderBottomBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
@@ -100,21 +103,14 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HadithReaderScreen(
-    bookId: String,
-    chapterId: String,
+    target: HadithReaderTarget,
     onNavigateBack: () -> Unit,
     onNavigateToSettings: () -> Unit = {},
-    /** Set by `Route.HadithByNumber` — open hadith number N of [bookId], as a bookmark cites it. */
-    hadithNumber: Int? = null,
-    /**
-     * Set by `Route.HadithByGrade` — read every hadith in the collection carrying this grade,
-     * rather than one book's chapter. There is no chapter in this mode, so the title falls back
-     * to the grade's own label.
-     */
-    grade: HadithGrade? = null,
-    viewModel: HadithViewModel = hiltViewModel()
+    viewModel: HadithReaderViewModel = hiltViewModel()
 ) {
-    val state by viewModel.readerState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Browsing a grade has no chapter, so the title falls back to the grade's own label.
+    val grade = (target as? HadithReaderTarget.ByGrade)?.grade
     val hadiths = state.hadiths
     val scope = rememberCoroutineScope()
 
@@ -123,29 +119,18 @@ fun HadithReaderScreen(
         pageCount = { hadiths.size }
     )
 
-    LaunchedEffect(chapterId, bookId, hadithNumber, grade) {
-        when {
-            // Grade browsing replaces the whole list and clears the chapter, so it must win
-            // over the chapter/hadithId reading of the other two arguments — which are both
-            // empty in this mode and would otherwise resolve to "a hadithId from search".
-            grade != null -> viewModel.onEvent(HadithEvent.FilterByGrade(grade))
-            // Stated by the route rather than inferred from the shape of a string: a bookmark
-            // knows the book and the number, and passing the number through `hadithId` made the
-            // reader look it up as a **primary key** — a real hadith, from an arbitrary book.
-            hadithNumber != null ->
-                viewModel.onEvent(HadithEvent.LoadHadithByNumber(bookId, hadithNumber))
-            // No book, and no "book_chapter" composite: a hadithId, from search.
-            bookId.isEmpty() && !chapterId.contains("_") ->
-                viewModel.onEvent(HadithEvent.LoadHadithById(chapterId))
-
-            else -> viewModel.onEvent(HadithEvent.LoadChapter(chapterId))
-        }
-    }
+    LaunchedEffect(target) { viewModel.onEvent(HadithReaderEvent.Open(target)) }
 
     LaunchedEffect(state.currentHadithIndex, hadiths.size) {
         if (hadiths.isNotEmpty()) {
             pagerState.scrollToPage(state.currentHadithIndex.coerceIn(0, hadiths.lastIndex))
         }
+    }
+
+    // Where the reader is, so a content refresh that re-emits the chapter keeps them there.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .collect { viewModel.onEvent(HadithReaderEvent.PageSettled(it)) }
     }
 
     val currentHadith = hadiths.getOrNull(pagerState.currentPage)
@@ -200,7 +185,7 @@ fun HadithReaderScreen(
                     kind = error.kind,
                     details = error.details,
                     primaryAction = NimazErrorDefaults.retry(
-                        onRetry = { viewModel.onEvent(HadithEvent.Retry) },
+                        onRetry = { viewModel.onEvent(HadithReaderEvent.Retry) },
                         label = stringResource(R.string.try_again),
                     ),
                 )
@@ -232,7 +217,10 @@ fun HadithReaderScreen(
                         currentHadith?.let { hadith ->
                             HadithReaderBottomBar(
                                 hadith = hadith,
-                                viewModel = viewModel,
+                                isBookmarked = state.isBookmarked(hadith),
+                                onToggleBookmark = {
+                                    viewModel.onEvent(HadithReaderEvent.ToggleBookmark(hadith))
+                                },
                                 currentPage = pagerState.currentPage,
                                 pageCount = hadiths.size,
                                 onPrev = {
@@ -372,99 +360,98 @@ private fun ChainOfNarrationSection(
             .filter { it.isNotBlank() }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerLow,
-                RoundedCornerShape(14.dp)
-            )
-            .clickable { isExpanded = !isExpanded }
-            .padding(16.dp)
+    // A card tap target, so the ripple follows the card's corners (rule 8).
+    NimazCard(
+        onClick = { isExpanded = !isExpanded },
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = NimazCardDefaults.colors(container = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.hadith_isnad),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            NimazIcon(
-                imageVector = NimazIcons.Expand,
-                contentDescription = null,
-                variant = NimazIconVariant.PRIMARY,
-                modifier = Modifier.rotate(rotation)
-            )
-        }
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.hadith_isnad),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                NimazIcon(
+                    imageVector = NimazIcons.Expand,
+                    contentDescription = null,
+                    variant = NimazIconVariant.PRIMARY,
+                    modifier = Modifier.rotate(rotation)
+                )
+            }
 
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically(),
-            exit = shrinkVertically()
-        ) {
-            Column(modifier = Modifier.padding(top = 15.dp)) {
-                if (narrators.size > 1) {
-                    val lineColor = MaterialTheme.colorScheme.outlineVariant
-                    val dotColor = MaterialTheme.colorScheme.primary
-                    val bgColor = MaterialTheme.colorScheme.surface
-                    Column(
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .drawBehind {
-                                drawLine(
-                                    color = lineColor,
-                                    start = Offset(0f, 0f),
-                                    end = Offset(0f, size.height),
-                                    strokeWidth = 2.dp.toPx()
-                                )
-                            }
-                    ) {
-                        narrators.forEach { narrator ->
-                            Row(
-                                modifier = Modifier.padding(
-                                    start = 15.dp,
-                                    top = 10.dp,
-                                    bottom = 10.dp
-                                ),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = (-21).dp)
-                                        .size(12.dp)
-                                        .background(bgColor, CircleShape)
-                                        .border(2.dp, dotColor, CircleShape)
-                                )
-                                Text(
-                                    text = narrator,
-                                    // Same leading as the single-line chain below: bodySmall's
-                                    // 16sp line box clips Arabic harakat at this size.
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = arabicFontFamily,
-                                        textDirection = TextDirection.Rtl,
-                                        lineHeight = 26.sp
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                Column(modifier = Modifier.padding(top = 15.dp)) {
+                    if (narrators.size > 1) {
+                        val lineColor = MaterialTheme.colorScheme.outlineVariant
+                        val dotColor = MaterialTheme.colorScheme.primary
+                        val bgColor = MaterialTheme.colorScheme.surface
+                        Column(
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .drawBehind {
+                                    drawLine(
+                                        color = lineColor,
+                                        start = Offset(0f, 0f),
+                                        end = Offset(0f, size.height),
+                                        strokeWidth = 2.dp.toPx()
+                                    )
+                                }
+                        ) {
+                            narrators.forEach { narrator ->
+                                Row(
+                                    modifier = Modifier.padding(
+                                        start = 15.dp,
+                                        top = 10.dp,
+                                        bottom = 10.dp
                                     ),
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.offset(x = (-15).dp)
-                                )
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(x = (-21).dp)
+                                            .size(12.dp)
+                                            .background(bgColor, CircleShape)
+                                            .border(2.dp, dotColor, CircleShape)
+                                    )
+                                    Text(
+                                        text = narrator,
+                                        // Same leading as the single-line chain below: bodySmall's
+                                        // 16sp line box clips Arabic harakat at this size.
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = arabicFontFamily,
+                                            textDirection = TextDirection.Rtl,
+                                            lineHeight = 26.sp
+                                        ),
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.offset(x = (-15).dp)
+                                    )
+                                }
                             }
                         }
+                    } else {
+                        Text(
+                            text = chain,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = arabicFontFamily,
+                                textDirection = TextDirection.Rtl,
+                                lineHeight = 26.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                } else {
-                    Text(
-                        text = chain,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = arabicFontFamily,
-                            textDirection = TextDirection.Rtl,
-                            lineHeight = 26.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
@@ -479,7 +466,8 @@ private fun ChainOfNarrationSection(
 @Composable
 private fun HadithReaderBottomBar(
     hadith: Hadith,
-    viewModel: HadithViewModel,
+    isBookmarked: Boolean,
+    onToggleBookmark: () -> Unit,
     currentPage: Int,
     pageCount: Int,
     onPrev: () -> Unit,
@@ -488,8 +476,6 @@ private fun HadithReaderBottomBar(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val clipboardScope = rememberCoroutineScope()
-    val bookmarkFlow = remember(hadith.id) { viewModel.isHadithBookmarked(hadith.id) }
-    val isBookmarked by bookmarkFlow.collectAsStateWithLifecycle(initialValue = hadith.isBookmarked)
 
     val copiedMsg = stringResource(R.string.hadith_copied)
     // Resolve the template in composable scope (stringResource can't be called from the
@@ -524,15 +510,7 @@ private fun HadithReaderBottomBar(
         NimazPillActionButton(
             icon = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
             contentDescription = stringResource(R.string.cd_bookmark),
-            onClick = {
-                viewModel.onEvent(
-                    HadithEvent.ToggleBookmark(
-                        hadithId = hadith.id,
-                        bookId = hadith.bookId,
-                        hadithNumber = hadith.hadithNumber
-                    )
-                )
-            },
+            onClick = onToggleBookmark,
             active = isBookmarked,
             toggle = true,
         )

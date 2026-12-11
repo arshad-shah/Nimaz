@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -29,10 +30,9 @@ class HomeBannerSlotTest {
     private fun banner(
         id: String = "b1",
         title: String = "Notifications off",
-        variant: HomeBannerVariant = HomeBannerVariant.WARNING,
+        variant: NimazBannerVariant = NimazBannerVariant.WARNING,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
-        dismissable: Boolean = false,
         onDismiss: (() -> Unit)? = null,
     ) = HomeBannerItem(
         id = id,
@@ -41,7 +41,6 @@ class HomeBannerSlotTest {
         variant = variant,
         actionLabel = actionLabel,
         onAction = onAction,
-        dismissable = dismissable,
         onDismiss = onDismiss,
     )
 

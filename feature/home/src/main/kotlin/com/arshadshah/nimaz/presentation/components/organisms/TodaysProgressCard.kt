@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +44,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
+import com.arshadshah.nimaz.presentation.model.isDone
+import com.arshadshah.nimaz.presentation.model.toDisplayStatus
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlin.time.Instant
 
@@ -63,43 +64,24 @@ import kotlin.time.Instant
 fun TodaysProgressCard(
     prayerTimes: List<PrayerTimeDisplay>,
     modifier: Modifier = Modifier,
-    fillHeight: Boolean = false,
 ) {
+    val mainPrayers = prayerTimes.filter { it.type != PrayerType.SUNRISE }
     // Derived here from the prayer instants + the shared ticker rather than pushed as state:
     // whole minutes is ample for a progress fill, and it keeps the ViewModel free of "now".
     val now by rememberNow(TickResolution.MINUTES)
-    val timelineProgress = run {
-        val order = listOf(
-            PrayerType.FAJR, PrayerType.DHUHR, PrayerType.ASR,
-            PrayerType.MAGHRIB, PrayerType.ISHA
-        )
-        prayerTimelineProgressAt(
-            order.mapNotNull { type -> prayerTimes.firstOrNull { it.type == type }?.timeAt },
-            now
-        )
-    }
-    val mainPrayers = prayerTimes.filter {
-        it.type in listOf(
-            PrayerType.FAJR, PrayerType.DHUHR, PrayerType.ASR,
-            PrayerType.MAGHRIB, PrayerType.ISHA
-        )
-    }
-    val completedCount = mainPrayers.count { it.prayerStatus == PrayerStatus.PRAYED }
-    val totalCount = mainPrayers.size
+    val timelineProgress = prayerTimelineProgressAt(mainPrayers.map { it.timeAt }, now)
+    // Done means fulfilled — on time, late or made up — as the prayer card beside this counts it.
+    val completedCount = mainPrayers.count { it.isDone() }
 
     NimazCard(
         tone = NimazTone.NEUTRAL,
         style = NimazCardStyle.ELEVATED,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
                 .padding(16.dp),
-            verticalArrangement = if (fillHeight) Arrangement.SpaceBetween else Arrangement.Top
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,7 +96,7 @@ fun TodaysProgressCard(
                 )
                 Text(
                     text = stringResource(
-                        R.string.prayers_count_format, completedCount, totalCount
+                        R.string.prayers_count_format, completedCount, mainPrayers.size
                     ),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
@@ -126,7 +108,7 @@ fun TodaysProgressCard(
                 )
             }
 
-            if (!fillHeight) Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             PrayerTimeline(
                 prayers = mainPrayers,
@@ -135,6 +117,8 @@ fun TodaysProgressCard(
         }
     }
 }
+
+private fun PrayerTimeDisplay.isDone() = prayerStatus.toDisplayStatus(isPassed).isDone()
 
 /**
  * The track + nodes. Nodes are equal-width columns so their dot centres land at
@@ -186,7 +170,7 @@ private fun PrayerTimeline(
                     modifier = Modifier.weight(1f),
                     label = stringResource(prayerShortNameRes(prayer.type.name) ?: prayerNameRes(prayer.type)).take(5),
                     time = clockTimeText(prayer.timeAt),
-                    isPrayed = prayer.prayerStatus == PrayerStatus.PRAYED,
+                    isPrayed = prayer.isDone(),
                     isCurrent = prayer.isCurrent,
                 )
             }
@@ -334,18 +318,6 @@ private fun TodaysProgressCard_Preview() {
     NimazTheme {
         TodaysProgressCard(
             prayerTimes = samplePrayerTimes,
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 400, heightDp = 162, name = "Carousel")
-@Composable
-private fun TodaysProgressCard_Carousel_Preview() {
-    NimazTheme {
-        TodaysProgressCard(
-            prayerTimes = samplePrayerTimes,
-            fillHeight = true,
             modifier = Modifier.padding(16.dp)
         )
     }

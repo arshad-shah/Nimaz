@@ -4,7 +4,6 @@ import android.app.Application
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.screens.home.HomeScreen
-import com.arshadshah.nimaz.presentation.viewmodel.home.AnnouncementUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
@@ -46,8 +45,6 @@ class HomeStoreShots(private val locale: String) {
             isLoading = false,
             hijriDate = HijriDateCalculator.toHijri(StoreShots.DATE).formatted(),
             locationName = "Dublin",
-            latitude = StoreShots.LATITUDE,
-            longitude = StoreShots.LONGITUDE,
             prayerTimes = prayers,
             tomorrowFajrAt = StoreShots.prayerTimes(StoreShots.DATE.plusDays(1)).first { it.type == PrayerType.FAJR }.time,
             sunriseFraction = fraction(PrayerType.SUNRISE),
@@ -70,14 +67,11 @@ class HomeStoreShots(private val locale: String) {
         )
         val viewModel: HomeViewModel = mockk(relaxed = true) {
             every { this@mockk.state } returns MutableStateFlow(state)
-            every { announcement } returns MutableStateFlow(AnnouncementUiState())
         }
         StoreShots.content(rule) {
             HomeScreen(
-                onNavigateToAlKahf = {}, onNavigateToHadith = {}, onNavigateToDua = {},
-                onNavigateToTasbih = {}, onNavigateToCalendar = {}, onNavigateToFasting = {},
-                onNavigateToZakat = {}, onNavigateToPrayerTracker = {}, onNavigateToSettings = {},
-                onNavigateToPrayerSettings = {}, viewModel = viewModel,
+                onNavigateToAlKahf = {}, onNavigateToDua = {}, onNavigateToPrayerTracker = {},
+                onNavigateToSettings = {}, onNavigateToPrayerSettings = {}, viewModel = viewModel,
             )
         }
         StoreShots.capture(rule, locale, "home")

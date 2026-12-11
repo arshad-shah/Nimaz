@@ -15,9 +15,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
 import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -35,14 +36,9 @@ import org.robolectric.shadows.ShadowToast
 /**
  * The hadith reader — and the four ways a reader arrives at one.
  *
- * **The entry-point `when` is the highest-value thing on this screen.** One `LaunchedEffect`
- * turns four route shapes into four different loads, and every one of them is reachable from
- * the UI: a chapter from the chapter list, a *number* from a bookmark, an *id* from search, and
- * a *grade* from the collection screen's pills. Their guards overlap by construction —
- * `bookId` is empty in the search case *and* in the grade case, `chapterId` carries a hadith id
- * in one and a composite key in another — so the ordering is load-bearing, and the failure it
- * prevents is a bookmark opening a stranger's narration rather than crashing. `HadithViewModel`
- * cannot see any of this: it receives whichever event the screen chose.
+ * **Each route states its target.** The screen used to infer one of four loads from which
+ * strings were empty and whether an id held an underscore; `HadithReaderTarget` makes the
+ * route say which, so the screen just forwards it.
  *
  * **The four display toggles each remove their own element.** `:core:datastore` (#603) pinned
  * that the preferences persist; what was never asserted is that turning the chain off actually
@@ -63,31 +59,22 @@ class HadithReaderScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val readerState = MutableStateFlow(HadithReaderUiState())
-    private val events = mutableListOf<HadithEvent>()
+    private val events = mutableListOf<HadithReaderEvent>()
 
-    private val viewModel: HadithViewModel = mockk(relaxed = true) {
-        every { this@mockk.readerState } returns this@HadithReaderScreenTest.readerState
-        every { onEvent(any()) } answers { events += firstArg<HadithEvent>() }
-        every { isHadithBookmarked(any()) } returns flowOf(false)
+    private val viewModel: HadithReaderViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@HadithReaderScreenTest.readerState
+        every { onEvent(any()) } answers { events += firstArg<HadithReaderEvent>() }
     }
 
     private var backs = 0
     private var settingsOpened = 0
 
-    private fun setContent(
-        bookId: String = "bukhari",
-        chapterId: String = "bukhari_1",
-        hadithNumber: Int? = null,
-        grade: HadithGrade? = null,
-    ) {
+    private fun setContent(target: HadithReaderTarget = HadithReaderTarget.Chapter("bukhari_1")) {
         composeRule.setThemedContent {
             HadithReaderScreen(
-                bookId = bookId,
-                chapterId = chapterId,
+                target = target,
                 onNavigateBack = { backs++ },
                 onNavigateToSettings = { settingsOpened++ },
-                hadithNumber = hadithNumber,
-                grade = grade,
                 viewModel = viewModel,
             )
         }
@@ -113,65 +100,14 @@ class HadithReaderScreenTest {
     // ---- the four ways in -------------------------------------------------------------
 
     @Test
-    fun `a chapter route loads that chapter`() {
+    fun `the reader opens the target its route gave it`() {
         readerState.value = HadithReaderUiState(isLoading = false)
+        val target = HadithReaderTarget.ByNumber(bookId = "muslim", hadithNumber = 2564)
 
-        setContent(bookId = "bukhari", chapterId = "bukhari_2")
+        setContent(target)
 
-        assertThat(events).containsExactly(HadithEvent.LoadChapter("bukhari_2"))
-    }
-
-    @Test
-    fun `a bookmark's book-and-number opens that number, not that primary key`() {
-        // A `HadithBookmark` stores the number printed in the reader, never the database id.
-        // Passing the number through the id path looks up a real hadith from an arbitrary book,
-        // so the reader lands somewhere plausible and wrong.
-        readerState.value = HadithReaderUiState(isLoading = false)
-
-        setContent(bookId = "muslim", chapterId = "", hadithNumber = 2564)
-
-        assertThat(events).containsExactly(
-            HadithEvent.LoadHadithByNumber(bookId = "muslim", hadithNumber = 2564)
-        )
-    }
-
-    @Test
-    fun `a bare hadith id from search is loaded as an id`() {
-        // No book, and no `book_chapter` composite in the second argument — the only shape that
-        // means "this is a hadith id".
-        readerState.value = HadithReaderUiState(isLoading = false)
-
-        setContent(bookId = "", chapterId = "bukhari-1-1")
-
-        assertThat(events).containsExactly(HadithEvent.LoadHadithById("bukhari-1-1"))
-    }
-
-    @Test
-    fun `an id carrying an underscore is read as a chapter, not as a hadith id`() {
-        // The guard is `bookId.isEmpty() && !chapterId.contains("_")`, and the underscore is
-        // the *whole* signal: a composite `book_chapter` key has one, a hadith id from search
-        // is assumed not to. This asserts the boundary the app actually relies on — with no
-        // book and an underscore present, the composite reading wins. It is worth pinning
-        // because hadith ids in this dataset **do** contain underscores (`bukhari_1_1`), so
-        // the two shapes are one character apart and the classification is a convention, not
-        // a proof. A change to either side sends search hits into the chapter loader.
-        readerState.value = HadithReaderUiState(isLoading = false)
-
-        setContent(bookId = "", chapterId = "bukhari_1")
-
-        assertThat(events).containsExactly(HadithEvent.LoadChapter("bukhari_1"))
-    }
-
-    @Test
-    fun `browsing a grade wins over every other reading of the arguments`() {
-        // Grade browsing arrives with an empty book and an empty chapter — exactly the shape
-        // the search branch matches — so the guard order is what keeps "read every sahih
-        // narration" from resolving to "open the hadith whose id is the empty string".
-        readerState.value = HadithReaderUiState(isLoading = false)
-
-        setContent(bookId = "", chapterId = "", grade = HadithGrade.SAHIH)
-
-        assertThat(events).containsExactly(HadithEvent.FilterByGrade(HadithGrade.SAHIH))
+        assertThat(events.filterIsInstance<HadithReaderEvent.Open>())
+            .containsExactly(HadithReaderEvent.Open(target))
     }
 
     @Test
@@ -184,7 +120,7 @@ class HadithReaderScreenTest {
             isLoading = false,
         )
 
-        setContent(bookId = "", chapterId = "", grade = HadithGrade.HASAN)
+        setContent(HadithReaderTarget.ByGrade(HadithGrade.HASAN))
 
         composeRule.onNodeWithText(string(R.string.hadith_grade_hasan)).assertExists()
         composeRule.onNodeWithText(string(R.string.hadith_count_format, "3")).assertExists()
@@ -488,26 +424,8 @@ class HadithReaderScreenTest {
         setContent()
         composeRule.onNodeWithContentDescription(string(R.string.cd_bookmark)).performClick()
 
-        assertThat(events).contains(
-            HadithEvent.ToggleBookmark(
-                hadithId = "bukhari_1_1",
-                bookId = "bukhari",
-                hadithNumber = 1,
-            )
-        )
-    }
-
-    @Test
-    fun `the bookmark control reflects the persisted flag, not the row that was loaded`() {
-        // `isHadithBookmarked` is a live flow; the loaded row's `isBookmarked` is only the seed.
-        // Reading the seed alone leaves the star stale the moment the bookmark is toggled from
-        // anywhere else.
-        every { viewModel.isHadithBookmarked("bukhari_1_1") } returns flowOf(true)
-        loaded(hadith(id = "bukhari_1_1", isBookmarked = false))
-
-        setContent()
-
-        composeRule.onNodeWithContentDescription(string(R.string.cd_bookmark)).assertExists()
+        assertThat(events.filterIsInstance<HadithReaderEvent.ToggleBookmark>().map { it.hadith.id })
+            .containsExactly("bukhari_1_1")
     }
 
     @Test
@@ -610,7 +528,7 @@ class HadithReaderScreenTest {
         events.clear()
         composeRule.onNodeWithText(string(R.string.try_again)).performClick()
 
-        assertThat(events).containsExactly(HadithEvent.Retry)
+        assertThat(events.filterIsInstance<HadithReaderEvent.Retry>()).hasSize(1)
     }
 
     @Test

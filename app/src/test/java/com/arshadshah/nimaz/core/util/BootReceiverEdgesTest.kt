@@ -59,6 +59,7 @@ class BootReceiverEdgesTest {
     private lateinit var prayerRepository: PrayerRepository
     private lateinit var khatamRepository: KhatamRepository
     private lateinit var adhanAudioManager: AdhanAudioManager
+    private val todayProvider: com.arshadshah.nimaz.domain.time.TodayProvider = mockk(relaxed = true)
 
     private val prefsFlow = MutableStateFlow(userPrefs())
     private val adhanRespectDnd = MutableStateFlow(false)
@@ -125,6 +126,7 @@ class BootReceiverEdgesTest {
             receiver.prayerRescheduler = mockk(relaxed = true)
             receiver.khatamRepository = khatamRepository
             receiver.adhanAudioManager = adhanAudioManager
+            receiver.todayProvider = todayProvider
             receiver.applicationScope = testScope
         }
     }

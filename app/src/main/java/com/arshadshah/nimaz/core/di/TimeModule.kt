@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.DefaultDispatcher
 import com.arshadshah.nimaz.core.common.IoDispatcher
 import com.arshadshah.nimaz.core.common.MainDispatcher
+import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,9 +33,14 @@ import kotlinx.coroutines.SupervisorJob
 @InstallIn(SingletonComponent::class)
 object TimeModule {
 
+    /**
+     * [SystemZoneClock], never `Clock.systemDefaultZone()`: that reads the zone once, and as a
+     * singleton "once" is process start — after a time-zone change every injectee went on
+     * computing today in the old zone until the process died (#696).
+     */
     @Provides
     @Singleton
-    fun provideClock(): java.time.Clock = java.time.Clock.systemDefaultZone()
+    fun provideClock(): java.time.Clock = SystemZoneClock
 
     @Provides
     @DefaultDispatcher

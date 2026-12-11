@@ -1,8 +1,8 @@
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
-import com.arshadshah.nimaz.data.audio.QaidaAudioManager
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import com.arshadshah.nimaz.domain.model.QaidaCell
 import com.arshadshah.nimaz.domain.model.QaidaLessonContent
 import com.arshadshah.nimaz.domain.model.QaidaLine
@@ -43,7 +43,7 @@ class QaidaProgressTest {
     private val dispatcher = StandardTestDispatcher()
 
     private lateinit var useCases: QaidaUseCases
-    private lateinit var audioManager: QaidaAudioManager
+    private lateinit var audioManager: QaidaPlayback
 
     /** Cells credited as heard, in order. */
     private val marked = mutableListOf<Int>()
@@ -94,7 +94,7 @@ class QaidaProgressTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun reader(): QaidaReaderViewModel {
-        val vm = QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry())
+        val vm = QaidaReaderViewModel(useCases, audioManager, mockk(relaxed = true), FakeQaidaJourney(), RecordingTelemetry())
         vm.onEvent(QaidaReaderEvent.SelectLesson(1))
         dispatcher.scheduler.advanceUntilIdle()
         return vm

@@ -166,6 +166,10 @@ are deliberately outside the sync payload for that reason.
 
 > Not a DataStore, and correctly outside this table: `SharedPreferencesContentArtifactStore`
 > (`data/local/content/ContentArtifactStore.kt`, in `:core:database`) is a `SharedPreferences` file.
+> So is `qaida_journey_v2` (`QaidaJourneyStore`, `:feature:content`, behind the
+> `QaidaJourneyRepository` port): the Qaida's two learning settings and per-lesson resume cells,
+> outside `preference-keys.golden` because it is not a DataStore. Moving it into one would need a
+> migration and buys nothing the port does not already give — see ARCHITECTURE.md §8.4.
 
 ### 0.6 Notification channels
 
@@ -202,7 +206,8 @@ All in `data/audio/` across their owning modules. Quran recitation, Adhan, Qaida
 and Learn to Pray have independent engines, plus an Adhan download pipeline.
 
 **Learn to Pray audio:** `PrayerAudioManager` in `:feature:content` is owned by
-`LearnPrayViewModel`, not a singleton or background service. It streams Al-Husary from
+`LearnPrayViewModel` (through the `PrayerAudioPlayback` port, bound unscoped in
+`ContentAudioModule`), not a singleton or background service. It streams Al-Husary from
 EveryAyah (Al-Fatihah 1–7; basmalah then Al-Ikhlas 1–4), and Hisn al-Muslim clips 33, 41,
 48, 52 and 53 (ruku, sujud, sitting, tashahhud, salawat). Published Arabic metadata was
 matched to the lesson. The short Hisn phrases may repeat; the localized source note says so.
@@ -227,12 +232,12 @@ Listening QA, provider availability and usage terms remain release checks.
 | `data/audio/AdhanPlaybackService.kt` | foreground `mediaPlayback` service; plays the adhan when a prayer fires (works app-closed) using `ExoPlayer` with `USAGE_ALARM` + wake lock + audio focus. **`startForeground` comes first** in `ACTION_PLAY`, before the file is chosen: stopping without it is a crash at prayer time. When nothing can be played, **when the adhan finishes, and when the user taps Stop**, it detaches the notification (it is also the prayer notification) with `STOP_FOREGROUND_DETACH`, re-posts it without the Stop action and stops — stopping a foreground service any other way removes its notification, which used to take the prayer reminder out of the shade the moment the adhan ended |
 | `data/audio/AdhanDownloadService.kt` | foreground `dataSync` service that downloads both adhan variants with a progress notification (channel `adhan_download_channel`, id 7777). Its downloads run on `@ApplicationScope.childScope(@IoDispatcher)`, cancelled in `onDestroy`. |
 | `data/audio/AdhanDownloadWorker.kt` | `@HiltWorker` background fallback for the download (see §3) |
-| `data/audio/QaidaAudioManager.kt` | `@Singleton`; stripped-down `ExoPlayer` for single Qaida tokens — **no service/notification/MediaSession/CDN**; exposes `val state: StateFlow<QaidaAudioState>` and `val completions: SharedFlow<String>` |
+| `data/audio/QaidaAudioManager.kt` | `@Singleton`; stripped-down `ExoPlayer` for single Qaida tokens — **no service/notification/MediaSession/CDN**; exposes `val state: StateFlow<QaidaAudioState>` and `val completions: SharedFlow<String>`. Implements the `QaidaPlayback` port; `QaidaLessonAudioStore` and `QaidaJourneyStore` implement `QaidaLessonAudioRepository` and `QaidaJourneyRepository`. All three are bound in `:feature:content`'s `ContentAudioModule`, which is what `QaidaReaderViewModel` injects |
 | `data/audio/AdhanSound.kt` | **`:core:data`** as of PR 21 of #551. Enum of adhans (MISHARY, ABDUL_BASIT, MAKKAH, SIMPLE_BEEP) with per-variant file names + download URLs |
 
-**Wiring.** None of these have a DI module — the managers are `@Singleton @Inject constructor(@ApplicationContext …)` (Hilt provides them automatically) and the services are `@AndroidEntryPoint` field-injecting their manager. Services are declared in `AndroidManifest.xml` with `foregroundServiceType` `mediaPlayback`/`dataSync`; permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_DATA_SYNC`.
+**Wiring.** Apart from the Qaida and Learn to Pray ports above, none of these have a DI module — the managers are `@Singleton @Inject constructor(@ApplicationContext …)` (Hilt provides them automatically) and the services are `@AndroidEntryPoint` field-injecting their manager. Services are declared in `AndroidManifest.xml` with `foregroundServiceType` `mediaPlayback`/`dataSync`; permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_DATA_SYNC`.
 
-**Media3/ExoPlayer specifics (Quran).** Ayahs are downloaded first then added as a `List<MediaItem>` for gapless sequential playback. ExoPlayer reports `0` duration for unloaded items, so durations are pre-extracted with `MediaMetadataRetriever`; a `ForwardingPlayer` (`getPlayer()`) translates per-item ExoPlayer position/duration into **whole-surah** ("total playlist") coordinates so the lock-screen scrubber reflects the surah, not one ayah. Recitations stream from `cdn.islamic.network`, cached under `filesDir/quran_audio/`. **Who** the reciters are is the `QuranReciter` catalogue in `domain/model/QuranReciter.kt` (frozen `id` + `aliases` for ids older builds persisted, display name, country, `RecitationStyle`); only the CDN wiring — which edition slug at which bitrate — stays in the data layer, as `RECITER_CDN_MAP`, now keyed by the enum. Before that the catalogue existed three times over (a `popularReciters` list in `SelectReciterScreen`, the map plus a `getReciterDisplayName` `when` in `QuranAudioManager`, and a third `when` in `QuranSettingsScreen`) and they disagreed: the settings row matched on ids the picker never writes, so eight of the ten reciters left it showing a raw id ("hussary") instead of a name. Three reciters that had working CDN editions and display names but were missing from the picker's hardcoded list — Muhammad Ayyoub, Muhammad Jibreel, Abdullah Basfar — are selectable now that one list drives everything. Adhan files cache under `filesDir/adhan/`, Qaida clips fall back to the bundled asset `file:///android_asset/qaida/audio/{key}.mp3`.
+**Media3/ExoPlayer specifics (Quran).** Ayahs are downloaded first then added as a `List<MediaItem>` for gapless sequential playback. ExoPlayer reports `0` duration for unloaded items, so durations are pre-extracted with `MediaMetadataRetriever`; a `ForwardingPlayer` (`getPlayer()`) translates per-item ExoPlayer position/duration into **whole-surah** ("total playlist") coordinates so the lock-screen scrubber reflects the surah, not one ayah. Recitations stream from `cdn.islamic.network`, cached under `filesDir/quran_audio/`. **Who** the reciters are is the `QuranReciter` catalogue in `domain/model/QuranReciter.kt` (frozen `id` + `aliases` for ids older builds persisted, display name, country, `RecitationStyle`); only the CDN wiring — which edition slug at which bitrate — stays in the data layer, as `RECITER_CDN_MAP`, now keyed by the enum. Before that the catalogue existed three times over (a `popularReciters` list in `SelectReciterScreen`, the map plus a `getReciterDisplayName` `when` in `QuranAudioManager`, and a third `when` in `QuranSettingsScreen`) and they disagreed: the settings row matched on ids the picker never writes, so eight of the ten reciters left it showing a raw id ("hussary") instead of a name. The **default** — the reciter of anyone who never picked one — is `QuranReciter.DEFAULT`, **Abdul Rahman Al-Sudais** (it was Mishary Alafasy, who stays selectable; a stored `mishary`/`alafasy` still resolves to him), and `QuranAudioManager`'s fallback edition is derived from it rather than written out, so the settings row and the voice cannot name different reciters. Three reciters that had working CDN editions and display names but were missing from the picker's hardcoded list — Muhammad Ayyoub, Muhammad Jibreel, Abdullah Basfar — are selectable now that one list drives everything. Adhan files cache under `filesDir/adhan/`, Qaida clips fall back to the bundled asset `file:///android_asset/qaida/audio/{key}.mp3`.
 
 **How ViewModels consume it.** Playback ViewModels inject the manager and forward **its flow, never itself** — `QuranViewModel` holds `private val audioManager` and exposes only `audioState: StateFlow<AudioState>`; `QaidaReaderViewModel` and `SettingsViewModel` follow the same shape. Every command is a `QuranEvent` (`PlayAyahAudio`, `SeekAudioTo`, `NextAyahAudio`, `SetRecitationRepeat`, `SetPlaybackSpeed`, `SetFollowAlong`, `PauseAudio`, `StopAudio`), so no composable holds a handle on the engine. `ARCHITECTURE.md` §9 lists "the audio engines were handed to screens whole" under **resolved**, and forwarding the engine's `StateFlow` under **accepted patterns** — this paragraph used to claim the opposite, describing a public manager field that the code has not had for some time.
 
@@ -550,7 +555,7 @@ the Prayer screen. The use case exists so there is no state to pass in. Reuse
 
 **Scheduling.** `scheduleTodaysPrayerNotifications(...)` is a `suspend fun` on the `PrayerAlarmScheduler` port — it reads the khatam and worship-reminder preferences itself, and those reads used to be `runBlocking` behind a comment promising an off-main caller; its only caller, `RescheduleNotificationsUseCase`, runs it on `@IoDispatcher`. It cancels everything then re-arms enabled prayers, every alarm through one helper, `armAlarm`: `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` when `canScheduleExactAlarms()` allows it, otherwise — or if the exact call throws `SecurityException` — `setAndAllowWhileIdle` (a few minutes late under Doze rather than not at all), with `PendingIntent.getBroadcast` targeting `BootReceiver` (explicit intent). The midnight re-arm is armed **first**, so a failure later in the call cannot break the daily chain. Before this, the first denied exact alarm threw out of the whole call and nothing after it — midnight included — was armed. Request codes: prayer `1000 + ordinal`, pre-reminder `2000 + ordinal`, midnight reschedule `9999` (00:01), daily summary `8889` (23:00), Friday reminder `8890`, Khatam reminder `8891`. Pre-reminders fire at `prayerTime − preReminders[type]` (skipped for Sunrise) — see **per-prayer alert style and reminder** below. The **Friday (Jummah) reminder** (`scheduleFridayReminder`, gated on `fridayReminderEnabled`) is a one-shot at the upcoming Friday's Dhuhr − `fridayReminderMinutes`, re-armed on every reschedule so it always targets the next Friday.
 
-**Firing.** `BootReceiver.onReceive` calls `goAsync()` and runs the branch in a coroutine on the injected `@ApplicationScope` (never a scope of its own — a receiver instance is discarded after each broadcast, and tests swap in a `TestScope`) under a `RECEIVER_BUDGET_MS` (9 s) timeout, calling `finish()` in `finally` — a receiver that only launches a coroutine and returns lets Android freeze the process before the notification is posted or the reboot re-arm runs. It dispatches on action: boot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `com.htc…QUICKBOOT_POWERON`) → reschedule; `TIMEZONE_CHANGED`, `TIME_SET` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → reschedule (armed alarms are wall-clock instants for one zone; all three are exempt from the implicit-broadcast limits); `LOCKED_BOOT_COMPLETED` is not handled — it reaches only direct-boot-aware receivers, and this one reads DataStore, which is unreadable before first unlock; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain — each pass arms, per prayer, the *earlier* of yesterday's and today's occurrence still ahead, because under the middle-of-the-night and one-seventh rules Isha falls after midnight and the 00:01 pass used to cancel it and arm only the next night's); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
+**Firing.** `BootReceiver.onReceive` calls `goAsync()` and runs the branch in a coroutine on the injected `@ApplicationScope` (never a scope of its own — a receiver instance is discarded after each broadcast, and tests swap in a `TestScope`) under a `RECEIVER_BUDGET_MS` (9 s) timeout, calling `finish()` in `finally` — a receiver that only launches a coroutine and returns lets Android freeze the process before the notification is posted or the reboot re-arm runs. It dispatches on action: boot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `com.htc…QUICKBOOT_POWERON`) → reschedule; `TIMEZONE_CHANGED`, `TIME_SET` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → reschedule (armed alarms are wall-clock instants for one zone; all three are exempt from the implicit-broadcast limits) and `TodayProvider.recheck()`, so every `todayChanges` collector re-reads the date the new zone puts it on. That re-read is only right because the injected `Clock` is `SystemZoneClock`, whose zone is read per call — the singleton `Clock.systemDefaultZone()` it replaced kept the zone the process started in, so after a flight `today()`, the widgets and Home stayed on the old zone's date until the process died (#696); `LOCKED_BOOT_COMPLETED` is not handled — it reaches only direct-boot-aware receivers, and this one reads DataStore, which is unreadable before first unlock; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain — each pass arms, per prayer, the *earlier* of yesterday's and today's occurrence still ahead, because under the middle-of-the-night and one-seventh rules Isha falls after midnight and the 00:01 pass used to cancel it and arm only the next night's); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
 
 **Per-prayer alert style and reminder.** Each of the five prayers carries its own
 `PrayerAlertStyle` (`ADHAN` | `NOTIFICATION` | `SILENT`, `domain/model/PrayerAlertStyle.kt`) and
@@ -626,7 +631,12 @@ Below it nothing does, and a recreated Activity builds its resources from the *d
 configuration, so `MainActivity.attachBaseContext` wraps its base context in the chosen locale
 (`LocaleHelper.wrap`) and `LanguageScreen` calls `onLanguageApplied` once the language is stored,
 which recreates the Activity (`showAppliedLanguage`, below API 33 only). Picking the language
-already in use stores, applies and recreates nothing. This never reproduces
+already in use stores, applies and recreates nothing. The signal is a **one-shot**,
+`SettingsViewModel.languageApplied`, which the screen consumes (`SettingsEvent.LanguageAppliedHandled`)
+*before* calling the host: the ViewModel survives `recreate()`, so a flag left raised made the
+recreated screen recreate again, endlessly (#694). It is deliberately separate from `shouldRestart`
+(reset to defaults / delete all data), which the Settings list answers with a process restart and
+which, on a tablet, shares one ViewModel with the language pane. The split-language problem never reproduces
 on a locally built APK, only on an Play-installed build, so **do not re-enable it** without moving
 to Play Core's on-demand language download.
 
@@ -748,6 +758,7 @@ Ramadan.
 **Gotchas.**
 - Declares `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and `SCHEDULE_EXACT_ALARM`, and still checks `canScheduleExactAlarms()` and catches `SecurityException` in `armAlarm`, falling back to inexact alarms: either permission can be withheld on some builds.
 - **Doze / battery optimization** is the main "fired late" failure mode; the code measures `deliveryLatencySeconds` for telemetry but doesn't request the battery exemption itself.
+- **`EXTRA_PRAYER_TIME` is machine text, never display text.** The scheduler stores the alarm's ISO `LocalDateTime` (`2026-12-11T12:47:13.512`), which `BootReceiver` parses for `deliveryLatencySeconds`. The title ("Dhuhr · 12:47" / "Dhuhr · 12:47 PM") is built at fire time by `NotificationContentHelper.displayPrayerTime` — `formatClock` in the user's `use24HourFormat` — and that same title is what `AdhanPlaybackService` posts. It used to go in verbatim, so every prayer and adhan notification read "Dhuhr · 2026-12-11T12:47:13.512" (#695); `BootReceiverTest` now drives the receiver with the intent the real scheduler arms, not a hand-written "5:30 AM".
 - `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op. The Notifications hub is where it is recovered: turning alerts on while notifications are blocked requests the permission, and while they stay blocked an error banner says so with **Allow**, which opens the system's app-notification settings (the only way back after two refusals).
 - Channels exist only once the scheduler singleton is first instantiated by DI.
 
@@ -1559,7 +1570,7 @@ never via ad-hoc `String.format("%d:%02d %s", …, "AM"/"PM")` or `Locale.US`-pi
 It uses the **default locale** (localized am/pm marker and digits — Nimaz is worldwide) and
 honors the user's `use24HourFormat` preference. In composables read the preference from
 `LocalUse24HourFormat.current`; in ViewModels collect `settingsRepository.use24HourFormat`
-(see `HomeViewModel.observeTimeFormat`) and recompute. Durations (e.g. fasting length) use
+and recompute — though Home reads `LocalUse24HourFormat` at the leaf and never recomputes for it. Durations (e.g. fasting length) use
 `formatFastLength(minutes)` and are computed from **raw** times — never by re-parsing already
 formatted strings.
 
@@ -1620,8 +1631,8 @@ records it. Monitoring stays out of the composable either way.
 | `quran_surah_load` | `QuranViewModel` | first emission |
 | `mushaf_layout_build` | `QuranViewModel` | block |
 | `tafseer_load` | `TafseerViewModel` | block |
-| `hadith_chapter_load` | `HadithViewModel` | first emission |
-| `dua_chapter_load` | `DuaViewModel` | first emission |
+| `hadith_chapter_load` | `HadithReaderViewModel` | first emission |
+| `dua_chapter_load` | `DuaListViewModel` | first emission |
 | `prayer_times_calculate` | `PrayerTimesViewModel` | block |
 | `prayer_month_calculate` | `MonthlyPrayerTimesViewModel` | block |
 | `qibla_resolve` | `QiblaViewModel` | block |
@@ -1826,7 +1837,7 @@ flowchart TD
     Match -->|yes| Nav["navigate to the STORED route"]
     Match -->|no| Home["open on Home, nothing else"]
     Store --> Gate["ObserveActiveAnnouncementUseCase<br/>dismissed? expired? not started? version window?"]
-    Gate -->|"type != celebration"| Banner["AnnouncementBanner on Home"]
+    Gate -->|"type != celebration"| Banner["HomeBannerSlot on Home"]
     Gate -->|"type == celebration"| Cards["ObserveEventCardsUseCase →<br/>EventsCarousel on Home"]
 ```
 
@@ -1873,12 +1884,11 @@ its deliveries from a worker thread for that reason, and pins the check.
 | `domain/usecase/ObserveEventCardsUseCase.kt` | merges local calendar occasions with a pushed celebration |
 | `core/navigation/AnnouncementRoutes.kt` | `announcementRoute(key)` — the route allowlist and grammar |
 | `core/di/AnnouncementModule.kt` (`:app`) | `AnnouncementUseCases` (reads `BuildConfig.VERSION_CODE` and the route allowlist) and the channel labels. The repository binding is in `DataBindingsModule` (`:core:data`); `ObserveLocalEventsUseCase` / `ObserveEventCardsUseCase` are provided by `UseCaseModule` (`:core:domain`) |
-| `presentation/components/molecules/AnnouncementBanner.kt` | the banner; state in `HomeViewModel.announcement` (`StateFlow<AnnouncementUiState>`) |
-| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** an announcement shares with the permission/update warnings — see below |
+| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** the announcement shares with the permission/update warnings, on both Home layouts — see below; state in `HomeUiState.announcement` / `showAnnouncementCta` |
 
 **The attention slot.** Everything that interrupts the home screen — a pushed announcement, a
 missing notification or location permission, battery optimisation, an available update — is one
-list, drawn by `HomeBannerSlot`. It shows **one** banner and, when there are more, a
+list, drawn by `HomeBannerSlot` on phone and tablet alike. It shows **one** banner and, when there are more, a
 "N more to deal with" button that opens **a sheet** (`NimazBottomSheet`) listing all of them,
 ranked. It used to expand the overflow *in place*, so a run of queued interruptions grew the home
 screen and pushed the prayer card below the fold; a queue of interruptions is something you open
@@ -1964,7 +1974,8 @@ celebration *merge with* rather than duplicate the locally-computed card.
 A stored announcement reaches Home through **exactly one** of two paths, decided by `type`:
 
 - **Banner.** `HomeViewModel` filters `type == CELEBRATION` **out** of the banner stream, so
-  non-celebration announcements render as the dismissable `AnnouncementBanner`.
+  non-celebration announcements lead the attention slot (`HomeBannerSlot`), dismissable when the
+  payload says so.
 - **Event cards.** `ObserveEventCardsUseCase` combines `ObserveLocalEventsUseCase` (the static
   `IslamicEvents.events` calendar matched against today's Hijri date via
   `HijriDateCalculator.today(hijriDayOffset)`) with any pushed celebration. On a **same-event

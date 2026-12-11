@@ -32,6 +32,14 @@ class QuranReciterTest {
     }
 
     @Test
+    fun `a user who never picked a reciter gets Al-Sudais, and a stored Mishary stays Mishary`() {
+        assertThat(QuranReciter.DEFAULT).isEqualTo(QuranReciter.SUDAIS)
+        assertThat(QuranReciter.fromId(null)).isEqualTo(QuranReciter.SUDAIS)
+        assertThat(QuranReciter.fromId("mishary")).isEqualTo(QuranReciter.MISHARY)
+        assertThat(QuranReciter.fromId("alafasy")).isEqualTo(QuranReciter.MISHARY)
+    }
+
+    @Test
     fun `an unset or unknown preference falls back to the default rather than failing`() {
         assertThat(QuranReciter.fromId(null)).isEqualTo(QuranReciter.DEFAULT)
         assertThat(QuranReciter.fromId("")).isEqualTo(QuranReciter.DEFAULT)

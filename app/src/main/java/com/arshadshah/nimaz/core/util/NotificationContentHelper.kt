@@ -1,10 +1,13 @@
 package com.arshadshah.nimaz.core.util
 
 import android.content.Context
+import com.arshadshah.nimaz.core.common.formatClock
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.KhatamPace
 import java.time.Clock
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.format.DateTimeParseException
 
 /**
  * Helper class for generating beautiful, engaging notification content
@@ -27,6 +30,24 @@ object NotificationContentHelper {
     fun getPrayerTitle(context: Context, prayerName: String, prayerTime: String = ""): String {
         val name = prayerLabel(context, prayerName)
         return if (prayerTime.isNotBlank()) "$name · $prayerTime" else name
+    }
+
+    /**
+     * The time to put in a prayer notification's title, from the alarm's `EXTRA_PRAYER_TIME`.
+     *
+     * The scheduler stores that extra as an ISO `LocalDateTime` ("2026-12-11T12:47:13.512"),
+     * because the receiver also parses it to measure delivery latency. It went into the title
+     * verbatim, so every prayer notification read "Dhuhr · 2026-12-11T12:47:13.512" (#695). It
+     * is formatted here the way every other prayer time in the app is — [formatClock], in the
+     * user's 12/24-hour setting and the default locale.
+     *
+     * Anything that is not an ISO date-time is returned as given: the "test all notifications"
+     * action sends hand-written times ("05:30 AM") that are already for display.
+     */
+    fun displayPrayerTime(prayerTimeExtra: String, use24Hour: Boolean): String = try {
+        LocalDateTime.parse(prayerTimeExtra).formatClock(use24Hour)
+    } catch (_: DateTimeParseException) {
+        prayerTimeExtra
     }
 
     /**
