@@ -1,18 +1,18 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.DefaultDispatcher
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
-import com.arshadshah.nimaz.domain.time.TodayProvider
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
-import com.arshadshah.nimaz.domain.model.CalendarMonth
 import com.arshadshah.nimaz.domain.model.HijriDate
 import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
+import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
@@ -26,12 +26,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
-enum class CalendarViewMode {
-    GREGORIAN, HIJRI, DUAL
-}
-
+/**
+ * Both calendar destinations: `Route.IslamicCalendar` opens on today, `Route.IslamicMonth`
+ * (an announcement's `calendar/{month}/{year}`) on a Hijri month, read from [SavedStateHandle]
+ * once, in `init`.
+ */
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val islamicEventUseCases: IslamicEventUseCases,
@@ -40,45 +42,50 @@ class CalendarViewModel @Inject constructor(
     private val telemetry: Telemetry,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val hijriSettings: HijriSettings,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private var cachedEvents: List<IslamicEvent> = emptyList()
 
-    /**
-     * The user's Hijri day adjustment (C6). Every Hijri date on this screen goes through it, as
-     * it does on Home and the widgets — the calendar was the one surface that ignored it.
-     */
-    private var offsetDays: Int = 0
-
     /** The date every grid was last built for — the guard that makes rollover detectable. */
     private var renderedFor: LocalDate = todayProvider.today()
 
-    // One handle per surface, per ARCHITECTURE §4.1: each of these is re-invoked as the user
-    // navigates, and each writes one state.
+    /**
+     * The month last asked for, which a redraw rebuilds. Not `currentMonth`: that lags its
+     * build, so a redraw landing mid-build would put the grid back on the month before.
+     */
+    private var requestedMonth: YearMonth = YearMonth.from(renderedFor)
+
+    /**
+     * `Route.IslamicMonth`'s Hijri month and year, held until the user's Hijri adjustment is
+     * first known. The link names a Hijri day; resolved before the adjustment, it lands a day
+     * off once the adjustment arrives.
+     */
+    private var pendingHijriMonth: Pair<Int, Int>? =
+        savedStateHandle.get<Int>("month")?.let { month ->
+            savedStateHandle.get<Int>("year")?.let { year -> month to year }
+        }
+
+    // One handle per surface, per ARCHITECTURE §4.1: each is re-invoked as the user navigates.
     private var monthJob: Job? = null
-    private var hijriJob: Job? = null
-    private var yearJob: Job? = null
     private var upcomingJob: Job? = null
 
     private val _calendarState =
         MutableStateFlow(CalendarUiState(selectedDate = todayProvider.today()))
     val calendarState: StateFlow<CalendarUiState> = _calendarState.asStateFlow()
 
-    private val _hijriState = MutableStateFlow(HijriCalendarUiState())
-    val hijriState: StateFlow<HijriCalendarUiState> = _hijriState.asStateFlow()
-
-    private val _eventsState = MutableStateFlow(EventsUiState())
-    val eventsState: StateFlow<EventsUiState> = _eventsState.asStateFlow()
-
-    private val _yearState =
-        MutableStateFlow(YearOverviewUiState(year = todayProvider.today().year))
-    val yearState: StateFlow<YearOverviewUiState> = _yearState.asStateFlow()
+    /**
+     * The user's Hijri day adjustment (C6). Every Hijri date on this screen goes through it, as
+     * it does on Home and the widgets.
+     */
+    private val offsetDays: Int get() = _calendarState.value.hijriDayOffset
 
     init {
         // Drawn first, and unconditionally. These need no events — a month grid is dates —
         // so running them inside the events `try` meant one content-database fault left the
         // whole screen blank: no grid, no message, no retry.
         loadToday()
+        pendingHijriMonth?.let { (month, year) -> openHijriMonth(month, year) }
         observeEvents()
         observeDateRollover()
         observeHijriOffset()
@@ -87,10 +94,11 @@ class CalendarViewModel @Inject constructor(
     private fun observeHijriOffset() {
         launchSafely(telemetry, DOMAIN, "observe_hijri_offset") {
             hijriSettings.hijriDayOffset.distinctUntilChanged().collect { offset ->
+                val reopen = pendingHijriMonth.also { pendingHijriMonth = null }
                 if (offset == offsetDays) return@collect
-                offsetDays = offset
                 _calendarState.update { it.copy(hijriDayOffset = offset) }
-                redrawForDate(renderedFor)
+                redraw()
+                reopen?.let { (month, year) -> openHijriMonth(month, year) }
             }
         }
     }
@@ -122,7 +130,7 @@ class CalendarViewModel @Inject constructor(
                 .collect { events ->
                     cachedEvents = events
                     _calendarState.update { it.copy(error = null) }
-                    redrawForDate(renderedFor)
+                    redraw()
                 }
         }
     }
@@ -138,17 +146,14 @@ class CalendarViewModel @Inject constructor(
             todayProvider.todayChanges.collect { today ->
                 if (today == renderedFor && _calendarState.value.currentMonth != null) return@collect
                 renderedFor = today
-                redrawForDate(today)
+                redraw()
             }
         }
     }
 
     /** Re-issues everything scoped to "today" or to the current event set, as one unit. */
-    private fun redrawForDate(today: LocalDate) {
-        val month = _calendarState.value.currentMonth
-            ?.days?.firstOrNull()?.gregorianDate
-            ?: today
-        navigateToMonth(month.monthValue, month.year)
+    private fun redraw() {
+        navigateToMonth(requestedMonth)
         selectDate(_calendarState.value.selectedDate)
         loadUpcomingEvents()
     }
@@ -160,36 +165,16 @@ class CalendarViewModel @Inject constructor(
                 selectDate(event.date)
             }
 
-            is CalendarEvent.NavigateToMonth -> navigateToMonth(event.month, event.year)
-            is CalendarEvent.NavigateToHijriMonth -> navigateToHijriMonth(event.month, event.year)
-            is CalendarEvent.OpenHijriMonth -> openHijriMonth(event.month, event.year)
-            // No producer — see `NavigateToPreviousMonth`/`NavigateToNextMonth` below, which are
-            // what the screen dispatches and were the only calendar actions with no analytics.
-            is CalendarEvent.SetViewMode -> {
-                setViewMode(event.mode)
-            }
-
-            is CalendarEvent.NavigateToYear -> {
-                navigateToYear(event.year, event.isHijri)
-            }
-
             CalendarEvent.LoadToday -> loadToday()
-            CalendarEvent.LoadUpcomingEvents -> loadUpcomingEvents()
-            // The only thing the calendar screen actually does, and the only thing it had no
-            // analytics for — while `SetViewMode` and `NavigateToYear` above, which no screen
-            // dispatches, were the two events that did.
             CalendarEvent.NavigateToPreviousMonth -> {
                 telemetry.featureUsed(DOMAIN, "navigate_month")
-                navigateToPreviousMonth()
+                stepMonth(-1)
             }
 
             CalendarEvent.NavigateToNextMonth -> {
                 telemetry.featureUsed(DOMAIN, "navigate_month")
-                navigateToNextMonth()
+                stepMonth(1)
             }
-
-            CalendarEvent.NavigateToPreviousYear -> navigateToPreviousYear()
-            CalendarEvent.NavigateToNextYear -> navigateToNextYear()
         }
     }
 
@@ -197,57 +182,34 @@ class CalendarViewModel @Inject constructor(
         val today = todayProvider.today()
         renderedFor = today
         selectDate(today)
-        navigateToMonth(today.monthValue, today.year)
+        navigateToMonth(YearMonth.from(today))
     }
 
     private fun selectDate(date: LocalDate) {
-        val calculatorHijriDate = HijriDateCalculator.toHijri(date.plusDays(offsetDays.toLong()))
-        val hijriDate = HijriDate(
-            day = calculatorHijriDate.day,
-            month = calculatorHijriDate.month,
-            year = calculatorHijriDate.year
-        )
-        val eventsForDate = calendarUseCases.eventsForDate(cachedEvents, hijriDate)
-
+        val hijri = HijriDateCalculator.toHijri(date.plusDays(offsetDays.toLong()))
+        val hijriDate = HijriDate(day = hijri.day, month = hijri.month, year = hijri.year)
         _calendarState.update {
             it.copy(
                 selectedDate = date,
-                selectedHijriDate = hijriDate
+                selectedHijriDate = hijriDate,
+                eventsForSelectedDate = calendarUseCases.eventsForDate(cachedEvents, hijriDate),
             )
-        }
-
-        _eventsState.update {
-            it.copy(eventsForSelectedDate = eventsForDate)
         }
     }
 
-    private fun navigateToMonth(month: Int, year: Int) {
-        _calendarState.update { it.copy(isLoading = true) }
+    private fun stepMonth(by: Long) = navigateToMonth(requestedMonth.plusMonths(by))
 
+    private fun navigateToMonth(month: YearMonth) {
+        requestedMonth = month
         monthJob?.cancel()
-        monthJob = launchSafely(
-            telemetry,
-            DOMAIN,
-            "navigate_month",
-            onFailure = { _calendarState.update { it.copy(isLoading = false) } },
-        ) {
-            // Off the main thread: a month is ~30 Hijri conversions, and the year view below
-            // is ~365 of them plus a filter per day.
-            val (calendarMonth, eventsThisMonth) = withContext(defaultDispatcher) {
-                calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor, offsetDays) to
-                        calendarUseCases.eventsForMonth(month, year, cachedEvents, offsetDays)
-            }
-
-            _calendarState.update {
-                it.copy(
-                    currentMonth = calendarMonth,
-                    isLoading = false
+        monthJob = launchSafely(telemetry, DOMAIN, "navigate_month") {
+            // Off the main thread: a month is ~30 Hijri conversions.
+            val calendarMonth = withContext(defaultDispatcher) {
+                calendarUseCases.buildGregorianMonth(
+                    month.monthValue, month.year, cachedEvents, renderedFor, offsetDays,
                 )
             }
-
-            _eventsState.update {
-                it.copy(eventsThisMonth = eventsThisMonth)
-            }
+            _calendarState.update { it.copy(currentMonth = calendarMonth) }
         }
     }
 
@@ -264,116 +226,20 @@ class CalendarViewModel @Inject constructor(
             HijriDateCalculator.toGregorian(1, month, year).minusDays(offsetDays.toLong())
         }.getOrNull() ?: return
         selectDate(first)
-        navigateToMonth(first.monthValue, first.year)
-    }
-
-    private fun navigateToHijriMonth(month: Int, year: Int) {
-        _hijriState.update { it.copy(isLoading = true) }
-
-        hijriJob?.cancel()
-        hijriJob = launchSafely(
-            telemetry,
-            DOMAIN,
-            "navigate_hijri_month",
-            onFailure = { _hijriState.update { it.copy(isLoading = false) } },
-        ) {
-            val days = withContext(defaultDispatcher) {
-                calendarUseCases.buildHijriMonth(month, year, cachedEvents, renderedFor, offsetDays)
-            }
-
-            _hijriState.update {
-                it.copy(
-                    currentHijriMonth = month,
-                    currentHijriYear = year,
-                    days = days,
-                    isLoading = false
-                )
-            }
-        }
-    }
-
-    private fun setViewMode(mode: CalendarViewMode) {
-        _calendarState.update { it.copy(viewMode = mode) }
-    }
-
-    private fun navigateToYear(year: Int, isHijri: Boolean) {
-        _yearState.update { it.copy(isLoading = true, year = year, isHijriYear = isHijri) }
-
-        yearJob?.cancel()
-        yearJob = launchSafely(
-            telemetry,
-            DOMAIN,
-            "navigate_year",
-            onFailure = { _yearState.update { it.copy(isLoading = false) } },
-        ) {
-            val months = withContext(defaultDispatcher) {
-                if (isHijri) {
-                    generateHijriYearMonths(year)
-                } else {
-                    (1..12).map { month ->
-                        calendarUseCases.buildGregorianMonth(month, year, cachedEvents, renderedFor, offsetDays)
-                    }
-                }
-            }
-
-            _yearState.update {
-                it.copy(months = months, isLoading = false)
-            }
-        }
+        navigateToMonth(YearMonth.from(first))
     }
 
     private fun loadUpcomingEvents() {
         upcomingJob?.cancel()
-        upcomingJob = launchSafely(
-            telemetry,
-            DOMAIN,
-            "load_upcoming",
-            onFailure = { _eventsState.update { it.copy(isLoading = false) } },
-        ) {
+        upcomingJob = launchSafely(telemetry, DOMAIN, "load_upcoming") {
             val events = withContext(defaultDispatcher) {
                 calendarUseCases.upcomingEvents(cachedEvents, renderedFor, offsetDays = offsetDays)
             }
-
-            _eventsState.update {
-                it.copy(upcomingEvents = events, isLoading = false)
-            }
+            _calendarState.update { it.copy(upcomingEvents = events) }
         }
-    }
-
-    private fun navigateToPreviousMonth() {
-        val current = _calendarState.value.currentMonth ?: return
-        // Use the first day's gregorian date to determine current Gregorian month
-        val firstDay = current.days.firstOrNull()?.gregorianDate ?: return
-        val prev = firstDay.minusMonths(1)
-        navigateToMonth(prev.monthValue, prev.year)
-    }
-
-    private fun navigateToNextMonth() {
-        val current = _calendarState.value.currentMonth ?: return
-        val firstDay = current.days.firstOrNull()?.gregorianDate ?: return
-        val next = firstDay.plusMonths(1)
-        navigateToMonth(next.monthValue, next.year)
-    }
-
-    private fun navigateToPreviousYear() {
-        val current = _yearState.value
-        navigateToYear(current.year - 1, current.isHijriYear)
-    }
-
-    private fun navigateToNextYear() {
-        val current = _yearState.value
-        navigateToYear(current.year + 1, current.isHijriYear)
-    }
-
-    private fun generateHijriYearMonths(year: Int): List<CalendarMonth> {
-        // Still unimplemented, and still reachable only from a year view that no screen
-        // wires up (#357). Left as-is rather than quietly deleted: whether the year view
-        // ships at all is that issue's call, not this one's.
-        return emptyList()
     }
 
     private companion object {
         private const val DOMAIN = AppAnalytics.Feature.CALENDAR
     }
 }
-

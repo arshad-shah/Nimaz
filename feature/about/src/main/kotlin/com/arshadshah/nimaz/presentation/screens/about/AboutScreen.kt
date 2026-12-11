@@ -1,12 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,36 +66,32 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.viewmodel.about.updatePrompt
+import com.arshadshah.nimaz.core.share.ContentShareManager
 import java.time.LocalDate
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
+/** Where the About links go. The website, its privacy policy and its terms are one site. */
+private const val WEBSITE_URL = "https://nimaz.arshadshah.com"
+private const val PRIVACY_URL = "$WEBSITE_URL/privacy"
+private const val TERMS_URL = "$WEBSITE_URL/terms"
+
+/**
+ * About Nimaz.
+ *
+ * Everything on it that leaves the app — the web pages, the support mail, rating and sharing — it
+ * does itself: none of it depends on where About is shown, and hoisting it made every host
+ * (`aboutGraph` and the tablet pane in `AdaptiveMoreScreen`) build the same five lambdas again.
+ * Only the two things that *are* navigation are parameters.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToPrivacyPolicy: () -> Unit,
-    onNavigateToTerms: () -> Unit,
     onNavigateToLicenses: () -> Unit,
-    onRateApp: () -> Unit,
-    onShareApp: () -> Unit,
-    onContactUs: () -> Unit
 ) {
-    val updateManager = LocalAppUpdateController.current
-    val updateState =
-        updateManager?.updateState?.collectAsStateWithLifecycle()?.value ?: UpdateState.Idle
-    val onUpdateClick = {
-        when (updateState) {
-            is UpdateState.UpdateAvailable -> updateManager?.startUpdate()
-            is UpdateState.Downloaded -> updateState.completeUpdate()
-            is UpdateState.Checking,
-            is UpdateState.Starting,
-            is UpdateState.Downloading -> Unit
-
-            else -> updateManager?.checkForUpdate()
-        }
-        Unit
-    }
+    val promotion = rememberAppPromotion()
+    promotion.ShareSheet()
 
     NimazScreenScaffold(
         topBar = {
@@ -117,42 +114,18 @@ fun AboutScreen(
                 item { AppInfoHero() }
                 item {
                     QuickActionsRow(
-                        onRateApp = onRateApp,
-                        onShareApp = onShareApp
+                        onRateApp = promotion::rate,
+                        onShareApp = promotion::share,
                     )
                 }
 
-                item {
-                    NimazSectionTitle(
-                        text = stringResource(R.string.links),
-                        modifier = Modifier.padding(start = 5.dp)
-                    )
-                }
-                item {
-                    LinksCard(
-                        onContactUs = onContactUs,
-                        onNavigateToPrivacyPolicy = onNavigateToPrivacyPolicy,
-                        onNavigateToTerms = onNavigateToTerms,
-                        onNavigateToLicenses = onNavigateToLicenses,
-                        updateState = updateState,
-                        onUpdateClick = onUpdateClick
-                    )
-                }
+                item { AboutSectionTitle(R.string.links) }
+                item { LinksCard(onNavigateToLicenses = onNavigateToLicenses) }
 
-                item {
-                    NimazSectionTitle(
-                        text = stringResource(R.string.developer),
-                        modifier = Modifier.padding(start = 5.dp)
-                    )
-                }
+                item { AboutSectionTitle(R.string.developer) }
                 item { DeveloperCard() }
 
-                item {
-                    NimazSectionTitle(
-                        text = stringResource(R.string.data_sources_credits),
-                        modifier = Modifier.padding(start = 5.dp)
-                    )
-                }
+                item { AboutSectionTitle(R.string.data_sources_credits) }
                 item { CreditsGrid() }
 
                 item { FooterSection() }
@@ -160,6 +133,11 @@ fun AboutScreen(
             }
         }
     }
+}
+
+@Composable
+private fun AboutSectionTitle(@StringRes text: Int) {
+    NimazSectionTitle(text = stringResource(text), modifier = Modifier.padding(start = 5.dp))
 }
 
 @Composable
@@ -279,16 +257,11 @@ private fun QuickActionButton(
 }
 
 @Composable
-private fun LinksCard(
-    onContactUs: () -> Unit,
-    onNavigateToPrivacyPolicy: () -> Unit,
-    onNavigateToTerms: () -> Unit,
-    onNavigateToLicenses: () -> Unit,
-    updateState: UpdateState,
-    onUpdateClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun LinksCard(onNavigateToLicenses: () -> Unit, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val contactEmail = stringResource(R.string.contact_email)
+    val contactSubject = stringResource(R.string.contact_email_subject)
 
     NimazCard(
         modifier = modifier.fillMaxWidth(),
@@ -298,28 +271,29 @@ private fun LinksCard(
     ) {
         NimazMenuItem(
             title = stringResource(R.string.contact_support),
-            subtitle = stringResource(R.string.contact_email),
-            onClick = onContactUs,
+            subtitle = contactEmail,
+            onClick = {
+                ContentShareManager.sendEmail(context, address = contactEmail, subject = contactSubject)
+            },
             icon = Icons.Default.Email,
         )
         NimazMenuItem(
             icon = Icons.Default.Language,
             title = stringResource(R.string.website),
             subtitle = stringResource(R.string.website_url_display),
-            onClick = { uriHandler.openUri("https://nimaz.arshadshah.com") },
+            onClick = { uriHandler.openUri(WEBSITE_URL) },
         )
         NimazMenuItem(
             icon = Icons.Default.Shield,
             title = stringResource(R.string.privacy_policy),
             subtitle = stringResource(R.string.privacy_policy_subtitle),
-            onClick = onNavigateToPrivacyPolicy,
+            onClick = { uriHandler.openUri(PRIVACY_URL) },
         )
-
         NimazMenuItem(
             icon = Icons.Default.Description,
             title = stringResource(R.string.terms_of_service),
             subtitle = stringResource(R.string.terms_of_service_subtitle),
-            onClick = onNavigateToTerms,
+            onClick = { uriHandler.openUri(TERMS_URL) },
         )
         NimazMenuItem(
             icon = Icons.Default.Gavel,
@@ -327,38 +301,40 @@ private fun LinksCard(
             subtitle = stringResource(R.string.open_source_licenses_subtitle),
             onClick = onNavigateToLicenses
         )
-        UpdateStatusItem(
-            updateState = updateState,
-            onClick = onUpdateClick
-        )
+        UpdateStatusItem()
     }
 }
 
+/**
+ * The "check for updates" row. Which label, which icon, and whether a tap does anything is decided
+ * by `updatePrompt` and unit-tested there; a busy row is disabled, so a tap only ever starts,
+ * completes or (re)checks.
+ */
 @Composable
-private fun UpdateStatusItem(
-    updateState: UpdateState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // Which label, which icon, and whether a tap does anything is decided by
-    // `updatePrompt` and unit-tested there. This composable only paints it.
+private fun UpdateStatusItem() {
+    val controller = LocalAppUpdateController.current
+    val updateState =
+        controller?.updateState?.collectAsStateWithLifecycle()?.value ?: UpdateState.Idle
     val prompt = updatePrompt(updateState)
 
-    val accent = when {
-        prompt.isError -> MaterialTheme.colorScheme.error
-        prompt.isHighlighted -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
     NimazMenuItem(
-        modifier = modifier,
         title = stringResource(R.string.check_for_updates),
         subtitle = stringResource(prompt.label),
         icon = prompt.icon,
-        onClick = onClick,
+        onClick = {
+            when (updateState) {
+                is UpdateState.UpdateAvailable -> controller?.startUpdate()
+                is UpdateState.Downloaded -> updateState.completeUpdate()
+                else -> controller?.checkForUpdate()
+            }
+        },
         enabled = !prompt.isBusy,
         subtitleStyle = TextStyle(
-            color = accent
+            color = when {
+                prompt.isError -> MaterialTheme.colorScheme.error
+                prompt.isHighlighted -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
         )
     )
 }

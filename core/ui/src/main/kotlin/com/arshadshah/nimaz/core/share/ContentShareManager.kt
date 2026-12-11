@@ -11,6 +11,7 @@ import com.arshadshah.nimaz.core.share.ContentShareManager.sendEmail
 import com.arshadshah.nimaz.core.share.ContentShareManager.shareBranded
 import com.arshadshah.nimaz.core.share.ContentShareManager.shareFile
 import com.arshadshah.nimaz.core.share.ContentShareManager.shareText
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -73,25 +74,35 @@ object ContentShareManager {
      * branding and a "scan to install" QR, so we deliberately do not attach
      * [Shareable.plainText] (that duplicated, unstyled text is what issue #232 asked
      * us to drop). Falls back to [shareText] only when the content has no [ShareCard]
-     * or rendering fails. **Suspends** — the bitmap is drawn on [Dispatchers.Default];
-     * the chooser launches on the main thread. Call from a coroutine.
+     * or rendering fails. **Suspends** — the bitmap is drawn on [renderDispatcher];
+     * the chooser launches on [mainDispatcher]. Call from a coroutine.
+     *
+     * The two dispatchers are parameters rather than `Dispatchers.Default`/`Main` inline because
+     * this is an `object` called from composables, which have nothing to inject: the defaults are
+     * what production wants, and a test hands in its own scheduler's.
      *
      * @param includeText keep [Shareable.plainText] as a caption alongside the image.
      *   Off for content shares (issue #232 — image only). **On for the app invite**,
      *   where the tappable Play Store link is the whole point.
      */
-    suspend fun shareBranded(context: Context, shareable: Shareable, includeText: Boolean = false) {
+    suspend fun shareBranded(
+        context: Context,
+        shareable: Shareable,
+        includeText: Boolean = false,
+        renderDispatcher: CoroutineDispatcher = Dispatchers.Default,
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    ) {
         val card = shareable.card
         if (card == null) {
-            withContext(Dispatchers.Main) { shareText(context, shareable) }
+            withContext(mainDispatcher) { shareText(context, shareable) }
             return
         }
-        val file = withContext(Dispatchers.Default) {
+        val file = withContext(renderDispatcher) {
             runCatchingCancellable { ShareCardRenderer.renderToCache(context, card) }
                 .onFailure { CrashReporter.recordException(it) }
                 .getOrNull()
         }
-        withContext(Dispatchers.Main) {
+        withContext(mainDispatcher) {
             if (file != null) {
                 shareFile(
                     context,

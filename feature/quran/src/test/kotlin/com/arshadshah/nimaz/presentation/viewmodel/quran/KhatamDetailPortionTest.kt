@@ -73,7 +73,7 @@ class KhatamDetailPortionTest {
         startPage = number,
     )
 
-    private val khatam = Khatam(id = 7, name = "Ramadan", totalAyahsRead = 300)
+    private val khatam = Khatam(id = 7, name = "Ramadan", totalAyahsRead = 300, createdAt = 0L, updatedAt = 0L)
 
     private val snapshot = KhatamDetailSnapshot(
         khatam = khatam,

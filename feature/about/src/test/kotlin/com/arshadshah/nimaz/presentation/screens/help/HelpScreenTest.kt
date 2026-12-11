@@ -1,12 +1,15 @@
 package com.arshadshah.nimaz.presentation.screens.help
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.HelpSearchResult
 import com.arshadshah.nimaz.domain.model.HelpTopic
@@ -24,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -58,17 +62,11 @@ class HelpScreenTest {
         every { onEvent(any()) } answers { events += firstArg<HelpEvent>() }
     }
 
-    private val topicsOpened = mutableListOf<String>()
-    private var contacts = 0
+    private val opened = mutableListOf<Route>()
 
     private fun setContent() {
         composeRule.setThemedContent {
-            HelpScreen(
-                onNavigateBack = {},
-                onNavigateToTopic = { topicsOpened += it },
-                onContact = { contacts++ },
-                viewModel = viewModel,
-            )
+            HelpScreen(onNavigateBack = {}, onNavigate = { opened += it }, viewModel = viewModel)
         }
     }
 
@@ -119,7 +117,7 @@ class HelpScreenTest {
         composeRule.onNodeWithText("Qur'an").performClick()
 
         // The id, not the title: a tile handing over its label opens nothing.
-        assertThat(topicsOpened).containsExactly("quran")
+        assertThat(opened).containsExactly(Route.HelpTopicDetail("quran"))
     }
 
     @Test
@@ -162,7 +160,9 @@ class HelpScreenTest {
     }
 
     @Test
-    fun `a result opens the topic it belongs to`() {
+    fun `a question hit opens its topic with that question answered`() {
+        // It used to open the bare topic, every question shut, leaving the reader to find the one
+        // the search had just shown them.
         homeState.value = HelpHomeUiState(
             query = "qibla",
             isSearching = true,
@@ -175,7 +175,29 @@ class HelpScreenTest {
 
         composeRule.onNodeWithText("Spinning arrow").performClick()
 
-        assertThat(topicsOpened).containsExactly("qibla")
+        assertThat(opened).containsExactly(Route.HelpTopicDetail("qibla", itemId = "q1"))
+    }
+
+    @Test
+    fun `a guide hit opens the guide, and a topic hit the topic`() {
+        homeState.value = HelpHomeUiState(
+            query = "qibla",
+            isSearching = true,
+            results = listOf(
+                HelpSearchResult("qibla", "fix-qibla", isGuide = true, title = "Calibrate", snippet = ""),
+                HelpSearchResult("qibla", null, isGuide = false, title = "Qibla", snippet = ""),
+            ),
+            isLoading = false,
+        )
+        setContent()
+
+        composeRule.onNodeWithText("Calibrate").performClick()
+        composeRule.onNodeWithText("Qibla").performClick()
+
+        assertThat(opened).containsExactly(
+            Route.HelpGuide("fix-qibla"),
+            Route.HelpTopicDetail("qibla"),
+        ).inOrder()
     }
 
     @Test
@@ -244,6 +266,12 @@ class HelpScreenTest {
 
         composeRule.onNodeWithText(string(R.string.help_still_need)).performClick()
 
-        assertThat(contacts).isEqualTo(1)
+        val mail = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .nextStartedActivity
+        assertThat(mail.action).isEqualTo(Intent.ACTION_SENDTO)
+        assertThat(mail.data.toString()).isEqualTo("mailto:" + string(R.string.contact_email))
+        assertThat(mail.getStringExtra(Intent.EXTRA_SUBJECT))
+            .isEqualTo(string(R.string.nimaz_support_request))
+        assertThat(opened).isEmpty()
     }
 }

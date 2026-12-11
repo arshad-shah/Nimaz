@@ -26,6 +26,8 @@ import io.mockk.mockk
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Before
 import org.junit.Test
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
@@ -123,10 +125,17 @@ class BootReceiverEdgesTest {
             receiver.prayerRescheduler = mockk(relaxed = true)
             receiver.khatamRepository = khatamRepository
             receiver.adhanAudioManager = adhanAudioManager
+            receiver.applicationScope = testScope
         }
     }
 
-    private fun receive(intent: Intent) = BootReceiver().onReceive(context, intent)
+    /** Stands in for the application scope; [receive] runs the handler to the end on it. */
+    private val testScope = TestScope()
+
+    private fun receive(intent: Intent) {
+        BootReceiver().onReceive(context, intent)
+        testScope.advanceUntilIdle()
+    }
 
     private fun prayerIntent(type: String, name: String, time: String = LocalDateTime.now().toString()) =
         Intent(context, BootReceiver::class.java).apply {
@@ -136,16 +145,11 @@ class BootReceiverEdgesTest {
             putExtra(PrayerNotificationScheduler.EXTRA_PRAYER_TIME, time)
         }
 
-    private fun awaitNotification(id: Int): Notification {
-        repeat(200) {
-            shadowOf(notificationManager).getNotification(id)?.let { return it }
-            Thread.sleep(10)
-        }
-        throw AssertionError("no notification with id $id was posted within 2s")
-    }
+    private fun awaitNotification(id: Int): Notification =
+        shadowOf(notificationManager).getNotification(id)
+            ?: throw AssertionError("no notification with id $id was posted")
 
     private fun awaitNothing() {
-        Thread.sleep(300)
         assertThat(shadowOf(notificationManager).allNotifications).isEmpty()
     }
 
@@ -163,11 +167,7 @@ class BootReceiverEdgesTest {
 
         receive(prayerIntent("SUNRISE", "Sunrise"))
 
-        repeat(200) {
-            if (startedServicesContainPlay()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("sunrise never asked for the beep")
+        if (!startedServicesContainPlay()) throw AssertionError("sunrise never asked for the beep")
     }
 
     @Test
@@ -286,7 +286,6 @@ class BootReceiverEdgesTest {
         every { khatamRepository.observeActiveKhatam() } returns flowOf(null)
 
         receive(Intent(PrayerNotificationScheduler.ACTION_KHATAM_REMINDER))
-        Thread.sleep(300)
 
         val locales = context.getSystemService(android.app.LocaleManager::class.java)
             ?.applicationLocales

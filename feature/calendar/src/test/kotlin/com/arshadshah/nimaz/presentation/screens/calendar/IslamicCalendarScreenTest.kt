@@ -25,7 +25,6 @@ import com.arshadshah.nimaz.presentation.viewmodel.UiError
 import com.arshadshah.nimaz.presentation.viewmodel.calendar.CalendarEvent
 import com.arshadshah.nimaz.presentation.viewmodel.calendar.CalendarUiState
 import com.arshadshah.nimaz.presentation.viewmodel.calendar.CalendarViewModel
-import com.arshadshah.nimaz.presentation.viewmodel.calendar.EventsUiState
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -63,12 +62,10 @@ class IslamicCalendarScreenTest {
     private val today = LocalDate.of(2026, 3, 20)
 
     private val calendarState = MutableStateFlow(CalendarUiState(selectedDate = today))
-    private val eventsState = MutableStateFlow(EventsUiState(isLoading = false))
     private val events = mutableListOf<CalendarEvent>()
 
     private val viewModel: CalendarViewModel = mockk(relaxed = true) {
         every { this@mockk.calendarState } returns this@IslamicCalendarScreenTest.calendarState
-        every { this@mockk.eventsState } returns this@IslamicCalendarScreenTest.eventsState
         every { onEvent(any()) } answers { events += firstArg<CalendarEvent>() }
     }
 
@@ -123,13 +120,9 @@ class IslamicCalendarScreenTest {
         )
     }
 
-    private fun render(openOnHijriMonth: Pair<Int, Int>? = null) {
+    private fun render() {
         composeRule.setThemedContent {
-            IslamicCalendarScreen(
-                onNavigateBack = { backPressed++ },
-                viewModel = viewModel,
-                openOnHijriMonth = openOnHijriMonth,
-            )
+            IslamicCalendarScreen(onNavigateBack = { backPressed++ }, viewModel = viewModel)
         }
     }
 
@@ -140,7 +133,6 @@ class IslamicCalendarScreenTest {
         calendarState.value = CalendarUiState(
             currentMonth = currentMonth,
             selectedDate = today,
-            isLoading = false,
             error = error,
         )
     }
@@ -243,7 +235,6 @@ class IslamicCalendarScreenTest {
     fun `neither heading appears when there is nothing under it`() {
         // A heading over empty space reads as a list that failed to load.
         loaded()
-        eventsState.value = EventsUiState(isLoading = false)
         render()
 
         composeRule.onNodeWithText(str(R.string.events)).assertDoesNotExist()
@@ -253,11 +244,10 @@ class IslamicCalendarScreenTest {
     @Test
     fun `the selected day's events appear under their own heading`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(
                 islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT),
             ),
-            isLoading = false,
         )
         render()
 
@@ -268,9 +258,8 @@ class IslamicCalendarScreenTest {
     @Test
     fun `the upcoming list appears under its own heading`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             upcomingEvents = listOf(islamicEvent("fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)),
-            isLoading = false,
         )
         render()
 
@@ -284,10 +273,9 @@ class IslamicCalendarScreenTest {
         // their items by the event id alone, so the shared key crashed the LazyColumn.
         loaded()
         val eid = islamicEvent("eid_al_fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(eid),
             upcomingEvents = listOf(eid),
-            isLoading = false,
         )
         render()
 
@@ -299,10 +287,9 @@ class IslamicCalendarScreenTest {
     fun `on a tablet an event in both lists shows in both (C1)`() {
         loaded()
         val eid = islamicEvent("eid_al_fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(eid),
             upcomingEvents = listOf(eid),
-            isLoading = false,
         )
         render()
 
@@ -312,11 +299,10 @@ class IslamicCalendarScreenTest {
     @Test
     fun `the upcoming list is capped at five, however many there are`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             upcomingEvents = (1..9).map {
                 islamicEvent("e$it", "Event $it", IslamicEventType.HISTORICAL)
             },
-            isLoading = false,
         )
         render()
 
@@ -327,12 +313,11 @@ class IslamicCalendarScreenTest {
     @Test
     fun `both sections show together, each under its own heading`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(
                 islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT),
             ),
             upcomingEvents = listOf(islamicEvent("fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)),
-            isLoading = false,
         )
         render()
 
@@ -357,7 +342,6 @@ class IslamicCalendarScreenTest {
             calendarState.value = CalendarUiState(
                 currentMonth = month(withEventOn = marked, eventType = type),
                 selectedDate = today,
-                isLoading = false,
             )
             composeRule.waitForIdle()
 
@@ -380,9 +364,8 @@ class IslamicCalendarScreenTest {
     @Config(qualifiers = "w1000dp-h1200dp")
     fun `on a tablet the grid and the events sit side by side`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             upcomingEvents = listOf(islamicEvent("fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)),
-            isLoading = false,
         )
         render()
 
@@ -397,7 +380,6 @@ class IslamicCalendarScreenTest {
         // The wide layout has a third arm the compact one does not: an empty right-hand column
         // still carries its heading, because a blank half-screen reads as a broken pane.
         loaded()
-        eventsState.value = EventsUiState(isLoading = false)
         render()
 
         composeRule.onNodeWithText(str(R.string.events)).assertIsDisplayed()
@@ -420,11 +402,10 @@ class IslamicCalendarScreenTest {
     @Config(qualifiers = "w1000dp-h1200dp")
     fun `on a tablet a day with events shows them and no empty state`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(
                 islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT),
             ),
-            isLoading = false,
         )
         render()
 
@@ -437,11 +418,10 @@ class IslamicCalendarScreenTest {
     @Config(qualifiers = "w1000dp-h1200dp")
     fun `the tablet layout caps its upcoming list at five too`() {
         loaded()
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             upcomingEvents = (1..9).map {
                 islamicEvent("e$it", "Event $it", IslamicEventType.HISTORICAL)
             },
-            isLoading = false,
         )
         render()
 
@@ -505,7 +485,6 @@ class IslamicCalendarScreenTest {
             currentMonth = month(),
             selectedDate = today,
             selectedHijriDate = HijriDate(1, 10, 1447),
-            isLoading = false,
         )
         render()
 
@@ -519,11 +498,9 @@ class IslamicCalendarScreenTest {
             currentMonth = month(),
             selectedDate = today,
             selectedHijriDate = HijriDate(27, 9, 1447),
-            isLoading = false,
         )
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             eventsForSelectedDate = listOf(islamicEvent("qadr", "Laylat al-Qadr", IslamicEventType.NIGHT)),
-            isLoading = false,
         )
         render()
 
@@ -538,11 +515,9 @@ class IslamicCalendarScreenTest {
             currentMonth = month(),
             selectedDate = today,
             selectedHijriDate = HijriDate(1, 10, 1447),
-            isLoading = false,
         )
-        eventsState.value = EventsUiState(
+        calendarState.value = calendarState.value.copy(
             upcomingEvents = listOf(islamicEvent("fitr", "Eid al-Fitr", IslamicEventType.HOLIDAY)),
-            isLoading = false,
         )
         render()
 
@@ -559,7 +534,6 @@ class IslamicCalendarScreenTest {
         calendarState.value = CalendarUiState(
             currentMonth = month(),
             selectedDate = today,
-            isLoading = false,
             hijriDayOffset = -1,
         )
         render()
@@ -574,23 +548,5 @@ class IslamicCalendarScreenTest {
         )
         composeRule.onNode(hasContentDescription(label) and hasText((tabularDay - 1).toString()))
             .assertExists()
-    }
-
-    // ---- Route.IslamicMonth ----
-
-    @Test
-    fun `opened on a hijri month, the screen asks for that month`() {
-        render(openOnHijriMonth = 9 to 1447)
-        composeRule.waitForIdle()
-
-        assertThat(events).contains(CalendarEvent.OpenHijriMonth(9, 1447))
-    }
-
-    @Test
-    fun `opened without one, the screen stays on today`() {
-        render()
-        composeRule.waitForIdle()
-
-        assertThat(events.filterIsInstance<CalendarEvent.OpenHijriMonth>()).isEmpty()
     }
 }

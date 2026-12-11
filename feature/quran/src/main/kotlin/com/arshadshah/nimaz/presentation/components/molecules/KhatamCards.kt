@@ -457,6 +457,8 @@ private fun previewKhatam(
     totalAyahsRead = read,
     startedAt = System.currentTimeMillis() - 21L * 24 * 60 * 60 * 1000,
     completedAt = if (status == KhatamStatus.COMPLETED) System.currentTimeMillis() else null,
+    createdAt = 0L,
+    updatedAt = 0L,
 )
 
 private val previewInsights = KhatamInsights(

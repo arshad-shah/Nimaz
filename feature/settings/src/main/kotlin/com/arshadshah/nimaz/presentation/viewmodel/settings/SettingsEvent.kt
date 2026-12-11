@@ -68,6 +68,8 @@ sealed interface SettingsEvent {
      */
     data class PreviewAdhanSound(val sound: String) : SettingsEvent
     data object StopAdhanPreview : SettingsEvent
+    /** The screen has shown the preview error; clear it so it is not shown again. */
+    data object ClearAdhanPreviewError : SettingsEvent
 
     // Quran
     data class SetTranslator(val translatorId: String) : SettingsEvent

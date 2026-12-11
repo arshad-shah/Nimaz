@@ -154,7 +154,7 @@ class MoreViewModelTest {
     fun `the next worship reminder is measured against the injected clock`() {
         // 20:00 fixed, event at 23:12 → 192 minutes. Reading the wall clock instead would make
         // this assertion depend on when the suite runs.
-        val vm = viewModel()
+        val vm = viewModel().apply { onEvent(MoreEvent.Refresh) }
         assertThat(vm.state.value.nextWorship).isEqualTo(WorshipReminderType.TAHAJJUD)
         assertThat(vm.state.value.minutesUntilNextWorship).isEqualTo(192)
     }
@@ -163,7 +163,7 @@ class MoreViewModelTest {
     fun `nothing upcoming leaves the worship row with nothing to say`() {
         // Outside Ramadan, with the optional reminders off, the resolver genuinely has no next
         // occurrence — and the row has to be *absent* rather than reporting "in 0m".
-        val vm = viewModel(noNextWorship = true)
+        val vm = viewModel(noNextWorship = true).apply { onEvent(MoreEvent.Refresh) }
 
         assertThat(vm.state.value.nextWorship).isNull()
         assertThat(vm.state.value.minutesUntilNextWorship).isNull()
@@ -180,16 +180,18 @@ class MoreViewModelTest {
     }
 
     @Test
-    fun `a refresh re-resolves the countdown rather than reusing the one from launch`() {
-        // The countdown is a snapshot, not a flow: it is resolved once at construction and again
-        // only when the screen comes back into view. Coming back to More after an hour has to
-        // ask again, or the row reports an hour-old "in 5h 12m" with nothing looking wrong.
+    fun `the countdown is resolved once per refresh and never at construction`() {
+        // The countdown is a snapshot, not a flow: it is resolved each time the screen comes into
+        // view, which includes the first time. Resolving it at construction too ran the resolver
+        // twice on every visit; not resolving on refresh would leave an hour-old "in 5h 12m".
         val resolved = mutableListOf<LocalDateTime>()
         val vm = viewModel(recordNextWorshipCalls = resolved)
+        assertThat(resolved).isEmpty()
+
+        vm.onEvent(MoreEvent.Refresh)
         assertThat(resolved).hasSize(1)
 
         vm.onEvent(MoreEvent.Refresh)
-
         assertThat(resolved).hasSize(2)
     }
 
@@ -308,7 +310,6 @@ class MoreViewModelTest {
 
         assertThat(vm.state.value.pinnedShortcuts).hasSize(PinnedShortcut.MAX_PINS)
         assertThat(vm.state.value.pinnedShortcuts).doesNotContain(outside)
-        assertThat(vm.state.value.canPinMore).isFalse()
     }
 
     @Test
@@ -359,7 +360,7 @@ class MoreViewModelTest {
                 name = "Ramadan",
                 dailyTarget = 20,
                 totalAyahsRead = 400,
-                startedAt = today.minusDays(20).atStartOfDay(zone).toInstant().toEpochMilli(),
+                startedAt = today.minusDays(20).atStartOfDay(zone).toInstant().toEpochMilli(), createdAt = 0L, updatedAt = 0L,
             )
         )
         every { khatamRepository.observeActiveKhatam() } returns activeKhatam

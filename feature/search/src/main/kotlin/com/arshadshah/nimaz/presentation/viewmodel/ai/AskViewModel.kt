@@ -24,6 +24,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
+import java.time.Clock
 
 sealed interface AskPhase {
     data object Idle : AskPhase
@@ -44,6 +45,12 @@ class AskViewModel @Inject constructor(
     private val askWithProof: AskWithProofUseCase,
     private val aiSettings: AiSettings,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -163,7 +170,7 @@ class AskViewModel @Inject constructor(
         if (!_uiState.value.aiEnabled) return
 
         telemetry.featureUsed(DOMAIN, "submitted") // action only — never the question text
-        val startedAt = System.currentTimeMillis()
+        val startedAt = clock.millis()
         // Reset the terms so a stale set can't drive the list if this ask fails;
         // only a fresh answer sets relatedTerms again.
         _uiState.update { it.copy(phase = AskPhase.Loading, relatedTerms = emptyList()) }
@@ -183,7 +190,7 @@ class AskViewModel @Inject constructor(
                     // asks for — one billed Worker call per question.
                     telemetry.aiAnswered(
                         proofCount = outcome.proofs.size,
-                        durationMs = System.currentTimeMillis() - startedAt,
+                        durationMs = clock.millis() - startedAt,
                         confidence = outcome.confidence.name,
                     )
                     addRecent(question)

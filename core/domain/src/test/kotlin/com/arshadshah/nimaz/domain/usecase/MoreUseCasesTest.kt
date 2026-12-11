@@ -70,6 +70,8 @@ class MoreUseCasesTest {
             dailyTarget = 20,
             totalAyahsRead = 200,
             startedAt = System.currentTimeMillis() - 10 * 86_400_000L, // 10 days ago
+            createdAt = 0L,
+            updatedAt = 0L,
         )
         val juzProgress = (1..30).map { juz ->
             JuzProgressInfo(

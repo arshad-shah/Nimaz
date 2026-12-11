@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
@@ -82,6 +83,7 @@ class CalendarViewModelRolloverTest {
         telemetry,
         dispatcher,
         FakeHijriSettings(),
+        SavedStateHandle(),
     )
 
     @Test
@@ -113,7 +115,7 @@ class CalendarViewModelRolloverTest {
         )
         advanceUntilIdle()
 
-        assertThat(vm.eventsState.value.upcomingEvents.map { it.id })
+        assertThat(vm.calendarState.value.upcomingEvents.map { it.id })
             .containsAtLeast("ashura", "new-year")
     }
 

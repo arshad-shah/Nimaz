@@ -131,7 +131,8 @@ class PrayerNotificationSchedulerTest {
         fridayReminderMinutes: Int = 30,
         target: PrayerNotificationScheduler = scheduler(),
         highLatitudeRule: HighLatitudeRule? = null,
-    ) = target.scheduleTodaysPrayerNotifications(
+    ) = kotlinx.coroutines.runBlocking {
+        target.scheduleTodaysPrayerNotifications(
         latitude = latitude,
         longitude = longitude,
         notificationsEnabled = notificationsEnabled,
@@ -143,7 +144,8 @@ class PrayerNotificationSchedulerTest {
         adjustments = emptyMap(),
         fridayReminderEnabled = fridayReminderEnabled,
         fridayReminderMinutes = fridayReminderMinutes,
-    )
+        )
+    }
 
     private fun scheduledAlarms() = shadowOf(alarmManager).scheduledAlarms
 

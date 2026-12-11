@@ -63,7 +63,7 @@ class PrayerTimesWidgetDataSource @Inject constructor(
         fun epochOf(prayer: PrayerTime?): Long = prayer?.time?.toEpochMilliseconds() ?: 0L
 
         // See the class KDoc: no offset, unlike the Hijri-date widget. Preserved.
-        val hijriDate = HijriDateCalculator.today()
+        val hijriDate = HijriDateCalculator.today(today = todayProvider.today())
 
         return PrayerTimesData(
             locationName = locationName,

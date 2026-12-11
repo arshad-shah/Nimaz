@@ -3,6 +3,12 @@ package com.arshadshah.nimaz.domain.model
 import com.arshadshah.nimaz.domain.model.KhatamProgressCalculator.averagePace
 import java.util.concurrent.TimeUnit
 
+/**
+ * [createdAt] and [updatedAt] have no default. They defaulted to `System.currentTimeMillis()`,
+ * which stamped whatever instant the object happened to be built — so two khatams built in a
+ * test differed by milliseconds, and a copy made for an edit could carry a fresh "created" time.
+ * Whoever creates one passes the time from an injected `Clock`.
+ */
 data class Khatam(
     val id: Long = 0,
     val name: String,
@@ -14,10 +20,10 @@ data class Khatam(
     val reminderEnabled: Boolean = false,
     val reminderTime: String? = null,
     val totalAyahsRead: Int = 0,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long,
     val startedAt: Long? = null,
     val completedAt: Long? = null,
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long,
 ) {
     val progressPercent: Float
         get() = if (TOTAL_QURAN_AYAHS > 0) totalAyahsRead.toFloat() / TOTAL_QURAN_AYAHS else 0f

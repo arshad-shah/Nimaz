@@ -30,8 +30,7 @@ import com.arshadshah.nimaz.widget.nextprayer.NextPrayerWidgetReceiver
 import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidget
 import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidgetReceiver
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.launch
 
 /**
@@ -244,7 +243,7 @@ class WidgetTickReceiver : BroadcastReceiver() {
             return
         }
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        widgetScope(context).launch {
             // finish() in `finally`: the two catches only see `Exception`, so an Error — or the
             // scope being cancelled — skipped it, and a broadcast never finished keeps the process
             // flagged as busy until the system kills it for an ANR.
@@ -259,6 +258,14 @@ class WidgetTickReceiver : BroadcastReceiver() {
         }
     }
 }
+
+/**
+ * The application scope, reached through [WidgetEntryPoint]: neither a widget nor this receiver is
+ * an `@AndroidEntryPoint`, so they ask the graph rather than being injected.
+ */
+internal fun widgetScope(context: Context): CoroutineScope =
+    EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
+        .applicationScope()
 
 /**
  * Runs each per-minute widget refresh in turn; one failing does not stop the next.

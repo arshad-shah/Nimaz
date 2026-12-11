@@ -18,4 +18,10 @@ sealed interface QaidaReaderEvent {
     data object ClearAudio : QaidaReaderEvent
     data object ResetJourney : QaidaReaderEvent
     data object DismissCelebration : QaidaReaderEvent
+
+    /** Remember [cell] as where this lesson resumes (the reader opened it). */
+    data class SavePosition(val cell: QaidaCell) : QaidaReaderEvent
+
+    /** Re-measure the downloaded lesson audio, for the settings sheet's "cache size" row. */
+    data object RefreshCacheSize : QaidaReaderEvent
 }
