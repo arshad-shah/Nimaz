@@ -184,6 +184,19 @@ fun HomeScreen(
         }
     }
 
+    // The dua of the moment is picked by the hour (morning, evening, before sleep). It was picked
+    // once, when Home was built, so a Home opened at 15:00 still offered morning adhkar at 21:00.
+    // derivedStateOf keeps this to one recomposition an hour; the shared ticker pauses in the
+    // background, so coming back to the app re-checks too.
+    val nowState = rememberNow(TickResolution.MINUTES)
+    val hourOfDay by remember {
+        derivedStateOf {
+            java.time.Instant.ofEpochMilli(nowState.value.toEpochMilliseconds())
+                .atZone(java.time.ZoneId.systemDefault()).hour
+        }
+    }
+    LaunchedEffect(hourOfDay) { viewModel.onEvent(HomeEvent.RefreshDailyDua(hourOfDay)) }
+
     val windowSizeClass = currentWindowSizeClass()
 
     // Compact-mode scroll state — drives both the LazyColumn and the dynamic
@@ -267,7 +280,7 @@ fun HomeScreen(
                             notificationPermissionLauncher = notificationPermissionLauncher,
                             locationPermissionLauncher = locationPermissionLauncher,
                             batteryOptimizationLauncher = batteryOptimizationLauncher,
-                            viewModel = viewModel,
+                            onEvent = viewModel::onEvent,
                         )
                         HomeDynamicTopBar(
                             transitionProgress = topBarProgress,
@@ -302,7 +315,7 @@ fun HomeScreen(
                         notificationPermissionLauncher = notificationPermissionLauncher,
                         locationPermissionLauncher = locationPermissionLauncher,
                         batteryOptimizationLauncher = batteryOptimizationLauncher,
-                        viewModel = viewModel,
+                        onEvent = viewModel::onEvent,
                     )
                 }
             }
@@ -334,7 +347,7 @@ private fun HomeCompactContent(
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    viewModel: HomeViewModel,
+    onEvent: (HomeEvent) -> Unit,
 ) {
     val activityContext = LocalContext.current
     // Keyed on the shared ticker's date, not read once: left open overnight the header kept
@@ -413,7 +426,7 @@ private fun HomeCompactContent(
                     HomeOccasionsSection(
                         cards = state.celebrationCards,
                         onOpenRoute = onOpenAnnouncementRoute,
-                        onDismiss = { viewModel.onEvent(HomeEvent.DismissAnnouncement) },
+                        onDismiss = { id -> onEvent(HomeEvent.DismissCelebration(id)) },
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }
@@ -471,7 +484,7 @@ private fun HomeTabletContent(
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    viewModel: HomeViewModel,
+    onEvent: (HomeEvent) -> Unit,
 ) {
     val activityContext = LocalContext.current
     // Keyed on the shared ticker's date, not read once: left open overnight the header kept
@@ -550,7 +563,7 @@ private fun HomeTabletContent(
                 occasionEventCards(
                     cards = state.celebrationCards,
                     onOpenRoute = onOpenAnnouncementRoute,
-                    onDismiss = { viewModel.onEvent(HomeEvent.DismissAnnouncement) },
+                    onDismiss = { id -> onEvent(HomeEvent.DismissCelebration(id)) },
                 )
             )
         }

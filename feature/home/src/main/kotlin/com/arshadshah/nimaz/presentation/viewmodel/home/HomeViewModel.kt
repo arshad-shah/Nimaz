@@ -140,6 +140,9 @@ class HomeViewModel @Inject constructor(
     private var prayerRecordsJob: Job? = null
     private var dailyHadithJob: Job? = null
     private var dailyDuaJob: Job? = null
+
+    /** The hour the dua of the moment was last picked for — see [HomeEvent.RefreshDailyDua]. */
+    private var dailyDuaHour: Int = -1
     private var celebrationCardsJob: Job? = null
 
     /**
@@ -343,13 +346,14 @@ class HomeViewModel @Inject constructor(
      * Loads a dua matching the current time of day (morning / evening / before
      * sleep adhkar) and rotates the specific dua daily within that category.
      */
-    private fun loadDailyDua() {
+    private fun loadDailyDua(hourOfDay: Int = LocalTime.now().hour) {
+        dailyDuaHour = hourOfDay
         dailyDuaJob?.cancel()
         dailyDuaJob = launchSafely(telemetry, AppAnalytics.Feature.HOME, "load_daily_dua") {
             try {
                 val now = todayProvider.today()
                 val selection = duaUseCases.getDailyDua(
-                    hourOfDay = LocalTime.now().hour,
+                    hourOfDay = hourOfDay,
                     dayOfYear = now.dayOfYear
                 ) ?: return@launchSafely
                 val dua = selection.dua
@@ -381,12 +385,15 @@ class HomeViewModel @Inject constructor(
                 if (today != armedForDate) rollOverTo(today) else calculatePrayerTimes()
             }
             HomeEvent.RefreshPermissions -> checkPermissions()
+            is HomeEvent.RefreshDailyDua ->
+                if (event.hourOfDay != dailyDuaHour) loadDailyDua(event.hourOfDay)
             // The log moved inside togglePrayerStatus, past its Sunrise guard. Logged here
             // it counted taps that toggled nothing: Sunrise is not a prayer and returns early,
             // so the dashboard has been reporting toggles that never happened.
             is HomeEvent.TogglePrayerStatus -> togglePrayerStatus(event.prayerType)
             is HomeEvent.SetPrayerStatus -> setPrayerStatus(event.prayerType, event.status)
             HomeEvent.DismissAnnouncement -> dismissAnnouncement()
+            is HomeEvent.DismissCelebration -> dismissCelebration(event.announcementId)
             HomeEvent.AnnouncementCtaClicked -> logAnnouncementCta()
         }
     }
@@ -396,6 +403,17 @@ class HomeViewModel @Inject constructor(
         launchSafely(telemetry, AppAnalytics.Feature.HOME, "dismiss_announcement") {
             announcementUseCases.dismissAnnouncement(active.id)
             telemetry.announcementDismissed(active.id)
+        }
+    }
+
+    /**
+     * A celebration card's X. Its own event because [dismissAnnouncement] acts on [announcement],
+     * which never holds a celebration — so routing the card through it dismissed nothing.
+     */
+    private fun dismissCelebration(announcementId: String) {
+        launchSafely(telemetry, AppAnalytics.Feature.HOME, "dismiss_celebration") {
+            announcementUseCases.dismissAnnouncement(announcementId)
+            telemetry.announcementDismissed(announcementId)
         }
     }
 

@@ -84,15 +84,15 @@ class HomeOccasionsSectionTest {
     }
 
     @Test
-    fun `a pushed occasion is dismissable`() {
-        var dismissed = 0
+    fun `a pushed occasion is dismissable, and its dismissal names it`() {
+        val dismissed = mutableListOf<String>()
         val cards = occasionEventCards(
             listOf(mawlid.copy(dismissable = true, announcementId = "ann-1")),
             {},
-        ) { dismissed++ }
+        ) { dismissed += it }
 
         cards.single().onDismiss?.invoke()
 
-        assertEquals(1, dismissed)
+        assertEquals(listOf("ann-1"), dismissed)
     }
 }
