@@ -472,7 +472,9 @@ Rules:
   only makes every instance carry (and run) the others' state and pipelines. Help was that shape —
   a topic screen also ran the topic-list query and the search pipeline — and is now `HelpViewModel`
   (home) plus `HelpTopicViewModel` / `HelpGuideViewModel`; Licenses split the same way
-  (`LicensesViewModel` + `LicenseDetailViewModel`).
+  (`LicensesViewModel` + `LicenseDetailViewModel`). And a *slice* of one screen is not a
+  sub-screen: Home's announcement banner was a second `WhileSubscribed` `StateFlow`, which made
+  its dismissal a no-op until something subscribed; it is two fields of `HomeUiState` now.
 - A destination whose content is named by a **route argument** reads it from the
   `SavedStateHandle` (keyed by the route's property name, e.g. `Route.HelpGuide::guideId.name`)
   and starts loading with the ViewModel. One instance then only ever holds one request, so no
@@ -931,11 +933,13 @@ wakes every `todayChanges` collector to re-read the date; the flow is `distinctU
 recheck on the same day sends nothing. `SystemTodayProviderTest` pins both.
 
 **Guard a rollover on the day you last armed for, not on a cache another path also stamps.**
-Home has two midnight checks — the screen's minute ticker (`RefreshPrayerTimes`) and
+Home had two midnight checks — the screen's minute ticker (`RefreshPrayerTimes`) and
 `todayChanges` — and used to skip the re-arm when `dayTimesDate` already said "today". The
 screen's refresh stamps that field, so when it won the race the records, fast and hadith stayed
-on yesterday all day (P1). `HomeViewModel` now keeps one `armedForDate`, and both paths go
-through `rollOverTo(today)`.
+on yesterday all day (P1). `HomeViewModel` now keeps one `armedForDate`, and every path —
+`todayChanges` and the error state's retry — goes through `rollOverTo(today)`. The screen's own
+ticker check is gone: `todayChanges` plus `recheck()` on foreground already covers midnight, so a
+second detector only added a race to guard against.
 
 Anything scoped to a day takes the date as a **parameter** rather than reading the clock
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
@@ -1132,7 +1136,7 @@ existed, which is the difference between being *operable* with a screen reader a
 1. **A section title is a heading.** `Modifier.semantics { heading() }` is what lets TalkBack's
    heading navigation jump between sections instead of making the user swipe through every
    element in order. Declare it **on the component, not at the call site** — `NimazSectionTitle`,
-   `NimazSectionHeader`, `PrayerTimesSectionHeader` and the shared top app bar already do, which
+   `NimazSectionHeader` and the shared top app bar already do, which
    covers 72 call sites and every screen title. A new section-heading component must do the same.
 2. **A toggle says what its state means.** `Role.Checkbox` announces "checked" / "not checked",
    which is true and useless — "Fajr, prayed" is the sentence a user needs. Pass
@@ -2627,7 +2631,7 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:feature:quran`** | `nimaz.android.feature` | The reader, khatam and bookmarks, plus the whole Mushaf rendering stack. (`TajweedParser` came here in PR 19 and went on to `:core:ui` in PR 21, when `QuranSettingsScreen` took `TajweedLegendSheet` to a second feature module.) The largest feature. **`QuranDao` stays in `:core:database`** — four repositories use it. **`QuranAudioManager` stays in `:app`**, behind the `QuranPlayback` port, because `MainActivity` holds one too. |
 | **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` too. |
 | **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
-| **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and twelve Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
+| **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and ten Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
 | **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
 | **`:baselineprofile`** | `com.android.test` | Generates `app/src/main/baseline-prof.txt`. Nothing depends on it at runtime and no product code lives there. |
 

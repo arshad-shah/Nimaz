@@ -701,7 +701,6 @@
     <string name="grade_daif">Da\'if</string>
     <string name="grade_mawdu">Mawdu\'</string>
     <string name="fasting_logged">Tercatat</string>
-    <string name="fasting_not_logged">Belum tercatat</string>
     <string name="notifications_disabled_subtitle">Pengingat salat tidak akan muncul</string>
     <string name="location_permission_subtitle">Diperlukan untuk waktu salat akurat</string>
     <string name="battery_optimization_subtitle">Alarm mungkin tertunda</string>
@@ -1428,7 +1427,6 @@
     <string name="zakat_a11y_stat_format">%1$s, %2$s</string>
     <string name="zakat_a11y_plinth_status_format">%1$s, %2$s, %3$s</string>
     <string name="cd_edit_time">Ubah Waktu</string>
-    <string name="cd_dismiss_announcement">Tutup pengumuman</string>
     <string name="cd_page_read">Halaman dibaca</string>
     <string name="cd_mark_page_as_read">Tandai halaman sebagai dibaca</string>
     <string name="cd_mark_page_unread">Tandai halaman sebagai belum dibaca</string>
@@ -1450,7 +1448,6 @@
     <plurals name="prayer_times_upcoming_format">
         <item quantity="other">%1$d lagi</item>
     </plurals>
-    <string name="prayer_times_all_done_today">semua selesai untuk hari ini</string>
     <plurals name="prayer_times_passed_upcoming_format">
         <item quantity="other">%1$d terlewat · %2$d lagi</item>
     </plurals>

@@ -50,7 +50,6 @@
     <string name="today_fasting">Fasting today</string>
     <string name="no_fast_today">No fast today</string>
     <string name="fasting_logged">Logged</string>
-    <string name="fasting_not_logged">Not logged</string>
     <string name="hadith_of_the_day">Hadith of the Day</string>
     <string name="read">Read</string>
     <string name="ayah_copied_to_clipboard">Ayah copied to clipboard</string>
@@ -1857,7 +1856,6 @@
 
     <!-- Strings extracted from hardcoded literals in the presentation layer -->
     <string name="cd_edit_time">Edit Time</string>
-    <string name="cd_dismiss_announcement">Dismiss announcement</string>
     <string name="cd_page_read">Page read</string>
     <string name="cd_mark_page_as_read">Mark page as read</string>
     <string name="cd_mark_page_unread">Mark page as unread</string>
@@ -1871,7 +1869,6 @@
     <string name="qaida_a11y_lesson_current_format">Lesson %1$d, %2$s, current</string>
     <string name="qaida_a11y_lesson_locked_format">Lesson %1$d, %2$s, locked</string>
     <plurals name="prayer_times_upcoming_format"><item quantity="one">%1$d to go</item><item quantity="other">%1$d to go</item></plurals>
-    <string name="prayer_times_all_done_today">all done for today</string>
     <plurals name="prayer_times_passed_upcoming_format"><item quantity="one">%1$d passed · %2$d to go</item><item quantity="other">%1$d passed · %2$d to go</item></plurals>
     <string name="hizb_format">Hizb %1$d</string>
     <string name="hizb_quarter_format">¼ Hizb %1$d</string>

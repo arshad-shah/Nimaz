@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.annotation.StringRes
@@ -79,7 +78,6 @@ fun HomePrayerCard(
     prayers: List<PrayerTimeDisplay>,
     onSettingsClick: () -> Unit,
     onTrackerClick: () -> Unit,
-    onTogglePrayer: (PrayerType) -> Unit,
     onSetPrayerStatus: (PrayerType, PrayerStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {

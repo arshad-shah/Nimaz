@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,7 +39,28 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
 
 /**
- * The home screen's attention slot: the one thing to deal with, and a way to see the rest.
+ * One banner in Home's attention slot — a permission warning, an update, an announcement.
+ *
+ * - [actionLabel] / [onAction]: optional inline button. With no label, [onAction] makes the whole
+ *   banner tappable instead.
+ * - [isLoading]: suppresses the action (the update variant shows a spinner in its place).
+ * - [onDismiss]: non-null makes the banner dismissable.
+ */
+data class HomeBannerItem(
+    val id: String,
+    val icon: ImageVector,
+    val title: String,
+    val variant: NimazBannerVariant,
+    val subtitle: String? = null,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
+    val isLoading: Boolean = false,
+    val onDismiss: (() -> Unit)? = null,
+)
+
+/**
+ * The home screen's attention slot, on both layouts: the one thing to deal with, and a way to
+ * see the rest.
  *
  * Renders nothing if [items] is empty. The first item is the banner; when there are more, a
  * "N more to deal with" button opens **a sheet** listing all of them, ranked.
@@ -129,19 +151,14 @@ private fun BannerSlotCard(
     }
 
     NimazBanner(
-        variant = when (banner.variant) {
-            HomeBannerVariant.WARNING -> NimazBannerVariant.WARNING
-            HomeBannerVariant.UPDATE -> NimazBannerVariant.UPDATE
-            HomeBannerVariant.INFO -> NimazBannerVariant.INFO
-            HomeBannerVariant.EVENT -> NimazBannerVariant.EVENT
-        },
+        variant = banner.variant,
         icon = banner.icon,
         title = banner.title,
         message = banner.subtitle,
         actionLabel = actionLabel,
         onAction = onAction,
         isLoading = banner.isLoading,
-        onDismiss = if (banner.dismissable) banner.onDismiss else null,
+        onDismiss = banner.onDismiss,
         onClick = if (cardIsTappable) onAction else null,
         leadingContent = if (rank != null) {
             {

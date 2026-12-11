@@ -1564,7 +1564,7 @@ never via ad-hoc `String.format("%d:%02d %s", …, "AM"/"PM")` or `Locale.US`-pi
 It uses the **default locale** (localized am/pm marker and digits — Nimaz is worldwide) and
 honors the user's `use24HourFormat` preference. In composables read the preference from
 `LocalUse24HourFormat.current`; in ViewModels collect `settingsRepository.use24HourFormat`
-(see `HomeViewModel.observeTimeFormat`) and recompute. Durations (e.g. fasting length) use
+and recompute — though Home reads `LocalUse24HourFormat` at the leaf and never recomputes for it. Durations (e.g. fasting length) use
 `formatFastLength(minutes)` and are computed from **raw** times — never by re-parsing already
 formatted strings.
 
@@ -1831,7 +1831,7 @@ flowchart TD
     Match -->|yes| Nav["navigate to the STORED route"]
     Match -->|no| Home["open on Home, nothing else"]
     Store --> Gate["ObserveActiveAnnouncementUseCase<br/>dismissed? expired? not started? version window?"]
-    Gate -->|"type != celebration"| Banner["AnnouncementBanner on Home"]
+    Gate -->|"type != celebration"| Banner["HomeBannerSlot on Home"]
     Gate -->|"type == celebration"| Cards["ObserveEventCardsUseCase →<br/>EventsCarousel on Home"]
 ```
 
@@ -1878,12 +1878,11 @@ its deliveries from a worker thread for that reason, and pins the check.
 | `domain/usecase/ObserveEventCardsUseCase.kt` | merges local calendar occasions with a pushed celebration |
 | `core/navigation/AnnouncementRoutes.kt` | `announcementRoute(key)` — the route allowlist and grammar |
 | `core/di/AnnouncementModule.kt` (`:app`) | `AnnouncementUseCases` (reads `BuildConfig.VERSION_CODE` and the route allowlist) and the channel labels. The repository binding is in `DataBindingsModule` (`:core:data`); `ObserveLocalEventsUseCase` / `ObserveEventCardsUseCase` are provided by `UseCaseModule` (`:core:domain`) |
-| `presentation/components/molecules/AnnouncementBanner.kt` | the banner; state in `HomeViewModel.announcement` (`StateFlow<AnnouncementUiState>`) |
-| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** an announcement shares with the permission/update warnings — see below |
+| `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** the announcement shares with the permission/update warnings, on both Home layouts — see below; state in `HomeUiState.announcement` / `showAnnouncementCta` |
 
 **The attention slot.** Everything that interrupts the home screen — a pushed announcement, a
 missing notification or location permission, battery optimisation, an available update — is one
-list, drawn by `HomeBannerSlot`. It shows **one** banner and, when there are more, a
+list, drawn by `HomeBannerSlot` on phone and tablet alike. It shows **one** banner and, when there are more, a
 "N more to deal with" button that opens **a sheet** (`NimazBottomSheet`) listing all of them,
 ranked. It used to expand the overflow *in place*, so a run of queued interruptions grew the home
 screen and pushed the prayer card below the fold; a queue of interruptions is something you open
@@ -1969,7 +1968,8 @@ celebration *merge with* rather than duplicate the locally-computed card.
 A stored announcement reaches Home through **exactly one** of two paths, decided by `type`:
 
 - **Banner.** `HomeViewModel` filters `type == CELEBRATION` **out** of the banner stream, so
-  non-celebration announcements render as the dismissable `AnnouncementBanner`.
+  non-celebration announcements lead the attention slot (`HomeBannerSlot`), dismissable when the
+  payload says so.
 - **Event cards.** `ObserveEventCardsUseCase` combines `ObserveLocalEventsUseCase` (the static
   `IslamicEvents.events` calendar matched against today's Hijri date via
   `HijriDateCalculator.today(hijriDayOffset)`) with any pushed celebration. On a **same-event
