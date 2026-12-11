@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.domain.model.TasbihSession
 import com.arshadshah.nimaz.domain.model.TasbihStats
+import com.arshadshah.nimaz.presentation.viewmodel.UiError
 
 data class TasbihPresetsUiState(
     val defaultPresets: List<TasbihPreset> = emptyList(),
@@ -54,7 +55,12 @@ data class TasbihCounterUiState(
     val autoLap: Boolean = true,
     val counterStyle: TasbihCounterStyle = TasbihCounterStyle.CLASSIC,
     val beadDesignKey: String = "wood",
-    val leftHanded: Boolean = false
+    val leftHanded: Boolean = false,
+    /**
+     * A write the counter depends on failed — the session could not be started, so taps had
+     * nowhere to go. Shown once as a snackbar, then cleared with [TasbihEvent.DismissWriteError].
+     */
+    val writeError: UiError? = null,
 )
 
 data class TasbihHistoryUiState(

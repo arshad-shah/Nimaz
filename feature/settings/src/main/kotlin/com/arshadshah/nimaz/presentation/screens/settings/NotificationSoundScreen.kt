@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import androidx.lifecycle.compose.LifecycleStartEffect
 import android.widget.Toast
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
@@ -165,6 +166,12 @@ fun NotificationSoundScreen(
         val closePicker = {
             viewModel.onEvent(SettingsEvent.StopAdhanPreview)
             voicePickerOpen = false
+        }
+        // A 3–4 minute preview must not outlive the screen: Home, a deep link away, or the app
+        // going to the background all leave the sheet without passing through closePicker, and
+        // the preview used to play on with nothing left on screen to stop it.
+        LifecycleStartEffect(Unit) {
+            onStopOrDispose { viewModel.onEvent(SettingsEvent.StopAdhanPreview) }
         }
         val cancelPicker = {
             if (selectedAdhanName != voiceWhenOpened) {

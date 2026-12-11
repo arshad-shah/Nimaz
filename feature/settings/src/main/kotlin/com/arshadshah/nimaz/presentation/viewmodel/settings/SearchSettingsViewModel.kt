@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.LibrarySource
 import com.arshadshah.nimaz.domain.model.SearchPreferences
@@ -49,13 +50,17 @@ class SearchSettingsViewModel @Inject constructor(
                     savedQuestions = decodeHistory(historyJson),
                 )
             }
-        }.launchIn(viewModelScope)
+        }
+            // DataStore can throw; uncaught, a launchIn on viewModelScope crashes the app.
+            .catchAndReport(telemetry, DOMAIN, "observe_ai_settings")
+            .launchIn(viewModelScope)
 
         // The same use case search itself reads, so the screen can never show a value search
         // is not using — including the corrections `sanitised` makes to a preferences file
         // written by some other build.
         searchPreferences()
             .onEach { prefs -> _uiState.update { it.copy(search = prefs) } }
+            .catchAndReport(telemetry, SEARCH_DOMAIN, "observe_search_preferences")
             .launchIn(viewModelScope)
     }
 

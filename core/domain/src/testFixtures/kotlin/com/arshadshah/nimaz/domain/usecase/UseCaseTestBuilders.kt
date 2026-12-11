@@ -50,6 +50,7 @@ fun buildFastingUseCases(repository: FastingRepository) = FastingUseCases(
     getAllMakeupFasts = GetAllMakeupFastsUseCase(repository),
     getPendingMakeupFasts = GetPendingMakeupFastsUseCase(repository),
     getMakeupFastCountForDate = GetMakeupFastCountForDateUseCase(repository),
+    deletePendingMakeupFastForDate = DeletePendingMakeupFastForDateUseCase(repository),
     insertMakeupFast = InsertMakeupFastUseCase(repository),
     updateMakeupFast = UpdateMakeupFastUseCase(repository),
     markMakeupFastCompleted = MarkMakeupFastCompletedUseCase(repository),

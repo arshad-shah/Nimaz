@@ -21,6 +21,7 @@ data class FastingUseCases(
     val getAllMakeupFasts: GetAllMakeupFastsUseCase,
     val getPendingMakeupFasts: GetPendingMakeupFastsUseCase,
     val getMakeupFastCountForDate: GetMakeupFastCountForDateUseCase,
+    val deletePendingMakeupFastForDate: DeletePendingMakeupFastForDateUseCase,
     val insertMakeupFast: InsertMakeupFastUseCase,
     val updateMakeupFast: UpdateMakeupFastUseCase,
     val markMakeupFastCompleted: MarkMakeupFastCompletedUseCase,
@@ -78,6 +79,15 @@ class GetPendingMakeupFastsUseCase @Inject constructor(private val repository: F
 class GetMakeupFastCountForDateUseCase @Inject constructor(private val repository: FastingRepository) {
     suspend operator fun invoke(originalDate: Long): Int =
         repository.getMakeupFastCountForDate(originalDate)
+}
+
+/**
+ * Withdraws the make-up fast a Ramadan day created once that day is no longer missed or
+ * exempted — corrected to fasted, or cleared. Without it a mistaken tap left a qada owed forever.
+ */
+class DeletePendingMakeupFastForDateUseCase @Inject constructor(private val repository: FastingRepository) {
+    suspend operator fun invoke(originalDate: Long) =
+        repository.deletePendingMakeupFastForDate(originalDate)
 }
 
 class InsertMakeupFastUseCase @Inject constructor(private val repository: FastingRepository) {

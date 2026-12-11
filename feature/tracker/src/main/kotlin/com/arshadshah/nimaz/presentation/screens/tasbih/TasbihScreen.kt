@@ -221,6 +221,17 @@ fun TasbihScreen(
         }
     }
 
+    // A session that could not be started is said out loud: the counter stays at 0, and without
+    // this the user is left tapping a counter that silently ignores them.
+    val writeError = counterState.writeError
+    val writeErrorMessage = writeError?.let { stringResource(it.message) }
+    LaunchedEffect(writeError) {
+        if (writeErrorMessage != null) {
+            snackbarHostState.showSnackbar(writeErrorMessage)
+            viewModel.onEvent(TasbihEvent.DismissWriteError)
+        }
+    }
+
     NimazScreenScaffold(
         contentWindowInsets = WindowInsets(0),
         // Above the pill, not over it: the Undo snackbar stays up for a while, and covering Reset,

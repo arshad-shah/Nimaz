@@ -95,6 +95,7 @@ import com.arshadshah.nimaz.domain.usecase.GetHelpTopicsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetHighlightsForRangeUseCase
 import com.arshadshah.nimaz.domain.usecase.GetLongestStreakUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMakeupFastCountForDateUseCase
+import com.arshadshah.nimaz.domain.usecase.DeletePendingMakeupFastForDateUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMissedPrayersRequiringQadaUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMushafPageLayoutUseCase
 import com.arshadshah.nimaz.domain.usecase.GetMushafPaginationUseCase
@@ -497,6 +498,7 @@ object UseCaseModule {
             getAllMakeupFasts = GetAllMakeupFastsUseCase(repository),
             getPendingMakeupFasts = GetPendingMakeupFastsUseCase(repository),
             getMakeupFastCountForDate = GetMakeupFastCountForDateUseCase(repository),
+            deletePendingMakeupFastForDate = DeletePendingMakeupFastForDateUseCase(repository),
             insertMakeupFast = InsertMakeupFastUseCase(repository),
             updateMakeupFast = UpdateMakeupFastUseCase(repository),
             markMakeupFastCompleted = MarkMakeupFastCompletedUseCase(repository),

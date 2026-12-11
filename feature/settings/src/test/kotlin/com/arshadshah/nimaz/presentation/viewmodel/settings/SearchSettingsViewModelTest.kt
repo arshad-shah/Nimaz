@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.settings
 
+import kotlinx.coroutines.flow.flow
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.model.LibrarySource
 import com.arshadshah.nimaz.domain.model.MatchStrictness
@@ -240,5 +241,20 @@ class SearchSettingsViewModelTest {
 
         assertThat(vm.uiState.value.search.strictness).isEqualTo(MatchStrictness.BROAD)
         assertThat(vm.uiState.value.search.defaultScope).isEqualTo(LibrarySource.DUAS)
+    }
+
+    @Test
+    fun `settings reads that throw are reported, not left to crash the app`() = runTest {
+        every { settings.aiAskEnabled } returns flow { throw java.io.IOException("corrupt") }
+        val search = object : com.arshadshah.nimaz.domain.repository.settings.SearchSettings by searchSettings {
+            override val searchResultsPerSource: kotlinx.coroutines.flow.Flow<Int> =
+                flow { throw java.io.IOException("corrupt search prefs") }
+        }
+
+        SearchSettingsViewModel(settings, search, ObserveSearchPreferencesUseCase(search), telemetry)
+        advanceUntilIdle()
+
+        assertThat(telemetry.errors.map { it.type })
+            .containsAtLeast("observe_ai_settings", "observe_search_preferences")
     }
 }

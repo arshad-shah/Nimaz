@@ -978,6 +978,15 @@
     <string name="fasting_sheet_status">Status</string>
     <string name="fasting_sheet_note">Note</string>
     <string name="fasting_sheet_save">Save</string>
+    <string name="fasting_reason_missed_ramadan">Missed Ramadan fast</string>
+    <string name="fasting_exemption_travel">Travel</string>
+    <string name="fasting_exemption_illness">Illness</string>
+    <string name="fasting_exemption_menstruation">Menstruation</string>
+    <string name="fasting_exemption_pregnancy">Pregnancy</string>
+    <string name="fasting_exemption_breastfeeding">Breastfeeding</string>
+    <string name="fasting_exemption_elderly">Elderly</string>
+    <string name="fasting_exemption_other">Other</string>
+    <string name="tasbih_session_start_failed">That count couldn\'t be saved. Tap to try again.</string>
     <string name="fasting_sheet_edit_makeup">Edit Makeup Fast</string>
     <string name="fasting_sheet_reason">Reason</string>
     <string name="fasting_sheet_fidya_amount">Fidya Amount</string>

@@ -15,6 +15,7 @@ import com.arshadshah.nimaz.core.common.formatMediumDate
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.presentation.theme.PdfPalette
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.domain.model.IslamicEvents
 import java.io.File
@@ -65,6 +66,8 @@ object PrayerTimesPdfExporter {
         locationName: String,
         methodLabel: String,
         rows: List<Row>,
+        /** The user's Hijri day adjustment — required, so the PDF's Hijri dates match the app's. */
+        hijriDayOffset: Int,
         latitude: Double = 0.0,
         longitude: Double = 0.0,
     ): File {
@@ -79,8 +82,8 @@ object PrayerTimesPdfExporter {
         // Ramadan export (which can cross Gregorian months) titles correctly.
         val first = rows.first().date
         val last = rows.last().date
-        val firstHijri = HijriDateCalculator.toHijri(first)
-        val lastHijri = HijriDateCalculator.toHijri(last)
+        val firstHijri = UserHijriCalendar.hijriOf(first, hijriDayOffset)
+        val lastHijri = UserHijriCalendar.hijriOf(last, hijriDayOffset)
         val gregTitle = if (first.month == last.month && first.year == last.year) {
             "${
                 first.month.getDisplayName(
@@ -109,9 +112,9 @@ object PrayerTimesPdfExporter {
                     "${HijriDateCalculator.getHijriMonthName(lastHijri.month)} ${lastHijri.year}"
         }
         val ramadanYear =
-            rows.map { HijriDateCalculator.toHijri(it.date) }.firstOrNull { it.month == 9 }?.year
+            rows.map { UserHijriCalendar.hijriOf(it.date, hijriDayOffset) }.firstOrNull { it.month == 9 }?.year
         val ramadanMode = ramadanYear != null
-        val avgFast = if (ramadanMode) averageFast(rows) else null
+        val avgFast = if (ramadanMode) averageFast(rows, hijriDayOffset) else null
 
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, 1).create())
@@ -251,7 +254,7 @@ object PrayerTimesPdfExporter {
         rows.forEachIndexed { index, row ->
             val top = tableTop + index * rowH
             val bottom = top + rowH
-            val hijri = HijriDateCalculator.toHijri(row.date)
+            val hijri = UserHijriCalendar.hijriOf(row.date, hijriDayOffset)
             val event = IslamicEvents.events
                 .filter { it.hijriMonth == hijri.month && it.hijriDay == hijri.day }
                 .maxByOrNull { it.priority }
@@ -418,9 +421,9 @@ object PrayerTimesPdfExporter {
         c.drawText(text, x + 7f, topY + 10f, p)
     }
 
-    private fun averageFast(rows: List<Row>): String? {
+    private fun averageFast(rows: List<Row>, hijriDayOffset: Int): String? {
         val mins = rows.mapNotNull { r ->
-            if (HijriDateCalculator.toHijri(r.date).month != 9) null else r.fastMinutes
+            if (UserHijriCalendar.hijriOf(r.date, hijriDayOffset).month != 9) null else r.fastMinutes
         }
         if (mins.isEmpty()) return null
         val avg = mins.average().toInt()

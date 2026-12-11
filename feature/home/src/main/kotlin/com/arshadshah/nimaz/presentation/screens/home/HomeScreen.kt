@@ -1,5 +1,12 @@
 package com.arshadshah.nimaz.presentation.screens.home
 
+import com.arshadshah.nimaz.presentation.foundation.launchFirstAvailable
+import com.arshadshah.nimaz.presentation.foundation.SystemSettingsIntents
+import androidx.core.app.ActivityCompat
+import android.content.Intent
+import android.content.ContextWrapper
+import android.content.Context
+import android.app.Activity
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -165,9 +172,25 @@ fun HomeScreen(
     ) { viewModel.onEvent(HomeEvent.RefreshPermissions) }
 
 
+    val launcherContext = LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { viewModel.onEvent(HomeEvent.RefreshPermissions) }
+    ) { granted ->
+        // When Android will not show the dialog — the user has said no twice on 13+, or the
+        // device is on 12 or lower, where notifications are switched off in settings and this
+        // request answers "denied" at once — the banner's button used to do nothing at all.
+        // The system's notification settings are the only way back; send the person there.
+        val dialogPossible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            launcherContext.findActivity()?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } == true
+        if (!granted && !dialogPossible) {
+            launchFirstAvailable(SystemSettingsIntents.appNotifications(launcherContext.packageName)) {
+                launcherContext.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        viewModel.onEvent(HomeEvent.RefreshPermissions)
+    }
 
     val batteryOptimizationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -363,7 +386,7 @@ private fun HomeCompactContent(
         notificationPermissionLauncher = notificationPermissionLauncher,
         locationPermissionLauncher = locationPermissionLauncher,
         batteryOptimizationLauncher = batteryOptimizationLauncher,
-        getBatteryIntent = { batteryOptimizationIntent(activityContext) },
+        getBatteryIntents = { SystemSettingsIntents.batteryOptimization(activityContext.packageName) },
     )
 
     NimazScrollbarBox(
@@ -500,7 +523,7 @@ private fun HomeTabletContent(
         notificationPermissionLauncher = notificationPermissionLauncher,
         locationPermissionLauncher = locationPermissionLauncher,
         batteryOptimizationLauncher = batteryOptimizationLauncher,
-        getBatteryIntent = { batteryOptimizationIntent(activityContext) },
+        getBatteryIntents = { SystemSettingsIntents.batteryOptimization(activityContext.packageName) },
     )
 
     Column(
@@ -679,7 +702,7 @@ private fun buildHomeBannerItems(
     notificationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<String>,
     locationPermissionLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
     batteryOptimizationLauncher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>,
-    getBatteryIntent: () -> android.content.Intent,
+    getBatteryIntents: () -> List<android.content.Intent>,
 ): List<HomeBannerItem> {
     val notificationsDisabledTitle = stringResource(R.string.notifications_disabled_title)
     val locationTitle = stringResource(R.string.location_permission_title)
@@ -711,11 +734,9 @@ private fun buildHomeBannerItems(
                     variant = HomeBannerVariant.WARNING,
                     subtitle = notificationsSubtitle,
                     actionLabel = enable,
-                    onAction = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
+                    // On every version: the result callback sends the person to the system settings
+                    // whenever Android will not show the dialog (see the launcher).
+                    onAction = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
                 )
             )
         }
@@ -748,7 +769,9 @@ private fun buildHomeBannerItems(
                     variant = HomeBannerVariant.WARNING,
                     subtitle = batterySubtitle,
                     actionLabel = fix,
-                    onAction = { batteryOptimizationLauncher.launch(getBatteryIntent()) },
+                    onAction = {
+                        launchFirstAvailable(getBatteryIntents()) { batteryOptimizationLauncher.launch(it) }
+                    },
                 )
             )
         }
@@ -809,9 +832,11 @@ private fun buildHomeBannerItems(
  * returned an `android.content.Intent` to the UI, which is the dependency arrow pointing the wrong
  * way — see `PowerSettings`' KDoc, which called out this exact duplicate pair.
  */
-private fun batteryOptimizationIntent(ctx: android.content.Context): android.content.Intent =
-    android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-        .apply { data = android.net.Uri.parse("package:" + ctx.packageName) }
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 private fun announcementVariant(type: AnnouncementType): HomeBannerVariant = when (type) {
     AnnouncementType.CELEBRATION -> HomeBannerVariant.EVENT

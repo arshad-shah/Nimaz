@@ -318,6 +318,19 @@ path also catches `CancellationException`.
   flow where the chain is a `flatMapLatest`. Each ViewModel has a test whose upstream throws.
   **Detect:** every `.stateIn(` in a `*ViewModel.kt` has `catchAndReport` or `.catch` earlier
   in the same chain.
+- [x] ~~**`launchIn(viewModelScope)` with nothing upstream to catch.** The same crash as an
+  uncaught `stateIn`, by the other door: `launchIn` is a bare `launch`, so a DataStore or Room
+  throw anywhere in the chain reached `viewModelScope`'s handler. Six had no catch — `Ask`,
+  `SearchSettings` ×2, `SurahThematic`, and `Settings` ×2 (the Qur'an settings `combine`, and the
+  preview-translation chain, whose *inner* flow was caught but whose upstream `quranTranslatorId`
+  was not).~~ **Resolved.** Each has `catchAndReport` before `launchIn` (on the inner flow as well
+  where the chain is a `flatMapLatest`), and each ViewModel has a test whose upstream throws. The
+  `observeSettings()` chains that replaced `SettingsViewModel.loadSettings()` follow the rule from
+  the start. A `.collect` inside `launchSafely` is already covered — `launchSafely` reports the
+  throw — so it needs no second catch. **Detect:** every `.launchIn(` in a `*ViewModel.kt` has
+  `catchAndReport` or `.catch` earlier in the same chain —
+  `grep -rn -B15 "launchIn(viewModelScope)" --include=*ViewModel.kt feature` and read each chain
+  (a fallback lambda can push the catch several lines up, so a fixed-context count is not enough).
 - [x] ~~**Four raw `viewModelScope.launch` left after AP-7.13** (`QaidaReader` ×3, `Search`).~~
   **Resolved:** `launchSafely` where a flag must be cleared, `launchBestEffort` where the screen
   loses nothing (a cache size, a remembered default scope).

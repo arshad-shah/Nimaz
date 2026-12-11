@@ -143,8 +143,11 @@ class AppInitializer @Inject constructor(
             AppAnalytics.setUserProperty(
                 AppAnalytics.UserProperty.APP_LANGUAGE,
                 langCode.ifEmpty { "en" })
-            if (langCode.isNotEmpty() && langCode != "en") {
-                LocaleHelper.setLocale(context, langCode)
+            // On 13+ a language picked in system Settings wins and is stored; otherwise the
+            // stored choice is applied. "en" is the resources' default and needs no applying.
+            val effective = LocaleHelper.reconcile(context, langCode.takeUnless { it == "en" } ?: "")
+            if (effective.isNotEmpty() && effective != langCode) {
+                preferencesDataStore.setAppLanguage(effective)
             }
         } catch (cancellation: CancellationException) {
             throw cancellation

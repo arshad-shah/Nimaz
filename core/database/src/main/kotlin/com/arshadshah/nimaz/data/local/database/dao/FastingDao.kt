@@ -83,6 +83,15 @@ interface FastingDao {
     @Query("SELECT COUNT(*) FROM makeup_fasts WHERE originalDate = :originalDate")
     suspend fun getMakeupFastCountForDate(originalDate: Long): Int
 
+    /**
+     * Withdraws the debt a Ramadan day created, when the day stops being missed or exempted.
+     *
+     * Only a **pending** one: a make-up fast already completed or settled with fidya is a record
+     * of something the user did, and correcting the original day does not undo that.
+     */
+    @Query("DELETE FROM makeup_fasts WHERE originalDate = :originalDate AND status = 'pending'")
+    suspend fun deletePendingMakeupFastForDate(originalDate: Long)
+
     // Statistics
     @Query("SELECT COUNT(*) FROM fast_records WHERE status = 'fasted' AND date BETWEEN :startDate AND :endDate")
     suspend fun getFastedCountInRange(startDate: Long, endDate: Long): Int
