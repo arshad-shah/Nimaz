@@ -17,7 +17,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
 /**
  * Stacked "Today" info cards (fasting status, optional hadith of the day, and
  * an optional time-of-day dua). Used by the tablet home layout where vertical
- * space is plentiful. Mobile uses the swipeable [TodayCarousel] instead.
+ * space is plentiful. Compact Home lists the hadith and dua in [HomeAlsoTodaySection] instead.
  */
 @Composable
 fun TodayInfoCards(

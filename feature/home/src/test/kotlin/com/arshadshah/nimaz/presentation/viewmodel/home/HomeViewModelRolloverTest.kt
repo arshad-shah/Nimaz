@@ -21,7 +21,6 @@ import com.arshadshah.nimaz.domain.repository.DuaRepository
 import com.arshadshah.nimaz.domain.repository.FastingRepository
 import com.arshadshah.nimaz.domain.repository.HadithRepository
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
-import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -61,8 +60,8 @@ import com.arshadshah.nimaz.domain.usecase.buildPrayerUseCases
  * yesterday's record, and marking the new day's fast could never light it up, because the
  * collector's range did not include the new day.
  *
- * `HomeScreen` did dispatch `RefreshPrayerTimes` on rollover — but that reached only
- * `calculatePrayerTimes()`. Nothing restarted this collector.
+ * A `RefreshPrayerTimes` reached only `calculatePrayerTimes()`. Nothing restarted this
+ * collector.
  */
 // No `runTest` here: HomeViewModel keeps an infinite `while (isActive) { delay(…) }` worship
 // refresh alive, and runTest's cleanup advances virtual time until the scheduler is idle —
@@ -84,7 +83,6 @@ class HomeViewModelRolloverTest {
     private lateinit var prayerRepository: PrayerRepository
     private lateinit var hadithRepository: HadithRepository
     private lateinit var duaRepository: DuaRepository
-    private lateinit var settingsRepository: SettingsRepository
     private val hijriOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
     private val hijriSettings = object : com.arshadshah.nimaz.domain.repository.settings.HijriSettings {
         override val hijriDayOffset: kotlinx.coroutines.flow.Flow<Int> = hijriOffset
@@ -102,7 +100,6 @@ class HomeViewModelRolloverTest {
         prayerRepository = mockk(relaxed = true)
         hadithRepository = mockk(relaxed = true)
         duaRepository = mockk(relaxed = true)
-        settingsRepository = mockk(relaxed = true)
         announcementRepository = mockk(relaxed = true)
         nextWorshipResolver = mockk(relaxed = true)
 
@@ -152,7 +149,7 @@ class HomeViewModelRolloverTest {
             fastingUseCases = buildFastingUseCases(fastingRepository),
             hadithUseCases = buildHadithUseCases(hadithRepository),
             duaUseCases = buildDuaUseCases(duaRepository),
-            locationSettings = settingsRepository,
+            clock = java.time.Clock.systemDefaultZone(),
             hijriSettings = hijriSettings,
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases, local),
@@ -198,10 +195,10 @@ class HomeViewModelRolloverTest {
     }
 
     /**
-     * P1. Two midnight checks race: HomeScreen's minute ticker dispatches `RefreshPrayerTimes`,
-     * and the provider's midnight signal re-arms the day-scoped collectors. When the screen won,
-     * the recompute stamped `dayTimesDate` with the new day first, the rollover collector then saw
-     * "already today" and returned, and Home kept showing yesterday's ticks all day.
+     * P1. A `RefreshPrayerTimes` (the error state's retry; once also the screen's own midnight
+     * check) can land on the new day before the provider's midnight signal does. When it won,
+     * the recompute stamped the new day first, the rollover collector then saw "already today"
+     * and returned, and Home kept showing yesterday's ticks all day.
      */
     @Test
     fun `the screen's refresh winning the midnight race still reloads today's prayer records`() {
@@ -220,7 +217,7 @@ class HomeViewModelRolloverTest {
         requestedRanges.clear()
 
         split.date = today
-        vm.onEvent(HomeEvent.RefreshPrayerTimes) // the screen's ticker wins
+        vm.onEvent(HomeEvent.RefreshPrayerTimes) // the refresh wins
         split.signal.value = today // then the provider's midnight signal arrives
 
         io.mockk.verify(exactly = 2) { prayerRepository.getTodayPrayerRecords() }

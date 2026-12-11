@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerType
 
 sealed interface HomeEvent {
+    /** The prayer-times error state's retry. */
     data object RefreshPrayerTimes : HomeEvent
     data object RefreshPermissions : HomeEvent
 
@@ -12,7 +13,6 @@ sealed interface HomeEvent {
      * changed since the last pick — its category follows the time of day.
      */
     data class RefreshDailyDua(val hourOfDay: Int) : HomeEvent
-    data class TogglePrayerStatus(val prayerType: PrayerType) : HomeEvent
     data class SetPrayerStatus(val prayerType: PrayerType, val status: PrayerStatus) : HomeEvent
     /** Dismiss the banner's announcement — never a celebration, which the banner filters out. */
     data object DismissAnnouncement : HomeEvent

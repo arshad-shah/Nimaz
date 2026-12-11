@@ -22,7 +22,7 @@
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 1158 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11389 | 0.80 | 0.79 | — |
-| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4794 | 0.80 | 0.80 | — |
+| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3390 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5846 | 0.80 | 0.60 | — |
 | `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 86 | 23822 | 0.80 | 0.60 | — |
@@ -399,8 +399,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `HadithDao` [room · :core:database]
   - `HijriSettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
-  - `LocationSettings` [port · :core:domain]
-    - `PreferencesDataStore` [datastore · :core:datastore] ↑
   - `NextWorshipResolver` [engine · :core:domain]
     - `PrayerTimeCalculator` [engine · :core:domain]
     - `SettingsRepository` [port · :core:domain]

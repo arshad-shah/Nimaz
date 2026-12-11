@@ -5059,10 +5059,6 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
-      "com.arshadshah.nimaz.domain.repository.settings.LocationSettings",
-      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
-     ],
-     [
       "com.arshadshah.nimaz.domain.time.TodayProvider",
       "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
      ],
@@ -5109,10 +5105,6 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.HijriSettings"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
-      "com.arshadshah.nimaz.domain.repository.settings.LocationSettings"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
@@ -5329,12 +5321,6 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "HijriSettings"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.repository.settings.LocationSettings",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "LocationSettings"
      },
      {
       "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
@@ -10056,8 +10042,8 @@
    },
    "dir": "feature/home",
    "kind": "feature",
-   "ktFiles": 20,
-   "lines": 4794,
+   "ktFiles": 16,
+   "lines": 3390,
    "manifest": {
     "components": 0,
     "present": false
