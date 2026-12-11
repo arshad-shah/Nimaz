@@ -8,10 +8,11 @@ import com.arshadshah.nimaz.core.monitoring.DURATION_METRIC
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.time.TodayProvider
-import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.model.DayPrayerTimes
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
+import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -29,6 +31,9 @@ import javax.inject.Inject
 class MonthlyPrayerTimesViewModel @Inject constructor(
     private val prayerUseCases: PrayerUseCases,
     private val todayProvider: TodayProvider,
+    // The user's moon-sighting adjustment. Without it this table called the tabular calendar's
+    // Ramadan "Ramadan" while Home, Calendar and the widget were a day either side of it.
+    private val hijriSettings: HijriSettings,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val telemetry: Telemetry,
 ) : ViewModel() {
@@ -47,6 +52,21 @@ class MonthlyPrayerTimesViewModel @Inject constructor(
     init {
         observeToday()
         observeSettings()
+        observeHijriOffset()
+    }
+
+    /**
+     * The Hijri day offset, applied to Ramadan detection, the per-row Hijri dates and the
+     * Ramadan export range. Observed rather than read once, because changing it in Settings
+     * should move this month's "Ramadan" badge without leaving the screen.
+     */
+    private fun observeHijriOffset() {
+        launchSafely(telemetry, AppAnalytics.Feature.PRAYER_TIMES, "observe_hijri_offset") {
+            hijriSettings.hijriDayOffset.distinctUntilChanged().collect { offset ->
+                _state.update { it.copy(hijriDayOffset = offset) }
+                calculateMonth()
+            }
+        }
     }
 
     /**
@@ -176,6 +196,7 @@ class MonthlyPrayerTimesViewModel @Inject constructor(
      */
     private fun calculateMonth() {
         val month = _state.value.currentMonth ?: return
+        val offset = _state.value.hijriDayOffset
         monthJob?.cancel()
         monthJob = launchSafely(
             telemetry,
@@ -190,8 +211,8 @@ class MonthlyPrayerTimesViewModel @Inject constructor(
                         val computed =
                             (1..month.lengthOfMonth()).map { dayTimesFor(month.atDay(it)) }
                         computed to computed
-                            .map { HijriDateCalculator.toHijri(it.date) }
-                            .firstOrNull { it.month == 9 }
+                            .map { UserHijriCalendar.hijriOf(it.date, offset) }
+                            .firstOrNull { it.month == UserHijriCalendar.RAMADAN }
                             ?.year
                     }
                 }
@@ -216,13 +237,15 @@ class MonthlyPrayerTimesViewModel @Inject constructor(
      */
     private fun prepareRamadanExport() {
         val year = _state.value.ramadanHijriYear ?: return
+        val offset = _state.value.hijriDayOffset
         launchSafely(telemetry, AppAnalytics.Feature.PRAYER_TIMES, "prepare_ramadan_export") {
             val rows = withContext(defaultDispatcher) {
-                val start = HijriDateCalculator.getFirstDayOfRamadan(year)
-                val end = HijriDateCalculator.getLastDayOfRamadan(year)
+                // The user's Ramadan, not the tabular one: an export that starts a day early
+                // or late prints a suhoor timetable for the wrong thirty days.
+                val days = UserHijriCalendar.ramadanDays(year, offset)
                 buildList {
-                    var date = start
-                    while (!date.isAfter(end)) {
+                    var date = days.start
+                    while (!date.isAfter(days.endInclusive)) {
                         add(dayTimesFor(date))
                         date = date.plusDays(1)
                     }
