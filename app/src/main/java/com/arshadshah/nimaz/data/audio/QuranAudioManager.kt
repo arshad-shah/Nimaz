@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import androidx.annotation.OptIn
@@ -681,6 +682,8 @@ class QuranAudioManager @Inject constructor(
                             retriever.extractMetadata(
                                 MediaMetadataRetriever.METADATA_KEY_DURATION
                             )?.toLongOrNull() ?: 0L
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
                         } catch (e: Exception) {
                             CrashReporter.recordException(e)
                             0L
@@ -742,6 +745,8 @@ class QuranAudioManager @Inject constructor(
                         )
                     }
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
                 _audioState.update {
@@ -1012,6 +1017,8 @@ class QuranAudioManager @Inject constructor(
                     try {
                         downloader.download(url, destination)
                         return@withContext // Success
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
                     } catch (e: Exception) {
                         destination.delete()
                         lastException = e

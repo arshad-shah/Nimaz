@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorker
@@ -54,6 +55,8 @@ class AdhanDownloadWorker @AssistedInject constructor(
             }
 
             Result.success()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             Log.e(TAG, "Background adhan download failed", e)

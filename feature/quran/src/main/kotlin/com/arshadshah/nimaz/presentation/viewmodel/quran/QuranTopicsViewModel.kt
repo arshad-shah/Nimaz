@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
@@ -398,7 +399,7 @@ class QuranTopicsViewModel @Inject constructor(
 
     private suspend fun previewsFor(ayahIds: List<Int>, translatorId: String): Map<Int, String> {
         if (ayahIds.isEmpty()) return emptyMap()
-        return runCatching {
+        return runCatchingCancellable {
             quranUseCases.getAyahTranslation.forAyahs(ayahIds, translatorId)
         }.getOrDefault(emptyMap())
     }

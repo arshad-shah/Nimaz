@@ -292,6 +292,31 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   (the wrapper is the seam the UI depends on), but if a use case adds no value and the feature is
   trivial, that's fine — don't over-engineer net-new tiny features.
 
+### AP-7.17 · Failure paths that crash, or report a normal stop as a crash
+
+The two halves of the same mistake: a coroutine with *no* failure path, and one whose failure
+path also catches `CancellationException`.
+
+- [x] ~~**`stateIn` with nothing upstream to catch.** `.stateIn(viewModelScope, …)` launches a
+  collector in `viewModelScope`, so an upstream Room or DataStore throw is the same crash a bare
+  `launch` is. 13 of 14 had no catch (`QaidaReader` ×6, `Settings` ×5, `Home`, `Help`).~~
+  **Resolved.** Each has `catchAndReport` with its initial value as the fallback — on the inner
+  flow where the chain is a `flatMapLatest`. Each ViewModel has a test whose upstream throws.
+  **Detect:** every `.stateIn(` in a `*ViewModel.kt` has `catchAndReport` or `.catch` earlier
+  in the same chain.
+- [x] ~~**Four raw `viewModelScope.launch` left after AP-7.13** (`QaidaReader` ×3, `Search`).~~
+  **Resolved:** `launchSafely` where a flag must be cleared, `launchBestEffort` where the screen
+  loses nothing (a cache size, a remembered default scope).
+- [x] ~~**Catch-alls that swallow cancellation.** 37 `catch (e: Exception)` in coroutine code
+  across `:app`, the widgets, `:core:data`, `:core:database`, settings and onboarding, and ten
+  `runCatching { suspendCall() }`. `AdhanDownloadWorker` recorded WorkManager stopping it as a
+  crash and returned `retry()`; `BootReceiver` recorded its own `withTimeout` as one.~~
+  **Resolved.** Each is preceded by `catch (c: CancellationException) { throw c }`, or uses
+  `runCatchingCancellable` (`:core:common`); `BootReceiver` catches the timeout by name and only
+  logs it. `AdhanDownloadWorkerTest` cancels a run and asserts nothing is recorded.
+  **Detect:** a `catch (e: Exception)` or `runCatching {` in a `suspend fun` or a `launch` block
+  with no `CancellationException` catch in the lines above it.
+
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
 A ViewModel holding the application `Context` can reach the entire platform — system services,

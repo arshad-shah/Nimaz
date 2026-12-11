@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.local.user
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.data.local.content.ContentArtifactStore
@@ -57,6 +58,8 @@ class UserDataMigrator @Inject constructor(
             // "did not throw" really does mean "everything is in the user database".
             artifactStore.setLegacyImportComplete()
             copied
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             // Reported, not rethrown, and nothing is left half-written: the copy is one
             // transaction. The legacy rows are untouched either way.

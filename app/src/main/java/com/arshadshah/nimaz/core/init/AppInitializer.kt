@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.init
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
@@ -108,6 +109,8 @@ class AppInitializer @Inject constructor(
                     announcementTask.await()
                     userDataTask.await()
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 // Timeout or other failure — report it but proceed to UI anyway
                 timedOut = e is kotlinx.coroutines.TimeoutCancellationException
@@ -143,6 +146,8 @@ class AppInitializer @Inject constructor(
             if (langCode.isNotEmpty() && langCode != "en") {
                 LocaleHelper.setLocale(context, langCode)
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             AppAnalytics.logError("app_init", e.javaClass.simpleName, e.message)
@@ -154,6 +159,8 @@ class AppInitializer @Inject constructor(
             // Carry an existing install onto the per-prayer alert style and reminder before
             // anything reads them. Runs at most once; a no-op on every start after that.
             preferencesDataStore.migratePrayerNotificationPreferences()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             AppAnalytics.logError("preference_migration", e.javaClass.simpleName, e.message)
@@ -177,6 +184,8 @@ class AppInitializer @Inject constructor(
                 // rather than the subset this used to pass (S1).
                 prayerRescheduler.rescheduleToday()
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             AppAnalytics.logError("notification_scheduling", e.javaClass.simpleName, e.message)

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.onboarding
 
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
@@ -188,6 +189,8 @@ class OnboardingViewModel @Inject constructor(
                 } else {
                     _state.update { it.copy(error = R.string.error_location_not_detected) }
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 telemetry.failure(AppAnalytics.Feature.ONBOARDING, "detect_location", e)
                 _state.update { it.copy(error = R.string.error_location_not_detected) }

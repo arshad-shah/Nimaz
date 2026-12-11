@@ -44,6 +44,9 @@ import kotlin.time.Duration.Companion.hours
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.flow
+import app.cash.turbine.test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -306,4 +309,28 @@ class HomeViewModelTest {
             val fajr = viewModel.state.value.prayerTimes.first { it.type == PrayerType.FAJR }
             assertThat(fajr.prayerStatus).isEqualTo(PrayerStatus.PRAYED)
         }
+
+    @Test
+    fun `a failing announcement store hides the banner instead of crashing Home`() =
+        // withScheduler, not runTest: see its KDoc — the ViewModel's tickers never go idle.
+        withScheduler { scheduler, scope ->
+            every { announcementRepository.observeCurrentAnnouncement() } returns
+                flow { throw IllegalStateException("announcements gone") }
+            val viewModel = createViewModel()
+            val seen = mutableListOf<AnnouncementUiState>()
+            val captured = AtomicReference<Throwable?>(null)
+            val previous = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { _, t -> captured.compareAndSet(null, t) }
+            try {
+                scope.launch { viewModel.announcement.collect { seen += it } }
+                scheduler.advanceTimeBy(100)
+                scheduler.runCurrent()
+            } finally {
+                Thread.setDefaultUncaughtExceptionHandler(previous)
+            }
+
+            assertThat(captured.get()).isNull()
+            assertThat(seen.toSet()).containsExactly(AnnouncementUiState())
+        }
+
 }

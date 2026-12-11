@@ -12,6 +12,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -53,5 +54,19 @@ class HelpViewModelTest {
             assertThat(state.isLoading).isFalse()
             assertThat(state.topics.single().title).isEqualTo("Prayer Times")
         }
+    }
+
+    @Test
+    fun `a failing language store is reported and help still loads in English`() = runTest {
+        every { prefs.appLanguage } returns flow { throw IllegalStateException("datastore gone") }
+        val telemetry = RecordingTelemetry()
+
+        val vm = HelpViewModel(useCases, prefs, telemetry)
+        advanceUntilIdle()
+
+        vm.homeState.test {
+            assertThat(expectMostRecentItem().topics.single().title).isEqualTo("Prayer Times")
+        }
+        assertThat(telemetry.exceptions.map { it.message }).contains("datastore gone")
     }
 }
