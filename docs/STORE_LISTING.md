@@ -1,9 +1,11 @@
 # Nimaz — Store listing screenshots
 
-> **Owns:** the Play Store phone screenshots in `fastlane/metadata/android/<locale>/images/phoneScreenshots/`
-> and the pipeline that regenerates them: the `src/storeShots` render classes, the
+> **Owns:** the Play Store phone screenshots in `fastlane/metadata/android/<locale>/images/phoneScreenshots/`,
+> the feature graphics in `fastlane/metadata/android/<locale>/images/featureGraphic.png`, the
+> candidate hi-res icon, and the pipeline that regenerates them: the `src/storeShots` render classes, the
 > `-PstoreShots` gate in build-logic, and `scripts/store_screenshots/`.
-> **Update when:** you change which screens are on the listing, their captions, the frame design,
+> **Update when:** you change which screens are on the listing, their captions, the frame or
+> feature-graphic design,
 > the locales the listing ships in, or how the renders are gated.
 > **Verified by:** review only — the renders are deliberately outside every test task and CI lane.
 > Look at the contact sheets before committing new images.
@@ -19,7 +21,12 @@ scripts/store_screenshots/build.sh                      # render + frame, into f
 scripts/store_screenshots/build.sh --out /tmp/shots \
     --contact /tmp/shots                                # anywhere else, plus a contact sheet per locale
 scripts/store_screenshots/build.sh --skip-render        # re-frame the last renders (caption edits)
+scripts/store_screenshots/build.sh --graphics           # ... plus a feature graphic per locale (§4)
+scripts/store_screenshots/build.sh --icon /tmp/icon     # ... plus the candidate icon, never into fastlane
 ```
+
+`--raw <dir>` points steps 2 and 3 at renders from somewhere else (another checkout's
+`build/storeShots/raw`), which with `--skip-render` re-frames without Gradle at all.
 
 It needs JDK 21 and the Android SDK (the same as any unit-test run), Node, and Playwright
 (`npm install --no-save playwright`, then `npx playwright install chromium` — or point
@@ -54,6 +61,14 @@ render in a phone frame under a status bar continued from the screen's own top r
 measured first and the phone is laid out a fixed gap below the tallest caption in the locale, so
 every frame in a set shares one type size and one phone size.
 
+**Shared brand pieces.** `brand.mjs` holds everything the store assets have in common — the font
+faces, the background gradient, the corner-medallion ornament (parameterised by canvas size,
+radius, corner and bud pitch), the phone frame with its continued status bar, and the Playwright
+launch. `compose.mjs` and `graphics.mjs` both import it, so a change to the look reaches the
+screenshots and the feature graphic together. Moving these into `brand.mjs` left the screenshots
+unchanged: a before/after run differs by at most 2/255 per channel, the same as two runs of the
+same code (Chromium's gradient dithering).
+
 ## 3. Screens and captions
 
 `scripts/store_screenshots/captions.json` is the single list: the order on the listing, the
@@ -63,3 +78,24 @@ under translated captions; `en-GB` shares `en-US`'s.
 
 A caption must describe what its screen actually shows. If you change a screen's state, re-read
 its caption in every language.
+
+## 4. Feature graphic and icon candidate
+
+**Feature graphic.** `graphics.mjs` (run by `build.sh --graphics`) writes a 1024×500 banner per
+fastlane locale, beside that locale's screenshots: the app icon and the "Nimaz" wordmark, the gold
+bar, and the locale's **Home headline** from `captions.json` on the text side (left, or right in
+`ar`/`ur`, set in Amiri or Noto Nastaliq like the screenshots); the locale's own Home and Mushaf
+renders in the same phone frame on the other side, tilted −6°/+5° and running off the bottom edge.
+There is no separate copy to translate — the banner reuses the approved headline. The headline is
+tried at decreasing sizes and set at the largest at which no word overflows its column, it takes at
+most three lines, and the whole block stays inside the outer 6% that some Play surfaces crop; the
+script exits non-zero if a headline cannot fit. Pass `--contact <dir>` for `feature-graphics.png`,
+every banner stacked. The output is 24-bit RGB, as Play requires for a feature graphic.
+
+**Icon candidate.** `graphics.mjs --icon --out <dir>` (or `build.sh --icon <dir>`) writes
+`icon-candidate.png` — the launcher's existing mark (`mipmap-xxxhdpi/ic_launcher_foreground.webp`,
+unchanged) on the screenshot palette with a corner medallion, 512×512 full-bleed 32-bit PNG, the mark
+within 38% of the centre so Play's mask cannot reach it — and `icon-compare.png`, the current
+`app/src/main/ic_launcher-playstore.png` beside it, square and circle-masked. It refuses to write
+into `fastlane/`: adopting it means replacing `ic_launcher-playstore.png` (and uploading it) as its
+own reviewed change.
