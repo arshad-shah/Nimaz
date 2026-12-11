@@ -95,9 +95,9 @@ class SearchLibraryUseCaseLoadsTest {
         every { asmaRepo.getAllNames() } returns flowOf(emptyList<AsmaUlHusna>())
         every { nabiRepo.getAllNames() } returns flowOf(emptyList<AsmaUnNabi>())
         every { prophetRepo.getAllProphets() } returns flowOf(emptyList<Prophet>())
-        // Each Qur'an read waits until all four passes (the phrase, every word, and each word)
-        // have started theirs. Run in series, the
-        // first would wait forever and the timeout below would fire.
+        // Each Qur'an read waits until all four passes (the phrase, every word at once, and each
+        // word) have started theirs. Run in series, the first would wait forever and the timeout
+        // below would fire.
         var started = 0
         val allStarted = CompletableDeferred<Unit>()
         every { quranUseCases.searchQuran(any(), any(), any()) } answers {
