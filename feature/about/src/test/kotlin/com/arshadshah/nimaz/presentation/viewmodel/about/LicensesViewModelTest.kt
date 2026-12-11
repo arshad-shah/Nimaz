@@ -6,9 +6,9 @@ import com.arshadshah.nimaz.domain.model.LibraryLicense
 import com.arshadshah.nimaz.domain.model.LicenseFamily
 import com.arshadshah.nimaz.domain.model.OpenSourceLibrary
 import com.arshadshah.nimaz.domain.usecase.licenses.LicensesUseCases
-import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorKind
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,18 +35,16 @@ class LicensesViewModelTest {
     private val telemetry = RecordingTelemetry()
     private lateinit var useCases: LicensesUseCases
 
-    private val compose = library(1, "Compose UI", "androidx.compose.ui:ui", "Google", "Apache License 2.0")
-    private val adhan = library(2, "Adhan", "com.batoulapps.adhan:adhan2", "Batoul Apps", "MIT License")
-    private val amiri = library(3, "Amiri", "org.amirifont:amiri", "Khaled Hosny", "SIL Open Font License 1.1")
+    private val compose = library("Compose UI", "androidx.compose.ui:ui", "Google", "Apache License 2.0")
+    private val adhan = library("Adhan", "com.batoulapps.adhan:adhan2", "Batoul Apps", "MIT License")
+    private val amiri = library("Amiri", "org.amirifont:amiri", "Khaled Hosny", "SIL Open Font License 1.1")
 
     private fun library(
-        id: Int,
         name: String,
         coordinate: String,
         author: String?,
         licenseName: String?,
     ) = OpenSourceLibrary(
-        id = id,
         name = name,
         coordinate = coordinate,
         version = "1.0.0",
@@ -66,11 +64,10 @@ class LicensesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `a loaded list clears loading and carries no error`() = runTest(dispatcher) {
+    fun `the list loads as the ViewModel is created, with no event`() = runTest(dispatcher) {
         coEvery { useCases.getLibraries() } returns listOf(compose)
 
         val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
 
         val state = viewModel.listState.value
@@ -84,7 +81,6 @@ class LicensesViewModelTest {
         coEvery { useCases.getLibraries() } throws IllegalStateException("asset missing")
 
         val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
 
         val state = viewModel.listState.value
@@ -100,7 +96,6 @@ class LicensesViewModelTest {
     fun `retry clears the error and asks again`() = runTest(dispatcher) {
         coEvery { useCases.getLibraries() } throws IllegalStateException("asset missing")
         val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
 
         coEvery { useCases.getLibraries() } returns listOf(compose)
@@ -119,7 +114,7 @@ class LicensesViewModelTest {
         coEvery { useCases.getLibraries() } returns listOf(
             adhan,
             compose,
-            library(4, "Room", "androidx.room:room-runtime", "Google", "Apache License 2.0"),
+            library("Room", "androidx.room:room-runtime", "Google", "Apache License 2.0"),
         )
 
         val viewModel = loadedViewModel()
@@ -136,9 +131,8 @@ class LicensesViewModelTest {
     fun `every spelling of a licence lands in one family`() = runTest(dispatcher) {
         coEvery { useCases.getLibraries() } returns listOf(
             compose,
-            library(4, "Okhttp", "com.squareup.okhttp3:okhttp", "Square", "Apache-2.0"),
-            library(
-                5, "Timber", "com.jakewharton.timber:timber", "Jake Wharton",
+            library("Okhttp", "com.squareup.okhttp3:okhttp", "Square", "Apache-2.0"),
+            library("Timber", "com.jakewharton.timber:timber", "Jake Wharton",
                 "The Apache Software License, Version 2.0",
             ),
         )
@@ -214,10 +208,9 @@ class LicensesViewModelTest {
         // AboutLibraries leaves `author` null for a good share of the catalogue, and the search
         // reads name, author and coordinate at once — so the null has to be a miss rather than
         // a match or a throw.
-        val anonymous = library(9, "Timber", "com.jakewharton.timber:timber", null, "Apache License 2.0")
+        val anonymous = library("Timber", "com.jakewharton.timber:timber", null, "Apache License 2.0")
         coEvery { useCases.getLibraries() } returns listOf(compose, anonymous)
         val vm = LicensesViewModel(useCases, telemetry)
-        vm.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
 
         vm.onEvent(LicensesEvent.Search("Google"))
@@ -232,11 +225,10 @@ class LicensesViewModelTest {
             // Maven names beginning with a digit are real — "2captcha", "4-you" — and an
             // initial that is not a letter must not become its own one-character section per
             // digit, nor throw on an empty name.
-            val numeric = library(11, "2Captcha", "com.twocaptcha:client", "Two Captcha", "MIT License")
+            val numeric = library("2Captcha", "com.twocaptcha:client", "Two Captcha", "MIT License")
             coEvery { useCases.getLibraries() } returns listOf(compose, numeric)
             val vm = LicensesViewModel(useCases, telemetry)
-            vm.onEvent(LicensesEvent.LoadLibraries)
-            advanceUntilIdle()
+                advanceUntilIdle()
 
             vm.onEvent(LicensesEvent.ToggleGrouping)
 
@@ -247,7 +239,6 @@ class LicensesViewModelTest {
     fun `toggling the grouping twice comes back to grouping by licence`() = runTest(dispatcher) {
         coEvery { useCases.getLibraries() } returns listOf(compose, adhan)
         val vm = LicensesViewModel(useCases, telemetry)
-        vm.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
 
         vm.onEvent(LicensesEvent.ToggleGrouping)
@@ -262,7 +253,7 @@ class LicensesViewModelTest {
     fun `a library declaring no licence is grouped, not dropped`() = runTest(dispatcher) {
         coEvery { useCases.getLibraries() } returns listOf(
             compose,
-            library(9, "Mystery", "com.example:mystery", author = null, licenseName = null),
+            library("Mystery", "com.example:mystery", author = null, licenseName = null),
         )
 
         val state = loadedViewModel().listState.value
@@ -274,79 +265,32 @@ class LicensesViewModelTest {
 
     private fun kotlinx.coroutines.test.TestScope.loadedViewModel(): LicensesViewModel {
         val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibraries)
         advanceUntilIdle()
         return viewModel
     }
 
     @Test
-    fun `a library the id does not match is not found, not a crash`() = runTest(dispatcher) {
-        coEvery { useCases.getLibrary(any()) } returns null
+    fun `the list loads once per ViewModel, not once per composition`() = runTest(dispatcher) {
+        // The screen used to send a load from `LaunchedEffect(Unit)`, which re-ran on every
+        // return from a detail screen. Loading in `init` asks exactly once.
+        coEvery { useCases.getLibraries() } returns listOf(compose)
 
-        val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibrary(404))
-        advanceUntilIdle()
+        loadedViewModel()
 
-        val state = viewModel.detailState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.library).isNull()
-        // A missing id is a real answer, not a thrown failure — so nothing is reported
-        // to telemetry, but the reader is still told.
-        assertThat(state.error?.kind).isEqualTo(NimazErrorKind.NOT_FOUND)
-        assertThat(telemetry.errors).isEmpty()
+        coVerify(exactly = 1) { useCases.getLibraries() }
     }
 
     @Test
-    fun `a detail lookup that throws is reported, not swallowed into an empty screen`() =
-        runTest(dispatcher) {
-            // Distinct from "not found": the list is bundled, so a *throw* here means the asset
-            // itself failed to parse, and the detail screen must say the load failed rather
-            // than render a blank library.
-            coEvery { useCases.getLibrary(any()) } throws IllegalStateException("asset missing")
-            val vm = LicensesViewModel(useCases, telemetry)
+    fun `retry after a success asks again and keeps the list`() = runTest(dispatcher) {
+        coEvery { useCases.getLibraries() } returns listOf(compose)
+        val viewModel = loadedViewModel()
 
-            vm.onEvent(LicensesEvent.LoadLibrary(1))
-            advanceUntilIdle()
-
-            assertThat(vm.detailState.value.isLoading).isFalse()
-            assertThat(vm.detailState.value.library).isNull()
-            assertThat(vm.detailState.value.error?.message).isEqualTo(R.string.licenses_load_failed)
-            assertThat(vm.detailState.value.error?.kind).isEqualTo(NimazErrorKind.GENERIC)
-        }
-
-    @Test
-    fun `dismissing clears both screens' errors`() = runTest(dispatcher) {
-        // One event for both states: the list and the detail are separate flows, and a dismiss
-        // that cleared only the one on screen would leave the other's stale failure waiting for
-        // whoever opened it next.
-        coEvery { useCases.getLibraries() } throws IllegalStateException("asset missing")
-        coEvery { useCases.getLibrary(any()) } returns null
-        val vm = LicensesViewModel(useCases, telemetry)
-        vm.onEvent(LicensesEvent.LoadLibraries)
-        vm.onEvent(LicensesEvent.LoadLibrary(99))
-        advanceUntilIdle()
-        assertThat(vm.listState.value.error).isNotNull()
-        assertThat(vm.detailState.value.error).isNotNull()
-
-        vm.onEvent(LicensesEvent.DismissError)
-
-        assertThat(vm.listState.value.error).isNull()
-        assertThat(vm.detailState.value.error).isNull()
-    }
-
-    @Test
-    fun `a found library clears the not-found error from a previous lookup`() = runTest(dispatcher) {
-        coEvery { useCases.getLibrary(404) } returns null
-        coEvery { useCases.getLibrary(1) } returns compose
-
-        val viewModel = LicensesViewModel(useCases, telemetry)
-        viewModel.onEvent(LicensesEvent.LoadLibrary(404))
-        advanceUntilIdle()
-        viewModel.onEvent(LicensesEvent.LoadLibrary(1))
+        viewModel.onEvent(LicensesEvent.Retry)
+        assertThat(viewModel.listState.value.isLoading).isTrue()
         advanceUntilIdle()
 
-        val state = viewModel.detailState.value
-        assertThat(state.library).isEqualTo(compose)
-        assertThat(state.error).isNull()
+        coVerify(exactly = 2) { useCases.getLibraries() }
+        assertThat(viewModel.listState.value.libraries).containsExactly(compose)
+        assertThat(viewModel.listState.value.isLoading).isFalse()
     }
 }

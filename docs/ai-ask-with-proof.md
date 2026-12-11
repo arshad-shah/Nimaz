@@ -567,7 +567,15 @@ simply shows the network-error state with a retry button (it never crashes).
 
 ## Testing
 
-- Worker: `cd worker && npm ci && npm test && npx tsc --noEmit`.
+- Worker: `cd worker && npm ci && npm test && npx tsc --noEmit`. The toolchain is
+  Wrangler 4, Zod 4, and Vitest 5 running inside workerd through
+  `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`;
+  configured with the `cloudflareTest()` plugin in `vitest.config.ts`). That
+  plugin no longer ships a `fetchMock`, so outbound calls (AI Gateway, Google
+  token mint, Play Integrity decode) are intercepted by `worker/test/fetch-mock.ts`.
+  It is strict: a request with no matching interceptor throws, and an interceptor
+  that is never hit fails the test. `npx wrangler deploy --dry-run --outdir dist`
+  builds the bundle without publishing it.
 - Android: `./gradlew lint testDebugUnitTest` (unit tests cover the citation
   grammar, ref resolution, repository error mapping, the smart local search,
   and the ViewModel state machines).

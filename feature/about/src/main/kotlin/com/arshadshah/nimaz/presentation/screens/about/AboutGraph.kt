@@ -45,18 +45,15 @@ fun NavGraphBuilder.aboutGraph(navController: NavController) {
     taggedComposable<Route.Licenses>(ScreenTags.Licenses) {
         LicensesScreen(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToDetail = { libraryId ->
-                navController.navigate(Route.LicenseDetail(libraryId))
+            onNavigateToDetail = { coordinate ->
+                navController.navigate(Route.LicenseDetail(coordinate))
             }
         )
     }
 
-    taggedComposable<Route.LicenseDetail>(ScreenTags.LicenseDetail) { backStackEntry ->
-        val args = backStackEntry.toRoute<Route.LicenseDetail>()
-        LicenseDetailScreen(
-            libraryId = args.libraryHashCode,
-            onNavigateBack = { navController.popBackStack() }
-        )
+    // The coordinate reaches `LicenseDetailViewModel` through its `SavedStateHandle`.
+    taggedComposable<Route.LicenseDetail>(ScreenTags.LicenseDetail) {
+        LicenseDetailScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     taggedComposable<Route.SettingsHelp>(ScreenTags.SettingsHelp) {

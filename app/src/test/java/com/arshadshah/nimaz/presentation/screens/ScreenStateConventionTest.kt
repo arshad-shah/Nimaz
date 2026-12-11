@@ -236,7 +236,8 @@ class ScreenStateConventionTest {
         // Khatam's errorRes is form validation, read as a TextField supportingText — the
         // right tool for a field error, and out of this epic's scope.
         "KhatamUiState.kt" to setOf("KhatamFormScreen.kt"),
-        "LicensesUiState.kt" to setOf("LicensesScreen.kt", "LicenseDetailScreen.kt"),
+        "LicenseDetailUiState.kt" to setOf("LicenseDetailScreen.kt"),
+        "LicensesUiState.kt" to setOf("LicensesScreen.kt"),
         "LocationUiState.kt" to setOf("LocationScreen.kt"),
         "NightWorshipUiState.kt" to setOf("NightWorshipScreen.kt"),
         "OnboardingUiState.kt" to setOf("OnboardingScreen.kt"),

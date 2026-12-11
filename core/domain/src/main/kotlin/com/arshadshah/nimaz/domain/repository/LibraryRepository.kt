@@ -8,6 +8,6 @@ interface LibraryRepository {
     /** Every bundled dependency, ordered by name. */
     suspend fun getLibraries(): List<OpenSourceLibrary>
 
-    /** One dependency by its [OpenSourceLibrary.id], or null when nothing matches. */
-    suspend fun getLibrary(id: Int): OpenSourceLibrary?
+    /** One dependency by its [OpenSourceLibrary.coordinate], or null when nothing matches. */
+    suspend fun getLibrary(coordinate: String): OpenSourceLibrary?
 }
