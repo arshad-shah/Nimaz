@@ -3,6 +3,11 @@ package com.arshadshah.nimaz.presentation.theme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
@@ -114,5 +119,78 @@ class ArabicLabelStylingTest {
 
         composeRule.onNodeWithText("2:153").assertExists()
         composeRule.onNodeWithText("اے ایمان والو صبر اور نماز سے مدد لو").assertExists()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun `every slot of the top bars can be set at once`() {
+        // Every parameter passed, so none of them is only ever exercised on its default.
+        var backs = 0
+        composeRule.setThemedContent {
+            Column {
+                NimazTopAppBar(
+                    title = "An-Nisa",
+                    modifier = Modifier,
+                    subtitle = "النساء",
+                    navigationIcon = { Text("nav") },
+                    actions = { Text("act") },
+                    scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                    titleLoading = false,
+                    subtitleStyle = MaterialTheme.typography.labelSmall.asArabicLabel(),
+                )
+                NimazBackTopAppBar(
+                    title = "Al-Ma'idah",
+                    onBackClick = { backs++ },
+                    modifier = Modifier,
+                    subtitle = "المائدة",
+                    actions = { Text("more") },
+                    scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                    titleLoading = false,
+                    subtitleStyle = MaterialTheme.typography.labelSmall.asArabicLabel(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("النساء").assertExists()
+        composeRule.onNodeWithText("act").assertExists()
+        composeRule.onNodeWithText("المائدة").assertExists()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun `every slot of a tree row and a citation row can be set at once`() {
+        var opens = 0
+        composeRule.setThemedContent {
+            Column {
+                NimazTreeRow(
+                    label = "Doctrine",
+                    onClick = { opens++ },
+                    modifier = Modifier,
+                    depth = 1,
+                    secondaryLabel = "العقيدة",
+                    supportingText = "States of the heart",
+                    badgeText = "412",
+                    expandable = true,
+                    expanded = true,
+                    onToggleExpanded = {},
+                    trailingContent = { Text("focus") },
+                    secondaryLabelStyle = MaterialTheme.typography.bodySmall.asArabicLabel(),
+                )
+                CitationRow(
+                    reference = "4:1",
+                    onClick = { opens++ },
+                    modifier = Modifier,
+                    preview = "O mankind, fear your Lord.",
+                    previewStyle = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("العقيدة").assertExists()
+        composeRule.onNodeWithText("focus").assertExists()
+        composeRule.onNodeWithText("Doctrine").performClick()
+        composeRule.onNodeWithText("4:1").performClick()
+        assertThat(opens).isEqualTo(2)
     }
 }
