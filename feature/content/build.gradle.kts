@@ -1,4 +1,6 @@
 plugins {
+    // Library + compose + hilt: `nimaz.android.feature` applies `nimaz.android.hilt`, which runs
+    // the Hilt processor `ContentAudioModule` (@InstallIn) needs to reach :app's component.
     id("nimaz.android.feature")
     // The three `Adaptive*Screen` navigators persist which detail pane is showing, so their args
     // types are @Parcelize.
