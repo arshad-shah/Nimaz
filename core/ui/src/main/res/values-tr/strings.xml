@@ -808,6 +808,15 @@
     <string name="fasting_sheet_save">Kaydet</string>
     <string name="fasting_sheet_delete">Sil</string>
     <string name="fasting_sheet_exemption_reason">Muafiyet Nedeni</string>
+    <string name="fasting_reason_missed_ramadan">Kaçırılan Ramazan orucu</string>
+    <string name="fasting_exemption_travel">Yolculuk</string>
+    <string name="fasting_exemption_illness">Hastalık</string>
+    <string name="fasting_exemption_menstruation">Adet hâli</string>
+    <string name="fasting_exemption_pregnancy">Hamilelik</string>
+    <string name="fasting_exemption_breastfeeding">Emzirme</string>
+    <string name="fasting_exemption_elderly">Yaşlılık</string>
+    <string name="fasting_exemption_other">Diğer</string>
+    <string name="tasbih_session_start_failed">Sayım kaydedilemedi. Yeniden denemek için dokun.</string>
     <string name="fasting_sheet_select_reason">Neden seçin</string>
     <string name="fasting_sheet_edit_makeup">Kaza Orucunu Düzenle</string>
     <string name="fasting_sheet_reason">Neden</string>

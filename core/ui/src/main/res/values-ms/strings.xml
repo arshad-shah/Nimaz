@@ -787,6 +787,15 @@
     <string name="fasting_sheet_save">Simpan</string>
     <string name="fasting_sheet_delete">Padam</string>
     <string name="fasting_sheet_exemption_reason">Sebab Pengecualian</string>
+    <string name="fasting_reason_missed_ramadan">Puasa Ramadan tertinggal</string>
+    <string name="fasting_exemption_travel">Musafir</string>
+    <string name="fasting_exemption_illness">Sakit</string>
+    <string name="fasting_exemption_menstruation">Haid</string>
+    <string name="fasting_exemption_pregnancy">Mengandung</string>
+    <string name="fasting_exemption_breastfeeding">Menyusukan anak</string>
+    <string name="fasting_exemption_elderly">Warga emas</string>
+    <string name="fasting_exemption_other">Lain-lain</string>
+    <string name="tasbih_session_start_failed">Kiraan tidak dapat disimpan. Ketik untuk cuba lagi.</string>
     <string name="fasting_sheet_select_reason">Pilih sebab</string>
     <string name="fasting_sheet_edit_makeup">Edit Puasa Ganti</string>
     <string name="fasting_sheet_reason">Sebab</string>

@@ -24,6 +24,9 @@ interface FastingRepository {
     suspend fun deleteFastRecordByDate(date: Long)
     suspend fun getMakeupFastCountForDate(originalDate: Long): Int
 
+    /** Deletes the *pending* make-up fast owed for [originalDate], if any; settled ones stay. */
+    suspend fun deletePendingMakeupFastForDate(originalDate: Long)
+
     // Makeup fast operations
     fun getPendingMakeupFasts(): Flow<List<MakeupFast>>
     fun getAllMakeupFasts(): Flow<List<MakeupFast>>

@@ -160,6 +160,21 @@ class FastingDaoTest {
         assertThat(dao.getMakeupFastCountForDate(day2)).isEqualTo(0)
     }
 
+    @Test
+    fun `withdrawing a day's debt removes only the pending one for that day`() = runTest {
+        dao.insertMakeupFast(makeup(originalDate = day1))
+        dao.insertMakeupFast(makeup(originalDate = day2))
+        dao.insertMakeupFast(makeup(originalDate = day3, status = "completed"))
+
+        dao.deletePendingMakeupFastForDate(day1)
+        // A debt already made up is history the user wrote, not a claim to withdraw.
+        dao.deletePendingMakeupFastForDate(day3)
+
+        assertThat(dao.getAllMakeupFastsSync().map { it.originalDate })
+            .containsExactly(day2, day3).inOrder()
+        assertThat(dao.getMakeupFastCountForDate(day1)).isEqualTo(0)
+    }
+
     // ---- Statistics ----
 
     @Test

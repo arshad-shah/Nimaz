@@ -823,6 +823,15 @@
     <string name="fasting_sheet_save">Enregistrer</string>
     <string name="fasting_sheet_delete">Supprimer</string>
     <string name="fasting_sheet_exemption_reason">Motif d\'exemption</string>
+    <string name="fasting_reason_missed_ramadan">Jeûne du Ramadan manqué</string>
+    <string name="fasting_exemption_travel">Voyage</string>
+    <string name="fasting_exemption_illness">Maladie</string>
+    <string name="fasting_exemption_menstruation">Menstruation</string>
+    <string name="fasting_exemption_pregnancy">Grossesse</string>
+    <string name="fasting_exemption_breastfeeding">Allaitement</string>
+    <string name="fasting_exemption_elderly">Âge avancé</string>
+    <string name="fasting_exemption_other">Autre</string>
+    <string name="tasbih_session_start_failed">Ce décompte n\'a pas pu être enregistré. Touchez pour réessayer.</string>
     <string name="fasting_sheet_select_reason">Sélectionner un motif</string>
     <string name="fasting_sheet_edit_makeup">Modifier le jeûne de rattrapage</string>
     <string name="fasting_sheet_reason">Motif</string>

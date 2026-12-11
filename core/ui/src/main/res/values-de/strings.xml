@@ -804,6 +804,15 @@
     <string name="fasting_sheet_save">Speichern</string>
     <string name="fasting_sheet_delete">Löschen</string>
     <string name="fasting_sheet_exemption_reason">Befreiungsgrund</string>
+    <string name="fasting_reason_missed_ramadan">Verpasstes Ramadan-Fasten</string>
+    <string name="fasting_exemption_travel">Reise</string>
+    <string name="fasting_exemption_illness">Krankheit</string>
+    <string name="fasting_exemption_menstruation">Menstruation</string>
+    <string name="fasting_exemption_pregnancy">Schwangerschaft</string>
+    <string name="fasting_exemption_breastfeeding">Stillzeit</string>
+    <string name="fasting_exemption_elderly">Hohes Alter</string>
+    <string name="fasting_exemption_other">Sonstiges</string>
+    <string name="tasbih_session_start_failed">Die Zählung konnte nicht gespeichert werden. Tippe, um es erneut zu versuchen.</string>
     <string name="fasting_sheet_select_reason">Grund auswählen</string>
     <string name="fasting_sheet_edit_makeup">Nachholfasten bearbeiten</string>
     <string name="fasting_sheet_reason">Grund</string>
