@@ -66,6 +66,42 @@ class PendingEntryEffectsTest {
         composeRule.waitForIdle()
     }
 
+    /**
+     * The cold-start shape: the pending value is already set when composition begins, and the
+     * `NavHost` arrives later — after `MainViewModel` has read the first-run flag — exactly as
+     * `NavGraph` composes it. The effects are composed with the host *absent*, which the
+     * [host] above (NavHost first) never exercises.
+     */
+    private var hostReady by mutableStateOf(false)
+
+    private fun coldStart() {
+        composeRule.setContent {
+            nav = rememberNavController()
+            if (hostReady) {
+                NavHost(navController = nav, startDestination = Route.Home) {
+                    composable<Route.Home> { Text("home") }
+                    composable<Route.Tasbih> { Text("tasbih tab") }
+                    composable<Route.IslamicCalendar> { Text("calendar") }
+                    composable<Route.NightWorship> { Text("night") }
+                    composable<Route.QuranReader> { Text("reader") }
+                }
+            }
+            PendingEntryEffects(
+                navController = nav,
+                pendingQuranSurah = quranSurah,
+                onPendingQuranSurahConsumed = { consumed += "quran"; quranSurah = null },
+                pendingIslamicCalendar = calendar,
+                onPendingIslamicCalendarConsumed = { consumed += "calendar"; calendar = false },
+                pendingAnnouncementRoute = announcement,
+                onPendingAnnouncementRouteConsumed = { consumed += "announcement"; announcement = null },
+                pendingRoute = route,
+                onPendingRouteConsumed = { consumed += "route"; route = null },
+                openUrl = { opened += it },
+            )
+        }
+        composeRule.waitForIdle()
+    }
+
     private fun set(block: () -> Unit) {
         composeRule.runOnIdle(block)
         composeRule.waitForIdle()
@@ -137,5 +173,32 @@ class PendingEntryEffectsTest {
         set { announcement = "https://nimaz.arshadshah.com/changelog" }
         assertThat(opened).containsExactly("https://nimaz.arshadshah.com/changelog")
         assertThat(showing<Route.Home>()).isTrue()
+    }
+
+    @Test
+    fun `a widget tap that starts the app waits for the graph instead of crashing`() {
+        calendar = true
+        coldStart()
+
+        // Nothing to navigate yet, and nothing consumed — the entry is held, not dropped.
+        assertThat(consumed).isEmpty()
+
+        set { hostReady = true }
+
+        assertThat(showing<Route.IslamicCalendar>()).isTrue()
+        assertThat(stack().first()).isEqualTo("Home")
+        assertThat(consumed).containsExactly("calendar")
+    }
+
+    @Test
+    fun `a worship reminder and an announcement that start the app land once the graph exists`() {
+        route = Route.NightWorship
+        announcement = "tasbih"
+        quranSurah = 36
+        coldStart()
+
+        set { hostReady = true }
+
+        assertThat(consumed).containsExactly("quran", "route", "announcement")
     }
 }

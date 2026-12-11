@@ -2287,4 +2287,7 @@
     <string name="tasbih_target_and_today">Sasaran dan kiraan hari ini</string>
     <string name="qaida_path_unlock_hint">Habiskan pelajaran %1$d</string>
     <string name="qaida_path_you_are_here">Anda di sini</string>
+    <string name="nav_tab_home">Utama</string>
+    <string name="nav_tab_tasbih">Tasbih</string>
+    <string name="nav_tab_qibla">Kiblat</string>
 </resources>

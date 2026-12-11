@@ -2328,4 +2328,7 @@
     <string name="tasbih_target_and_today">Ziel und heutige Zählung</string>
     <string name="qaida_path_unlock_hint">Schließe Lektion %1$d ab</string>
     <string name="qaida_path_you_are_here">Hier bist du</string>
+    <string name="nav_tab_home">Startseite</string>
+    <string name="nav_tab_tasbih">Tasbih</string>
+    <string name="nav_tab_qibla">Qibla</string>
 </resources>

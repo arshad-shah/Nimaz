@@ -90,7 +90,13 @@ class NavControllerConfinementTest {
         PresentationSourceRoots.assertAllExist(SCREEN_ROOTS)
         return PresentationSourceRoots.sources(SCREEN_ROOTS)
             .filterNot { it.name.endsWith("Graph.kt") }
-            .filterNot { it.name == TOP_LEVEL_NAVIGATION && it.path.contains("core/navigation") }
+            // `invariantSeparatorsPath`, not `path`: on Windows `path` is spelled with
+            // backslashes, so `contains("core/navigation")` never matched there and the
+            // exemption silently vanished — the test failed on every Windows checkout while
+            // passing on CI's Linux runner.
+            .filterNot {
+                it.name == TOP_LEVEL_NAVIGATION && it.invariantSeparatorsPath.contains("core/navigation")
+            }
     }
 
     @Test

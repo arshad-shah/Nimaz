@@ -2532,4 +2532,8 @@
     <string name="qaida_path_unlock_hint">Finish lesson %1$d</string>
     <string name="qaida_path_you_are_here">You are here</string>
     <string name="qaida_path_lesson_title" translatable="false">%1$d · %2$s</string>
+    <!-- The bottom bar / navigation rail. `quran` and `more` are reused for the other two tabs. -->
+    <string name="nav_tab_home">Home</string>
+    <string name="nav_tab_tasbih">Tasbih</string>
+    <string name="nav_tab_qibla">Qibla</string>
 </resources>

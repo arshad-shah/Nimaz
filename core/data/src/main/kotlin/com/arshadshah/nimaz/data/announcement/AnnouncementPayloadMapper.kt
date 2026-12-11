@@ -66,9 +66,13 @@ class AnnouncementPayloadMapper @Inject constructor() {
     }
 
     /**
-     * Maps the launcher intent's extras to an [Announcement]. When the app is
-     * backgrounded/killed, the OS posts the tray notification itself and copies
-     * the message's custom data onto the tap intent as string extras.
+     * Maps intent extras carrying an FCM message's custom data to an [Announcement].
+     *
+     * Two callers, trusted very differently. `NimazMessagingService` maps the FCM
+     * delivery itself, which only Google Play services can send — that is the one
+     * place the result is stored. `LaunchEntries` maps a notification *tap* intent
+     * only to recognise its shape and keep the id: `MainActivity` is exported, so
+     * those extras may have come from any installed app.
      */
     fun fromIntentExtras(extras: Bundle?): Announcement? {
         extras ?: return null
