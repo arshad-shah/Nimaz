@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /** The ninety-nine names, as a catalogue. See CatalogViewModel for why this is four lines. */
-typealias AsmaUlHusnaListState = CatalogListState<AsmaUlHusna>
-typealias AsmaUlHusnaDetailState = CatalogDetailState<AsmaUlHusna>
-
 @HiltViewModel
 class AsmaUlHusnaViewModel @Inject constructor(
     useCases: AsmaUlHusnaUseCases,

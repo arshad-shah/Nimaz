@@ -6,15 +6,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
+import com.arshadshah.nimaz.core.monitoring.launchBestEffort
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.data.audio.QaidaAudioManager
 import com.arshadshah.nimaz.data.audio.QaidaAudioState
 import com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore
 import com.arshadshah.nimaz.data.qaida.QaidaJourneyStore
 import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.domain.model.QaidaCell
 import com.arshadshah.nimaz.domain.model.QaidaCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaLessonContent
@@ -70,7 +70,9 @@ class QaidaReaderViewModel @Inject constructor(
     val cacheBytes: StateFlow<Long> = _cacheBytes.asStateFlow()
     fun resumeCell(lessonId: Int): Int? = journey?.resumeCell(lessonId)
     fun savePosition(cell: QaidaCell) { journey?.setResume(cell.lessonId,cell.id) }
-    fun refreshCacheSize() { viewModelScope.launch { _cacheBytes.value = lessonAudio?.sizeBytes() ?: 0L } }
+    fun refreshCacheSize() {
+        launchBestEffort(telemetry, AppAnalytics.Feature.QAIDA, "cache_size") { _cacheBytes.value = lessonAudio?.sizeBytes() ?: 0L }
+    }
 
     private val sharing = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS)
 
@@ -85,17 +87,20 @@ class QaidaReaderViewModel @Inject constructor(
      */
     val courseProgress: StateFlow<QaidaCourseProgress?> =
         qaidaUseCases.getCourseProgress()
+            .catchAndReport<QaidaCourseProgress?>(telemetry, AppAnalytics.Feature.QAIDA, "course_progress") { emit(null) }
             .stateIn(viewModelScope, sharing, null)
 
     /** The 29-letter reference table shown alongside the lessons. */
     val letters: StateFlow<List<QaidaLetter>> =
         qaidaUseCases.getLetters()
+            .catchAndReport(telemetry, AppAnalytics.Feature.QAIDA, "letters") { emit(emptyList()) }
             .stateIn(viewModelScope, sharing, emptyList())
 
     /** The selected lesson's full content: ordered lines, each with its cells. */
     val lessonContent: StateFlow<QaidaLessonContent?> =
         _selectedLessonId.flatMapLatest { id ->
-            if (id == null) flowOf(null) else qaidaUseCases.getLessonContent(id)
+            if (id == null) flowOf(null)
+            else qaidaUseCases.getLessonContent(id).catchAndReport(telemetry, AppAnalytics.Feature.QAIDA, "lesson_content") { emit(null) }
         }.stateIn(viewModelScope, sharing, null)
 
     /**
@@ -104,7 +109,8 @@ class QaidaReaderViewModel @Inject constructor(
      */
     val completedCellIds: StateFlow<Set<Int>> =
         _selectedLessonId.flatMapLatest { id ->
-            if (id == null) flowOf(emptySet()) else qaidaUseCases.observeCompletedCells(id)
+            if (id == null) flowOf(emptySet())
+            else qaidaUseCases.observeCompletedCells(id).catchAndReport(telemetry, AppAnalytics.Feature.QAIDA, "completed_cells") { emit(emptySet()) }
         }.stateIn(viewModelScope, sharing, emptySet())
 
     /**
@@ -113,7 +119,8 @@ class QaidaReaderViewModel @Inject constructor(
      */
     val lessonReview: StateFlow<QaidaLessonReview?> =
         _selectedLessonId.flatMapLatest { id ->
-            if (id == null) flowOf(null) else qaidaUseCases.observeLessonReview(id)
+            if (id == null) flowOf(null)
+            else qaidaUseCases.observeLessonReview(id).catchAndReport(telemetry, AppAnalytics.Feature.QAIDA, "lesson_review") { emit(null) }
         }.stateIn(viewModelScope, sharing, null)
 
     private val _celebration = MutableStateFlow<QaidaCelebration?>(null)
@@ -137,7 +144,8 @@ class QaidaReaderViewModel @Inject constructor(
             val key = audio.currentKey ?: return@combine null
             content?.lines
                 ?.firstNotNullOfOrNull { line -> line.cells.firstOrNull { it.audioKey == key } }
-        }.stateIn(viewModelScope, sharing, null)
+        }.catchAndReport(telemetry, AppAnalytics.Feature.QAIDA, "playing_cell") { emit(null) }
+            .stateIn(viewModelScope, sharing, null)
 
     /**
      * The open lesson's cells, flattened, kept current by [observeLoadedCells].
@@ -199,7 +207,10 @@ class QaidaReaderViewModel @Inject constructor(
             QaidaReaderEvent.ClearAudio -> {
                 downloadJob?.cancel()
                 audioManager.stop()
-                viewModelScope.launch {
+                launchSafely(
+                    telemetry, AppAnalytics.Feature.QAIDA, "clear_audio",
+                    onFailure = { refreshCacheSize() },
+                ) {
                     lessonAudio?.clear()
                     _download.value = QaidaDownloadState()
                     refreshCacheSize()
@@ -303,15 +314,19 @@ class QaidaReaderViewModel @Inject constructor(
 
     private fun prepareAudio(content: QaidaLessonContent, refresh: Boolean = false) {
         downloadJob?.cancel()
-        downloadJob = viewModelScope.launch {
+        downloadJob = launchSafely(
+            telemetry, AppAnalytics.Feature.QAIDA, "prepare_audio",
+            // Never leave the download spinner up: a failure shows the retry state instead.
+            onFailure = {
+                _download.value = QaidaDownloadState(failed = true)
+                refreshCacheSize()
+            },
+        ) {
             _download.value = QaidaDownloadState(loading = true)
-            try {
-                val ready = lessonAudio?.prepare(content, refresh) { done, total ->
-                    _download.value = QaidaDownloadState(loading = true, completed = done, total = total)
-                } ?: false
-                _download.value = QaidaDownloadState(ready = ready)
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { _download.value = QaidaDownloadState(failed = true) }
+            val ready = lessonAudio?.prepare(content, refresh) { done, total ->
+                _download.value = QaidaDownloadState(loading = true, completed = done, total = total)
+            } ?: false
+            _download.value = QaidaDownloadState(ready = ready)
             refreshCacheSize()
         }
     }

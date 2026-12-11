@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.repository
 
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.data.local.database.dao.TasbihDao
 import com.arshadshah.nimaz.data.local.database.entity.TasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.entity.TasbihSessionEntity
@@ -32,6 +34,14 @@ import org.junit.Test
 class TasbihRepositoryImplStatsTest {
 
     private lateinit var tasbihDao: TasbihDao
+    private val customPresetDao: CustomPresetDao = io.mockk.mockk(relaxed = true) {
+        // Explicit, not relaxed: a relaxed `find` returns a blank entity rather than null, which
+        // would read as "this id is a custom preset" for every lookup.
+        io.mockk.coEvery { find(any()) } returns null
+        io.mockk.coEvery { all() } returns emptyList()
+        io.mockk.coEvery { maxId() } returns null
+        io.mockk.every { observe() } returns kotlinx.coroutines.flow.flowOf(emptyList())
+    }
     private lateinit var sessionDao: TasbihSessionDao
     private lateinit var repository: TasbihRepositoryImpl
 
@@ -39,7 +49,7 @@ class TasbihRepositoryImplStatsTest {
     fun setUp() {
         tasbihDao = mockk(relaxed = true)
         sessionDao = mockk(relaxed = true)
-        repository = TasbihRepositoryImpl(tasbihDao, sessionDao)
+        repository = TasbihRepositoryImpl(tasbihDao, sessionDao, customPresetDao)
     }
 
     // ── aggregates over nothing ───────────────────────────────────────────────
@@ -183,8 +193,8 @@ class TasbihRepositoryImplStatsTest {
 
     @Test
     fun `a preset with no optional text writes empty strings rather than nulls`() = runTest {
-        val inserted = mutableListOf<TasbihPresetEntity>()
-        coEvery { tasbihDao.insertPreset(capture(inserted)) } returns 1L
+        val inserted = mutableListOf<CustomTasbihPresetEntity>()
+        coEvery { customPresetDao.upsert(capture(inserted)) } returns 1L
 
         repository.insertPreset(
             DefaultTasbihPresets.allDefaults.first().copy(
@@ -202,14 +212,13 @@ class TasbihRepositoryImplStatsTest {
         assertThat(inserted.single().transliteration).isEmpty()
         assertThat(inserted.single().translation).isEmpty()
         assertThat(inserted.single().category).isNull()
-        // Custom, because the user made it.
-        assertThat(inserted.single().isCustom).isEqualTo(1)
+        // Written to the user database, which holds only presets a person made.
     }
 
     @Test
     fun `a preset's category is stored in the lowercase form the table uses`() = runTest {
-        val inserted = mutableListOf<TasbihPresetEntity>()
-        coEvery { tasbihDao.insertPreset(capture(inserted)) } returns 1L
+        val inserted = mutableListOf<CustomTasbihPresetEntity>()
+        coEvery { customPresetDao.upsert(capture(inserted)) } returns 1L
 
         repository.insertPreset(
             DefaultTasbihPresets.allDefaults.first()

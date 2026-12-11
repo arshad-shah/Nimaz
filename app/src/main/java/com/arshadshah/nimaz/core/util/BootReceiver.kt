@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.core.util
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -81,6 +83,13 @@ class BootReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 withTimeout(RECEIVER_BUDGET_MS) { handle(context, intent) }
+            } catch (timeout: TimeoutCancellationException) {
+                // An expected outcome, not a crash: a stuck read ran out the broadcast budget.
+                // TimeoutCancellationException is a CancellationException, so it is caught by
+                // name here — the catch-all below would otherwise record it as an exception.
+                CrashReporter.log("BootReceiver ${intent.action} did not complete within ${RECEIVER_BUDGET_MS}ms")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.log("BootReceiver ${intent.action} did not complete")
                 CrashReporter.recordException(e)
@@ -333,6 +342,8 @@ class BootReceiver : BroadcastReceiver() {
                 dndBlocked = dndBlocksAdhan,
                 deliveryLatencySeconds = deliveryLatencySeconds,
             )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             e.printStackTrace()
             CrashReporter.recordException(e)
@@ -568,6 +579,8 @@ class BootReceiver : BroadcastReceiver() {
                 missedCount = missedCount
             )
 
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             e.printStackTrace()
             CrashReporter.recordException(e)
@@ -678,6 +691,8 @@ class BootReceiver : BroadcastReceiver() {
                 .build()
 
             notificationManager.notify("friday_reminder".hashCode(), notification)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             e.printStackTrace()
             CrashReporter.recordException(e)
@@ -764,6 +779,8 @@ class BootReceiver : BroadcastReceiver() {
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             notificationManager.notify("khatam_reminder".hashCode(), notification)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             e.printStackTrace()
             CrashReporter.recordException(e)
@@ -833,6 +850,8 @@ class BootReceiver : BroadcastReceiver() {
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             notificationManager.notify(("worship_" + type.key).hashCode(), notification)
             AppAnalytics.logFeatureUsed("worship_reminder", type.key)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             e.printStackTrace()
             CrashReporter.recordException(e)

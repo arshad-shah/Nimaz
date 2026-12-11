@@ -31,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLog
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.GZIPInputStream
@@ -415,7 +416,10 @@ class NearbyConnectionsManagerTest {
     @Test
     fun `an incoming file is read and handed on only once its transfer succeeds`() {
         connectAndAccept()
-        val file = File(context.cacheDir, "incoming.gz").apply { writeBytes("the export".toByteArray()) }
+        // Gzip, because that is what `sendData` writes to the file. This used to be plain text,
+        // which pinned the bug: the receiver handed the file on still compressed, and every
+        // sync too large for a BYTES payload failed to decode.
+        val file = File(context.cacheDir, "incoming.gz").apply { writeBytes(gzip("the export".toByteArray())) }
         val payload = filePayload(id = 77, uri = Uri.fromFile(file))
 
         payloads.captured.onPayloadReceived("E1", payload)
@@ -426,6 +430,141 @@ class NearbyConnectionsManagerTest {
 
         payloads.captured.onPayloadTransferUpdate("E1", update(77, SUCCESS, 100, 100))
         assertThat(String(received.single())).isEqualTo("the export")
+    }
+
+    // ── what the sender sends is what the receiver gets ───────────────────────
+
+    @Test
+    fun `an export just under the BYTES ceiling round-trips byte for byte`() {
+        connectAndAccept()
+        val export = randomBytes(30_000)
+
+        manager.sendData(export)
+        val wire = sent.single()
+        assertThat(wire.type).isEqualTo(Payload.Type.BYTES)
+        deliver(wire, id = 100)
+
+        assertThat(received.single()).isEqualTo(export)
+    }
+
+    @Test
+    fun `an export just over the BYTES ceiling round-trips byte for byte through a file`() {
+        connectAndAccept()
+        val export = randomBytes(32_000)
+
+        manager.sendData(export)
+        val wire = sent.single()
+        assertThat(wire.type).isEqualTo(Payload.Type.FILE)
+        deliver(wire, id = 101)
+
+        // Before the fix this was the gzip of the export, and SyncViewModel's decode failed.
+        assertThat(received.single()).isEqualTo(export)
+    }
+
+    @Test
+    fun `a large compressible export round-trips through a file`() {
+        connectAndAccept()
+        // JSON-like and far above the ceiling even after gzip.
+        val export = (1..20_000).joinToString(",", "[", "]") { """{"id":$it,"n":"${it * 7919 % 104729}"}""" }
+            .toByteArray()
+
+        manager.sendData(export)
+        val wire = sent.single()
+        assertThat(wire.type).isEqualTo(Payload.Type.FILE)
+        deliver(wire, id = 102)
+
+        assertThat(received.single()).isEqualTo(export)
+    }
+
+    // ── peer input is bounded ─────────────────────────────────────────────────
+
+    @Test
+    fun `an empty BYTES payload is ignored rather than crashing the callback`() {
+        connectAndAccept()
+
+        // Reading bytes[0] for a log line threw ArrayIndexOutOfBounds inside the callback.
+        payloads.captured.onPayloadReceived("E1", Payload.fromBytes(ByteArray(0)))
+
+        assertThat(received).isEmpty()
+        assertThat(signals).isEmpty()
+        assertThat(manager.connectionState.value).isEqualTo(ConnectionState.Connected("E1", "Galaxy"))
+    }
+
+    @Test
+    fun `a gzip bomb in a BYTES payload is refused, not inflated into memory`() {
+        connectAndAccept()
+        val bomb = gzip(ByteArray(NearbyConnectionsManager.MAX_INCOMING_BYTES + 1))
+        assertThat(bomb.size).isLessThan(31_000) // it really does fit a BYTES payload
+
+        payloads.captured.onPayloadReceived("E1", Payload.fromBytes(byteArrayOf(0x1F) + bomb))
+
+        assertThat(received).isEmpty()
+        assertThat((manager.connectionState.value as ConnectionState.Error).message)
+            .contains("too large")
+    }
+
+    @Test
+    fun `a gzip bomb in a FILE payload is refused`() {
+        connectAndAccept()
+        val file = File(context.cacheDir, "bomb.gz").apply {
+            writeBytes(gzip(ByteArray(NearbyConnectionsManager.MAX_INCOMING_BYTES + 1)))
+        }
+
+        payloads.captured.onPayloadReceived("E1", filePayload(id = 103, uri = Uri.fromFile(file)))
+        payloads.captured.onPayloadTransferUpdate("E1", update(103, SUCCESS, 1, 1))
+
+        assertThat(received).isEmpty()
+        assertThat((manager.connectionState.value as ConnectionState.Error).message)
+            .contains("too large")
+    }
+
+    @Test
+    fun `an endless stream is cut off at the limit rather than read into memory`() {
+        connectAndAccept()
+        val endless = object : java.io.InputStream() {
+            var served = 0L
+            override fun read(): Int = if (served++ > Int.MAX_VALUE) -1 else 0
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                b.fill(0, off, off + len)
+                served += len
+                return len
+            }
+        }
+        val payload = mockk<Payload>(relaxed = true) {
+            every { id } returns 104
+            every { type } returns Payload.Type.STREAM
+            every { asStream() } returns mockk(relaxed = true) { every { asInputStream() } returns endless }
+        }
+
+        payloads.captured.onPayloadReceived("E1", payload)
+
+        awaitUntil { manager.connectionState.value is ConnectionState.Error }
+        assertThat((manager.connectionState.value as ConnectionState.Error).message)
+            .contains("too large")
+        assertThat(endless.served).isAtMost(NearbyConnectionsManager.MAX_INCOMING_BYTES + 64L * 1024)
+        assertThat(received).isEmpty()
+    }
+
+    @Test
+    fun `a gzipped stream is inflated like every other transport`() {
+        connectAndAccept()
+
+        payloads.captured.onPayloadReceived("E1", streamPayload(105, gzip("the export".toByteArray())))
+
+        awaitUntil { received.isNotEmpty() }
+        assertThat(String(received.single())).isEqualTo("the export")
+    }
+
+    @Test
+    fun `an unrecognised BYTES payload's content never reaches the log`() {
+        connectAndAccept()
+
+        payloads.captured.onPayloadReceived("E1", Payload.fromBytes("note: secret-bookmark".toByteArray()))
+
+        // The manager ships in release with no rule stripping Log, so this is release logcat.
+        val logged = ShadowLog.getLogsForTag("NearbySync").map { it.msg }
+        assertThat(logged).isNotEmpty()
+        assertThat(logged.none { "secret-bookmark" in it }).isTrue()
     }
 
     @Test
@@ -622,8 +761,31 @@ class NearbyConnectionsManagerTest {
         .build()
 
     /** Bigger than the 31 KB BYTES ceiling *after* gzip, which needs real entropy. */
-    private fun incompressible(): ByteArray =
-        ByteArray(400_000).also { java.util.Random(42).nextBytes(it) }
+    private fun incompressible(): ByteArray = randomBytes(400_000)
+
+    /** Random bytes barely shrink under gzip, so [size] lands where the test puts it. */
+    private fun randomBytes(size: Int): ByteArray =
+        ByteArray(size).also { java.util.Random(42).nextBytes(it) }
+
+    /**
+     * Hands what [sendData][NearbyConnectionsManager.sendData] put on the wire to the receive
+     * path, the way Nearby would: BYTES as they are, a FILE as a received file plus its SUCCESS.
+     */
+    private fun deliver(wire: Payload, id: Long) {
+        when (wire.type) {
+            Payload.Type.BYTES ->
+                payloads.captured.onPayloadReceived("E1", Payload.fromBytes(wire.asBytes()!!))
+
+            Payload.Type.FILE -> {
+                val copy = File(context.cacheDir, "received-$id.gz")
+                File(context.cacheDir, "sync_export.gz").copyTo(copy, overwrite = true)
+                payloads.captured.onPayloadReceived("E1", filePayload(id, Uri.fromFile(copy)))
+                payloads.captured.onPayloadTransferUpdate("E1", update(id, SUCCESS, copy.length(), copy.length()))
+            }
+
+            else -> error("sendData never sends type ${wire.type}")
+        }
+    }
 
     private fun gzip(data: ByteArray): ByteArray {
         val out = ByteArrayOutputStream()

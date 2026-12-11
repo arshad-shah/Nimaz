@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget.core
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
@@ -53,6 +54,8 @@ abstract class JsonGlanceStateDefinition<T>(
 
         override suspend fun readFrom(input: InputStream): T = try {
             json.decodeFromString(serializer, input.readBytes().decodeToString())
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             // Any exception, not just SerializationException: a truncated write leaves bytes
             // that decode into an IllegalArgumentException or an EOF rather than a clean

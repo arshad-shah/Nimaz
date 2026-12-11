@@ -84,7 +84,6 @@ interface QuranRepository {
 
     // Bookmark operations
     fun getAllBookmarks(): Flow<List<QuranBookmark>>
-    suspend fun getBookmarkByAyahId(ayahId: Int): QuranBookmark?
     fun isAyahBookmarked(ayahId: Int): Flow<Boolean>
     suspend fun toggleBookmark(ayahId: Int, surahNumber: Int, ayahNumber: Int)
     suspend fun addBookmark(
@@ -192,8 +191,4 @@ interface QuranRepository {
 
     /** Whether this install's artifact actually carries the thematic layer at all. */
     suspend fun hasThematicContent(): Boolean
-
-    // Data initialization
-    suspend fun initializeQuranData()
-    suspend fun isDataInitialized(): Boolean
 }

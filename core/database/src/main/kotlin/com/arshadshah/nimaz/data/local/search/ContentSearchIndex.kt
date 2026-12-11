@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.local.search
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import android.util.Log
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.arshadshah.nimaz.domain.search.ArabicSearchNormaliser
@@ -139,7 +140,7 @@ class ContentSearchIndex @Inject constructor(
         }
         args += MAX_CANDIDATES
 
-        return runCatching {
+        return runCatchingCancellable {
             val matches = dao.rawMatches(
                 SimpleSQLiteQuery(
                     """
@@ -152,7 +153,7 @@ class ContentSearchIndex @Inject constructor(
                     args.toTypedArray(),
                 )
             )
-            if (matches.isEmpty()) return@runCatching emptyList<SearchIndexRefRow>()
+            if (matches.isEmpty()) return@runCatchingCancellable emptyList<SearchIndexRefRow>()
 
             val documents = ready.documents.coerceAtLeast(1)
             val top = matches
@@ -181,7 +182,7 @@ class ContentSearchIndex @Inject constructor(
         }
     }
 
-    private suspend fun probe(): Status = runCatching {
+    private suspend fun probe(): Status = runCatchingCancellable {
         val meta = dao.rawMeta(SimpleSQLiteQuery("SELECT key, value FROM search_meta"))
             .associate { it.key to it.value }
         val stamped = meta["fold_version"]
@@ -191,7 +192,7 @@ class ContentSearchIndex @Inject constructor(
                 "search index folds at version $stamped, this app folds at " +
                     "${ArabicSearchNormaliser.FOLD_VERSION} — not using it",
             )
-            return@runCatching Status.Mismatched(stamped)
+            return@runCatchingCancellable Status.Mismatched(stamped)
         }
         Status.Ready(
             documents = meta["documents"]?.toIntOrNull() ?: 0,

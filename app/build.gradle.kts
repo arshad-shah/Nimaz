@@ -154,8 +154,8 @@ android {
         // pushes the change back to dev (with a bypass GitHub App token) after a successful
         // deploy, so the committed baseline stays in sync for the next build.
 
-        versionCode = 470
-        versionName = "3.0.165"
+        versionCode = 473
+        versionName = "3.0.168"
 
         // Custom runner swaps in HiltTestApplication so instrumented tests run on
         // the full Hilt graph without NimazApp's Firebase / AppInitializer / device
@@ -447,7 +447,6 @@ dependencies {
 
     // Media3 ExoPlayer
     implementation(libs.media3.exoplayer)
-    implementation(libs.media3.ui)
     implementation(libs.media3.session)
 
     // Coroutines
@@ -484,7 +483,6 @@ dependencies {
 
     // In-App Updates
     implementation(libs.play.app.update)
-    implementation(libs.play.app.update.ktx)
 
     // AboutLibraries
     implementation(libs.aboutlibraries.core)
@@ -492,7 +490,6 @@ dependencies {
 
     // In-App Review
     implementation(libs.app.review)
-    implementation(libs.app.review.ktx)
 
     // Firebase (Crashlytics + Analytics + Performance + Messaging) — versions pinned by the BoM
     implementation(platform(libs.firebase.bom))

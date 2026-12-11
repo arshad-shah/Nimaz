@@ -90,4 +90,26 @@ class ModuleBoundaryRuleTest {
         assertThat(isForbiddenModuleDependency(":core:common", ":features")).isFalse()
         assertThat(isForbiddenModuleDependency(":core:common", ":appkit")).isFalse()
     }
+
+    @Test
+    fun `a feature may not reach the data layer, or rail, directly`() {
+        for (target in listOf(":core:data", ":core:datastore", ":core:database", ":core:rail")) {
+            assertThat(isForbiddenModuleDependency(":feature:quran", target)).isTrue()
+            // A feature that does not exist yet is covered too: the rule is on the target.
+            assertThat(isForbiddenModuleDependency(":feature:brand-new", target)).isTrue()
+        }
+    }
+
+    @Test
+    fun `the one documented data-layer edge is allowed, and only that one`() {
+        assertThat(isForbiddenModuleDependency(":feature:settings", ":core:data")).isFalse()
+        assertThat(isForbiddenModuleDependency(":feature:settings", ":core:datastore")).isTrue()
+        assertThat(isForbiddenModuleDependency(":feature:widget", ":core:data")).isTrue()
+    }
+
+    @Test
+    fun `core modules keep their own data-layer edges`() {
+        assertThat(isForbiddenModuleDependency(":core:data", ":core:database")).isFalse()
+        assertThat(isForbiddenModuleDependency(":core:ui", ":core:rail")).isFalse()
+    }
 }

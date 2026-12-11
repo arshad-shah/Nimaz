@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import kotlinx.coroutines.CancellationException
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -167,6 +168,8 @@ class AdhanDownloadService : Service() {
                 val results = downloadBothVariants(sound)
                 ensureBeepExists()
                 showCompletionNotification(sound.displayName, results)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
                 Log.e(TAG, "Download service error", e)
@@ -184,6 +187,8 @@ class AdhanDownloadService : Service() {
                 val results = downloadBothVariants(sound)
                 ensureBeepExists()
                 showCompletionNotification(sound.displayName, results)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
                 Log.e(TAG, "Download service error", e)

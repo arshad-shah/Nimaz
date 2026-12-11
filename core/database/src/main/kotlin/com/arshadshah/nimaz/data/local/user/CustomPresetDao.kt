@@ -33,4 +33,7 @@ interface CustomPresetDao {
 
     @Query("DELETE FROM custom_tasbih_presets")
     suspend fun clear()
+
+    @Query("SELECT MAX(id) FROM custom_tasbih_presets")
+    suspend fun maxId(): Long?
 }

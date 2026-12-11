@@ -75,7 +75,6 @@ class QaidaCelebrationTest {
             getLetters = GetQaidaLettersUseCase(repo),
             getCell = GetQaidaCellUseCase(repo),
             markCellHeard = MarkCellHeardUseCase(repo, unlock),
-            unlockNextLesson = unlock,
             getCourseProgress = GetCourseProgressUseCase(repo),
             resetProgress = ResetQaidaProgressUseCase(repo),
             observeCompletedCells = ObserveCompletedCellsUseCase(repo),

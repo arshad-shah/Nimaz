@@ -249,8 +249,8 @@ object KhatamProgressCalculator {
      * A day-by-day reading log, derived from **when each ayah was marked read**.
      *
      * The `khatam_daily_log` table this used to come from is written by exactly one function,
-     * `logDailyProgress`, and nothing in the app ever calls it — its only reference is its own
-     * DI wiring. So the table was always empty, [currentStreak] and [longestStreak] always ran
+     * `logDailyProgress`, and nothing in the app ever calls it (its use case, wired into DI and
+     * never invoked, was deleted as dead code). So the table was always empty, [currentStreak] and [longestStreak] always ran
      * over an empty list, and the streak on the khatam detail screen read 0 for everyone.
      *
      * `khatam_ayahs.read_at` was being stamped on every mark the whole time, and travels over

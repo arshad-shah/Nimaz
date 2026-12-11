@@ -66,7 +66,9 @@ internal class LazyScrollEstimator(private val denseLimit: Int = 1 shl 17) {
     private var firsts = IntArray(0) // -1 = not seen
     private var sumTree = DoubleArray(0)
     private var countTree = IntArray(0)
-    private val sparse = HashMap<Int, Int>()
+    private val sparse = LinkedHashMap<Int, Int>()
+    /** Bounded sample for very large lists; unlike dense mode it does not retain every line. */
+    internal val sparseCacheSize get() = sparse.size
     private var knownSum = 0.0
     private var knownCount = 0
     private var priorAverage = 0.0
@@ -217,8 +219,17 @@ internal class LazyScrollEstimator(private val denseLimit: Int = 1 shl 17) {
         val l = line.line
         if (l < 0) return
         if (!dense) {
-            val old = sparse.put(l, line.extent)
+            // Reinsert a revisited line so eviction keeps the most recently measured lines.
+            val old = sparse.remove(l)
+            sparse[l] = line.extent
             if (old == null) { knownCount++; knownSum += line.extent } else knownSum += line.extent - old
+            if (sparse.size > SPARSE_CACHE_LIMIT) {
+                val oldest = sparse.entries.iterator()
+                val evicted = oldest.next()
+                knownCount--
+                knownSum -= evicted.value
+                oldest.remove()
+            }
             return
         }
         if (l >= extents.size) return
@@ -258,5 +269,6 @@ internal class LazyScrollEstimator(private val denseLimit: Int = 1 shl 17) {
     private companion object {
         /** How many lines' worth of say the old average keeps after the data changes. */
         const val PRIOR_WEIGHT = 16
+        const val SPARSE_CACHE_LIMIT = 4096
     }
 }

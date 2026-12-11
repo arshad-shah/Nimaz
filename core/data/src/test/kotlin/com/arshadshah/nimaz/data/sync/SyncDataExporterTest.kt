@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
@@ -52,6 +53,14 @@ class SyncDataExporterTest {
     private val prayerDao: PrayerDao = mockk(relaxed = true)
     private val fastingDao: FastingDao = mockk(relaxed = true)
     private val tasbihDao: TasbihDao = mockk(relaxed = true)
+    private val customPresetDao: CustomPresetDao = io.mockk.mockk(relaxed = true) {
+        // Explicit, not relaxed: a relaxed `find` returns a blank entity rather than null, which
+        // would read as "this id is a custom preset" for every lookup.
+        io.mockk.coEvery { find(any()) } returns null
+        io.mockk.coEvery { all() } returns emptyList()
+        io.mockk.coEvery { maxId() } returns null
+        io.mockk.every { observe() } returns kotlinx.coroutines.flow.flowOf(emptyList())
+    }
     private val sessionDao: TasbihSessionDao = mockk(relaxed = true)
     private val khatamDao: KhatamDao = mockk(relaxed = true)
     private val tafseerDao: TafseerDao = mockk(relaxed = true)
@@ -75,6 +84,7 @@ class SyncDataExporterTest {
             tafseerUserDao, zakatDao, asmaUlHusnaDao, asmaUnNabiDao, prophetDao, hadithDao,
             bookmarkDao, progressDao, readingProgressDao, duaDao, qaidaDao, locationDao,
             preferences,
+            customPresetDao,
         )
     }
 
@@ -92,6 +102,7 @@ class SyncDataExporterTest {
         readingProgressDao = readingProgressDao,
         locationDao = locationDao,
         preferences = preferences,
+        customPresetDao = customPresetDao,
     )
 
     // ── the consolidated bookmark row, fanned back out ────────────────────────
@@ -295,6 +306,7 @@ class SyncDataExporterTest {
             prayerDao, fastingDao, tasbihDao, sessionDao, khatamDao, tafseerUserDao, zakatDao,
             bookmarkDao, progressDao, readingProgressDao, locationDao, preferences,
         )
+        coEvery { customPresetDao.all() } returns emptyList()
 
         val payload = exporter.export()
 

@@ -67,9 +67,6 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:ui"))
     implementation(project(":core:navigation"))
-    // `QuranViewModel` drives playback through `QuranAudioManager`, which lives here rather than
-    // in this module because `MainActivity` holds one too — see the module's PR.
-    implementation(project(":core:data"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.serialization.json)

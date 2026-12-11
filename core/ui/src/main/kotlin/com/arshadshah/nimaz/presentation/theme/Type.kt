@@ -406,65 +406,10 @@ object ArabicTextStyles {
     )
 }
 
-// Prayer Time Text Styles
-object PrayerTextStyles {
-    val prayerName = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp
-    )
-
-    val prayerTime = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp
-    )
-
-    val countdown = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp
-    )
-
-    val currentPrayer = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp
-    )
-}
-
 /**
  * Returns the appropriate Typography based on the given locale code.
  * Currently all supported locales use the default Latin typography.
  */
 fun typographyForLocale(localeCode: String): Typography {
     return NimazTypography
-}
-
-// Counter Text Styles (for Tasbih)
-object CounterTextStyles {
-    val counterLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 72.sp,
-        lineHeight = 80.sp
-    )
-
-    val counterMedium = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 48.sp,
-        lineHeight = 56.sp
-    )
-
-    val targetCount = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 20.sp,
-        lineHeight = 28.sp
-    )
 }

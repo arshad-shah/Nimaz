@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.share
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -86,7 +87,7 @@ object ContentShareManager {
             return
         }
         val file = withContext(Dispatchers.Default) {
-            runCatching { ShareCardRenderer.renderToCache(context, card) }
+            runCatchingCancellable { ShareCardRenderer.renderToCache(context, card) }
                 .onFailure { CrashReporter.recordException(it) }
                 .getOrNull()
         }

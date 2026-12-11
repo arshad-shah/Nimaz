@@ -65,7 +65,6 @@ class PreferencesDataStoreTest {
         listOf<Setting<*>>(
         Setting("onboardingCompleted", { store.onboardingCompleted }, { store.setOnboardingCompleted(it) }, false, !(false)),
         Setting("themeMode", { store.themeMode }, { store.setThemeMode(it) }, "system", "probe-value"),
-        Setting("dynamicColor", { store.dynamicColor }, { store.setDynamicColor(it) }, false, !(false)),
         Setting("showIslamicPatterns", { store.showIslamicPatterns }, { store.setShowIslamicPatterns(it) }, true, !(true)),
         Setting("patternStyle", { store.patternStyle }, { store.setPatternStyle(it) }, "CORNER_MEDALLION", "probe-value"),
         Setting("animationsEnabled", { store.animationsEnabled }, { store.setAnimationsEnabled(it) }, true, !(true)),
@@ -83,7 +82,6 @@ class PreferencesDataStoreTest {
         Setting("tasbihSelectedPresetId", { store.tasbihSelectedPresetId }, { store.setTasbihSelectedPresetId(it) }, -1L, ((-1L) + 7L)),
         Setting("tasbihPresetSeedVersion", { store.tasbihPresetSeedVersion }, { store.setTasbihPresetSeedVersion(it) }, 0, ((0) + 7)),
         Setting("tasbihLeftHanded", { store.tasbihLeftHanded }, { store.setTasbihLeftHanded(it) }, false, !(false)),
-        Setting("arabicFontSize", { store.arabicFontSize }, { store.setArabicFontSize(it) }, "medium", "probe-value"),
         Setting("calculationMethod", { store.calculationMethod }, { store.setCalculationMethod(it) }, "MUSLIM_WORLD_LEAGUE", "probe-value"),
         Setting("asrCalculation", { store.asrCalculation }, { store.setAsrCalculation(it) }, "standard", "probe-value"),
         Setting("highLatitudeRule", { store.highLatitudeRule }, { store.setHighLatitudeRule(it) }, "MIDDLE_OF_NIGHT", "probe-value"),

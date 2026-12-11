@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget.prayertracker
 
+import kotlinx.coroutines.CancellationException
 import com.arshadshah.nimaz.widget.core.launchAppComponent
 
 import com.arshadshah.nimaz.feature.widget.R
@@ -297,6 +298,8 @@ internal fun togglePrayerStatus(context: Context, prayerName: PrayerName) {
             }
 
             PrayerTrackerWorker.enqueueImmediateWork(context)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             CrashReporter.recordException(e)
             android.util.Log.e("PrayerTrackerWidget", "Failed to toggle prayer status", e)

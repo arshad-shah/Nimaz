@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.worship
 
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import androidx.lifecycle.ViewModel
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.DefaultDispatcher
@@ -188,7 +189,7 @@ class NightWorshipViewModel @Inject constructor(
         today: LocalDate,
     ): Instant? {
         var switchAt: Instant? = null
-        runCatching {
+        runCatchingCancellable {
             withContext(defaultDispatcher) {
                 val now = now()
 

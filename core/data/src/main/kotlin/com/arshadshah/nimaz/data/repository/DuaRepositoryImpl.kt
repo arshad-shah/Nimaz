@@ -134,15 +134,6 @@ class DuaRepositoryImpl @Inject constructor(
         return bookmarkDao.favourites(BookmarkKind.DUA).mapItems { it.toDuaBookmark() }
     }
 
-    override suspend fun getBookmarkByDuaId(duaId: String): DuaBookmark? {
-        return bookmarkDao.find(BookmarkKind.DUA, duaId.toIntOrNull() ?: return null)
-            ?.toDuaBookmark()
-    }
-
-    override fun isDuaBookmarked(duaId: String): Flow<Boolean> {
-        return bookmarkDao.observeIsBookmarked(BookmarkKind.DUA, duaId.toIntOrNull() ?: 0)
-    }
-
     override fun isDuaFavorite(duaId: String): Flow<Boolean> {
         return bookmarkDao.observeIsFavourite(BookmarkKind.DUA, duaId.toIntOrNull() ?: 0)
     }
@@ -183,31 +174,8 @@ class DuaRepositoryImpl @Inject constructor(
         bookmarkDao.delete(BookmarkKind.DUA, duaId.toIntOrNull() ?: return)
     }
 
-    override suspend fun getProgressForDuaOnDate(duaId: String, date: Long): DuaProgress? {
-        return progressDao.find(ProgressKind.DUA, duaId.toIntOrNull() ?: return null, date)
-            ?.toDuaProgress()
-    }
-
     override fun getProgressForDate(date: Long): Flow<List<DuaProgress>> {
         return progressDao.onDate(ProgressKind.DUA, date).mapItems { it.toDuaProgress() }
-    }
-
-    override fun getProgressHistoryForDua(duaId: String): Flow<List<DuaProgress>> {
-        val target = duaId.toIntOrNull() ?: 0
-        return progressDao.ofKind(ProgressKind.DUA)
-            .map { rows -> rows.filter { it.targetId == target }.map { it.toDuaProgress() } }
-    }
-
-    override suspend fun incrementDuaProgress(duaId: String, date: Long, targetCount: Int) {
-        progressDao.increment(ProgressKind.DUA, duaId.toIntOrNull() ?: return, date, targetCount)
-    }
-
-    override suspend fun decrementDuaProgress(duaId: String, date: Long) {
-        progressDao.decrement(ProgressKind.DUA, duaId.toIntOrNull() ?: return, date)
-    }
-
-    override suspend fun isDataInitialized(): Boolean {
-        return duaDao.getAllCategories().first().isNotEmpty()
     }
 
     // Mapping functions

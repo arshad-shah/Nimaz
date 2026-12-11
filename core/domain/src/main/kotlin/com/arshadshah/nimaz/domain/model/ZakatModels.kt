@@ -106,13 +106,6 @@ enum class NisabType {
     }
 }
 
-data class MetalPrice(
-    val type: MetalType,
-    val pricePerGram: Double,
-    val currency: String,
-    val lastUpdated: Long
-)
-
 enum class MetalType {
     GOLD,
     SILVER

@@ -20,7 +20,6 @@ interface HadithRepository {
     // Chapter operations
     fun getChaptersByBook(bookId: String): Flow<List<HadithChapter>>
     suspend fun getChapterById(chapterId: String): HadithChapter?
-    fun searchChapters(bookId: String, query: String): Flow<List<HadithChapter>>
 
     // Hadith operations
 
@@ -55,8 +54,6 @@ interface HadithRepository {
 
     // Bookmark operations
     fun getAllBookmarks(): Flow<List<HadithBookmark>>
-    fun getBookmarksByBook(bookId: String): Flow<List<HadithBookmark>>
-    suspend fun getBookmarkByHadithId(hadithId: String): HadithBookmark?
     fun isHadithBookmarked(hadithId: String): Flow<Boolean>
     suspend fun toggleBookmark(hadithId: String, bookId: String, hadithNumber: Int)
     suspend fun insertBookmark(bookmark: HadithBookmark)
@@ -66,8 +63,4 @@ interface HadithRepository {
     // Daily content (seeds the backfill before reading)
     suspend fun getHadithCount(): Int
     suspend fun getHadithByOffset(offset: Int): Hadith?
-
-    // Data initialization
-    suspend fun initializeHadithData()
-    suspend fun isDataInitialized(): Boolean
 }
