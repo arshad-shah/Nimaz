@@ -10,6 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PinnedShortcut
@@ -29,12 +34,17 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
  *
  * A pinned row is never disabled, whatever the count, or reaching the cap would make the row you
  * want to remove the one row you cannot touch.
+ *
+ * A tap reports *which* shortcut, not a new list: the list is recomputed from what is stored, in
+ * one DataStore edit (`MoreSettings.togglePinnedShortcut`), where the cap is enforced as well.
+ * Each row says it is a checkbox, and whether it is ticked — the box inside it is display-only
+ * (`onCheckedChange = null`) and so exposes no state of its own.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PinnedShortcutsSheet(
     pinned: List<PinnedShortcut>,
-    onPinnedChange: (List<PinnedShortcut>) -> Unit,
+    onToggle: (PinnedShortcut) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val atCap = pinned.size >= PinnedShortcut.MAX_PINS
@@ -57,16 +67,15 @@ fun PinnedShortcutsSheet(
                 PinnedShortcut.entries.forEachIndexed { index, shortcut ->
                     if (index > 0) NimazMenuDivider(inset = false)
                     val isPinned = shortcut in pinned
-                    val toggle = {
-                        onPinnedChange(
-                            // Appended, not inserted: a new pin joining the end keeps the
-                            // arrangement someone already has rather than reshuffling it.
-                            if (isPinned) pinned - shortcut else pinned + shortcut
-                        )
-                    }
                     NimazMenuItem(
                         title = stringResource(shortcut.labelRes()),
-                        onClick = toggle,
+                        onClick = { onToggle(shortcut) },
+                        modifier = Modifier.semantics {
+                            role = Role.Checkbox
+                            // TalkBack reads this as "ticked" / "not ticked" in the reader's
+                            // language — no string of our own needed.
+                            toggleableState = ToggleableState(isPinned)
+                        },
                         // Unpinning always works. Disabling a pinned row at the cap would make
                         // the one you want gone the one you cannot reach.
                         enabled = isPinned || !atCap,

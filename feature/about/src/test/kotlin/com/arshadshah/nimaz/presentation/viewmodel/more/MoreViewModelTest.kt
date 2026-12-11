@@ -82,6 +82,11 @@ class MoreViewModelTest {
             written = shortcuts
             pins.value = PinnedShortcut.decode(PinnedShortcut.encode(shortcuts))
         }
+
+        /** Read-modify-write against the *stored* value, as the DataStore does in one edit. */
+        override suspend fun togglePinnedShortcut(shortcut: PinnedShortcut) {
+            setPinnedShortcuts(PinnedShortcut.toggle(pins.value, shortcut))
+        }
     }
 
     @Before
@@ -263,39 +268,52 @@ class MoreViewModelTest {
     }
 
     @Test
-    fun `setting pins persists them in order`() {
+    fun `toggling pins appends them in order`() {
         val vm = viewModel()
-        val chosen = listOf(PinnedShortcut.QIBLA, PinnedShortcut.ZAKAT)
+        pins.value = emptyList()
 
-        vm.onEvent(MoreEvent.SetPins(chosen))
+        vm.onEvent(MoreEvent.TogglePin(PinnedShortcut.QIBLA))
+        vm.onEvent(MoreEvent.TogglePin(PinnedShortcut.ZAKAT))
 
-        assertThat(moreSettings.written).isEqualTo(chosen)
-        assertThat(vm.state.value.pinnedShortcuts).containsExactlyElementsIn(chosen).inOrder()
+        assertThat(vm.state.value.pinnedShortcuts)
+            .containsExactly(PinnedShortcut.QIBLA, PinnedShortcut.ZAKAT).inOrder()
+    }
+
+    /**
+     * Two taps before the store re-emits. The sheet used to send the whole list built from the
+     * snapshot it had drawn, so both taps started from the same list and the second undid the
+     * first. Each toggle now reads what is stored.
+     */
+    @Test
+    fun `two quick toggles both land`() {
+        pins.value = listOf(PinnedShortcut.TASBIH)
+        val vm = viewModel()
+        val drawn = vm.state.value.pinnedShortcuts
+
+        vm.onEvent(MoreEvent.TogglePin(PinnedShortcut.QIBLA))
+        vm.onEvent(MoreEvent.TogglePin(PinnedShortcut.FASTING))
+
+        assertThat(vm.state.value.pinnedShortcuts)
+            .containsExactlyElementsIn(drawn + PinnedShortcut.QIBLA + PinnedShortcut.FASTING)
+            .inOrder()
     }
 
     @Test
-    fun `an over-long pin list is capped on the way to disk rather than rejected`() {
+    fun `the cap is enforced on the stored row, not only by the sheet`() {
         val vm = viewModel()
+        pins.value = PinnedShortcut.entries.take(PinnedShortcut.MAX_PINS)
+        val outside = PinnedShortcut.entries.first { it !in pins.value }
 
-        vm.onEvent(MoreEvent.SetPins(PinnedShortcut.entries.toList()))
+        vm.onEvent(MoreEvent.TogglePin(outside))
 
         assertThat(vm.state.value.pinnedShortcuts).hasSize(PinnedShortcut.MAX_PINS)
-        assertThat(vm.state.value.canPinMore).isFalse()
-    }
-
-    @Test
-    fun `canPinMore is false exactly at the cap`() {
-        val vm = viewModel()
-        assertThat(vm.state.value.canPinMore).isTrue()
-
-        vm.onEvent(MoreEvent.SetPins(PinnedShortcut.entries.take(PinnedShortcut.MAX_PINS)))
-
+        assertThat(vm.state.value.pinnedShortcuts).doesNotContain(outside)
         assertThat(vm.state.value.canPinMore).isFalse()
     }
 
     @Test
     fun `pinning is recorded, because whether anyone pins is the question`() {
-        viewModel().onEvent(MoreEvent.SetPins(listOf(PinnedShortcut.QIBLA)))
+        viewModel().onEvent(MoreEvent.TogglePin(PinnedShortcut.QIBLA))
         assertThat(telemetry.featureUsages.map { it.feature to it.action })
             .contains("more" to "set_pins")
     }

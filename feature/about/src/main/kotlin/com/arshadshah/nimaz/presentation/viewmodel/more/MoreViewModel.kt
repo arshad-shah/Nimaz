@@ -81,7 +81,7 @@ class MoreViewModel @Inject constructor(
 
     fun onEvent(event: MoreEvent) {
         when (event) {
-            is MoreEvent.SetPins -> setPins(event.pins)
+            is MoreEvent.TogglePin -> togglePin(event.shortcut)
             MoreEvent.Refresh -> refreshNextWorship()
         }
     }
@@ -94,10 +94,12 @@ class MoreViewModel @Inject constructor(
         }
     }
 
-    private fun setPins(pins: List<PinnedShortcut>) {
+    private fun togglePin(shortcut: PinnedShortcut) {
+        // Same analytics action as before the toggle replaced SetPins, so the dashboard's series
+        // does not break in two.
         telemetry.featureUsed(FEATURE, "set_pins")
         launchBestEffort(telemetry, FEATURE, "set_pins") {
-            moreSettings.setPinnedShortcuts(pins)
+            moreSettings.togglePinnedShortcut(shortcut)
         }
     }
 

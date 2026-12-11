@@ -989,6 +989,16 @@ class PreferencesDataStore @Inject constructor(
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) =
         put(PreferencesKeys.MORE_PINNED_SHORTCUTS, PinnedShortcut.encode(shortcuts))
 
+    // One edit {} — DataStore serialises edits, so the read and the write cannot interleave with
+    // another toggle's.
+    override suspend fun togglePinnedShortcut(shortcut: PinnedShortcut) {
+        dataStore.edit { prefs ->
+            val current = PinnedShortcut.decode(prefs[PreferencesKeys.MORE_PINNED_SHORTCUTS])
+            prefs[PreferencesKeys.MORE_PINNED_SHORTCUTS] =
+                PinnedShortcut.encode(PinnedShortcut.toggle(current, shortcut))
+        }
+    }
+
     // Stored by name; LocationPickerTab.fromName maps an empty or unknown value to the default.
     override val locationPickerTab: Flow<LocationPickerTab> =
         preference(PreferencesKeys.LOCATION_PICKER_TAB, "").map(LocationPickerTab::fromName)

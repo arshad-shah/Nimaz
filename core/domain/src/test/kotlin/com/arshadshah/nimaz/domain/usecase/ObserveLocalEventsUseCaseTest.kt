@@ -87,6 +87,7 @@ private class FakeSettings(private val offset: Int) : SettingsRepository {
     override suspend fun setZakatSilverPriceCurrency(currency: String) {}
     override val pinnedShortcuts: Flow<List<PinnedShortcut>> = flowOf(PinnedShortcut.DEFAULTS)
     override suspend fun setPinnedShortcuts(shortcuts: List<PinnedShortcut>) {}
+    override suspend fun togglePinnedShortcut(shortcut: PinnedShortcut) {}
     override val locationPickerTab: Flow<LocationPickerTab> = flowOf(LocationPickerTab.DEFAULT)
     override suspend fun setLocationPickerTab(tab: LocationPickerTab) {}
     override suspend fun clearAllData() {}
