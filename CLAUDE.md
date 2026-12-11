@@ -172,6 +172,16 @@ The `docs/` folder is the source of truth. **[`docs/README.md`](docs/README.md) 
 it says which doc owns which area. **[`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md) is the
 contract** — it says what you must update, and it is enforced on every PR.
 
+**For the current module graph and data paths, read the generated system map** —
+[`docs/system-map/SYSTEM_MAP.md`](docs/system-map/SYSTEM_MAP.md) (or `system-map.json` beside it):
+every module with its plugins, size and coverage floors, every `project(…)` edge, boundary
+violations and edges with no import evidence, entry points, Hilt bindings, and each ViewModel's
+path down to Room/DataStore/network — all parsed from the code, so it beats this file's prose when
+they disagree. **When you change wiring** (an edge, a plugin, a floor, a manifest entry, a binding,
+a ViewModel constructor, a route registration, a database or DataStore file), run
+`python3 scripts/system_map/generate.py` and commit the result; CI's `--check` fails otherwise.
+See `docs/ARCHITECTURE.md` §2.2.
+
 Read the doc that owns the area before you change it, and update it **in the same commit**:
 
 - **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** — layer patterns, DI, navigation, theming,

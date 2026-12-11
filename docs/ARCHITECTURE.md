@@ -306,6 +306,53 @@ com.arshadshah.nimaz/
 > aspirational package `com.nimazpro.app`. The **real** package is `com.arshadshah.nimaz`.
 > This guide reflects the code as it actually exists.
 
+### 2.2 The generated system map
+
+The module graph and every ViewModel's data path are also available as a **generated** view,
+`docs/system-map/`, written by `scripts/system_map/generate.py` from the build files, manifests
+and Kotlin sources — so it is never a second hand-kept copy of this section, and never stale
+without CI saying so.
+
+| Output | For | Holds |
+|---|---|---|
+| [`system-map/SYSTEM_MAP.md`](system-map/SYSTEM_MAP.md) | agents and review | module table, every `project(…)` edge, health signals, entry points, navigation counts, storage, DI bindings, and each `@HiltViewModel`'s dependency tree down to storage |
+| `system-map/system-map.json` | tools | the same model, machine-readable, with a `schemaVersion` |
+| `system-map/index.html` | people | a self-contained viewer: the live module map and a drill-into-a-feature canvas (open it from the checkout — no network) |
+
+What it derives, and how:
+
+- **Modules and edges** from `settings.gradle.kts` and each module's `build.gradle.kts` —
+  plugins (aliases resolved through `libs.versions.toml`), `.kt` file and line counts in
+  `src/main`, `nimazCoverage` floors, manifest components, and every `project(":…")` edge with
+  its configuration.
+- **Health** with the build's own rule: `isForbiddenModuleDependency` is mirrored, and its
+  `FEATURE_FORBIDDEN_CORE` / `DATA_LAYER_EXCEPTIONS` sets are *parsed* from `Conventions.kt`. If
+  the Kotlin rule's body changes, generation fails until the mirror is updated, rather than
+  reporting against a rule the build no longer applies. Alongside violations and documented
+  exceptions it lists **main-scope edges with no import evidence** — no `src/main` file of the
+  depending module imports anything the target declares. Conservative: an import of a package
+  several modules share counts as evidence for each of them. An edge can still be needed for Hilt
+  aggregation or resources alone, so treat the list as "look here first", not "delete these".
+- **Flows** start at each `@HiltViewModel` constructor and follow `XxxUseCases` (the
+  `@Provides` parameters in `UseCaseModule`), `@Binds`/`@Provides` interface → implementation, and
+  implementation constructors, until a Room `@Dao`/`@Database`, a DataStore, `SharedPreferences`
+  or a network client (a class whose file imports an HTTP, Play Integrity or Nearby API). Platform
+  plumbing every class takes — `Context`, `Telemetry`, dispatchers, `Clock`, `SavedStateHandle`,
+  `StringProvider` — is left out, so the picture shows where data lives.
+
+**Regenerate when the wiring changes** — a module, an edge, a plugin, a coverage floor, a
+manifest component, a Hilt binding, a ViewModel constructor, a route registration, a Room
+database or a DataStore file:
+
+```bash
+python3 scripts/system_map/generate.py          # rewrite docs/system-map/
+python3 scripts/system_map/generate.py --check  # what CI runs: exit 1 naming each stale output
+```
+
+After a rebase onto a `dev` that changed wiring, the fix for a red `--check` is that one command
+and a commit. The outputs carry no SHA and no timestamp, so regenerating an unchanged tree is a
+no-op.
+
 ---
 
 ## 3. Anatomy of a feature (vertical slice)

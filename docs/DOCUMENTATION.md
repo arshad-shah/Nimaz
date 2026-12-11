@@ -53,6 +53,7 @@ the other instead. Find your change on the left; the middle column is mandatory.
 | changes how CI authenticates to the content repo | [`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md) | review |
 | bundles, replaces or removes a font | [`FONT_LICENSES.md`](FONT_LICENSES.md) | review |
 | changes the store screenshots' screens, captions, frame design or render gate | [`STORE_LISTING.md`](STORE_LISTING.md) | review |
+| changes wiring — a module, a `project(…)` edge, a plugin, a coverage floor, a manifest component, a Hilt binding, a ViewModel constructor, a route registration, a Room database or DataStore file | regenerate `docs/system-map/` with `python3 scripts/system_map/generate.py` — never edit it by hand ([`ARCHITECTURE.md` §2.2](ARCHITECTURE.md#22-the-generated-system-map)) | `generate.py --check` |
 | adds a doc, or changes these rules | this file + [`README.md`](README.md) | `DOC-01`, `DOC-02` |
 
 **Nothing owns "general knowledge".** If a fact has no owner in this table, it belongs in the
@@ -181,6 +182,16 @@ on every PR via `.github/workflows/docs_check.yml`.
 | `DOC-03` | every link resolves — cross-doc file **and** anchor, and same-file anchors |
 | `DOC-04` | every doc over 150 lines opens with a contents list |
 | *(mermaid)* | every ```` ```mermaid ```` fence parses — `scripts/check_mermaid.mjs` |
+| *(system map)* | `docs/system-map/` matches what `scripts/system_map/generate.py` derives from the code — `generate.py --check` names each stale output |
+
+**The system map is generated, so it is checked by regeneration rather than by a claim check.**
+`python3 scripts/system_map/generate.py --check` rebuilds `system-map.json`, `SYSTEM_MAP.md` and
+`index.html` in memory and fails naming whichever differs from the committed copy. It is its own
+CI step, after the drift check, and needs no toolchain either; its tests
+(`scripts/system_map/test_generate.py`, on the miniature repo in `scripts/system_map/testdata/`)
+run in the same `pytest scripts/` step as this checker's. The fix for a red step is always the
+same command without `--check`, then a commit — including after a rebase onto a `dev` whose
+wiring moved.
 
 **Several checks run in both directions** (`NAV-01`/`NAV-02`, `NAV-06`/`NAV-07`,
 `NAV-09`/`NAV-10`) — that is deliberate. A doc that lists a route deleted three releases ago is
@@ -309,6 +320,7 @@ docs are exempt from `DOC-01`/`DOC-02` and are never sources of truth.
 | `docs/archive/` | superseded planning documents, kept for context | ❌ |
 | `docs/superpowers/{plans,specs}/` | per-change design records, dated, never updated | ❌ |
 | `docs/design/`, `docs/quran/` | design mockups and reference sheets for one feature | ❌ |
+| `docs/system-map/` | **generated** from the code by `scripts/system_map/generate.py` — never edited by hand, exempt from `DOC-01`/`DOC-02`/`DOC-04` because it is not prose anyone maintains | derived (the code is the truth; `--check` keeps it equal) |
 
 ---
 
@@ -322,6 +334,8 @@ docs are exempt from `DOC-01`/`DOC-02` and are never sources of truth.
       `node scripts/check_mermaid.mjs` parses it.
 - [ ] Removed anything the change made untrue, including in docs I did not otherwise touch.
 - [ ] `python3 scripts/check_docs.py` passes.
+- [ ] If wiring changed: `python3 scripts/system_map/generate.py` re-run and its output committed
+      (`--check` passes).
 - [ ] `./gradlew :app:compileDebugKotlin`, `./gradlew :app:testDebugUnitTest` and
       `./gradlew :core:domain:check` pass.
 

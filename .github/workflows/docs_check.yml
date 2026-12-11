@@ -25,6 +25,14 @@ on:
       - '**/src/main/kotlin/com/arshadshah/nimaz/**'
       - 'scripts/**'
       - '.github/workflows/docs_check.yml'
+      # The generated system map (docs/system-map/) is derived from wiring that lives outside
+      # the Kotlin sources too: build files, manifests, the version catalog and build-logic's
+      # module-boundary rule. Without these a dependency change would never re-run --check.
+      - 'settings.gradle.kts'
+      - '**/build.gradle.kts'
+      - '**/src/main/AndroidManifest.xml'
+      - 'gradle/libs.versions.toml'
+      - 'build-logic/**'
   pull_request:
     paths:
       - 'docs/**'
@@ -41,6 +49,14 @@ on:
       - '**/src/main/kotlin/com/arshadshah/nimaz/**'
       - 'scripts/**'
       - '.github/workflows/docs_check.yml'
+      # The generated system map (docs/system-map/) is derived from wiring that lives outside
+      # the Kotlin sources too: build files, manifests, the version catalog and build-logic's
+      # module-boundary rule. Without these a dependency change would never re-run --check.
+      - 'settings.gradle.kts'
+      - '**/build.gradle.kts'
+      - '**/src/main/AndroidManifest.xml'
+      - 'gradle/libs.versions.toml'
+      - 'build-logic/**'
 
 jobs:
   docs:
@@ -64,6 +80,12 @@ jobs:
 
       - name: Check the docs for drift
         run: python3 scripts/check_docs.py
+
+      # docs/system-map/ is generated from the code. Regenerate it in memory and fail, naming
+      # each stale output, if the committed copy differs. Fix: run the same command without
+      # --check and commit. Stdlib Python, no toolchain — see docs/ARCHITECTURE.md §2.2.
+      - name: Check the system map is current
+        run: python3 scripts/system_map/generate.py --check
 
       - uses: actions/setup-node@v4
         with:
