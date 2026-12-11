@@ -71,7 +71,7 @@ fun NotificationSoundScreen(
     LaunchedEffect(adhanPreviewErrorText) {
         adhanPreviewErrorText?.let { error ->
             Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-            viewModel.clearAdhanPreviewError()
+            viewModel.onEvent(SettingsEvent.ClearAdhanPreviewError)
         }
     }
 

@@ -409,10 +409,6 @@ class SettingsViewModel @Inject constructor(
             initialValue = null
         )
 
-    fun clearAdhanPreviewError() {
-        _adhanPreviewError.value = null
-    }
-
     init {
         // The Quran observers and the three location queries start only when something collects
         // [quranState] / [locationState] — see [startingOnCollect] (S12).
@@ -924,6 +920,8 @@ class SettingsViewModel @Inject constructor(
                     }
                 }
             }
+
+            SettingsEvent.ClearAdhanPreviewError -> _adhanPreviewError.value = null
 
             SettingsEvent.StopAdhanPreview -> {
                 adhanAudioManager.stopPreview()

@@ -9835,7 +9835,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 68,
-   "lines": 11380,
+   "lines": 11389,
    "manifest": {
     "components": 0,
     "present": false
@@ -9964,7 +9964,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13220,
+   "lines": 13221,
    "manifest": {
     "components": 0,
     "present": false

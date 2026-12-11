@@ -544,6 +544,13 @@ intents to send. That is sanctioned for a genuinely read-only surface, and it is
 file has no analytics seam: there is no event to hang one on. If such a screen later gains a
 single tappable thing, it gains an `XxxEvent` at the same time rather than a bare public method.
 
+The same rule decides what may sit **beside** `onEvent`: a public function that *changes state* is
+an event in disguise, and goes into the event type; a *read-only query* may stay a function.
+`QaidaReaderViewModel.savePosition`/`refreshCacheSize` became `QaidaReaderEvent.SavePosition` /
+`RefreshCacheSize` and `SettingsViewModel.clearAdhanPreviewError` became
+`SettingsEvent.ClearAdhanPreviewError`; `QaidaReaderViewModel.resumeCell(lessonId)` — a lookup
+that changes nothing — stays a function.
+
 Screens collect with `collectAsStateWithLifecycle()` and call `viewModel.onEvent(...)`.
 
 #### Cancellation: one handle per identity of the request
