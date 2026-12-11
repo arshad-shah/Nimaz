@@ -66,6 +66,7 @@ class BackupRulesTest {
         all.values.forEach { (rules, _) ->
             assertThat(rules.map { it.path }).containsNoneOf(
                 NimazDatabase.DATABASE_NAME, "adhan/", "quran_audio/", "qaida_lessons/",
+                // Orphaned on installs from before #723 — no longer written, never backed up.
                 "datastore/nimaz_ai_device.preferences_pb",
             )
             rules.filter { it.domain == "database" }.forEach {

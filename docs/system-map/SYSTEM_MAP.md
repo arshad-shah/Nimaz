@@ -12,9 +12,9 @@
 | `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6639 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2111 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8532 | 0.80 | 0.80 | 0 |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8539 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6573 | 0.80 | 0.80 | — |
-| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1651 | 0.80 | 0.80 | — |
+| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1608 | 0.80 | 0.80 | — |
 | `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 137 | 13398 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
@@ -138,7 +138,6 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 - Room `NimazDatabase` (`:core:database`) — version 25, 36 entities, 1 views
 - Room `NimazUserDatabase` (`:core:database`) — version 2, 15 entities, 0 views
-- DataStore `nimaz_ai_device` (`:core:datastore`, `DeviceIdProvider.kt`)
 - DataStore `nimaz_announcements` (`:core:datastore`, `AnnouncementLocalDataSource.kt`)
 - DataStore `nimaz_preferences` (`:core:datastore`, `PreferencesDataStore.kt`)
 
@@ -674,7 +673,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `AiRepository` [port · :core:domain]
       - `AiRepositoryImpl` [impl · :core:data]
         - `AiApiClient` [network · :core:data]
-        - `DeviceIdProvider` [datastore · :core:datastore]
         - `IntegrityTokenProvider` [network · :core:data]
     - `HadithUseCases` [usecase · :core:domain]
       - `HadithRepository` [port · :core:domain]

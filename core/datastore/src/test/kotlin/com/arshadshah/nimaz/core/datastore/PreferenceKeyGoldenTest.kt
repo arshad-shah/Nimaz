@@ -163,14 +163,13 @@ class PreferenceKeyGoldenTest {
 
     @Test
     fun `every DataStore file name is pinned`() {
-        // Three named stores, and the name *is* the filename on disk. Renaming one orphans
+        // Two named stores, and the name *is* the filename on disk. Renaming one orphans
         // everything in it, exactly like renaming a key but for all of them at once. SUB-06 in
         // check_docs.py scans for these too, but a doc scan and a test failing for the same
         // reason is the point — one of them runs without a Python toolchain.
         val sources = listOf(
             File(PREFERENCES_SOURCE),
             File("src/main/kotlin/com/arshadshah/nimaz/core/datastore/AnnouncementLocalDataSource.kt"),
-            File("src/main/kotlin/com/arshadshah/nimaz/core/datastore/DeviceIdProvider.kt"),
         )
         sources.forEach { assertWithMessage(it.path).that(it.isFile).isTrue() }
 
@@ -182,7 +181,6 @@ class PreferenceKeyGoldenTest {
         assertThat(names).containsAtLeast(
             "nimaz_preferences",
             "nimaz_announcements",
-            "nimaz_ai_device",
         )
     }
 }

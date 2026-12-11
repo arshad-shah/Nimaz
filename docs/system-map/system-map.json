@@ -7850,10 +7850,6 @@
      ],
      [
       "com.arshadshah.nimaz.data.repository.AiRepositoryImpl",
-      "com.arshadshah.nimaz.core.datastore.DeviceIdProvider"
-     ],
-     [
-      "com.arshadshah.nimaz.data.repository.AiRepositoryImpl",
       "com.arshadshah.nimaz.data.ai.AiApiClient"
      ],
      [
@@ -7944,12 +7940,6 @@
     "file": "feature/search/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/ai/AskViewModel.kt",
     "fqn": "com.arshadshah.nimaz.presentation.viewmodel.ai.AskViewModel",
     "nodes": [
-     {
-      "id": "com.arshadshah.nimaz.core.datastore.DeviceIdProvider",
-      "kind": "datastore",
-      "module": ":core:datastore",
-      "name": "DeviceIdProvider"
-     },
      {
       "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
       "kind": "datastore",
@@ -10329,7 +10319,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8532,
+   "lines": 8539,
    "manifest": {
     "components": 0,
     "present": true
@@ -10373,8 +10363,8 @@
    },
    "dir": "core/datastore",
    "kind": "core",
-   "ktFiles": 8,
-   "lines": 1651,
+   "ktFiles": 7,
+   "lines": 1608,
    "manifest": {
     "components": 0,
     "present": false
@@ -10823,12 +10813,6 @@
  "schemaVersion": 1,
  "storage": {
   "dataStoreFiles": [
-   {
-    "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/datastore/DeviceIdProvider.kt",
-    "module": ":core:datastore",
-    "name": "nimaz_ai_device",
-    "property": "aiDeviceStore"
-   },
    {
     "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/datastore/AnnouncementLocalDataSource.kt",
     "module": ":core:datastore",

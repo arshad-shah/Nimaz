@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.data.repository
 
 import com.arshadshah.nimaz.data.ai.AiApiClient
-import com.arshadshah.nimaz.core.datastore.DeviceIdProvider
 import com.arshadshah.nimaz.data.ai.IntegrityTokenProvider
 import com.arshadshah.nimaz.domain.model.AiError
 import com.arshadshah.nimaz.domain.model.AnswerConfidence
@@ -10,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -19,8 +19,12 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import java.io.IOException
+import java.util.UUID
 
 class AiRepositoryImplTest {
 
@@ -38,9 +42,7 @@ class AiRepositoryImplTest {
         val apiClient = AiApiClient(client, "https://example.workers.dev", json)
         val integrity = mockk<IntegrityTokenProvider>()
         coEvery { integrity.getToken() } returns "debug-skip"
-        val device = mockk<DeviceIdProvider>()
-        coEvery { device.getOrCreate() } returns "dev-1"
-        return AiRepositoryImpl(apiClient, integrity, device, json)
+        return AiRepositoryImpl(apiClient, integrity, json)
     }
 
     private fun jsonHeaders() = headersOf(HttpHeaders.ContentType, "application/json")
@@ -147,5 +149,38 @@ class AiRepositoryImplTest {
         val result = repo { throw IOException("offline") }.assist("q?")
         assertThat((result.exceptionOrNull() as AiRequestException).error)
             .isEqualTo(AiError.Network)
+    }
+
+    @Test
+    fun `no persistent id goes out - each question carries a fresh one-off deviceId`() = runTest {
+        // #723: the Worker's envelope still requires `deviceId` (8..128 chars) but ignores it, so
+        // the app sends a new random UUID per request. Two questions from the same install must
+        // never share one, or every question becomes linkable in transit and in edge logs.
+        val bodies = mutableListOf<JsonObject>()
+        val ok = """{"answer":"a","quranRefs":[],"terms":[],"confidence":"low"}"""
+        val repo = repo { request ->
+            bodies += json.parseToJsonElement(
+                request.body.toByteArray().decodeToString(),
+            ).jsonObject
+            respond(ok, HttpStatusCode.OK, jsonHeaders())
+        }
+
+        repo.assist("first question?")
+        repo.assist("second question?")
+
+        assertThat(bodies).hasSize(2)
+        // The envelope carries exactly what the Worker's schema names — nothing extra.
+        bodies.forEach {
+            assertThat(it.keys)
+                .containsExactly("capability", "integrityToken", "deviceId", "input")
+        }
+        val ids = bodies.map { it.getValue("deviceId").jsonPrimitive.content }
+        // Generated, not borrowed from the OS (ANDROID_ID is 16 hex chars), and schema-valid.
+        ids.forEach {
+            assertThat(UUID.fromString(it).toString()).isEqualTo(it)
+            assertThat(it.length in 8..128).isTrue()
+        }
+        assertThat(ids[0]).isNotEqualTo(ids[1])
+        assertThat(bodies[0].getValue("input").jsonObject.keys).containsExactly("question")
     }
 }

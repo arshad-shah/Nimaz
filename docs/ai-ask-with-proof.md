@@ -6,8 +6,8 @@
 > **Update when:** you change the Worker, the capability contract or its schema, the proof
 > resolution, the consent/settings flow, the analytics, or the deployment/secret setup.
 > **Verified by:** review only — plus the Worker's own tests and `SearchLibraryUseCaseTest`.
-> `SUB-06` guards the `nimaz_ai_device` DataStore this feature owns.
-> **Related:** [`SUBSYSTEMS.md` §0.5](SUBSYSTEMS.md#05-datastore-files) for its DataStore,
+> `AiRepositoryImplTest` pins that no persistent identifier goes out with a question.
+> **Related:** [`SUBSYSTEMS.md` §0.5](SUBSYSTEMS.md#05-datastore-files) for the settings it stores,
 > [`NAVIGATION.md` §3.14](NAVIGATION.md#314-search-bookmarks--onboarding) for its routes,
 > [`DOCUMENTATION.md`](DOCUMENTATION.md) for the update contract.
 
@@ -26,7 +26,9 @@ query or an answer. The search input and result cards are unchanged.
 
 When AI is enabled, each submit makes **one** Worker call (`search-assist`):
 
-1. **Ask** — the app sends ONLY the question text. Claude answers from
+1. **Ask** — the only user content the app sends is the question text (the
+   envelope adds a Play Integrity token and a throwaway per-request id — see
+   [Privacy / analytics](#privacy--analytics)). Claude answers from
    mainstream Islamic knowledge and returns (a) the **Quran references** and
    **Hadith references** that support the answer and (b) related **search
    terms** for the local library.
@@ -173,7 +175,7 @@ Layers (Android), with the Gradle module each lives in since #551:
 :core:domain    domain/usecase/SearchLibraryUseCase                 smart multi-word local search (also non-AI path)
 :core:domain    domain/model/{AiModels,CitationId,LibrarySearch}    SearchAssist/HadithRef/Proof/AiError/LibrarySearchResults
 :core:domain    domain/repository/AiRepository                      gateway interface (assist)
-:core:data      data/ai/{AiApiClient,IntegrityTokenProvider,DeviceIdProvider}
+:core:data      data/ai/{AiApiClient,IntegrityTokenProvider}
 :core:data      data/ai/dto/AiDtos                                  wire DTOs (mirror the Worker)
 :core:data      data/repository/AiRepositoryImpl                    error-envelope → AiError mapping
 :core:datastore PreferencesDataStore (AiSettings)                   the opt-in defaults — see below
@@ -209,9 +211,18 @@ JSON object so one envelope serves every capability.
 ### `search-assist` (the single call)
 
 ```json
-{ "capability": "search-assist", "integrityToken": "<token; empty/short → 403>", "deviceId": "…",
-  "input": { "question": "3..500 chars" } }
+{ "capability": "search-assist", "integrityToken": "<token; empty/short → 403>",
+  "deviceId": "<fresh random UUID per request>", "input": { "question": "3..500 chars" } }
 ```
+
+`deviceId` is required by the Worker's envelope schema (`z.string().min(8).max(128)`) but the
+Worker ignores it. The app fills it with a **new `UUID.randomUUID()` on every request** — never
+stored, never reused — so no two questions share an identifier (#723). Until then it was a UUID
+persisted once per install in a `nimaz_ai_device` DataStore, which made every question a user
+ever asked linkable in transit and in edge logs. That file is no longer read or written; on
+installs that had it, it stays on disk as an orphan (there is no established pattern for
+deleting retired DataStore files) and is never backed up, because the backup rules are
+include-only. Dropping the field outright needs a Worker change that relaxes the schema first.
 
 Response (validated against a Zod schema before returning):
 
@@ -403,7 +414,12 @@ rebuild — sources are no longer uploaded, so there is nothing to configure.)
 
 ### Privacy / analytics
 
-Only the question text ever leaves the device. It is **never** sent to
+The question text is the only user content that ever leaves the device, and nothing that
+identifies the install goes with it. The envelope around it carries the
+capability name, a Play Integrity token (a short-lived Google attestation, not an id the app
+stores) and a `deviceId` that is a fresh random UUID per request — required by the Worker's
+schema, ignored by it, and never persisted, so it identifies nothing beyond that one request.
+No install, account or hardware identifier is sent. The question is **never** sent to
 Firebase. `AskViewModel` reports through the injected `Telemetry` seam and logs only
 actions, never content: `featureUsed("ai_ask", "submitted")`,
 `featureUsed("ai_ask", "answered")` and `error("ai_ask", "ask_{slug}")`. The Worker stores

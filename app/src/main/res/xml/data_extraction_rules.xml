@@ -9,7 +9,8 @@
 
     Kept: the user database (prayer history, khatams, bookmarks, tasbih presets and sessions,
     zakat) and the two user-facing preference stores. Not kept: the content database, downloaded
-    audio, Qaida lesson audio and journey, widget state, and nimaz_ai_device (a per-device id).
+    audio, Qaida lesson audio and journey, widget state, and nimaz_ai_device (an orphaned
+    per-install id from builds before #723; nothing writes it any more).
 
     Mirrors backup_rules.xml (Android 11 and lower). BackupRulesTest keeps the two in step.
 -->
