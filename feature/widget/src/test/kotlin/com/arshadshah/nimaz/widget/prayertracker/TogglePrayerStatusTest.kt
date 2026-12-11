@@ -21,6 +21,8 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -44,6 +46,9 @@ class TogglePrayerStatusTest {
     private val repository: PrayerRepository = mockk(relaxed = true)
     private val today by lazy { LocalDate.now().toUtcMidnightMillis() }
 
+    /** The application scope the entry point hands out; [toggle] runs the write to the end on it. */
+    private val testScope = TestScope()
+
     @Before
     fun setUp() {
         WorkManagerTestInitHelper.initializeTestWorkManager(
@@ -53,7 +58,15 @@ class TogglePrayerStatusTest {
         mockkStatic(EntryPointAccessors::class)
         every {
             EntryPointAccessors.fromApplication(any<Context>(), WidgetEntryPoint::class.java)
-        } returns mockk<WidgetEntryPoint> { every { prayerRepository() } returns repository }
+        } returns mockk<WidgetEntryPoint> {
+            every { prayerRepository() } returns repository
+            every { applicationScope() } returns testScope
+        }
+    }
+
+    private fun toggle(prayer: PrayerName) {
+        togglePrayerStatus(context, prayer)
+        testScope.advanceUntilIdle()
     }
 
     @After
@@ -80,9 +93,9 @@ class TogglePrayerStatusTest {
             record(PrayerStatus.NOT_PRAYED)
         val prayedAt = slot<Long?>()
 
-        togglePrayerStatus(context, PrayerName.ASR)
+        toggle(PrayerName.ASR)
 
-        coVerify(timeout = 5_000) {
+        coVerify {
             repository.updatePrayerStatus(
                 date = today,
                 prayerName = PrayerName.ASR,
@@ -101,9 +114,9 @@ class TogglePrayerStatusTest {
             record(PrayerStatus.PRAYED)
         val prayedAt = slot<Long?>()
 
-        togglePrayerStatus(context, PrayerName.ASR)
+        toggle(PrayerName.ASR)
 
-        coVerify(timeout = 5_000) {
+        coVerify {
             repository.updatePrayerStatus(
                 date = today,
                 prayerName = PrayerName.ASR,
@@ -125,9 +138,9 @@ class TogglePrayerStatusTest {
         coEvery { repository.getPrayerRecord(today, PrayerName.FAJR) } returns null
         val prayedAt = slot<Long?>()
 
-        togglePrayerStatus(context, PrayerName.FAJR)
+        toggle(PrayerName.FAJR)
 
-        coVerify(timeout = 5_000) {
+        coVerify {
             repository.updatePrayerStatus(
                 date = today,
                 prayerName = PrayerName.FAJR,
@@ -145,18 +158,12 @@ class TogglePrayerStatusTest {
     fun `the tile is refreshed after the write`() {
         coEvery { repository.getPrayerRecord(any(), any()) } returns null
 
-        togglePrayerStatus(context, PrayerName.ISHA)
+        toggle(PrayerName.ISHA)
 
-        coVerify(timeout = 5_000) { repository.updatePrayerStatus(any(), any(), any(), any(), any()) }
-        // The refresh is enqueued on the IO thread *after* the write returns, so seeing the
-        // write does not mean the work is queued yet: wait for it rather than racing it.
-        val workManager = WorkManager.getInstance(context)
-        val deadline = System.currentTimeMillis() + 5_000
-        var work = workManager.getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
-        while (work.isEmpty() && System.currentTimeMillis() < deadline) {
-            Thread.sleep(20)
-            work = workManager.getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
-        }
+        coVerify { repository.updatePrayerStatus(any(), any(), any(), any(), any()) }
+        // The refresh is enqueued *after* the write returns; [toggle] has run both.
+        val work = WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
         assertThat(work).isNotEmpty()
     }
 
@@ -168,9 +175,9 @@ class TogglePrayerStatusTest {
     fun `a repository failure is reported rather than crashing the launcher`() {
         coEvery { repository.getPrayerRecord(any(), any()) } throws IllegalStateException("locked")
 
-        togglePrayerStatus(context, PrayerName.MAGHRIB)
+        toggle(PrayerName.MAGHRIB)
 
-        coVerify(timeout = 5_000) { repository.getPrayerRecord(any(), any()) }
+        coVerify { repository.getPrayerRecord(any(), any()) }
         coVerify(exactly = 0) { repository.insertPrayerRecord(any()) }
         coVerify(exactly = 0) { repository.updatePrayerStatus(any(), any(), any(), any(), any()) }
     }

@@ -62,7 +62,7 @@ class ChangeLocationUseCaseTest {
 
     private val useCase = ChangeLocationUseCase(
         locationSettings,
-        RescheduleNotificationsUseCase(settings, scheduler),
+        RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
     @Test

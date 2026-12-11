@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.LocaleHelper
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
@@ -32,8 +33,6 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -63,7 +62,15 @@ class BootReceiver : BroadcastReceiver() {
     @Inject
     lateinit var adhanAudioManager: AdhanAudioManager
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    /**
+     * Where [onReceive] runs its work. The application scope (fix 10 of the audit) rather than a
+     * scope of its own: a receiver instance is thrown away after every broadcast, so a scope built
+     * here was never cancelled anyway — and one built here ran on real threads that no test could
+     * drive. Tests set a `TestScope` and `advanceUntilIdle()` instead of sleeping.
+     */
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
     /**
      * Hands the work to a coroutine **inside a `goAsync()` window**, and finishes it in `finally`.
@@ -80,7 +87,7 @@ class BootReceiver : BroadcastReceiver() {
      */
     override fun onReceive(context: Context, intent: Intent) {
         val pending: PendingResult? = goAsync()
-        scope.launch {
+        applicationScope.launch {
             try {
                 withTimeout(RECEIVER_BUDGET_MS) { handle(context, intent) }
             } catch (timeout: TimeoutCancellationException) {

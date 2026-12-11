@@ -69,7 +69,7 @@ class PrayerReschedulerTest {
     // The real use case over the fake settings: what is under test is that the reboot path
     // reaches the scheduler with every value the user set, and the use case is that path.
     private fun rescheduler() =
-        PrayerRescheduler(RescheduleNotificationsUseCase(settings, scheduler))
+        PrayerRescheduler(RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined))
 
     /**
      * S1: the reboot and midnight paths used to pass only seven of the eleven values, so the

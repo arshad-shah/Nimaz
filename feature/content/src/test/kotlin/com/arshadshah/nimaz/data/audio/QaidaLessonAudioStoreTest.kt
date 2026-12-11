@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.presentation.screens.qaida.qaidaLessonContent
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -22,7 +23,7 @@ class QaidaLessonAudioStoreTest {
     private val root get() = File(context.filesDir, "qaida_lessons")
     private val directory get() = File(root, "1/$fingerprint")
     private lateinit var store: QaidaLessonAudioStore
-    @Before fun clean() { root.deleteRecursively(); store = QaidaLessonAudioStore(context) }
+    @Before fun clean() { root.deleteRecursively(); store = QaidaLessonAudioStore(context, Dispatchers.Unconfined) }
     private fun cached(change: (JSONObject) -> Unit = {}) {
         directory.mkdirs()
         val clips = JSONArray()
@@ -40,7 +41,7 @@ class QaidaLessonAudioStoreTest {
     @Test fun `complete cached lesson works without an endpoint including after process recreation`() = runTest {
         cached()
         assertThat(store.prepare(content)).isTrue()
-        val recreated = QaidaLessonAudioStore(context)
+        val recreated = QaidaLessonAudioStore(context, Dispatchers.Unconfined)
         assertThat(recreated.prepare(content)).isTrue()
         assertThat(recreated.resolve(cells.first().audioKey)?.isFile).isTrue()
     }

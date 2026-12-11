@@ -11,6 +11,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +45,13 @@ class AdhanDownloadServiceTest {
     /** Which (sound, isFajr) pairs are on disk right now. */
     private val onDisk = mutableSetOf<Pair<AdhanSound, Boolean>>()
 
+    /**
+     * Stand in for the application scope and the IO dispatcher, so a download runs when the test
+     * says — `advanceUntilIdle()` — rather than on a real thread the test has to poll.
+     */
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
+
     /** Which downloads this test lets succeed. Replaced per test. */
     private var downloadSucceeds: (Pair<AdhanSound, Boolean>) -> Boolean = { true }
 
@@ -66,7 +76,11 @@ class AdhanDownloadServiceTest {
             if (downloadSucceeds(key)) { onDisk += key; true } else false
         }
         TestEntryPointApplication.Injector.reset()
-        TestEntryPointApplication.Injector.adhanDownload = { it.adhanAudioManager = audioManager }
+        TestEntryPointApplication.Injector.adhanDownload = {
+            it.adhanAudioManager = audioManager
+            it.applicationScope = testScope
+            it.ioDispatcher = testDispatcher
+        }
     }
 
     private fun start(intent: Intent?): ServiceController<AdhanDownloadService> =
@@ -246,19 +260,12 @@ class AdhanDownloadServiceTest {
         assertThat(fellBack).isTrue()
     }
 
+    /** Run the download to the end, then require the notification it left to mention [fragment]. */
     private fun awaitNotificationContaining(fragment: String) {
-        repeat(300) {
-            val n = shadowOf(notificationManager)
-                .getNotification(AdhanDownloadService.NOTIFICATION_ID)
-            val text = (n?.extras?.getString(android.app.Notification.EXTRA_TITLE).orEmpty() + " " +
-                n?.extras?.getString(android.app.Notification.EXTRA_TEXT).orEmpty())
-            if (text.contains(fragment)) return
-            Thread.sleep(10)
+        testScope.advanceUntilIdle()
+        val text = runCatching { latestText() }.getOrDefault("<none>")
+        if (!text.contains(fragment)) {
+            throw AssertionError("no notification containing \"$fragment\"; last was \"$text\"")
         }
-        throw AssertionError(
-            "no notification containing \"$fragment\" within 3s; last was \"${
-                runCatching { latestText() }.getOrDefault("<none>")
-            }\""
-        )
     }
 }

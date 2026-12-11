@@ -30,6 +30,9 @@ import io.mockk.mockk
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Before
 import org.junit.Test
 import com.arshadshah.nimaz.presentation.theme.NimazColors
@@ -53,8 +56,10 @@ import org.robolectric.shadows.ShadowBroadcastPendingResult
  * Hilt application. [TestEntryPointApplication] is the smallest thing that satisfies that,
  * so these tests drive the real `onReceive` and read back what Android was asked to do.
  *
- * The receiver launches its work on `Dispatchers.IO`, so each assertion waits for the effect
- * rather than assuming it has already landed — see [awaitNotification] / [awaitNothing].
+ * The receiver launches its work on the injected application scope, which these tests replace
+ * with a [TestScope]: [receive] runs the coroutine to completion with `advanceUntilIdle()`, so
+ * every assertion reads a settled result. These tests used to poll a real `Dispatchers.IO`
+ * thread with `Thread.sleep` — slow, and a flake whenever the machine was busy.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestEntryPointApplication::class, sdk = [34])
@@ -85,6 +90,9 @@ class BootReceiverTest {
     private val khatamReminderEnabled = MutableStateFlow(true)
     private val appLanguage = MutableStateFlow("")
     private val worshipEnabled = mutableMapOf<String, MutableStateFlow<Boolean>>()
+
+    /** Stands in for the application scope; virtual time, so the receive budget costs nothing. */
+    private val testScope = TestScope()
 
     @Before
     fun setUp() {
@@ -144,6 +152,7 @@ class BootReceiverTest {
             receiver.prayerRescheduler = rescheduler
             receiver.khatamRepository = khatamRepository
             receiver.adhanAudioManager = adhanAudioManager
+            receiver.applicationScope = testScope
         }
     }
 
@@ -162,7 +171,10 @@ class BootReceiverTest {
         showTranslation = true,
     )
 
-    private fun receive(intent: Intent) = BootReceiver().onReceive(context, intent)
+    private fun receive(intent: Intent) {
+        BootReceiver().onReceive(context, intent)
+        testScope.advanceUntilIdle()
+    }
 
     private fun prayerIntent(
         type: String = "DHUHR",
@@ -179,18 +191,13 @@ class BootReceiverTest {
         leadMinutes?.let { putExtra(PrayerNotificationScheduler.EXTRA_REMINDER_MINUTES, it) }
     }
 
-    /** Wait for the receiver's `Dispatchers.IO` coroutine to post [id], or fail saying it never did. */
-    private fun awaitNotification(id: Int): Notification {
-        repeat(200) {
-            shadowOf(notificationManager).getNotification(id)?.let { return it }
-            Thread.sleep(10)
-        }
-        throw AssertionError("no notification with id $id was posted within 2s")
-    }
+    /** The notification [receive] posted as [id], or a failure saying it never did. */
+    private fun awaitNotification(id: Int): Notification =
+        shadowOf(notificationManager).getNotification(id)
+            ?: throw AssertionError("no notification with id $id was posted")
 
-    /** Give the coroutine a fair chance to post, then assert it did not. */
+    /** [receive] has already run the handler to the end; assert it posted nothing. */
     private fun awaitNothing() {
-        Thread.sleep(300)
         assertThat(shadowOf(notificationManager).allNotifications).isEmpty()
     }
 
@@ -653,13 +660,9 @@ class BootReceiverTest {
             )
         }
 
-    private fun awaitStartedService(): Intent {
-        repeat(200) {
-            shadowOf(context as Application).nextStartedService?.let { return it }
-            Thread.sleep(10)
-        }
-        throw AssertionError("no service was started within 2s")
-    }
+    private fun awaitStartedService(): Intent =
+        shadowOf(context as Application).nextStartedService
+            ?: throw AssertionError("no service was started")
 
     private fun record(name: PrayerName, status: PrayerStatus) = PrayerRecord(
         id = name.ordinal.toLong(),
@@ -746,6 +749,8 @@ class BootReceiverTest {
         receiver.onReceive(context, prayerIntent(type = "DHUHR", name = "Dhuhr"))
 
         assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        assertThat(finished.isDone).isFalse()
+        testScope.advanceUntilIdle()
         // Wait for the *listener*, not the future. A future releases `get()` waiters before it
         // runs its listeners, so `get()` could return while the listener had not yet written
         // what it saw — and the assertion read null. That was this test's flake.
@@ -774,6 +779,8 @@ class BootReceiverTest {
         receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertThat(shadowOf(receiver).wentAsync()).isTrue()
+        assertThat(finished.isDone).isFalse()
+        testScope.advanceUntilIdle()
         // The listener, not the future: see the prayer-alarm test above for the race.
         assertThat(listenerRan.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
         assertThat(reArmedWhenFinished.get()).isTrue()
@@ -791,9 +798,14 @@ class BootReceiverTest {
 
         receiver.onReceive(context, Intent(PrayerNotificationScheduler.ACTION_MIDNIGHT_RESCHEDULE))
 
+        // Virtual time: the budget elapses on the test scheduler, not the wall clock. The
+        // broadcast is still open one tick before it runs out, and closed once it has.
+        testScope.advanceTimeBy(BootReceiver.RECEIVER_BUDGET_MS - 1)
+        assertThat(finishedFuture(pending).isDone).isFalse()
+        testScope.advanceUntilIdle()
+        assertThat(finishedFuture(pending).isDone).isTrue()
         // BootReceiver.RECEIVER_BUDGET_MS is under Android's 10 s foreground-broadcast limit.
-        finishedFuture(pending)
-            .get(15, java.util.concurrent.TimeUnit.SECONDS)
+        assertThat(BootReceiver.RECEIVER_BUDGET_MS).isLessThan(10_000L)
     }
 
     private companion object {

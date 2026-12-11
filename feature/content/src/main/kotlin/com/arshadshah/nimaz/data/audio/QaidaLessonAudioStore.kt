@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.data.audio
 
 import android.content.Context
+import com.arshadshah.nimaz.core.common.IoDispatcher
 import com.arshadshah.nimaz.domain.model.QaidaLessonContent
 import com.arshadshah.nimaz.feature.content.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -12,7 +13,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -24,6 +25,8 @@ import org.json.JSONObject
 @Singleton
 class QaidaLessonAudioStore @Inject constructor(
     @ApplicationContext private val context: Context,
+    /** Where the file and network work runs; injected so a test's scheduler drives it. */
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val lock = Mutex()
     private val resolved = ConcurrentHashMap<String, File>()
@@ -34,7 +37,7 @@ class QaidaLessonAudioStore @Inject constructor(
         content: QaidaLessonContent,
         refresh: Boolean = false,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(ioDispatcher) {
         lock.withLock {
             val cells = content.lines.flatMap { it.cells }.sortedBy { it.id }
             cells.forEach { resolved.remove(it.audioKey) }
@@ -115,10 +118,10 @@ class QaidaLessonAudioStore @Inject constructor(
         }
     }
 
-    suspend fun clear() = withContext(Dispatchers.IO) {
+    suspend fun clear() = withContext(ioDispatcher) {
         lock.withLock { resolved.clear(); root.deleteRecursively(); Unit }
     }
-    suspend fun sizeBytes(): Long = withContext(Dispatchers.IO) {
+    suspend fun sizeBytes(): Long = withContext(ioDispatcher) {
         lock.withLock { if (root.exists()) root.walkTopDown().filter { it.isFile }.sumOf { it.length() } else 0L }
     }
 

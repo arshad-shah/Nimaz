@@ -11,7 +11,8 @@ import android.net.Uri
 import android.util.Log
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import com.arshadshah.nimaz.core.common.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +38,9 @@ sealed class DownloadState {
 
 @Singleton
 class AdhanAudioManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    /** Where a download runs; injected so a test's scheduler drives it. */
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     companion object {
         /** A temp file untouched this long belongs to a download that died, not one in flight. */
@@ -234,7 +237,7 @@ class AdhanAudioManager @Inject constructor(
         // all ask for the same file at once; they used to share one `.tmp` and delete or rename
         // it out from under each other ("Failed to save file", a half-written adhan, a row stuck
         // on Downloading). The second caller now waits, then finds the file already there.
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val fileName = sound.getFileName(isFajr)
             val outputFile = File(adhanDir, fileName)
             val tempFile = File(adhanDir, "${fileName}.tmp")

@@ -73,7 +73,8 @@ class RescheduleNotificationsUseCaseTest {
         every { settings.prayerReminderMinutes(any()) } returns flowOf(0)
     }
 
-    private fun useCase() = RescheduleNotificationsUseCase(settings, scheduler)
+    private fun useCase() =
+        RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined)
 
     @Test
     fun `a prayer switched off is not re-armed`() = runTest {

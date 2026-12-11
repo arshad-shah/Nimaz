@@ -787,9 +787,12 @@ Three things stayed in `:app` for reasons worth knowing:
   (which need neither) moved to `DataBindingsModule` and `UseCaseModule`, and `AiModule` lost its
   `AiRepository` passthrough the same way: a `@Provides fun x(impl: XImpl): X = impl` in `:app` is
   rule 5 broken in the shape that looks most harmless.
-- **`TimeModule`**'s three `@Provides` are `Dispatchers.IO`, `Dispatchers.Default` and a `Clock`,
-  qualified by annotations in `:core:common` — which does not apply `nimaz.android.hilt`. Adding a
-  KSP processor to a module for three JVM values costs more build time than the tidiness is worth.
+- **`TimeModule`**'s `@Provides` are the three dispatchers (`@IoDispatcher`, `@DefaultDispatcher`,
+  `@MainDispatcher`), the `@ApplicationScope` `CoroutineScope` and a `Clock`, qualified by
+  annotations declared in `:core:domain` under the `core.common` package (they moved down from
+  `:core:common` so a use case could inject `@IoDispatcher`; `:core:common` re-exports
+  `:core:domain`, so no import changed). Adding a KSP processor to a module for five JVM values
+  costs more build time than the tidiness is worth.
 - **`ContentArtifactModule`** is new, and exists only to pass `BuildConfig.CONTENT_ARTIFACT_SHA256`
   across the boundary behind `@InstalledContentArtifact`, so `DatabaseModule` could move. The same
   inversion `IntegrityTokenProvider` uses for the Play Integrity project number.
@@ -945,6 +948,41 @@ Hijri conversions plus a filter per day there. Inject
 injected rather than `Dispatchers.Default` directly, because a test that substitutes its own
 scheduler stays deterministic, and one that does not has nothing for `advanceUntilIdle()` to
 wait on.
+
+#### Work that outlives its caller runs on `@ApplicationScope`; no class builds a scope
+
+**`TimeModule.provideApplicationScope` is the only `CoroutineScope(...)` production code
+constructs** — `SupervisorJob() + @IoDispatcher`, a singleton. Eight classes used to build their own
+(`BootReceiver`, `AppInitializer`, `AdhanDownloadService`, `QuranAudioManager`,
+`QuranAudioService`, `WidgetSettingsWatcher`, and the two fire-and-forget widget launches), and
+`NearbyConnectionsManager` started a raw `Thread`. Nothing cancelled most of them, and none could
+be driven by a test: their tests polled real threads with `Thread.sleep` — 16 sleeps, one a flat
+half second — and were slow and flaky in proportion.
+
+The rule, by kind of class:
+
+- **A `@Singleton` or a receiver whose work just has to finish** injects
+  `@ApplicationScope scope: CoroutineScope` and launches on it (`AppInitializer`,
+  `WidgetSettingsWatcher`, `NearbyConnectionsManager`; `BootReceiver` by field injection, inside
+  its `goAsync()` window).
+- **A class that must cancel its own work** — a `Service` in `onDestroy`, the Quran player —
+  takes `applicationScope.childScope(dispatcher)` (`core.common.childScope`): a `SupervisorJob`
+  parented to the application scope, so cancelling it stops that class's coroutines and nothing
+  else. A `Service` builds it `by lazy`, because its fields are injected in `super.onCreate()`.
+- **Something Hilt cannot inject** (a Glance widget, `WidgetTickReceiver`) asks
+  `WidgetEntryPoint.applicationScope()`.
+- **A `withContext` hop** takes an injected `@IoDispatcher` / `@DefaultDispatcher` /
+  `@MainDispatcher`, never `Dispatchers.*` inline — `HttpAyahAudioDownloader`, `AdhanAudioManager`,
+  `QaidaLessonAudioStore`, `RescheduleNotificationsUseCase`. The one exception is an `object`
+  called from a composable, which has nothing to inject: `ContentShareManager.shareBranded` and
+  `TafseerPdfExporter.exportOffMain` take the dispatcher as a **parameter** whose default is
+  production's, so a test can still pass its own.
+
+In a test, hand the class a `TestScope` (and the same `StandardTestDispatcher` for its dispatcher
+parameters) and call `advanceUntilIdle()`; virtual time means a `withTimeout(9_000)` costs nothing.
+A scope injected into a class must **not** be `runTest`'s own: its job would then wait on any
+endless collection the class starts. Use `backgroundScope` or a separate `TestScope(dispatcher)`.
+`ChildScopeTest` pins the parent/child cancellation contract.
 
 #### A throwable's `message` is a diagnostic, never UI copy
 

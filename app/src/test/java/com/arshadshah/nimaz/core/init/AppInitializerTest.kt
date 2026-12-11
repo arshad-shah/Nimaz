@@ -24,6 +24,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,8 +42,10 @@ import org.robolectric.annotation.Config
  * read is stuck. It was at 0% — nothing had ever run it — so neither the happy path nor the
  * timeout had any witness.
  *
- * The tests wait on `isReady` rather than on a dispatcher, because the initializer owns its own
- * `Dispatchers.IO` scope by design.
+ * The initializer runs on the injected application scope, which these tests replace with a
+ * [TestScope]: `advanceUntilIdle()` runs start-up to the end in virtual time, so even the 5 second
+ * budget costs nothing. They used to poll `isReady` against a real `Dispatchers.IO` scope with
+ * `Thread.sleep`, including a flat half-second wait.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
@@ -53,6 +58,9 @@ class AppInitializerTest {
     private lateinit var announcementBootstrap: AnnouncementBootstrap
     private lateinit var userDataMigrator: UserDataMigrator
     private lateinit var widgetSettingsWatcher: WidgetSettingsWatcher
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val testScope = TestScope(testDispatcher)
 
     private val appLanguage = MutableStateFlow("")
     private val userPreferences = MutableStateFlow(prefs())
@@ -95,18 +103,20 @@ class AppInitializerTest {
     private fun initializer() = AppInitializer(
         context = context,
         preferencesDataStore = preferences,
-        prayerRescheduler = PrayerRescheduler(RescheduleNotificationsUseCase(preferences, scheduler)),
+        prayerRescheduler = PrayerRescheduler(
+            RescheduleNotificationsUseCase(preferences, scheduler, testDispatcher)
+        ),
         adhanAudioManager = adhanAudioManager,
         announcementBootstrap = announcementBootstrap,
         userDataMigrator = userDataMigrator,
         widgetSettingsWatcher = widgetSettingsWatcher,
+        scope = testScope,
     )
 
-    /** Startup is on `Dispatchers.IO` by design, so wait for the flag rather than a scheduler. */
-    private fun AppInitializer.initializeAndWait(timeoutMs: Long = 10_000) {
+    /** Start up and run it to the end on the test scheduler. */
+    private fun AppInitializer.initializeAndWait() {
         initialize()
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (!isReady.value && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        testScope.advanceUntilIdle()
         assertThat(isReady.value).isTrue()
     }
 
@@ -137,7 +147,9 @@ class AppInitializerTest {
 
         initializer.initialize()
 
-        verify(timeout = 2_000) { widgetSettingsWatcher.start() }
+        // Before the timed block has run at all: the watcher is not waiting on it.
+        verify { widgetSettingsWatcher.start() }
+        assertThat(initializer.isReady.value).isFalse()
     }
 
     // ── A start with no screen (D9) ─────────────────────────────────────────────
@@ -154,9 +166,9 @@ class AppInitializerTest {
         val initializer = initializer()
 
         initializer.initializeProcess()
-        Thread.sleep(500)
+        testScope.advanceUntilIdle()
 
-        coVerify(timeout = 2_000) { preferences.migratePrayerNotificationPreferences() }
+        coVerify { preferences.migratePrayerNotificationPreferences() }
         verify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(), longitude = any(), notificationsEnabled = any(),
@@ -176,12 +188,9 @@ class AppInitializerTest {
         appLanguage.value = "ar"
 
         initializer().initializeProcess()
+        testScope.advanceUntilIdle()
 
-        val deadline = System.currentTimeMillis() + 5_000
         val localeManager = context.getSystemService(android.app.LocaleManager::class.java)
-        while (localeManager.applicationLocales.toLanguageTags() != "ar" &&
-            System.currentTimeMillis() < deadline
-        ) Thread.sleep(10)
         assertThat(localeManager.applicationLocales.toLanguageTags()).isEqualTo("ar")
     }
 
@@ -193,7 +202,7 @@ class AppInitializerTest {
 
         initializer.initializeAndWait()
         initializer.initialize()
-        Thread.sleep(300)
+        testScope.advanceUntilIdle()
 
         verify(exactly = 1) { announcementBootstrap.initialize() }
         verify(exactly = 1) { widgetSettingsWatcher.start() }
@@ -212,9 +221,11 @@ class AppInitializerTest {
         }
         val initializer = initializer()
 
-        initializer.initializeAndWait(timeoutMs = 20_000)
+        initializer.initializeAndWait()
 
         assertThat(initializer.isReady.value).isTrue()
+        // Released at the budget, in virtual time — not after the minute the task would take.
+        assertThat(testScope.testScheduler.currentTime).isLessThan(60_000L)
     }
 
     @Test

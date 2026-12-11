@@ -19,12 +19,15 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.arshadshah.nimaz.MainActivity
 import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.common.ApplicationScope
+import com.arshadshah.nimaz.core.common.MainDispatcher
+import com.arshadshah.nimaz.core.common.childScope
 import com.arshadshah.nimaz.core.ui.R as CoreUiR
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -40,7 +43,19 @@ class QuranAudioService : Service() {
     @Inject
     lateinit var audioManager: QuranAudioManager
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
+    @Inject
+    @MainDispatcher
+    lateinit var mainDispatcher: CoroutineDispatcher
+
+    /**
+     * A main-thread child of the application scope, cancelled in [onDestroy]. Lazy because the
+     * fields above are injected in `super.onCreate()`.
+     */
+    private val serviceScope by lazy { applicationScope.childScope(mainDispatcher) }
     private var stateCollectorJob: Job? = null
     private var mediaSession: MediaSession? = null
 
@@ -278,6 +293,7 @@ class QuranAudioService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stateCollectorJob?.cancel()
+        serviceScope.cancel()
         releaseMediaSession()
     }
 }

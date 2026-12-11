@@ -59,9 +59,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.components.organisms.TafseerPageContent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,10 +95,12 @@ fun TafseerScreen(
         val surahName = state.surahName
         val sourceLabel = state.selectedSource.displayName
         val highlights = state.highlights
-        scope.launch(Dispatchers.Default) {
+        // The scope is the composition's (main thread): the PDF is built on a background
+        // dispatcher inside `exportOffMain`, and the chooser is launched back here.
+        scope.launch {
             val startedAt = System.nanoTime()
             runCatchingCancellable {
-                val file = TafseerPdfExporter.export(
+                val file = TafseerPdfExporter.exportOffMain(
                     context = context,
                     surahName = surahName,
                     ayah = ayah,
@@ -108,13 +108,11 @@ fun TafseerScreen(
                     tafseerText = tafseer.text,
                     highlights = highlights
                 )
-                withContext(Dispatchers.Main) {
-                    ContentShareManager.shareFile(
-                        context,
-                        file,
-                        mimeType = "application/pdf",
-                    )
-                }
+                ContentShareManager.shareFile(
+                    context,
+                    file,
+                    mimeType = "application/pdf",
+                )
             }.onSuccess {
                 viewModel.onEvent(
                     TafseerEvent.ExportCompleted((System.nanoTime() - startedAt) / 1_000_000)

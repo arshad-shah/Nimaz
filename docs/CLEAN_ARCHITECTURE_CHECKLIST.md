@@ -344,6 +344,25 @@ path also catches `CancellationException`.
   **Detect:** a `catch (e: Exception)` or `runCatching {` in a `suspend fun` or a `launch` block
   with no `CancellationException` catch in the lines above it.
 
+### AP-7.18 · A class that builds its own `CoroutineScope` or names `Dispatchers.*`
+
+- [x] ~~**Self-built scopes and hard-coded dispatchers.** Eight classes built a
+  `CoroutineScope(Dispatchers.X …)` (`BootReceiver`, `AppInitializer`, `AdhanDownloadService`,
+  `QuranAudioManager`, `QuranAudioService`, `WidgetSettingsWatcher`, `WidgetTickReceiver`,
+  `togglePrayerStatus`), `NearbyConnectionsManager` started a raw `Thread`, and eight more hopped to
+  `Dispatchers.IO/Default/Main` inline. No test could drive any of it, so 16 `Thread.sleep` calls
+  in unit tests waited it out.~~ **Resolved** (audit PR C, fix 10): one `@ApplicationScope`
+  provided by `TimeModule`, `childScope(...)` for work that must be cancelled, injected
+  `@IoDispatcher`/`@DefaultDispatcher`/`@MainDispatcher` for hops — see `ARCHITECTURE.md` §6,
+  *"Work that outlives its caller runs on `@ApplicationScope`"*. `Thread.sleep` is gone from unit
+  tests. (`LibraryRepositoryImpl`'s `Dispatchers.IO` is left to the open PR that rewrites it.)
+  **Detect a regression:**
+  `grep -rn "CoroutineScope(" --include=*.kt app core feature | grep /src/main/ | grep -v rememberCoroutineScope`
+  — only `TimeModule` (and KDoc); `grep -rn "Dispatchers\.\(IO\|Default\|Main\)" --include=*.kt app core feature | grep /src/main/`
+  — only `TimeModule`, the two composable-facing default parameters, comments, and
+  `LibraryRepositoryImpl`; `grep -rn "Thread.sleep" --include=*.kt app/src/test core/*/src/test feature/*/src/test`
+  — empty.
+
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
 A ViewModel holding the application `Context` can reach the entire platform — system services,

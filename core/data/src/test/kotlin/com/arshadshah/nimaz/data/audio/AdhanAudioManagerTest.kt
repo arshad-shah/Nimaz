@@ -48,7 +48,8 @@ class AdhanAudioManagerTest {
         context = ApplicationProvider.getApplicationContext()
         adhanDir = File(context.filesDir, "adhan")
         adhanDir.deleteRecursively()
-        manager = AdhanAudioManager(context)
+        // Unconfined: the file work runs inline on the test thread, so nothing is left in flight.
+        manager = AdhanAudioManager(context, kotlinx.coroutines.Dispatchers.Unconfined)
     }
 
     // ── what counts as downloaded ─────────────────────────────────────────────

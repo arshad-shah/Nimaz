@@ -334,6 +334,27 @@
    {
     "component": "SingletonComponent",
     "declaredIn": ":app",
+    "dependsOn": [
+     "CoroutineDispatcher"
+    ],
+    "dependsOnFqn": [
+     null
+    ],
+    "diModule": "TimeModule",
+    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/TimeModule.kt",
+    "function": "provideApplicationScope",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": "@ApplicationScope",
+    "type": "CoroutineScope",
+    "typeFqn": null,
+    "typeText": "CoroutineScope",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":app",
     "dependsOn": [],
     "dependsOnFqn": [],
     "diModule": "TimeModule",
@@ -377,6 +398,23 @@
     "implementationFqn": null,
     "kind": "provides",
     "qualifier": "@IoDispatcher",
+    "type": "CoroutineDispatcher",
+    "typeFqn": null,
+    "typeText": "CoroutineDispatcher",
+    "via": "factory"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":app",
+    "dependsOn": [],
+    "dependsOnFqn": [],
+    "diModule": "TimeModule",
+    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/TimeModule.kt",
+    "function": "provideMainDispatcher",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": "@MainDispatcher",
     "type": "CoroutineDispatcher",
     "typeFqn": null,
     "typeText": "CoroutineDispatcher",
@@ -9527,7 +9565,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6539,
+   "lines": 6616,
    "manifest": {
     "components": 8,
     "present": true
@@ -9574,8 +9612,8 @@
    },
    "dir": "core/common",
    "kind": "core",
-   "ktFiles": 19,
-   "lines": 2144,
+   "ktFiles": 18,
+   "lines": 2111,
    "manifest": {
     "components": 0,
     "present": true
@@ -9596,7 +9634,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8512,
+   "lines": 8523,
    "manifest": {
     "components": 0,
     "present": true
@@ -9663,8 +9701,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 133,
-   "lines": 13207,
+   "ktFiles": 134,
+   "lines": 13277,
    "manifest": {
     "components": 0,
     "present": false
@@ -9731,7 +9769,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 164,
-   "lines": 33511,
+   "lines": 33522,
    "manifest": {
     "components": 0,
     "present": false
@@ -9797,7 +9835,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 68,
-   "lines": 11370,
+   "lines": 11373,
    "manifest": {
     "components": 0,
     "present": false
@@ -9882,7 +9920,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 86,
-   "lines": 23776,
+   "lines": 23794,
    "manifest": {
     "components": 0,
     "present": false
@@ -9990,7 +10028,7 @@
    "dir": "feature/widget",
    "kind": "feature",
    "ktFiles": 39,
-   "lines": 3731,
+   "lines": 3749,
    "manifest": {
     "components": 7,
     "present": true

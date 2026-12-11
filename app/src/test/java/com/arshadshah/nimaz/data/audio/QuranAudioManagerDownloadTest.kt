@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -97,7 +98,7 @@ class QuranAudioManagerDownloadTest {
     @Test
     fun `cancelling the download stops further progress writes`() = runTest(dispatcher) {
         val downloader = SlowDownloader(millis = 1_000)
-        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah)
+        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
 
         val job = launch { manager.downloadAllAyahs(playlist(20)) }
 
@@ -117,7 +118,7 @@ class QuranAudioManagerDownloadTest {
     @Test
     fun `cancelling the download stops the transfers themselves`() = runTest(dispatcher) {
         val downloader = SlowDownloader(millis = 1_000)
-        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah)
+        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
 
         val job = launch { manager.downloadAllAyahs(playlist(20)) }
         advanceTimeBy(2_500)
@@ -138,7 +139,7 @@ class QuranAudioManagerDownloadTest {
     @Test
     fun `at most five downloads are in flight at once`() = runTest(dispatcher) {
         val downloader = BlockingDownloader()
-        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah)
+        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
 
         val job = launch { manager.downloadAllAyahs(playlist(20)) }
         advanceUntilIdle()
@@ -151,7 +152,7 @@ class QuranAudioManagerDownloadTest {
 
     @Test
     fun `an empty playlist reports nothing to download`() = runTest(dispatcher) {
-        val manager = QuranAudioManager(context, SlowDownloader(millis = 0), dispatcher, NoNextSurah)
+        val manager = QuranAudioManager(context, SlowDownloader(millis = 0), dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
 
         manager.downloadAllAyahs(emptyList())
         advanceUntilIdle()
@@ -162,7 +163,7 @@ class QuranAudioManagerDownloadTest {
     @Test
     fun `a completed download reports full progress`() = runTest(dispatcher) {
         val downloader = SlowDownloader(millis = 10)
-        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah)
+        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
 
         manager.downloadAllAyahs(playlist(3))
         advanceUntilIdle()

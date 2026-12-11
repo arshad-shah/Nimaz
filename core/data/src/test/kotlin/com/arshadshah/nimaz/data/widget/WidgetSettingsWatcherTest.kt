@@ -13,6 +13,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -60,8 +61,11 @@ class WidgetSettingsWatcherTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** A scope apart from `runTest`'s own (whose job would wait on the endless collection). */
+    private val applicationScope = TestScope(dispatcher)
+
     private fun watcher() =
-        WidgetSettingsWatcher(prayerRepository, settingsRepository, refresher, dispatcher)
+        WidgetSettingsWatcher(prayerRepository, settingsRepository, refresher, applicationScope)
 
     /**
      * Collection starts at app launch, and the value it starts on is the one the widgets were

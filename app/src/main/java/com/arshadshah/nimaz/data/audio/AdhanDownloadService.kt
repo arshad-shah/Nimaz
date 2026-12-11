@@ -15,11 +15,13 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.R as AppR
+import com.arshadshah.nimaz.core.common.ApplicationScope
+import com.arshadshah.nimaz.core.common.IoDispatcher
+import com.arshadshah.nimaz.core.common.childScope
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,7 +36,21 @@ class AdhanDownloadService : Service() {
     @Inject
     lateinit var adhanAudioManager: AdhanAudioManager
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
+    /**
+     * A child of the application scope, so [onDestroy] can cancel this service's downloads and
+     * nothing else. Lazy because the fields above are injected in `super.onCreate()`. Built here
+     * rather than as `CoroutineScope(Dispatchers.IO)`, which ran on real threads a test could only
+     * wait out with `Thread.sleep`.
+     */
+    private val serviceScope by lazy { applicationScope.childScope(ioDispatcher) }
     private var notificationManager: NotificationManager? = null
 
     companion object {
