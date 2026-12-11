@@ -1,8 +1,9 @@
 package com.arshadshah.nimaz.core.util
 
 import android.content.Context
-import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.KhatamPace
+import java.time.Clock
 import java.time.LocalTime
 
 /**
@@ -11,112 +12,34 @@ import java.time.LocalTime
  */
 object NotificationContentHelper {
 
-    // Islamic greetings
-    private val islamicGreetings = listOf(
-        "As-salamu alaykum",
-        "Peace be upon you",
-        "Bismillah"
-    )
+    // Every line a user reads comes from string resources, so it follows the app's language.
+    // These were English literals (D10): a Turkish or Malay user got an English notification
+    // body under a translated title.
 
-    // Motivational messages for each prayer
-    private val fajrMessages = listOf(
-        "\"Prayer is better than sleep.\" Start your day blessed.",
-        "The angels witness Fajr. Be among those who answer the call.",
-        "Wake up to Allah's mercy. The early morning holds special blessings.",
-        "\"The two rakats of Fajr are better than the world and all it contains.\"",
-        "Begin your day in remembrance of Allah. Success follows those who pray."
-    )
-
-    private val dhuhrMessages = listOf(
-        "Pause from your work and connect with your Creator.",
-        "The midday prayer brings tranquility to a busy day.",
-        "Take a moment to recharge your soul with Dhuhr.",
-        "\"Indeed, prayer prohibits immorality and wrongdoing.\"",
-        "A few minutes with Allah can transform your entire day."
-    )
-
-    private val asrMessages = listOf(
-        "\"Guard strictly the prayers, especially the middle prayer.\"",
-        "The afternoon prayer - don't let it pass unnoticed.",
-        "Asr: A moment of reflection as the day progresses.",
-        "The Prophet (PBUH) emphasized the importance of Asr. Answer the call.",
-        "Pause and pray. Allah awaits your conversation."
-    )
-
-    private val maghribMessages = listOf(
-        "As the sun sets, rise in worship of the Most High.",
-        "End your day's work with gratitude to Allah.",
-        "The night begins with Maghrib. Start it right.",
-        "\"Whoever prays the two cool prayers will enter Paradise.\"",
-        "Witness the beauty of sunset and thank your Creator."
-    )
-
-    private val ishaMessages = listOf(
-        "Complete your daily prayers with Isha.",
-        "\"If they only knew what was in Isha and Fajr...\"",
-        "The night prayer - your final conversation with Allah today.",
-        "Isha: Seal your day with blessings and forgiveness.",
-        "Let your last act of the day be worship."
-    )
-
-    // Reflections shown *below* the short "sun has risen" line — keep them distinct
-    // from notif_short_sunrise so the expanded notification doesn't repeat itself.
-    private val sunriseMessages = listOf(
-        "Whoever prays Fajr, then remembers Allah until sunrise and prays two rak'ahs, earns the reward of a Hajj and Umrah.",
-        "A new day of mercy and opportunity begins — seize its blessings.",
-        "The Duha prayer is a charity due for every joint of the body."
-    )
-
-    // Pre-reminder messages
-    private val preReminderMessages = listOf(
-        "Prepare your heart and make wudu.",
-        "Time to get ready for prayer.",
-        "A reminder to prepare for worship.",
-        "Get ready to stand before your Lord."
-    )
-
-    // Daily summary - all prayers completed
-    private val allPrayersCompletedMessages = listOf(
-        "Masha'Allah! You've completed all your prayers today.",
-        "Alhamdulillah! A perfect day of prayer.",
-        "Well done! All 5 prayers completed today.",
-        "Allah is pleased with those who maintain their prayers.",
-        "Barakallahu feek! You've fulfilled your duty today."
-    )
-
-    // Daily summary - some prayers missed
-    private val somePrayersMissedMessages = listOf(
-        "Remember, it's never too late to make up missed prayers.",
-        "Don't lose hope in Allah's mercy. Make qada for missed prayers.",
-        "Tomorrow is a new opportunity to maintain all prayers.",
-        "Seek Allah's forgiveness and strive to do better."
-    )
-
-    // Daily summary - all prayers missed
-    private val allPrayersMissedMessages = listOf(
-        "Today's prayers were missed, but Allah's door is always open.",
-        "Make tawbah and start fresh tomorrow, insha'Allah.",
-        "Don't despair. Allah loves those who return to Him."
-    )
+    private fun Context.pick(arrayRes: Int): String =
+        resources.getStringArray(arrayRes).random()
 
     /**
      * Notification title for a prayer: the prayer name with its time appended so
      * the user reads *what* and *when* at a glance (e.g. "Fajr · 5:30 AM").
      * Replaces the previous long, random title phrases — tighter and consistent.
      */
-    fun getPrayerTitle(prayerName: String, prayerTime: String = ""): String {
-        val name = prayerDisplayName(prayerName)
+    fun getPrayerTitle(context: Context, prayerName: String, prayerTime: String = ""): String {
+        val name = prayerLabel(context, prayerName)
         return if (prayerTime.isNotBlank()) "$name · $prayerTime" else name
     }
 
-    /** Clean, title-cased prayer name from a raw type/name string. */
-    private fun prayerDisplayName(prayerName: String): String = when (prayerName.uppercase()) {
-        "FAJR" -> "Fajr"
-        "SUNRISE" -> "Sunrise"
-        "DHUHR" -> "Dhuhr"
-        "ASR" -> "Asr"
-        "MAGHRIB" -> "Maghrib"
-        "ISHA" -> "Isha"
+    /**
+     * The prayer's name in the app's language, from a raw type/name string ("FAJR", "Fajr").
+     * Anything that is not one of the six is title-cased as given.
+     */
+    fun prayerLabel(context: Context, prayerName: String): String = when (prayerName.uppercase()) {
+        "FAJR" -> context.getString(R.string.prayer_fajr)
+        "SUNRISE" -> context.getString(R.string.prayer_sunrise)
+        "DHUHR" -> context.getString(R.string.prayer_dhuhr)
+        "ASR" -> context.getString(R.string.prayer_asr)
+        "MAGHRIB" -> context.getString(R.string.prayer_maghrib)
+        "ISHA" -> context.getString(R.string.prayer_isha)
         else -> prayerName.lowercase().replaceFirstChar { it.uppercase() }
     }
 
@@ -124,15 +47,17 @@ object NotificationContentHelper {
      * A short reflection (hadith / aya / encouragement) shown on the expanded
      * notification, below the reminder line.
      */
-    fun getPrayerMessage(prayerName: String): String {
+    fun getPrayerMessage(context: Context, prayerName: String): String {
         return when (prayerName.uppercase()) {
-            "FAJR" -> fajrMessages.random()
-            "SUNRISE" -> sunriseMessages.random()
-            "DHUHR" -> dhuhrMessages.random()
-            "ASR" -> asrMessages.random()
-            "MAGHRIB" -> maghribMessages.random()
-            "ISHA" -> ishaMessages.random()
-            else -> "It's time for ${prayerDisplayName(prayerName)} prayer."
+            "FAJR" -> context.pick(R.array.notif_reflections_fajr)
+            "SUNRISE" -> context.pick(R.array.notif_reflections_sunrise)
+            "DHUHR" -> context.pick(R.array.notif_reflections_dhuhr)
+            "ASR" -> context.pick(R.array.notif_reflections_asr)
+            "MAGHRIB" -> context.pick(R.array.notif_reflections_maghrib)
+            "ISHA" -> context.pick(R.array.notif_reflections_isha)
+            else -> context.getString(
+                R.string.notif_reflection_generic, prayerLabel(context, prayerName)
+            )
         }
     }
 
@@ -149,7 +74,7 @@ object NotificationContentHelper {
             "ASR" -> context.getString(R.string.notif_short_asr)
             "MAGHRIB" -> context.getString(R.string.notif_short_maghrib)
             "ISHA" -> context.getString(R.string.notif_short_isha)
-            else -> context.getString(R.string.notif_short_generic, prayerDisplayName(prayerName))
+            else -> context.getString(R.string.notif_short_generic, prayerLabel(context, prayerName))
         }
     }
 
@@ -221,9 +146,17 @@ object NotificationContentHelper {
 
     /**
      * Get a contextual greeting based on time of day.
+     *
+     * @param clock where "now" comes from — the same seam `PrayerNotificationScheduler` takes.
+     *   Read from the wall clock, a test of this exercised one of the five branches depending on
+     *   the hour it ran, so `:app`'s coverage moved with the time of day. Tests pass a fixed
+     *   clock; callers leave the default, which is read fresh on every call.
      */
-    fun getTimeBasedGreeting(context: Context): String {
-        val hour = LocalTime.now().hour
+    fun getTimeBasedGreeting(
+        context: Context,
+        clock: () -> Clock = { Clock.systemDefaultZone() },
+    ): String {
+        val hour = LocalTime.now(clock()).hour
         return when {
             hour < 6 -> context.getString(R.string.notif_greeting_predawn)
             hour < 12 -> context.getString(R.string.notif_greeting_morning)
@@ -248,10 +181,8 @@ object NotificationContentHelper {
             prayedCount == totalPrayers -> {
                 DailySummaryContent(
                     title = context.getString(R.string.notif_summary_title_all_complete),
-                    message = allPrayersCompletedMessages.random(),
-                    bigText = "You've completed all $totalPrayers prayers today.\n\n" +
-                            "Keep up this beautiful consistency!\n" +
-                            "\"Those who maintain their prayers will have light, proof, and salvation on the Day of Resurrection.\"",
+                    message = context.pick(R.array.notif_summary_all_done_messages),
+                    bigText = context.getString(R.string.notif_summary_big_all_done, totalPrayers),
                     isPositive = true
                 )
             }
@@ -259,11 +190,8 @@ object NotificationContentHelper {
             missedCount == totalPrayers -> {
                 DailySummaryContent(
                     title = context.getString(R.string.notif_summary_title_default),
-                    message = allPrayersMissedMessages.random(),
-                    bigText = "Today's prayers have passed.\n\n" +
-                            "Don't lose hope - Allah's mercy is vast.\n" +
-                            "Consider making up missed prayers (Qada).\n\n" +
-                            "\"Say: O My servants who have transgressed against themselves, do not despair of the mercy of Allah.\" - Quran 39:53",
+                    message = context.pick(R.array.notif_summary_all_missed_messages),
+                    bigText = context.getString(R.string.notif_summary_big_all_missed),
                     isPositive = false
                 )
             }
@@ -277,10 +205,21 @@ object NotificationContentHelper {
                         prayedCount,
                         totalPrayers
                     ),
-                    bigText = "Today's Progress: $prayedCount/$totalPrayers prayers\n\n" +
-                            (if (missedPrayers.isNotEmpty()) "Missed: $missedList\n\n" else "") +
-                            somePrayersMissedMessages.random() + "\n\n" +
-                            "May tomorrow be a better day, insha'Allah.",
+                    bigText = buildString {
+                        append(
+                            context.getString(
+                                R.string.notif_summary_big_progress, prayedCount, totalPrayers
+                            )
+                        )
+                        append("\n\n")
+                        if (missedPrayers.isNotEmpty()) {
+                            append(context.getString(R.string.notif_summary_big_missed, missedList))
+                            append("\n\n")
+                        }
+                        append(context.pick(R.array.notif_summary_some_missed_messages))
+                        append("\n\n")
+                        append(context.getString(R.string.notif_summary_big_closing))
+                    },
                     isPositive = prayedCount > missedCount
                 )
             }

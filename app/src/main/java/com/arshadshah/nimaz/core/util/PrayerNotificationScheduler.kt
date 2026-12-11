@@ -7,17 +7,26 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.R as AppR
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
 import com.arshadshah.nimaz.domain.model.isLocationSet
+import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
+import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
+import com.arshadshah.nimaz.domain.repository.PrayerNotificationTester
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.worship.DayWorshipTimes
+import com.arshadshah.nimaz.domain.worship.HijriDayInfo
+import com.arshadshah.nimaz.domain.worship.WorshipReminderCalculator
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,11 +42,30 @@ import kotlinx.coroutines.runBlocking
  * Handles scheduling, rescheduling, and cancellation of prayer notification alarms.
  */
 @Singleton
-class PrayerNotificationScheduler @Inject constructor(
-    @ApplicationContext private val context: Context,
+class PrayerNotificationScheduler internal constructor(
+    private val context: Context,
     private val prayerTimeCalculator: PrayerTimeCalculator,
-    private val settingsRepository: SettingsRepository
-) {
+    private val settingsRepository: SettingsRepository,
+    /**
+     * Where "now" comes from. Every alarm here is "the next one after now", so a test that
+     * reads the wall clock tests a different scheduler depending on the hour it runs: after
+     * Isha nothing is left to arm today and the prayer-alarm code never runs. Tests pass a
+     * fixed clock; the app uses the system one.
+     *
+     * A function rather than a `Clock`, so the app's clock is taken fresh on every read: this
+     * is a singleton, and a `Clock.systemDefaultZone()` captured once would keep the zone the
+     * process started in after the phone moves to another one.
+     */
+    private val clock: () -> Clock,
+) : PrayerAlarmScheduler, PrayerNotificationTester {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        prayerTimeCalculator: PrayerTimeCalculator,
+        settingsRepository: SettingsRepository,
+    ) : this(context, prayerTimeCalculator, settingsRepository, { Clock.systemDefaultZone() })
+
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -47,7 +75,6 @@ class PrayerNotificationScheduler @Inject constructor(
 
     companion object {
         const val CHANNEL_ID_PRAYER = "prayer_notifications"
-        const val CHANNEL_ID_ADHAN = "adhan_notifications"
         const val CHANNEL_ID_DAILY_SUMMARY = "daily_summary_notifications"
         const val CHANNEL_ID_KHATAM = "khatam_notifications"
 
@@ -59,7 +86,26 @@ class PrayerNotificationScheduler @Inject constructor(
         // after a channel exists, so the vibration preference is honoured by posting
         // on the matching channel instead. See channelForPrayer/channelForAdhan.
         const val CHANNEL_ID_PRAYER_SILENT = "prayer_notifications_silent"
-        const val CHANNEL_ID_ADHAN_SILENT = "adhan_notifications_silent"
+
+        // The adhan's own notification: what is shown while `AdhanPlaybackService` plays. The
+        // audio *is* the sound, so both channels have none — the previous `adhan_notifications`
+        // pair kept the default notification sound, which played a "ding" over the first second
+        // of every adhan, and its vibration was on whatever the preference said (S6). A channel's
+        // sound cannot be changed once it exists, hence new ids rather than an edit.
+        const val CHANNEL_ID_ADHAN_PLAYING = "adhan_playing"
+        const val CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION = "adhan_playing_no_vibration"
+
+        /**
+         * Channels earlier releases created and nothing posts on any more. Deleted on every
+         * start so they stop showing in the system's notification settings: the two adhan
+         * channels above replaced `adhan_notifications` / `adhan_notifications_silent`, and
+         * `adhan_playback_channel` was created by the playback service but never posted on.
+         */
+        val RETIRED_CHANNEL_IDS = listOf(
+            "adhan_notifications",
+            "adhan_notifications_silent",
+            "adhan_playback_channel",
+        )
 
         // A prayer set to the SILENT alert style posts here: no sound, no vibration, no
         // heads-up. The two channels above are only *no-vibration* siblings — they still
@@ -111,9 +157,39 @@ class PrayerNotificationScheduler @Inject constructor(
             else -> CHANNEL_ID_PRAYER_SILENT
         }
 
-        /** Channel id for an adhan notification honouring the vibration pref. */
+        /** Channel id for the playing adhan's notification, honouring the vibration pref. */
         fun channelForAdhan(vibrate: Boolean): String =
-            if (vibrate) CHANNEL_ID_ADHAN else CHANNEL_ID_ADHAN_SILENT
+            if (vibrate) CHANNEL_ID_ADHAN_PLAYING else CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION
+
+        /**
+         * Create the two adhan channels. Called from the scheduler's `init` and from
+         * `AdhanPlaybackService.onCreate`, so the service never posts on a channel that does not
+         * exist yet — Android drops such a notification without a word. Creating an existing
+         * channel is a no-op.
+         */
+        fun createAdhanChannels(context: Context) {
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            fun adhanChannel(id: String, vibrate: Boolean) = NotificationChannel(
+                id,
+                context.getString(
+                    if (vibrate) R.string.notif_channel_adhan_name
+                    else R.string.notif_channel_adhan_no_vibration_name
+                ),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_adhan_description)
+                setSound(null, null)
+                enableVibration(vibrate)
+                enableLights(true)
+            }
+            notificationManager.createNotificationChannels(
+                listOf(
+                    adhanChannel(CHANNEL_ID_ADHAN_PLAYING, vibrate = true),
+                    adhanChannel(CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION, vibrate = false),
+                )
+            )
+        }
     }
 
     init {
@@ -124,21 +200,10 @@ class PrayerNotificationScheduler @Inject constructor(
         // Prayer time notification channel
         val prayerChannel = NotificationChannel(
             CHANNEL_ID_PRAYER,
-            "Prayer Time Notifications",
+            context.getString(R.string.notif_channel_prayer_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifications for prayer times with Islamic reminders"
-            enableVibration(true)
-            enableLights(true)
-        }
-
-        // Adhan notification channel (higher priority)
-        val adhanChannel = NotificationChannel(
-            CHANNEL_ID_ADHAN,
-            "Adhan Notifications",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Adhan sound notifications"
+            description = context.getString(R.string.notif_channel_prayer_description)
             enableVibration(true)
             enableLights(true)
         }
@@ -146,10 +211,10 @@ class PrayerNotificationScheduler @Inject constructor(
         // Daily summary notification channel
         val dailySummaryChannel = NotificationChannel(
             CHANNEL_ID_DAILY_SUMMARY,
-            "Daily Prayer Summary",
+            context.getString(R.string.notif_channel_daily_summary_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Nightly summary of your daily prayer completion"
+            description = context.getString(R.string.notif_channel_daily_summary_description)
             enableVibration(true)
             enableLights(true)
         }
@@ -157,20 +222,10 @@ class PrayerNotificationScheduler @Inject constructor(
         // Silent (no-vibration) siblings for when the vibration preference is off.
         val prayerChannelSilent = NotificationChannel(
             CHANNEL_ID_PRAYER_SILENT,
-            "Prayer Time Notifications (No Vibration)",
+            context.getString(R.string.notif_channel_prayer_no_vibration_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Prayer time notifications without vibration"
-            enableVibration(false)
-            enableLights(true)
-        }
-
-        val adhanChannelSilent = NotificationChannel(
-            CHANNEL_ID_ADHAN_SILENT,
-            "Adhan Notifications (No Vibration)",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Adhan notifications without vibration"
+            description = context.getString(R.string.notif_channel_prayer_no_vibration_description)
             enableVibration(false)
             enableLights(true)
         }
@@ -179,10 +234,10 @@ class PrayerNotificationScheduler @Inject constructor(
         // it out of the heads-up path; the null sound keeps it quiet even so.
         val prayerChannelMuted = NotificationChannel(
             CHANNEL_ID_PRAYER_MUTED,
-            "Prayer Time Notifications (Silent)",
+            context.getString(R.string.notif_channel_prayer_silent_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Prayer time notifications with no sound and no vibration"
+            description = context.getString(R.string.notif_channel_prayer_silent_description)
             setSound(null, null)
             enableVibration(false)
             enableLights(true)
@@ -214,15 +269,15 @@ class PrayerNotificationScheduler @Inject constructor(
         notificationManager.createNotificationChannels(
             listOf(
                 prayerChannel,
-                adhanChannel,
                 dailySummaryChannel,
                 khatamChannel,
                 worshipChannel,
                 prayerChannelSilent,
-                adhanChannelSilent,
                 prayerChannelMuted
             )
         )
+        createAdhanChannels(context)
+        RETIRED_CHANNEL_IDS.forEach { notificationManager.deleteNotificationChannel(it) }
     }
 
     /**
@@ -233,18 +288,18 @@ class PrayerNotificationScheduler @Inject constructor(
      * @param preReminders Lead time in minutes per prayer. A prayer absent from the map gets
      *   no pre-reminder — that is how "off" is expressed, rather than a zero lead time.
      */
-    fun scheduleTodaysPrayerNotifications(
+    override fun scheduleTodaysPrayerNotifications(
         latitude: Double,
         longitude: Double,
         notificationsEnabled: Boolean,
-        enabledPrayers: Set<PrayerType>? = null,
-        preReminders: Map<PrayerType, Int> = emptyMap(),
-        calculationMethod: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
-        asrCalculation: AsrCalculation = AsrCalculation.STANDARD,
-        highLatitudeRule: HighLatitudeRule? = null,
-        adjustments: Map<PrayerType, Int> = emptyMap(),
-        fridayReminderEnabled: Boolean = false,
-        fridayReminderMinutes: Int = 60
+        enabledPrayers: Set<PrayerType>?,
+        preReminders: Map<PrayerType, Int>,
+        calculationMethod: CalculationMethod,
+        asrCalculation: AsrCalculation,
+        highLatitudeRule: HighLatitudeRule?,
+        adjustments: Map<PrayerType, Int>,
+        fridayReminderEnabled: Boolean,
+        fridayReminderMinutes: Int
     ) {
         if (!notificationsEnabled) {
             cancelAllPrayerNotifications()
@@ -257,6 +312,10 @@ class PrayerNotificationScheduler @Inject constructor(
             return // No location set
         }
 
+        // The midnight re-arm goes first. It is what keeps every other alarm recurring, so
+        // whatever goes wrong below, tomorrow still gets scheduled.
+        scheduleMidnightReschedule()
+
         // Cancel all first, then reschedule only enabled ones
         PrayerType.entries.forEach {
             cancelPrayerNotification(it)
@@ -265,16 +324,27 @@ class PrayerNotificationScheduler @Inject constructor(
 
         val perfTrace = PerfMonitor.newTrace(PerfMonitor.Traces.NOTIFICATION_SCHEDULE)
 
-        val prayerTimes = prayerTimeCalculator.getPrayerTimes(
+        val today = LocalDate.now(clock())
+        fun timesFor(date: LocalDate) = prayerTimeCalculator.getPrayerTimes(
             latitude = latitude,
             longitude = longitude,
-            date = LocalDate.now(),
+            date = date,
             calculationMethod = calculationMethod,
             asrCalculation = asrCalculation,
             highLatitudeRule = highLatitudeRule,
             adjustments = adjustments
         )
-        val now = LocalDateTime.now()
+        val prayerTimes = timesFor(today)
+        val now = LocalDateTime.now(clock())
+        // Yesterday's prayers that are still ahead. Under the middle-of-the-night and
+        // one-seventh rules — the UK and northern Europe in summer — Isha falls after midnight,
+        // so at the 00:01 re-arm *yesterday's* Isha (≈01:00) has not happened yet. The pass
+        // used to cancel it by type and arm only tonight's, so that Isha never sounded. One
+        // request code per prayer is enough: arm the earlier occurrence, and the next 00:01
+        // pass arms the later one.
+        val stillAheadFromYesterday = timesFor(today.minusDays(1))
+            .associate { it.type to it.time.toLocalDateTime() }
+            .filterValues { it.isAfter(now) }
         var scheduledCount = 0
 
         prayerTimes.forEach { prayerTime ->
@@ -285,7 +355,8 @@ class PrayerNotificationScheduler @Inject constructor(
                 if (prayerTime.type == PrayerType.SUNRISE) return@forEach
             }
 
-            val prayerLocalDateTime = prayerTime.time.toLocalDateTime()
+            val prayerLocalDateTime = stillAheadFromYesterday[prayerTime.type]
+                ?: prayerTime.time.toLocalDateTime()
 
             // Only schedule if prayer time is in the future
             if (prayerLocalDateTime.isAfter(now)) {
@@ -307,9 +378,6 @@ class PrayerNotificationScheduler @Inject constructor(
                 }
             }
         }
-
-        // Schedule midnight reschedule for tomorrow
-        scheduleMidnightReschedule()
 
         // Schedule daily summary notification at 11 PM
         scheduleDailySummary()
@@ -373,12 +441,12 @@ class PrayerNotificationScheduler @Inject constructor(
         )
 
         // Schedule for 11:00 PM today (or tomorrow if already past 11 PM)
-        val now = LocalDateTime.now()
-        var summaryTime = LocalDate.now().atTime(23, 0) // 11:00 PM
+        val now = LocalDateTime.now(clock())
+        var summaryTime = LocalDate.now(clock()).atTime(23, 0) // 11:00 PM
 
         if (now.isAfter(summaryTime)) {
             // If it's already past 11 PM, schedule for tomorrow
-            summaryTime = LocalDate.now().plusDays(1).atTime(23, 0)
+            summaryTime = LocalDate.now(clock()).plusDays(1).atTime(23, 0)
         }
 
         val triggerTimeMillis = summaryTime
@@ -386,11 +454,7 @@ class PrayerNotificationScheduler @Inject constructor(
             .toInstant()
             .toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -413,8 +477,8 @@ class PrayerNotificationScheduler @Inject constructor(
         if (!enabled) return
         if (!isLocationSet(latitude, longitude)) return
 
-        val now = LocalDateTime.now()
-        val today = LocalDate.now()
+        val now = LocalDateTime.now(clock())
+        val today = LocalDate.now(clock())
 
         // Find the reminder time for the upcoming Friday; if this week's has already
         // passed, roll to next Friday.
@@ -450,11 +514,7 @@ class PrayerNotificationScheduler @Inject constructor(
         )
         val triggerMillis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerMillis,
-            pendingIntent
-        )
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     /**
@@ -481,10 +541,10 @@ class PrayerNotificationScheduler @Inject constructor(
         val reminderAt = runCatching { LocalTime.parse(timeString) }
             .getOrDefault(LocalTime.of(6, 0))
 
-        val now = LocalDateTime.now()
-        var trigger = LocalDate.now().atTime(reminderAt)
+        val now = LocalDateTime.now(clock())
+        var trigger = LocalDate.now(clock()).atTime(reminderAt)
         if (now.isAfter(trigger)) {
-            trigger = LocalDate.now().plusDays(1).atTime(reminderAt)
+            trigger = LocalDate.now(clock()).plusDays(1).atTime(reminderAt)
         }
 
         val intent = Intent(context, BootReceiver::class.java).apply {
@@ -498,11 +558,7 @@ class PrayerNotificationScheduler @Inject constructor(
         )
         val triggerMillis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerMillis,
-            pendingIntent
-        )
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     private fun cancelKhatamReminder() {
@@ -587,7 +643,7 @@ class PrayerNotificationScheduler @Inject constructor(
             HijriDayInfo(month = h.month, day = h.day)
         }
 
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock())
         WorshipReminderType.entries.forEach { type ->
             if (enabledMap[type] != true) return@forEach
             val occ = worshipCalculator.nextOccurrence(
@@ -626,7 +682,7 @@ class PrayerNotificationScheduler @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val triggerMillis = triggerAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)
+        armAlarm(triggerMillis, pendingIntent)
     }
 
     private fun cancelWorshipReminder(type: WorshipReminderType) {
@@ -710,11 +766,7 @@ class PrayerNotificationScheduler @Inject constructor(
 
         val triggerTimeMillis = PrayerAlarmTimes.triggerMillis(reminderTime)
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -764,12 +816,7 @@ class PrayerNotificationScheduler @Inject constructor(
 
         val triggerTimeMillis = PrayerAlarmTimes.triggerMillis(prayerTime)
 
-        // Use setExactAndAllowWhileIdle for precise timing
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerTimeMillis,
-            pendingIntent
-        )
+        armAlarm(triggerTimeMillis, pendingIntent)
     }
 
     /**
@@ -797,7 +844,7 @@ class PrayerNotificationScheduler @Inject constructor(
     /**
      * Cancel all scheduled prayer notifications.
      */
-    fun cancelAllPrayerNotifications() {
+    override fun cancelAllPrayerNotifications() {
         PrayerType.entries.forEach { prayerType ->
             cancelPrayerNotification(prayerType)
             cancelPreReminderNotification(prayerType)
@@ -811,9 +858,9 @@ class PrayerNotificationScheduler @Inject constructor(
     /**
      * Send an immediate test notification to verify notifications are working.
      */
-    fun sendTestNotification() {
+    override fun sendTestNotification() {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
-            .setSmallIcon(R.drawable.ic_stat_nimaz)
+            .setSmallIcon(AppR.drawable.ic_stat_nimaz)
             .setContentTitle(context.getString(R.string.test_notification_title))
             .setContentText(context.getString(R.string.test_notification_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -828,7 +875,7 @@ class PrayerNotificationScheduler @Inject constructor(
      * Send test notifications for all prayers to validate the notification system.
      * Uses explicit broadcasts to ensure BootReceiver receives them on Android 8.0+.
      */
-    fun sendAllPrayerTestNotifications() {
+    override fun sendAllPrayerTestNotifications() {
         val prayers = listOf(
             PrayerType.FAJR to "05:30 AM",
             PrayerType.SUNRISE to "06:45 AM",
@@ -870,17 +917,13 @@ class PrayerNotificationScheduler @Inject constructor(
         )
 
         // Schedule for 12:01 AM tomorrow
-        val tomorrow = LocalDate.now().plusDays(1)
+        val tomorrow = LocalDate.now(clock()).plusDays(1)
         val midnight = tomorrow.atTime(0, 1)
             .atZone(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            midnight,
-            pendingIntent
-        )
+        armAlarm(midnight, pendingIntent)
     }
 
     private fun cancelMidnightReschedule() {
@@ -899,6 +942,34 @@ class PrayerNotificationScheduler @Inject constructor(
             alarmManager.cancel(it)
             it.cancel()
         }
+    }
+
+    /**
+     * Arm one wake-up alarm: exact when Android allows it, inexact (`setAndAllowWhileIdle`, a few
+     * minutes late at most under Doze) when it does not.
+     *
+     * Android 12+ lets the user — or the system, on some builds — withhold exact alarms, and then
+     * every `setExactAndAllowWhileIdle` throws `SecurityException`. Every alarm here went through
+     * that call directly, so the first one threw out of [scheduleTodaysPrayerNotifications] and
+     * nothing after it was armed: no other prayer, and no midnight re-arm, so the app stayed quiet
+     * until it was opened again (S5). A slightly late alert is far better than none. The
+     * `canScheduleExactAlarms` check avoids the throw in the common case; the catch covers a
+     * permission revoked between the check and the call.
+     */
+    private fun armAlarm(triggerAtMillis: Long, pendingIntent: PendingIntent) {
+        val exactAllowed = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        if (exactAllowed) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent
+                )
+                return
+            } catch (e: SecurityException) {
+                AppAnalytics.logError("exact_alarm_denied", e.javaClass.simpleName, e.message)
+            }
+        }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
     }
 
     // Extension to convert an Instant to LocalDateTime

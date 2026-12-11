@@ -2,7 +2,7 @@ package com.arshadshah.nimaz.support
 
 import androidx.annotation.StringRes
 import androidx.test.core.app.ApplicationProvider
-import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.ui.R
 
 /**
  * Single source of truth for every UI selector used by the instrumented tests.
@@ -59,6 +59,7 @@ object Selectors {
         @StringRes val fasting = R.string.fasting
         @StringRes val khatam = R.string.khatam_quran
         @StringRes val qaida = R.string.qaida
+        @StringRes val learnToPray = R.string.learn_pray_title
         // One row for what used to be three: the catalogues are tabs of `Route.Names` now.
         @StringRes val names = R.string.names_title
         @StringRes val hadith = R.string.hadith
@@ -79,7 +80,7 @@ object Selectors {
 
     /** Row labels on the Settings hub (each opens a settings sub-screen). */
     object Settings {
-        @StringRes val calculationMethod = R.string.calculation_method
+        @StringRes val prayerTimes = R.string.prayer_settings_row_title
         @StringRes val location = R.string.location
         @StringRes val notifications = R.string.notifications
         @StringRes val quranSettings = R.string.quran_settings

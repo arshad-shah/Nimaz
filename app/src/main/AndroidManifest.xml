@@ -76,7 +76,13 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Nimaz">
+            android:theme="@style/Theme.Nimaz"
+            android:windowSoftInputMode="adjustResize">
+            <!-- adjustResize, not the unspecified default: a Compose window is not a "scroll
+                 container", so unspecified resolves to PAN — the whole edge-to-edge window
+                 slid up under the status bar while each screen's ime padding moved its content
+                 a second time (3.0.160, the khatam form). With resize the system does not move
+                 the window and the keyboard reaches the screens only as WindowInsets.ime. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -90,6 +96,17 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- HTC and "quickboot" OEMs send these instead of BOOT_COMPLETED. -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+            <!-- Armed alarms are wall-clock instants: a new zone or clock leaves them wrong, and
+                 a fresh exact-alarm grant lets the inexact fallback be replaced. All three are
+                 exempt from the implicit-broadcast limits. -->
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.arshadshah.nimaz.PRAYER_NOTIFICATION" />
@@ -104,89 +121,6 @@
                 <action android:name="com.arshadshah.nimaz.KHATAM_REMINDER" />
             </intent-filter>
         </receiver>
-
-        <!-- Prayer Times Widget -->
-        <receiver
-            android:name=".widget.prayertimes.PrayerTimesWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_prayer_times_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/prayer_times_widget_info" />
-        </receiver>
-
-        <!-- Next Prayer Widget -->
-        <receiver
-            android:name=".widget.nextprayer.NextPrayerWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_next_prayer_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/next_prayer_widget_info" />
-        </receiver>
-
-        <!-- Hijri Date Widget -->
-        <receiver
-            android:name=".widget.hijridate.HijriDateWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_hijri_date_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hijri_date_widget_info" />
-        </receiver>
-
-        <!-- Prayer Tracker Widget -->
-        <receiver
-            android:name=".widget.prayertracker.PrayerTrackerWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_prayer_tracker_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/prayer_tracker_widget_info" />
-        </receiver>
-
-        <!-- Hijri Calendar Widget -->
-        <receiver
-            android:name=".widget.hijricalendar.HijriCalendarWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_hijri_calendar_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hijri_calendar_widget_info" />
-        </receiver>
-
-        <!-- Khatam Widget -->
-        <receiver
-            android:name=".widget.khatam.KhatamWidgetReceiver"
-            android:exported="true"
-            android:label="@string/khatam_widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/khatam_widget_info" />
-        </receiver>
-
-        <!-- Widget per-minute countdown tick receiver -->
-        <receiver
-            android:name=".widget.WidgetTickReceiver"
-            android:exported="false" />
 
         <!-- Adhan Download Service -->
         <service

@@ -2,6 +2,7 @@
 
 package com.arshadshah.nimaz.data.audio
 
+import com.arshadshah.nimaz.domain.model.AudioState
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,6 +19,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.arshadshah.nimaz.MainActivity
 import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.ui.R as CoreUiR
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +89,14 @@ class QuranAudioService : Service() {
             // Service restarted by system with null intent — nothing to do
             stopSelf()
             return START_NOT_STICKY
+        }
+
+        // `start()` uses startForegroundService, which obliges this service to call
+        // startForeground within seconds whatever happens next. It used to wait for the state
+        // observer to see active audio, so a start whose audio had already failed or stopped
+        // crashed the app (S7). STOP arrives through plain startService and owes nothing.
+        if (intent.action != ACTION_STOP) {
+            updateNotification(audioManager.audioState.value)
         }
 
         when (intent.action) {
@@ -190,7 +200,9 @@ class QuranAudioService : Service() {
 
         // Build subtitle with reciter info
         val subtitle = if (state.isPreparing && state.totalToDownload > 0) {
-            "Downloading ${state.downloadedCount} of ${state.totalToDownload} ayahs"
+            getString(
+                CoreUiR.string.notif_quran_downloading, state.downloadedCount, state.totalToDownload
+            )
         } else {
             state.reciterName
         }
@@ -207,18 +219,18 @@ class QuranAudioService : Service() {
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .addAction(
                 android.R.drawable.ic_media_previous,
-                "Previous",
+                getString(CoreUiR.string.previous),
                 previousIntent
             )
             .addAction(
                 if (state.isPlaying) android.R.drawable.ic_media_pause
                 else android.R.drawable.ic_media_play,
-                if (state.isPlaying) "Pause" else "Play",
+                getString(if (state.isPlaying) CoreUiR.string.pause else CoreUiR.string.action_play),
                 playPauseIntent
             )
             .addAction(
                 android.R.drawable.ic_media_next,
-                "Next",
+                getString(CoreUiR.string.next),
                 nextIntent
             )
 
@@ -249,10 +261,10 @@ class QuranAudioService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Quran Audio",
+            getString(CoreUiR.string.notif_channel_quran_audio_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Quran audio playback controls"
+            description = getString(CoreUiR.string.notif_channel_quran_audio_description)
             setShowBadge(false)
             setSound(null, null)
         }

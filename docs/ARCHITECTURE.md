@@ -66,8 +66,12 @@ These are the rules most often broken. Keep this checklist in mind for every cha
    - **A whole card is made tappable with `NimazCard(onClick = …)`, never `Modifier.clickable`
      wrapped around the card** — the latter paints a sharp-cornered ripple that ignores the card's
      radius (see §8, the `NimazCard` bullet). `NimazMenuItem` is the ready-made clickable list row.
+   - **Rows in a `NimazMenuGroup` are separated with `NimazMenuDivider()`, never a hand-measured
+     `NimazDivider`** (`inset = false` between blocks that carry no icon column), and **every
+     arrow/chevron comes from `NimazIcons`** — `Forward` for "this row opens something", never a
+     per-call-site pick between `ArrowForward`, `ChevronRight` and `KeyboardArrowRight`. Both in §8.
    > **Exception (Location screen only):** country flags on the Location screen
-   > (`LocationScreen`, curated cities in `LocationCatalog.kt`) are rendered as emoji.
+   > (`LocationScreen`, curated cities in `CityCatalog.kt` in `:core:domain`) are rendered as emoji.
    > This is the single sanctioned emoji use in the app; no other emoji are permitted.
 8. **Verify before you finish.** `./gradlew :app:compileDebugKotlin` must pass (this runs
    KSP, so it validates Hilt + Room wiring too).
@@ -123,11 +127,15 @@ flowchart TD
 
 **Why these layers exist:**
 
-| Layer | Responsibility | May depend on |
-|-------|----------------|---------------|
-| `presentation` | Render state, capture user intent | `domain` |
-| `domain` | Business rules, contracts, pure models | nothing (Kotlin + coroutines only) |
-| `data` | Implement contracts, talk to Room/DataStore/assets | `domain` |
+| Layer | Module | Responsibility | May depend on |
+|-------|--------|----------------|---------------|
+| `presentation` | `:app` | Render state, capture user intent | `domain` |
+| `domain` | **`:core:domain`** | Business rules, contracts, pure models | nothing (Kotlin + coroutines only) |
+| `data` | `:app` | Implement contracts, talk to Room/DataStore/assets | `domain` |
+
+Since #556 the middle row is a **compile error** rather than a convention: `domain` lives in its
+own `kotlin-jvm` module, so it cannot import `data` or `presentation` even by accident. The other
+two rows are still convention, and move into modules over the rest of #551.
 
 ### Tech stack (authoritative versions live in `gradle/libs.versions.toml`)
 
@@ -139,7 +147,122 @@ WorkManager (background) · Adhan2 (prayer times). Single-activity, Compose-only
 
 ## 2. Package structure
 
+The package tree is one thing; the **module** tree is another, and since #551 they no longer
+match: one package can span two modules, and one module can hold several packages. A Gradle module
+boundary is not a package boundary — package names are unchanged by a move, so the imports read the
+same either side of it.
+
+### 2.1 What actually pins code to `:app`
+
+Two things, and only two:
+
+- **`BuildConfig`.** A library module gets its *own* `BuildConfig`, carrying `DEBUG` and its own
+  fields — but never the application identity, and never `AI_WORKER_BASE_URL` or
+  `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`. Four files: `AiModule`, `AnnouncementModule`,
+  `ContentArtifactModule`, `MainActivity`. App identity reaches other modules through
+  `LocalAppIdentity` or a constructor parameter passed from an `:app` Hilt module.
+- **`com.arshadshah.nimaz.R`** — `res/drawable`, `res/xml`, `res/layout`, `res/mipmap-*`,
+  `themes.xml`. Seven files, including `BootReceiver` and `PrayerNotificationScheduler`
+  (`AppR.drawable.ic_stat_nimaz`). Code holding one of these travels only if its resources travel
+  with it.
+
+**Being a manifest entry point pins nothing.** An Android library module has its own
+`AndroidManifest.xml`, merged into the application's at build time, and
+`feature/widget/src/main/AndroidManifest.xml` has declared six `<receiver>` entries since PR 9 of
+#551. A `Service`, `BroadcastReceiver` or `ContentProvider` can live in a feature module; the
+declaration just needs a fully-qualified `android:name`, because a relative one resolves against
+the *merged* manifest's package.
+
+This distinction is load-bearing rather than pedantic: it is the difference between the adhan and
+notification clusters being permanently stuck in `:app` and being a later epic that moves the
+drawables with the code.
+
 ```text
+core/domain/src/main/kotlin/           #  ← :core:domain — pure JVM, no Android on the classpath
+com.arshadshah.nimaz/
+└── domain/
+    ├── model/               # Domain models (e.g. QuranModels.kt, TasbihModels.kt)
+    ├── repository/          # Repository INTERFACES (one per feature) + the Android-facing ports
+    │                        #   (WidgetRefresher, CompassSensors, PrayerAlarmScheduler)
+    ├── usecase/             # XxxUseCases.kt (wrapper data class + individual use cases)
+    ├── search/              # ArabicSearchNormaliser — the folding the shipped index was built with
+    ├── time/                # TodayProvider — "what day is it", fakeable
+    ├── calendar/            # HijriDateCalculator
+    ├── worship/             # NextWorshipResolver, WorshipReminderCalculator
+    └── prayer/              # PrayerTimeCalculator (adhan2)
+```
+
+Those last four packages were `core/util` and `core/time`. They moved because **domain imports
+them**, and anything domain imports has to be inside `:core:domain` or below it — parking them in
+`:core:common` would have reversed the arrow.
+
+```text
+core/common/src/main/kotlin/           #  ← :core:common — an Android library, below :core:ui
+com.arshadshah.nimaz/
+└── core/
+    ├── common/              # Formatting with no feature attached: CountdownFormatting,
+    │                        #   DateTimeExtensions, TimeFormatting, NumberFormatUtils,
+    │                        #   ThematicMarkup, LocaleHelper, PrayerClock
+    ├── monitoring/          # Telemetry + the Firebase wrappers behind it
+    └── text/                # StringProvider — a string without a Context
+```
+
+**`R` is not one class any more.** `android.nonTransitiveRClass=true` means a module's `R` holds
+only its *own* resources, so once `strings.xml` moved to `:core:ui` (PR 10) the application's
+`com.arshadshah.nimaz.R` stopped having `R.string.*` in it. Presentation code — in `:app` and in
+`:core:ui` alike — imports **`com.arshadshah.nimaz.core.ui.R`**. What is left in `:app`'s own `R`
+is the widget and notification surface: `res/xml/` (manifest-referenced app config and the six
+widget-provider descriptors), `res/drawable/` and `res/layout/` (widget icons and previews, the
+notification icon), `res/mipmap-*/` (launcher icons), `values/themes.xml` (it references the
+splash-screen theme and the launcher foreground, so it is app startup identity, not design system)
+and `values/widget_colors.xml`. Ten files need **both** and alias the application's as `AppR` —
+every widget, plus `AdhanDownloadService`, `PrayerNotificationScheduler`, `AboutScreen` and
+`MoreMenuScreen`.
+
+**Nothing in `:core:common` may reference `R`.** It sits *below* `:core:ui`, which owns every
+resource including the whole of `strings.xml`, so there is no app `R` on its classpath to
+reference — with `nonTransitiveRClass=true` its own `R` is `…core.common.R` and nothing else is
+visible. That is why `StringProvider` exists: a ViewModel that must *compare* resolved strings
+(search, sorting) gets them through the seam rather than through a `Context`. This constrains
+every module below `:core:ui`, not just this one.
+
+What is left in `app/…/core/util/` is there deliberately, not by omission — and now permanently,
+since every module #551 planned exists. `NotificationDiagnostics` did go to `:feature:settings`.
+The prayer notification files did **not** go to `:feature:prayer`: nothing in that module names
+them, their consumers are `SettingsViewModel` and `AppInitializer`, and moving them would have
+created the `:feature:settings` → `:feature:prayer` edge #571 forbids — so `:feature:settings`
+reaches them through the `PrayerAlarmScheduler` and `PrayerNotificationTester` ports instead. (`TajweedParser` was listed here for `:core:ui`
+and went to **`:feature:quran`** instead — every one of its consumers is a Quran surface, and a
+parser only that feature calls does not belong in the design system. `TafseerPdfExporter` went to
+`:feature:quran` as predicted.) (`FlowExtensions` was listed here for `:core:data`; it went to `:core:common`
+instead — `mapItems` is a generic `Flow` extension that knows nothing about data, and a module
+below `:core:data` can want it.) `BootReceiver`,
+`PrayerRescheduler`, `InAppUpdateManager` and `core/init` stay in `:app` permanently — a manifest
+entry point and a composition root are app concerns.
+
+```text
+core/data/src/main/kotlin/             #  ← :core:data — the only module that sees both stores
+com.arshadshah.nimaz/
+└── data/
+    ├── repository/          # Eighteen XxxRepositoryImpl — the domain interfaces, implemented
+    ├── local/help/          # Help content reader + its content-version store
+    ├── ai/                  # Ask-with-Proof client, dto/, IntegrityTokenProvider
+    ├── announcement/        # AnnouncementRepositoryImpl (the FCM service stays in :app)
+    ├── device/              # Device capability lookups behind domain ports
+    ├── text/                # StringProvider's Android implementation
+    ├── platform/            # AndroidAppLocale
+    └── widget/              # WidgetSettingsWatcher — preference changes → WidgetRefresher
+```
+
+`IntegrityTokenProvider` is the shape to copy when a moved class wants `BuildConfig`. A library's
+`BuildConfig` carries only its **own** fields, never the application's, so the two reads it made
+(`PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` and `DEBUG`) could not follow it here. Rather than
+duplicating the fields into this module's build file, the class takes them as constructor
+parameters and `AiModule` in `:app` — which does have the app's `BuildConfig` — passes them in.
+Inverting the read costs one `@Provides` and keeps the module free of app identity.
+
+```text
+app/src/main/java/                     #  ← :app — everything else, for now
 com.arshadshah.nimaz/
 ├── NimazApp.kt              # @HiltAndroidApp, WorkManager config, AppInitializer
 ├── MainActivity.kt          # @AndroidEntryPoint, single activity, setContent { NimazTheme { NavGraph() } }
@@ -148,26 +271,21 @@ com.arshadshah.nimaz/
 │   ├── di/                  # Hilt modules — THE place for DI
 │   │   ├── DatabaseModule.kt        # @Provides DB + every DAO
 │   │   ├── DataStoreModule.kt       # @Provides PreferencesDataStore
-│   │   └── RepositoryModule.kt      # @Binds repos  +  object UseCaseModule { @Provides XxxUseCases }
+│   │   └── RepositoryModule.kt      # @Binds for the 7 impls pinned to :app (see the DI section)
 │   ├── navigation/          # Routes.kt (sealed Route), NavGraph.kt, deep links
-│   ├── util/                # Extensions, mappers (e.g. mapItems), date utils, PDF exporters
+│   ├── util/                # Extensions, date utils, PDF exporters
+│   ├── feedback/            # In-app feedback capture
 │   ├── share/               # ContentShareManager + Shareable/Shareables + branded ShareCardRenderer
-│   ├── init/                # AppInitializer
-│   └── monitoring/          # AppAnalytics, CrashReporter
+│   └── init/                # AppInitializer
 │
-├── domain/
-│   ├── model/               # Domain models (e.g. QuranModels.kt, TasbihModels.kt)
-│   ├── repository/          # Repository INTERFACES (one per feature)
-│   └── usecase/             # XxxUseCases.kt (wrapper data class + individual use cases)
-│
-├── data/
-│   ├── local/
-│   │   ├── database/        # NimazDatabase.kt, dao/, entity/
-│   │   ├── datastore/       # PreferencesDataStore
-│   │   └── {dua,hadith,help,qaida}/  # Asset readers + content-version stores
-│   ├── repository/          # Repository IMPLEMENTATIONS (XxxRepositoryImpl)
+├── data/                    # What could not leave — see :core:data above for the rest
 │   ├── audio/               # Media3 audio managers/services (Quran, Adhan, Qaida)
-│   └── sync/                # Nearby-connections device-to-device sync
+│   ├── sync/                # Nearby-connections device-to-device sync
+│   ├── announcement/        # NimazMessagingService — a manifest entry point
+│   ├── repository/          # LibraryRepositoryImpl only — R.raw.aboutlibraries is generated
+│   │                        #   from the APPLYING project's classpath, so it must build here
+│   ├── platform/            # ServiceAdhanDownloader — split out of AndroidAppLocale
+│   └── widget/              # WorkManagerWidgetRefresher — the WorkManager side of the port
 │
 ├── presentation/
 │   ├── screens/<feature>/   # Composable screens grouped by feature
@@ -187,6 +305,53 @@ com.arshadshah.nimaz/
 > **Note on the older `docs/nimaz-pro-technical-foundation.md`:** that document uses an
 > aspirational package `com.nimazpro.app`. The **real** package is `com.arshadshah.nimaz`.
 > This guide reflects the code as it actually exists.
+
+### 2.2 The generated system map
+
+The module graph and every ViewModel's data path are also available as a **generated** view,
+`docs/system-map/`, written by `scripts/system_map/generate.py` from the build files, manifests
+and Kotlin sources — so it is never a second hand-kept copy of this section, and never stale
+without CI saying so.
+
+| Output | For | Holds |
+|---|---|---|
+| [`system-map/SYSTEM_MAP.md`](system-map/SYSTEM_MAP.md) | agents and review | module table, every `project(…)` edge, health signals, entry points, navigation counts, storage, DI bindings, and each `@HiltViewModel`'s dependency tree down to storage |
+| `system-map/system-map.json` | tools | the same model, machine-readable, with a `schemaVersion` |
+| `system-map/index.html` | people | a self-contained viewer: the live module map and a drill-into-a-feature canvas (open it from the checkout — no network) |
+
+What it derives, and how:
+
+- **Modules and edges** from `settings.gradle.kts` and each module's `build.gradle.kts` —
+  plugins (aliases resolved through `libs.versions.toml`), `.kt` file and line counts in
+  `src/main`, `nimazCoverage` floors, manifest components, and every `project(":…")` edge with
+  its configuration.
+- **Health** with the build's own rule: `isForbiddenModuleDependency` is mirrored, and its
+  `FEATURE_FORBIDDEN_CORE` / `DATA_LAYER_EXCEPTIONS` sets are *parsed* from `Conventions.kt`. If
+  the Kotlin rule's body changes, generation fails until the mirror is updated, rather than
+  reporting against a rule the build no longer applies. Alongside violations and documented
+  exceptions it lists **main-scope edges with no import evidence** — no `src/main` file of the
+  depending module imports anything the target declares. Conservative: an import of a package
+  several modules share counts as evidence for each of them. An edge can still be needed for Hilt
+  aggregation or resources alone, so treat the list as "look here first", not "delete these".
+- **Flows** start at each `@HiltViewModel` constructor and follow `XxxUseCases` (the
+  `@Provides` parameters in `UseCaseModule`), `@Binds`/`@Provides` interface → implementation, and
+  implementation constructors, until a Room `@Dao`/`@Database`, a DataStore, `SharedPreferences`
+  or a network client (a class whose file imports an HTTP, Play Integrity or Nearby API). Platform
+  plumbing every class takes — `Context`, `Telemetry`, dispatchers, `Clock`, `SavedStateHandle`,
+  `StringProvider` — is left out, so the picture shows where data lives.
+
+**Regenerate when the wiring changes** — a module, an edge, a plugin, a coverage floor, a
+manifest component, a Hilt binding, a ViewModel constructor, a route registration, a Room
+database or a DataStore file:
+
+```bash
+python3 scripts/system_map/generate.py          # rewrite docs/system-map/
+python3 scripts/system_map/generate.py --check  # what CI runs: exit 1 naming each stale output
+```
+
+After a rebase onto a `dev` that changed wiring, the fix for a red `--check` is that one command
+and a commit. The outputs carry no SHA and no timestamp, so regenerating an unchanged tree is a
+no-op.
 
 ---
 
@@ -244,6 +409,22 @@ flowchart LR
 Canonical reference: `presentation/viewmodel/help/HelpViewModel.kt` — a feature-sized
 ViewModel in the sub-package layout, with one exhaustive `onEvent`, `Telemetry` injected, and
 `catchAndReport` applied inside its `flatMapLatest` rather than outside it.
+
+**Every coroutine has a failure path, and none of them swallows cancellation.** Three helpers in
+`:core:common`'s `core/monitoring/`, one per shape:
+
+- **`launchSafely` / `launchBestEffort`** for every launch — never a bare `viewModelScope.launch`.
+- **`catchAndReport` before every `.stateIn(viewModelScope, …)`.** `stateIn` launches a collector
+  in `viewModelScope` too, so an upstream Room or DataStore error kills the app exactly as a bare
+  launch would. It terminates the flow, so on a `flatMapLatest` it goes on the **inner** flow, or
+  one failed lesson stops the selection chain for good (`QaidaReaderViewModelTest` pins this).
+  Where the upstream type is non-null and the fallback is `null`, widen it explicitly:
+  `.catchAndReport<Foo?>(…) { emit(null) }`.
+- **`runCatchingCancellable`** wherever `runCatching { }` or a `catch (e: Exception)` would wrap
+  a suspend call. Both catch `CancellationException`, which turns a normal stop (WorkManager
+  ending a job, the user leaving, a `withTimeout`) into a reported crash and a retry. A catch-all
+  in coroutine code is preceded by `catch (c: CancellationException) { throw c }`; a timeout that
+  is an *expected* outcome is caught by name first, as `BootReceiver.onReceive` does.
 
 **A feature gets its own sub-package, holding three files:**
 
@@ -509,7 +690,7 @@ private fun Xxx.toEntity() = XxxEntity(/* ... */)
 
 ### 4.5 Data — Room
 
-- Single database `NimazDatabase` (`data/local/database/`), shipped **pre-populated** from
+- Single database `NimazDatabase` (`data/local/database/`, in `:core:database`), shipped **pre-populated** from
   `app/src/main/assets/database/nimaz_prepopulated.db` via `.createFromAsset(...)`.
 - Entities in `entity/`, DAOs in `dao/`. **Schema changes require a migration** added to the
   `addMigrations(...)` chain in `DatabaseModule` and a bump of the single `NIMAZ_DATABASE_VERSION`
@@ -570,25 +751,69 @@ flowchart TD
 ```
 
 Conventions:
-- **All modules live in `core/di`** and install into `SingletonComponent` with `@Singleton`.
-- **`@Binds`** (in the `abstract class RepositoryModule`) for interface→impl bindings.
-- **`@Provides`** (in the `object UseCaseModule` at the bottom of `RepositoryModule.kt`) to
-  construct each `XxxUseCases` wrapper from its repository.
-- Individual use cases use `@Inject constructor`, so they need no module entry — only the
-  wrapper is `@Provides`.
-- DAOs are provided one-per-method from the single `NimazDatabase` instance in `DatabaseModule`.
+
+- **A binding lives in the module that owns the implementation**, not in `:app`. That is the rule
+  PR 22 of #551 replaced *"all modules live in `core/di`"* with, and the reason is mechanical: the
+  module that has to recompile when an implementation changes is the one that should declare how
+  it is bound. Everything still installs into `SingletonComponent` with `@Singleton` — the
+  *scoping* did not change, only where the declarations live.
+
+| Module | Declares | Was |
+|---|---|---|
+| `:core:domain` | `UseCaseModule` (16 `XxxUseCases`, plus `ObserveLocalEventsUseCase` and `ObserveEventCardsUseCase`), `MoreModule`, `TimeBindingsModule` | `:app` |
+| `:core:data` | `DataBindingsModule` — 25 repository `@Binds`, including `AnnouncementRepository` and `AiRepository` — and `MonitoringModule` | `:app` |
+| `:core:datastore` | `SettingsBindingsModule` — the 14 settings seams — and `DataStoreModule` | `:app` |
+| `:core:database` | `DatabaseModule` — both databases and all 24 DAOs | `:app` |
+| `:app` | `RepositoryModule` (7), `AiModule`, `LicensesModule`, `AnnouncementModule`, `TimeModule`, `ContentArtifactModule` | — |
+
+`RepositoryModule` was **905 lines**; it is 109. What is left is the seven bindings whose
+implementation genuinely cannot leave `:app` — `QuranAudioManager` and its two collaborators,
+`ServiceAdhanDownloader`, `WorkManagerWidgetRefresher`, and `PrayerNotificationScheduler` twice.
+Each one is pinned by `MainActivity`, the app's `R`, or `BuildConfig` — **not** by being a manifest
+entry point, which pins nothing (§2.1).
+
+**`:core:domain` declares Dagger modules and is still the pure layer.** It depends on `hilt-core`,
+the JVM half of Hilt: `@InstallIn`, `SingletonComponent`, and Dagger's `@Module`/`@Provides`
+transitively, with no Android on the classpath. `androidFreeClasspath` still passes and
+`import android.*` is still a compile error there. A module declaration says *where a binding
+installs*, which is not an Android fact.
+
+Three things stayed in `:app` for reasons worth knowing:
+
+- **`AnnouncementModule`** reads `BuildConfig` *and* `:core:navigation`'s `announcementRoute`.
+  `:core:data` sees neither, and giving it a navigation dependency to tidy a DI file would invert
+  the layering this epic exists to fix. It holds **only** what needs them now — `AnnouncementUseCases`
+  and the channel labels. Its `AnnouncementRepository` passthrough and the two event-card use cases
+  (which need neither) moved to `DataBindingsModule` and `UseCaseModule`, and `AiModule` lost its
+  `AiRepository` passthrough the same way: a `@Provides fun x(impl: XImpl): X = impl` in `:app` is
+  rule 5 broken in the shape that looks most harmless.
+- **`TimeModule`**'s three `@Provides` are `Dispatchers.IO`, `Dispatchers.Default` and a `Clock`,
+  qualified by annotations in `:core:common` — which does not apply `nimaz.android.hilt`. Adding a
+  KSP processor to a module for three JVM values costs more build time than the tidiness is worth.
+- **`ContentArtifactModule`** is new, and exists only to pass `BuildConfig.CONTENT_ARTIFACT_SHA256`
+  across the boundary behind `@InstalledContentArtifact`, so `DatabaseModule` could move. The same
+  inversion `IntegrityTokenProvider` uses for the Play Integrity project number.
+
+Unchanged: individual use cases use `@Inject constructor`, so they need no module entry — only the
+wrapper is `@Provides`. DAOs are provided one-per-method from the single `NimazDatabase` instance.
 
 **Adding a use-case wrapper:** add a `provideXxxUseCases(repository: XxxRepository): XxxUseCases`
-function to `UseCaseModule`, mirroring `provideAsmaUlHusnaUseCases`.
+function to `UseCaseModule` **in `:core:domain`**, mirroring `provideAsmaUlHusnaUseCases`.
 
 ### 6.1 Monitoring — inject `Telemetry`, do not call the objects
 
 `AppAnalytics` and `CrashReporter` are Kotlin `object`s holding a static `Context`. They no-op
 safely when Firebase is absent, so they never *blocked* testing — but a test could never assert
-that an action had been logged, and two live defects survived exactly that gap (a drop-off funnel
-that has never fired, and a `logFeatureUsed` call on a branch no screen can reach).
+that an action had been logged, and two defects survived exactly that gap: a drop-off funnel that
+fired zero times, and a `logFeatureUsed` call on a branch no screen could reach. Both have since
+been repaired; the rule below is what stops the next one lasting as long.
 
-**ViewModels and use cases inject `Telemetry`** (`core/monitoring/Telemetry.kt`), bound to
+The rule is now enforced by **`MonitoringSeamGuardTest`**, which scans every presentation source
+root for an invocation of either object. It excludes `:feature:widget`, whose Glance surfaces have
+no injection point, and it counts only calls — `AppAnalytics.Feature.QURAN` is a catalog constant
+this section *requires*, not a deviation.
+
+**ViewModels and use cases inject `Telemetry`** (`core/monitoring/Telemetry.kt`, in `:core:common`), bound to
 `FirebaseTelemetry` in `MonitoringModule`. Tests inject `RecordingTelemetry` and assert on its
 `calls`.
 
@@ -611,6 +836,15 @@ channels — the stack trace to Crashlytics, the frequency to analytics — and 
 `AppAnalytics.*` or `CrashReporter.*` directly from a ViewModel is a deviation; the objects remain
 only as the production binding and for callers with no injection point (`NimazApp`, `BootReceiver`,
 workers).
+
+**Performance is on the seam too.** It was not, and the omission made the whole channel
+unreachable: `PerfMonitor` is a third object, this section forbids calling it, and `Telemetry`
+had no performance method — so for every module outside `:app` the rule and the API together
+ruled out the only route to a feature the app already pays for. `Telemetry` now carries
+`trace(name) { … }` and `traceValue(name, metric, value)`, and `:core:common` adds
+`Flow.traceFirstEmission(telemetry, name)` for the load shape this codebase actually has.
+`SUBSYSTEMS.md` §9.1 covers which shape to reach for and what each of the sixteen traces
+measures; `TraceCatalogueReachabilityTest` fails on a trace nothing starts.
 
 #### Analytics values come from the catalog, never a string literal
 
@@ -647,7 +881,7 @@ notion of "the day changed" anywhere in the layer, so a whole family of defects 
 together — a Room query bound to a fixed day range forever, a "daily" hadith frozen at the
 day it loaded, a month grid built at 23:59 still highlighting yesterday.
 
-Inject **`TodayProvider`** (`core/time/TodayProvider.kt`) and use whichever half fits:
+Inject **`TodayProvider`** (`domain/time/TodayProvider.kt`, in `:core:domain`) and use whichever half fits:
 
 ```kotlin
 todayProvider.today()                       // what day is it — fakeable
@@ -658,6 +892,19 @@ todayProvider.todayChanges.collect { … }    // …and tell me when that change
 scoped to today is an ordinary flow collection rather than a check each feature has to
 remember to write. Tests use `FakeTodayProvider`, whose `now` a test can move to roll the
 date over without waiting for one. The backing `java.time.Clock` is provided by `TimeModule`.
+
+The midnight wait is a coroutine `delay`, and on Android that runs on uptime — it stops while the
+phone sleeps, so a screen opened at 22:00 and woken at 07:00 would still think it was yesterday
+for two hours (P2). `MainActivity.onStart` therefore calls **`todayProvider.recheck()`**, which
+wakes every `todayChanges` collector to re-read the date; the flow is `distinctUntilChanged`, so a
+recheck on the same day sends nothing. `SystemTodayProviderTest` pins both.
+
+**Guard a rollover on the day you last armed for, not on a cache another path also stamps.**
+Home has two midnight checks — the screen's minute ticker (`RefreshPrayerTimes`) and
+`todayChanges` — and used to skip the re-arm when `dayTimesDate` already said "today". The
+screen's refresh stamps that field, so when it won the race the records, fast and hadith stayed
+on yesterday all day (P1). `HomeViewModel` now keeps one `armedForDate`, and both paths go
+through `rollOverTo(today)`.
 
 Anything scoped to a day takes the date as a **parameter** rather than reading the clock
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
@@ -731,7 +978,10 @@ Reference: `core/navigation/Routes.kt` and `core/navigation/NavGraph.kt`.
   `data class QuranReader(val surahNumber: Int, val ayahNumber: Int = 1)`).
 - Each route is wired with `composable<Route.X> { backStackEntry -> ... }`; typed args are
   read with `backStackEntry.toRoute<Route.X>()`.
-- Bottom navigation is the `BottomNavDestination` enum (Home, Quran, Tasbih, Qibla, More).
+- Bottom navigation is the `BottomNavDestination` enum (Home, Quran, Tasbih, Qibla, More). Its
+  `title` is the stable test-tag key; the label the reader sees is a `@StringRes` mapped in
+  `NavGraph.kt`'s `bottomNavItems`. Every tab switch pops to **`Route.Home` by name** — never to
+  `graph.findStartDestination()`, which is `Onboarding` for a whole first session (NAVIGATION.md §1).
 - **Not every `Route` is a full-screen destination.** Some features are tabs/sections inside
   a parent screen. Example: **makeup fasts is a tab inside `FastTrackerScreen`** (driven by
   `FastingEvent.LoadMakeupFasts`), *not* a standalone screen — so `Route.MakeupFasts` is not
@@ -745,6 +995,38 @@ typed route object.
 ---
 
 ## 8. Theming & components
+
+`LearnToPrayScreen` reuses `NimazScreenScaffold`, `NimazCard`, `NimazButton`, `NimazIconButton`,
+`NimazBottomSheet`, `ArabicText`, `NimazIcons`, theme typography and adaptive insets. The
+illustration is a separate decorative WebP, not a screenshot containing text. **The posture is the
+hero:** a teal stage (`LearnPrayArtColors` — the illustrations' own painted ground, so it is teal in
+both themes) runs under the status bar and carries back, the Man / Woman choice and the rak‘ah
+progress (two halves, the current step in `colorScheme.secondary`). The artwork is sized to its
+own 3:2 and its edges faded into the stage with a `DstIn` mask that covers the whole image — an
+oval alone leaves the corners and hard edge untouched. The stage needs light status-bar icons in
+both themes — see `LightStatusBarIcons` below. **Everything below the stage follows the selected app theme.** On a step, *What
+to say* is pinned above one row of controls (an outlined back icon beside the primary action), so
+the words are never scrolled out of reach: it previews the step's main recitation — the first
+with audio, so the standing step leads with Al-Fatihah rather than the optional opening — with
+Listen, and opens every recitation, audio notes and sources in a `NimazBottomSheet`.
+The existing `NimazSegmentedControl` switches between male and female illustration sets without
+changing the lesson position, recitations or sequence. `SavedStateHandle` restores the explicit
+illustration choice; it is not a gender inference or a synced profile field. Clothing notes
+separate illustration choices from sourced requirements and disputed posture/coverage details.
+
+The khatam list and detail share `KhatamHeroCard` and `KhatamDailyReading`: a single
+progress bar, the fixed daily range and one reading action. The active plan is excluded from
+secondary list rows and from completed/archived tabs. `KhatamJourneyTrail` now renders a
+compact ordered grid, reducing columns at large font scales; it keeps its existing API and
+per-juz accessibility labels. `KhatamReadingActivity` renders the domain's seven-day log.
+Create/edit continue to share `KhatamFormScreen`, the standard field family, `NimazAccordion`
+for notes, and a scaffold bottom-bar save action. `NimazEmptyState.illustration` is an optional
+slot; khatam supplies its own artwork without forking the empty-state component.
+
+Khatam's decorative `khatam_book.webp` is a transparent, generated ivory/teal/gold book,
+shared between card (64dp) and empty-state (112dp) sizes. It contains no text and has no
+accessibility announcement. Source: built-in image generation, 28 September 2026; optimized
+to 384px for Android. No remote image dependency or per-theme duplicate is needed.
 
 ### 8.0 Accessibility — the obligation
 
@@ -787,11 +1069,24 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `GlassColors` (glass-morphism auroras), and `ArtColors.kt` (`CardArtColors`,
       `CompassArtColors`, `NamesArtColors`, `OnboardingArtColors`, `MiscArtColors`, …). They
       reuse `NimazPalette` where a hue already exists.
+  - **Light-theme `primary` is Teal 700 (`#0F766E`), not Teal 500** — `onPrimary` (white) on it is
+    5.47:1, where Teal 500 gave 2.49:1 and every filled button in the light theme failed WCAG's
+    4.5:1. `PrimaryContrastTest` pins both themes' `primary`/`onPrimary` pair; the dark theme keeps
+    Teal 400. `NimazColors.Primary` (Teal 500) stays as an accent hue for art and dots.
   - Use `MaterialTheme.colorScheme.*` for themed surfaces, or `NimazColors.*` for brand/semantic
     values. **Never** write a `Color(0xFF…)` literal in a component or screen file — define it in
     the `theme/` package (a `NimazPalette`/`NimazColors` token, or the relevant art object) and
     reference the name. The only permitted `Color(0x…)` calls outside `theme/` are *computed* ARGB
     from runtime values (e.g. `Color(0xFF000000 or rgbLong)`), not static literals.
+  - **Surfaces that cannot read the Compose theme** — notifications (`setColor`, a
+    `ForegroundColorSpan`) and the PDF exporters' `android.graphics.Canvas` — still take their
+    colours from the palette, as ARGB ints via `.toArgb()`: `NimazPalette.Teal600.toArgb()` for
+    the brand accent, `PrayerName.color().toArgb()` for a per-prayer notification (the same hues
+    as the in-app prayer cards), `NimazColors.Success`/`Warning` for the daily nudge. Both PDF
+    exporters draw from one `PdfPalette` (`presentation/theme/PdfPalette.kt`, in `:core:ui`
+    because `:feature:prayer` and `:feature:quran` each own an exporter and cannot see each
+    other). `grep -rnE "0x[Ff]{2}[0-9A-Fa-f]{6}" app/src/main feature/*/src/main --include=*.kt`
+    matches only `@Preview(backgroundColor = …)` values and one ARGB alpha mask.
 - **Tajweed rule colours & contrast (issue #294).** `NimazColors.TajweedColors` holds a
   light + dark tone for each of the 24 v3 tajweed rules (consumed by `TajweedParser`; the rule
   order/colour/code live in `TajweedParser.rules`, the single source of truth for the legend,
@@ -863,12 +1158,80 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   `compositionLocalOf` default that nothing ever provided, so every screen was stuck on one
   corner-only medallion at ~5% alpha and toggling looked dead — the picker + a raised alpha
   fixed it.)
+- **Illustrated onboarding** keeps its fixed dark brand treatment (`NimazColors.OnboardingBgTop`
+  floor, `OnboardingArtColors.Ivory` / `Champagne` accents) over the shared
+  `MaterialTheme.typography` (Outfit Light titles, Plus Jakarta Sans body, an Amiri Arabic accent
+  word per intro page), `AdaptiveSpacing` margins, and `NimazButton` / `NimazIcon` /
+  `NimazDivider` controls. Its five pages are Welcome, Prayer Times, Learn to Pray, Progress, and
+  Setup. The learning message requires the companion Learn to Pray feature (#643) before release.
+  Decorative offline WebP resources belong to `:feature:onboarding` (`drawable-nodpi`); localized
+  text, buttons and permission states are never baked into artwork. The four Arabic words are
+  repeated unchanged in every locale rather than marked `translatable="false"` —
+  `scripts/test_feature_localization.py` requires every `onboarding_` key in all six, as it does
+  for the `learn_pray_*_ar` recitations.
+  **Layout:** each intro page's art is full-bleed, framed by a per-page horizontal bias so the
+  scene's focal point survives the crop, and fades into the floor where the copy sits, anchored
+  to the bottom: Arabic word, title, body. No page numbers, labels, example cards or captions.
+  One pinned footer holds a `NimazPageIndicator(followDrag = true, glowColor = …)` and a single
+  ivory primary action — Continue, crossfading to Let's begin on Setup. The only top control is
+  Skip; there is no Back button — the system back gesture steps back a page (and leaves the app
+  from the first).
+  **Motion:** swipes and Continue share a 420ms eased transition; each page's artwork moves at
+  40% of the page's speed (`ART_PARALLAX`), so every page is `clipToBounds()` — unclipped, the
+  shifted art paints over its neighbour. The indicator's pill follows the finger continuously.
+  A page's copy rises in a 70ms stagger once it settles. Repeated taps cannot skip pages during
+  motion. Funnel indices run from 0 through 4 and report settled pages only.
+  **Setup (page five)** shows the globe artwork above three hairline rows (location,
+  notifications, battery), each with a one-line reason and a text Allow action that disappears
+  once granted; a granted row names its result (the detected city when there is one). It is part
+  of the pager, not a sheet. **Skip jumps to Setup rather than completing** — setup is what makes
+  prayer times and reminders work — and Let's begin is the one way out, whatever was granted.
+- **A screen that paints something dark under the status bar in both themes** (the onboarding's
+  illustrations, Learn to Pray's posture stage) calls `LightStatusBarIcons()` (`theme/SystemBars.kt`)
+  rather than setting the insets controller itself. It re-applies in a `SideEffect` because
+  `NimazTheme` resets icon contrast in one on every recomposition, and a remembered effect runs
+  before side effects in the same pass — a one-off override loses as soon as the theme
+  recomposes (switching theme with the screen open), and the icons go dark on a dark surface.
+- **The keyboard is the screen's to make room for — the window never moves.** `MainActivity` is
+  edge-to-edge and `android:windowSoftInputMode="adjustResize"`. Without that line the mode is
+  *unspecified*, and a Compose window (whose one view is not a "scroll container") resolves it to
+  **pan**: the whole window slid up under the status bar, taking the top bar with it, while the
+  screen's own `imePadding` moved its content a second time — 3.0.160's khatam form, with Save
+  floating mid-screen above a white gap. `MainActivitySoftInputModeTest` pins the mode. So a screen
+  with a text or number field makes room itself, **once**:
+  - with a bottom bar (a Save button): `imePadding()` on the bar only, after
+    `navigationBarsPadding()`; the content's scroll area **ends** at the bar (`padding(bottom = …)`
+    plus `consumeWindowInsets`), rather than running under it with a bottom `contentPadding` — a
+    list that keeps its full height counts the rows behind the bar and keyboard as visible, so the
+    focused field is never scrolled up (`KhatamFormScreen`);
+  - without one: `.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` on the
+    scroll container (`AddPresetScreen`, the zakat calculator — which hides its Save/Share bar while
+    the keyboard is up — and the settings lists with number fields).
+  A field inside a `NimazBottomSheet` or a `Dialog` is in a window of its own and is untouched by
+  this. `NimazFieldShell` asks its scroll container for the **whole** field (label, box, helper)
+  each time the keyboard's height changes; Compose alone scrolls only the caret into view. Test it
+  with `edgeToEdge()` / `sendInsets(imeDp = …)` from `:core:ui`'s test fixtures
+  (`testing/compose/FakeWindowInsets.kt`), as `KhatamFormKeyboardTest` does.
+- **Every screen's top bar is `NimazTopAppBar` / `NimazBackTopAppBar`** (`organisms/TopAppBar.kt`):
+  frosted pills — a round back pill, a title pill (optional subtitle, or `titleLoading` while the
+  heading arrives with the content), and an actions pill for anything else. That includes the
+  readers (Quran, Tafseer, Qaida), which used Material's raw opaque `TopAppBar`, and screens that
+  draw artwork under the status bar (Learn to Pray's stage): the pills sit on whatever is beneath.
+  Never pass your own back arrow into `navigationIcon` — that is `NimazBackTopAppBar` written out
+  by hand, and six Quran screens had done it. `TopBarConsistencyGuardTest` fails on both. The one
+  exception is the Prayer Times sky hero, whose glass pills frost the live sky behind them.
 - **Components follow Atomic Design** (`atoms` → `molecules` → `organisms`). Reuse shared
   components (e.g. `NimazCard`, `PrayerTimeCard`, `NimazBackTopAppBar`,
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.
   In particular:
     - a full-screen centred spinner is `NimazLoadingState(modifier = Modifier.padding(padding))`,
-      **not** an inline `Box(fillMaxSize, Center) { CircularProgressIndicator() }`;
+      **not** an inline `Box(fillMaxSize, Center) { CircularProgressIndicator() }`. A spinner
+      standing in for a fixed-size control — a play button while audio buffers, a voice row's
+      glyph while it downloads — is `NimazLoadingState(variant = INLINE, spinnerSize = …)` at
+      the glyph's own size (24dp, 18dp), so the swap neither shifts the layout nor shrinks the
+      control. No file outside `:core:ui` calls `CircularProgressIndicator` or
+      `LinearProgressIndicator` any more; the Glance widgets in `:feature:widget` are the one
+      exception, because Glance cannot draw Compose UI;
     - a failed load is `NimazErrorState(title = …, kind = NimazErrorKind.X, variant = …)` — **not**
       a bare red `Text` or a hand-rolled icon + `TextButton` column. It mirrors
       `NimazLoadingState`'s `FULLSCREEN`/`SECTION`/`INLINE` variants so a screen can swap
@@ -912,7 +1275,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `pageSize`) as pass-throughs — **not** a raw `HorizontalPager`/`rememberPagerState`. The
       caller still owns any page⇄ViewModel sync. Paired with it, page dots are the canonical pill
       `NimazPageIndicator(state)` (`components/atoms/NimazPageIndicator.kt`); it is a *page*
-      indicator, **not** a progress tracker (for "N of M completed" use `QaidaLineProgressDots`).
+      indicator, **not** a progress tracker (for "N of M completed" use `NimazProgressTrack`).
+      `followDrag = true` makes the pill track the pager's live offset instead of jumping per page
+      (read in layout/draw, so a drag does not recompose), and `glowColor` adds a soft halo —
+      onboarding uses both.
     - an icon is `NimazIcon(imageVector, variant = …, size = …)` (`components/atoms/NimazIcon.kt`),
       **not** a raw Material 3 `Icon(...)`. `variant` is a semantic tint role
       (`DEFAULT`=inherits `LocalContentColor`, `MUTED`, `PRIMARY`, `ON_ACCENT`, `ERROR`, `SUCCESS`);
@@ -928,13 +1294,93 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       bordered chevron, `primary` when enabled and dimmed to `outlineVariant` at range ends);
       `direction` is *visual* (which chevron is drawn, auto-mirrored) so RTL surfaces wire the
       left arrow to advance. Default `size` is 48dp; steppers use 44dp. (Issue #227.)
+    - a prayer in a list is **`NimazPrayerRow`** (`components/molecules/NimazPrayerRow.kt`) on a
+      reference surface, and **`PrayerTimeCard`** on Home. They are not variants of each other:
+      the card is one card *per* prayer carrying a tracking checkbox, which Home's two-column
+      layout is built around; the row has no `onClick` and no toggle at all, because Prayer Times
+      answers *when* and the prayer tracker answers what the reader did about it (§9). A row that
+      looked tappable would promise logging the screen does not perform, and a test asserts it
+      never gains one.
+    - a prayer's **name on screen** is **`localizedPrayerName(type)`** / `prayerNameRes(type)`
+      (`foundation/tokens/PrayerVisuals.kt`) — the translated `prayer_*` resource — and never
+      `PrayerType.displayName` or `PrayerTimeDisplay.name`, which are the domain's English
+      labels (the domain has no resources). Printing them put "Sunrise" on German Home and
+      "Fajr" on Turkish Prayer Times, where Turkish says "Sabah". Widgets use the same resources
+      through `prayerNameRes` / `prayerShortNameRes`; notifications through
+      `NotificationContentHelper.prayerLabel`.
+    - a day of prayer times is **`NimazPrayerDayStrip`** (`components/molecules/NimazPrayerDayStrip.kt`):
+      a midnight-to-midnight bar painted from the sky palette (`SkyColors`) by the sun's altitude
+      — dark at night, light by day, following *that* day's sunrise and sunset — with a tick at
+      each prayer, a gold "now" dot on today, and an optional gold outline round the current
+      window (`window = from..to`; a start after its end crosses midnight, Isha to the next Fajr,
+      and is drawn at both ends). Under it sits one row of the six times, abbreviated
+      (`prayerShortNameRes`, "Rise"/"Mgrb") with the clock's am/pm dropped
+      (`formatClockCompact`), because six full labels do not fit a 360dp phone. A point marked
+      **`changed`** — the latest settings change moved it — is drawn in the accent gold, tick and
+      text (`NimazPrayerDayStripDefaults.changedTextColor()` is the legible gold for text on
+      either theme). The whole thing is **one spoken sentence** (`clearAndSetSemantics`): the
+      caller passes the times and the window as its `contentDescription`. The Prayer Settings
+      preview and the Prayer Times window card are this one component. It replaced
+      `NimazPrayerDayArc`/`NimazSolarArc`, which carried the same day fractions at 160dp and pushed
+      every setting below the fold. The altitude is still `foundation/geometry/SolarArcGeometry.kt`,
+      a **pure function** plain JVM tests pin exactly; the strip reads it for colour. Where a tick
+      lands, the window's span and the gold of a moved time are pixel claims the semantics tree
+      cannot see, so `NimazPrayerDayStripArtTest` draws the strip for real (`@GraphicsMode(NATIVE)`)
+      and reads the bitmap. Two rules from the arc it inherits: **a container token is not a
+      stroke colour**, and **`NimazTone.NEUTRAL` at `BASE` is `colorScheme.surface`** — see
+      `PrayerTimesScreenRenderTest`.
     - a button is `NimazButton(text, onClick, variant = …, size = …, type = …)`
       (`components/atoms/NimazButton.kt`), **not** a raw Material `Button`/`OutlinedButton`/
       `TextButton` and **never** a `Text`/`Box`/`Surface` carrying a `Modifier.clickable`. `variant`
-      is the emphasis (`FILLED`/`TONAL`/`OUTLINED`/`TEXT`/`DESTRUCTIVE`), `size` is
-      `SMALL`/`MEDIUM`/`LARGE`, `type` is `STANDARD` or `PILL`; `leadingIcon`/`trailingIcon`,
-      `loading`, `fullWidth` and an `accent` escape-hatch (for Islamic feature-art colours the
-      Material scheme has no role for) round it out. Icon-only buttons are `NimazIconButton`.
+      is the emphasis (`PRIMARY`/`QUIET`/`TEXT`/`DESTRUCTIVE`; the old `FILLED`/`TONAL`/`OUTLINED`
+      are deprecated aliases), `size` is `SMALL`/`STANDARD`, `type` is `STANDARD` or `PILL`. A
+      `QUIET` button's label is `onSurface`, not `onSurfaceVariant`: the grey one was 4.2:1 on its
+      fill and made an enabled button look disabled (`NimazButtonQuietContrastTest`). `leadingIcon`,
+      `enabled`, `loading` and `fullWidth` round it out, plus a `colors` override for the rare
+      call site whose colour no variant provides (a banner's CTA, say) — not a per-screen restyle. Icon-only buttons are `NimazIconButton`,
+      which draws at its `size` but **always reserves a 48dp target in the layout** (U15) — a
+      raw `IconButton` reserves 48dp, and Material only *extends* a smaller button's touch area
+      into space nobody else claims, so the shared button used to shrink targets it replaced.
+    - **a `NimazBanner` shows its title and message in full** — no line cap by default.
+      `maxTitleLines`/`maxMessageLines` are for a caller whose space is genuinely fixed, and none
+      needs one today: Home's carousel sizes to its tallest page. A two-line cap cut Diagnostics'
+      battery note off mid-sentence (`NimazBannerLongTextTest`, at 360dp and 130% text).
+    - **a top bar shows at most two action icons** (U22): pass `NimazTopBarActions(listOf(
+      NimazMenuAction(label, icon, onClick)))` as the bar's `actions`. Up to two show as icons;
+      with more, the first stays an icon and the rest go in the `⋮` `NimazOverflowMenu`
+      (`components/organisms/NimazOverflowMenu.kt`, shared with the saved-item cards). Three
+      icons squeezed "Duas & Adhkar" to "Dua…" at 360dp. `NimazMenuAction(selected = true)`
+      marks the current option when the menu holds a set of choices.
+    - **a two-pane screen's empty detail pane shows `NimazDetailPlaceholder(title, icon)`**
+      (`components/molecules/NimazDetailPlaceholder.kt`, U12) — "Choose a surah / It opens
+      here." — never a blank half. All seven `Adaptive*Screen`s use it in the `contentKey == null`
+      arm.
+    - **no text below 11sp outside the widgets** (U24) — `TextSizeFloorGuardTest` (`:app`) scans
+      every presentation root for a literal `fontSize = N.sp` under 11, with no exceptions — the
+      last one, the Quran reader's 7sp khatam ring, is now a `labelLarge` pill (Q13).
+    - **a single-line value that may not fit is never silently clipped** (U23): give a
+      `maxLines = 1` `Text` an `overflow = TextOverflow.Ellipsis`, and a figure the reader must
+      see whole (zakat amounts) uses autosize down to 11sp first — `ZakatSummaryHero`'s
+      `FittedLine`, whose tiles may also break after the currency onto a second line.
+    - **screen layout tokens** live in `theme/NimazLayout.kt` (U9, U26, U29): every screen's side
+      margin is `NimazLayout.ScreenGutter` (16dp; 12dp and 20dp screens used to jump the content
+      edge, and `AdaptiveSpacing.screenPadding()` returns it on phones), a scrolling screen's
+      list takes `Modifier.nimazContentWidth(AdaptiveSpacing.maxContentWidth())` so a tablet
+      centres it at 700/800dp instead of running edge to edge (every settings screen, Prayer
+      Times, the prayer and fasting trackers, zakat), and a grid uses `NimazGridCells(
+      phoneColumns, maxCellWidth)` rather than `GridCells.Fixed(n)` — the same columns on a
+      phone, more on a tablet, no ~600dp tiles. A raw Material `FilterChip` is `NimazFilterChip`. Its
+      colours come from `NimazFilterChipDefaults.colors()` — selected is `secondaryContainer` with
+      `onSecondaryContainer`, which in the dark theme is now brown ink on amber (6.8:1) rather than
+      light amber on amber (1.7:1); `NimazFilterChipContrastTest` holds selected and unselected to
+      4.5:1 in both themes.
+    - **dialogs** (`NimazDialog`, U7) stop at 560dp (`NimazDialogDefaults.MaxWidth`), scroll their
+      body inside the remaining height and wrap their actions in a `FlowRow`, so a long list or a
+      large font never pushes Delete off the screen.
+    - **`NimazCalendar` follows the app locale** (U10/U11): weekday labels are the locale's short
+      standalone names, the grid starts on the locale's first day of week (Monday in de/fr/tr/
+      id/ms, Sunday in en-US), the default title is the localised month, and the grid is capped
+      at 480dp (`NimazCalendarDefaults.MaxWidth`) and centred, so tablet cells stay ~64dp.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
@@ -963,14 +1409,49 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         a *whole card* the tap target. (Reported as the "sharp tapped-highlight" bug on the Home
         worship cards and the Night Worship hub rows.)
     - a minus/value/plus number control is `NimazNumberStepper(value, onValueChange, variant = …,
-      size = …, type = …)` (`components/molecules/NimazNumberStepper.kt`), **not** a hand-rolled
-      row of `IconButton`s around a `Text`. `variant` is the layout: `INLINE` (a `label` on the
-      left + compact grouped controls — the settings-row look) or `SPREAD` (full-width tonal card,
-      edge buttons, large centred value — the tasbih target-dial look; `label` is ignored).
-      `size` (`SMALL`/`MEDIUM`/`LARGE`) scales the buttons and value typography; `type`
-      (`DEFAULT`/`ACCENT`) sets the value colour (`ACCENT` = `NimazColors.TasbihColors.Milestone`).
-      `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It absorbed the old tasbih
-      `TargetStepper`/`TargetCountStepper`.
+      size = …, type = …, presets = …)` (`components/molecules/NimazNumberStepper.kt`), **not** a
+      hand-rolled row of `IconButton`s around a `Text`. **The look is one pill**: a fully rounded
+      `surfaceContainerHigh` container with an even 6dp inset (`NimazNumberStepperDefaults`), a
+      **filled circular `NimazIconButton`** at each end (minus left, plus right,
+      `primaryContainer`/`onPrimaryContainer` — at least 4.5:1 in both themes) and the value bold
+      and centred between them, with **no dividers** inside. Every size's buttons are **at least
+      48dp** — they are the control's touch targets, so `SMALL` no longer means small buttons.
+      `variant` is the layout: `INLINE` (a `label` on the left, the pill on the right — the
+      settings-row look) or `SPREAD` (the pill at full width — the tasbih target-dial look; `label`
+      is not drawn there, but a `unit` is, small under the value — the khatam form's daily target
+      reads "Ayahs per day" there, where the unit used to appear nowhere). `size` (`SMALL`/`MEDIUM`/`LARGE`) picks the button
+      (`NimazIconButtonSize.LARGE`, `LARGE`, `EXTRA_LARGE`) and the value typography (`titleMedium`,
+      `titleLarge`, `headlineSmall`); `type` (`DEFAULT`/`ACCENT`) sets the value colour through
+      `NimazNumberStepperDefaults.valueColor(type)` (`ACCENT` = `NimazColors.TasbihColors.Milestone`
+      in the dark theme and the darker `MilestoneOnLight`, Amber 800, in the light one — Material
+      amber on the light grey pill was 1.5:1; both themes now hold 4.5:1 against the pill). `presets` draws a row of `NimazFilterChip`s under the
+      pill (centred in `SPREAD`, end-aligned in `INLINE`, wrapping as a `FlowRow`); the chip equal to
+      the value is selected and a tap sets it, clamped. **TalkBack**: the buttons read
+      "Decrease <label>" / "Increase <label>" (`cd_decrease_named`/`cd_increase_named`) and are
+      disabled at the bounds, and the value is a polite live region so a step is announced — a
+      `labelContent` row passes `accessibilityLabel` so its buttons are named too (the prayer offset
+      sheet's six steppers). **Hold to repeat** watches the button's own presses through
+      `NimazIconButton(interactionSource = …)`, so the button keeps the design system's ripple,
+      role and disabled state. `labelContent` replaces the text label with composed content (a name
+      over a supporting line) that takes the width the pill leaves — wrapping an `INLINE` stepper in
+      your own `Row` squeezes the label to nothing, because the stepper fills its width. A plain
+      `label` takes that same leftover width and wraps in it **between words only**: when the pill
+      leaves less room than the label's longest word (360dp at font scale 1.3, a German compound),
+      the label takes the full width and the pill moves to its own line under it, still at the end
+      — the alternative was "Timin / g". `NimazNumberStepperPillTest` pins both, and that at 360dp
+      and font scale 1.3 neither the label nor the pill is clipped. `rowPadding` is the INLINE
+      row's inset (`NimazNumberStepperDefaults.InlineRowPadding`, 16dp sides); a host that already
+      insets its body — a `NimazAccordion` — passes `PaddingValues(vertical = …)`. The value field is
+      **measured** to the widest value it can show (the current value and the formatted
+      `minValue`/`maxValue`), within the size preset's `minFieldWidth`..`maxFieldWidth` — a text
+      field otherwise takes every pixel a row offers, and its intrinsic width leaves out the
+      decoration's padding, which clipped "+200" to "+2". It sits straight on the pill's fill and
+      only draws a primary outline while it is being typed into. The default formatter signs
+      positives (`+3`) **only on a signed range** (`minValue < 0`, e.g. the Hijri offset or a prayer
+      adjustment); a count reads `200`. An `INLINE` stepper already carries the row's 16dp inset —
+      do not add another round it. `SMALL`'s 56dp value floor is what lines up a column of
+      steppers whose values differ in width (the prayer offset sheet's "0" and "-30"). `minValue`/`maxValue`/`step`/`formatValue` clamp and format. It
+      absorbed the old tasbih `TargetStepper`/`TargetCountStepper`.
     - a boolean check-toggle is `NimazCheckbox(checked, onCheckedChange, variant = …, size = …,
       type = …)` (`components/atoms/NimazCheckbox.kt`), **not** a hand-built `Box`/`Surface` with a
       `.border(...)` that shows an `Icon(Icons.Default.Check)` when selected. `variant` is the
@@ -1017,7 +1498,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         (`components/molecules/NimazAmountInput.kt`) is the money/weight member, and it owns the
         text↔`Double` binding that `ZakatCalculatorScreen` and `ZakatSettingsScreen` each kept a
         private copy of. `prefix`/`suffix` replace `currencySymbol`/`unitSuffix`, which were the
-        same parameter written twice.
+        same parameter written twice. It edits the number **ungrouped** and draws the thousands
+        commas through a `VisualTransformation` (`AmountGrouping`, passed via `NimazTextField`'s
+        `visualTransformation`): with the commas in the text the caret lagged a character behind
+        and 12345 typed as 12354. A comma the person types — a German/French/Turkish decimal key —
+        is read as the decimal point (`acceptAmountInput`, C5), so "12,50" is 12.5, not 1250.
       - **Search is `NimazSearchBar`** (`components/organisms/NimazSearchBar.kt`) — the same
         outlined shell plus the clear button, focus border, loading slot and Ask pill. A
         screen-local "search field" built from anything else is the bug this replaced.
@@ -1029,22 +1514,49 @@ with no label and a touch target under 48dp fail the lane we already run. It can
     - a **choose-one / act** surface picks by list shape, **never** a raw Material
       `DropdownMenu`/`ExposedDropdownMenuBox`/`DropdownMenuItem`. The whole anchored-dropdown system
       lives in one file, `components/molecules/NimazDropdown.kt`. The rule:
-      - **short simple option list (≤ ~7)** → inline `NimazDropdownField(items, selected, onSelected,
-        …)` — a filled trigger that pops an anchored menu.
-      - **long / searchable / grouped list** → the modal `NimazListPicker(title, items, selected,
-        onSelected, onDismiss, searchable = …)` (`components/molecules/NimazListPicker.kt`), opened
-        from a `NimazSettingsItem` that shows the current value (the prayer-settings pattern).
+      - **a form field** → `NimazDropdownField(items, selected, onSelected, …)` — a filled
+        trigger showing the value that opens a `NimazListPicker` sheet of choice cards. It no
+        longer drops an anchored menu: that menu was its own look for a choice (a teal pill with a
+        round tick) and could not carry a subtitle or a font sample at a large font size. The
+        Mushaf layout, the three Arabic-font fields (each name in its own face, via
+        `NimazDropdownItem.textFontFamily` → `NimazPickerItem.titleFontFamily`) and the khatam pace
+        all open it.
+      - **a settings value, long / searchable / grouped list** → the modal
+        `NimazListPicker(title, items, selected, onSelected, onDismiss, searchable = …)`
+        (`components/organisms/NimazListPicker.kt`), opened from a `NimazSettingsItem` that shows
+        the current value (the prayer-settings pattern). The options are **stacked choice cards**:
+        a `NimazChoiceList` per section (`NimazPickerItem.group` is the section's label, shown
+        above it in the accent), one `NimazChoiceCard(level = RAISED)` per option — a BASE card is
+        `surface`, the sheet's own colour. The chosen card's tint is light enough that the
+        `trailingContent` (today's time under each option) a reader compares options by stays
+        readable on it. `intro` is a line under the title;
+        `onHowItWorks` adds a **"How it works"** link that **closes the picker and hands over to
+        the caller** — the three prayer sheets open `Route.PrayerTimesHelp(section)` ("How prayer
+        times work", `PrayerTimesHelpScreen` in `:feature:settings`) at their own section, through
+        the screen's `onOpenHelp` callback. **Never a second sheet stacked on the picker.** That
+        screen is the only place the four `prayer_settings_*` illustrations appear, and every
+        number on it is read from code — the Fajr/Isha angle table from adhan2's parameters
+        (`methodTwilight`, pinned by `MethodTwilightTest`), the high-latitude shares from
+        `highLatitudeNightShare`, today's Asr from `prayerPreview`. A tap selects **and
+        closes** — the method, Asr and high-latitude sheets all behave the same now. The one
+        caller that keeps `autoDismiss = false` is the adhan voice picker, where a reader auditions
+        several voices before settling; there every tap applies at once, so it passes `onCancel`
+        to restore the voice the sheet opened with.
+      - **a pick-one value in a popup menu** (a filter, a sort order, the reader's view mode) →
+        `NimazDropdownChoiceRow(text, selected, onClick, …)`s inside a `NimazDropdownChoiceList`
+        in a `NimazDropdownMenu`: a compact `NimazChoiceCard`, the same card and mark with tighter
+        padding, and one selectable group so TalkBack counts the options.
       - **action / overflow menu** (icon-triggered commands, not a value) → `NimazDropdownMenu(expanded,
-        onDismissRequest) { … }`.
-      Both `NimazDropdownField` and `NimazDropdownMenu` are built from the **single**
-      `NimazDropdownRow(text, onClick, selected = …, leadingIcon = …, destructive = …)` row — pass
-      `selected` for a value choice (accent fill + circular check) or `destructive` for an
-      irreversible command — and render on one popover surface via `NimazDropdownDefaults` (16dp
+        onDismissRequest) { … }` of `NimazDropdownRow(text, onClick, leadingIcon = …, destructive = …)`
+        rows — `destructive` for an irreversible command. `NimazDropdownRow` is **action-only**;
+        it used to take `selected` and fill with `primaryContainer`. A `NimazMenuAction` with a
+        non-null `selected` renders as a choice row inside `NimazOverflowMenu`.
+      Menus render on one popover surface via `NimazDropdownDefaults` (16dp
       `surface` card, tonal elevation, faint outline — **not** Material's heavy drop-shadow menu).
       `NimazDropdownField`'s trigger is drawn on the shared `NimazFieldShell` (the shell's
       geometry came from it), so it takes `label`/`required`/`helper`/`error` like every other
       field. One behaviour changed on the way in: the border used to go primary whenever a value
-      was *set*, and is now primary only while the menu is open — in a form of eight completed
+      was *set*, and is now primary only while its sheet is open — in a form of eight completed
       fields, eight primary boxes stop the colour meaning "you are here", and a value going from
       muted placeholder to full ink already says the field is filled.
       variant. **Not** for on/off toggles (use `NimazSwitch`) or genuine single-choice `RadioButton`
@@ -1057,15 +1569,156 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       Dua / Hadith Arabic size, Dua / Hadith translation size), each carrying its own copy of the
       `SliderDefaults.colors(…)` triple, and they had already drifted on padding. Pass
       `contentDescription` — the title `Text` is a sibling node, not the slider's label, so without
-      it TalkBack announces only a bare percentage.
-    - a **picker row** — a list row that represents the currently-chosen value rather than a place
-      to navigate to — is `NimazMenuItem(…, selected = true)`. The `selected` flag fills the row
-      with the accent container, sets the title in the on-container colour, swaps the trailing
-      chevron for a check, and publishes `selected` to accessibility services. Without it a picker
-      list is visually identical to a navigation list: the row you are already on looks exactly like
-      the twelve you are not (this is what the translation picker shipped as). `subtitleStyle`
-      exists for the same rows, whose subtitle is often a **non-Latin endonym** — see the
-      typography bullet below.
+      it TalkBack announces only a bare percentage. A slider with **no label row** — the Qur'an
+      player's scrubber — is the atom underneath it, `NimazSlider(value, onValueChange, modifier,
+      valueRange, steps, enabled, onValueChangeFinished, contentDescription)`
+      (`components/atoms/NimazSlider.kt`), never a raw Material `Slider`: commit a seek in
+      `onValueChangeFinished`, not on every frame of the drag. Both draw with
+      `NimazSliderDefaults.colors()`.
+    - a **toggling settings row** is the `NimazSettingsItem(title, checked, onCheckedChange, …)`
+      overload; the other overload (`onClick`, `showArrow`, `trailingContent`) has no `checked`
+      at all. They were one signature with `checked: Boolean?` and `onCheckedChange: …?`, so a
+      row could be given one without the other and the component forced both with `!!`. The
+      same rule shaped `PrayerSkyScene(navigation = PrayerSkyNavigation(locationName, onBack,
+      onSettings, onLocationClick, trailingAction))`: values that are only meaningful together
+      travel as one nullable value, never as parallel nullable parameters.
+    - **every pick-one list is a stack of `NimazChoiceCard`s** (`components/molecules/NimazChoiceCard.kt`),
+      in a `NimazChoiceList` — never a `NimazMenuGroup` of rows, a filled row, a hand-drawn accent
+      name and tick, or a bordered card of the screen's own. One card per choice, 4dp apart, no
+      group background and no dividers: 14dp corners, the card surface for its `level`
+      (`BASE` on a screen, `RAISED` on a sheet or a menu), a 1dp edge (`outlineVariant`; on a
+      raised card `onSurface` at 14%, because dark `surfaceContainer` *is* `outlineVariant`), and a
+      24dp `NimazChoiceMark` at the end — an empty 2dp `onSurfaceVariant` ring, or a filled `primary` circle with an
+      `onPrimary` tick. The chosen card gets a 2dp `primary` edge, `primary` at 12% composited
+      **opaque** over the card colour (`NimazChoiceDefaults.selectedContainerColor` — a
+      translucent container lets a card's shadow show through), and a SemiBold title; nothing
+      changes size between the states. Slots: a leading `icon` (a 40dp rounded-12 square that
+      turns `primary` when chosen) or `leading` content (a flag, a language code, a reciter's
+      monogram), a `subtitle`, `supporting` content (a dhikr's Arabic), and `trailing` content
+      before the mark (Fajr/Isha times, a play button, a threshold) that moves under the text
+      rather than squeezing the title. Each card is a `Role.RadioButton` with its selected
+      state, built on `NimazCard(onClick)` so the ripple keeps the card's shape; the list is a
+      `selectableGroup` with `collectionInfo` and each card reports its position, so TalkBack
+      says "Dark, selected, 3 of 3". `adaptiveColumns = true` lays a full-screen list two to a
+      row once the **list** is 600dp wide (language, translation, reciter, choose dhikr). Used by
+      `NimazListPicker`, `NimazDropdownField`'s sheet, the popup menus' `NimazDropdownChoiceRow`,
+      Language, Translation, Reciter (`VoiceOptionCard`), Location, Choose dhikr, the theme
+      (Follow device / Light / Dark), the nisab basis and the fasting exemption reasons ("Why
+      exempt?", RAISED on its sheet, which opens fully so seven cards never push Save off a
+      phone). A choice made **by eye** — a background
+      pattern, a bead design, a tafseer highlight colour — stays a picture in a row or grid as a
+      `NimazChoiceTile`: the same 2dp `primary` outline and the filled mark as a corner badge on
+      the chosen one, the whole tile the tap target, its name under it (a translated string, so a
+      swatch is never read out as a bare hex or as nothing). A row of tiles whose names vary in
+      length (the highlight colours, in five languages) gives each tile its name's width and
+      wraps (`FlowRow`, `widthIn(min)` + `width(IntrinsicSize.Max)`) rather than equal shares,
+      which ellipsize the longer names on a narrow phone. Chips and segmented controls are not pick-one lists in this sense
+      and keep their own look.
+    - **`NimazMenuItem(…, selected = true)` is for navigation, not choosing** — the destination
+      you are already on in a list-detail pane: it fills with the accent container, swaps the
+      chevron for a check and reports `selected`. A list where the reader picks a value is a
+      `NimazChoiceList`. `subtitleStyle` exists for rows whose subtitle is a **non-Latin
+      endonym** — see the typography bullet below. (`NimazMenuSelectionStyle` and
+      `selectionRole`, the two earlier ways a menu row showed a choice, were removed with the
+      choice card.)
+    - a `NimazMenuItem`'s **`trailing` content (a status badge, a count) never squeezes the
+      title into a mid-word break.** The title has priority for width; when its longest word and
+      the trailing content cannot share a line, the trailing content moves under the title.
+      Moving beats shrinking, because the badge is usually the row's answer. Diagnostics at
+      360dp and 130% text drew "optimisatio / n" beside "Restricted" (`NimazMenuItemTrailingWrapTest`).
+    - a **scrollbar** is **`NimazScrollbarBox`** (`components/molecules/NimazScrollbar.kt`), which
+      wraps the scrolling content and overlays a themed Rail (`:core:rail`) thumb on its end edge.
+      It takes the same `LazyListState`, `LazyGridState` or `ScrollState` the content scrolls with.
+      `NimazScrollbarVariant.FastScroll` plus a `NimazScrollbarLabel` is for long, index-like lists
+      (the surah list); `Standard` is for everything else. Its colours come from the theme, so a
+      screen never passes one, and no screen imports `com.arshadshah.rail` directly.
+      Every variant has a 48 dp touch strip, and TalkBack announces Rail's translated
+      "Vertical scrollbar" unless the screen passes `contentDescription`. On a lazy list the
+      thumb's length is an estimate: Rail remembers every item it has laid out and moves the
+      thumb by what the content actually moved. Sections of mixed heights and sticky headers
+      therefore refine it gradually instead of making it resize or jump, and it is exact at both
+      ends. To take a newer Rail,
+      replace `core/rail/src/main` with upstream's `rail/src/main` and update `RAIL_VERSION`.
+      **Every vertically scrolling screen wears one.** A new `LazyColumn`, uniform-span
+      `LazyVerticalGrid` or `verticalScroll` column that fills a screen or pane goes inside a
+      `NimazScrollbarBox`; the box takes the layout modifiers (size, weight, scaffold padding) and
+      the list keeps `fillMaxSize()`, its test tag and its horizontal padding, so the thumb sits
+      on the screen edge. The deliberate exceptions: wheel pickers (`NimazListPicker`,
+      `NimazTimePicker`), Mushaf pages (a page fits the viewport), lists nested inside another
+      scrolling list, the A–Z Topics index (its letter rail owns that edge) and short bottom-sheet
+      grids.
+    - a **row of actions on a reader** — the Hadith, Dua and Tafseer bars, the hadith
+      collection card, the Quran verse popup and Tasbih's Reset / Sound / Vibration — is
+      **`NimazActionPill`** holding
+      **`NimazPillActionButton`**s (`components/atoms/NimazActionPill.kt`), never a hand-made
+      `Row` of `IconButton`s. The pill is a `surfaceContainerHigh` capsule with a 1dp
+      `outlineVariant` border and the **same padding on all four sides**: `NimazPillSize.REGULAR`
+      is 48dp buttons 4dp apart inside 6dp (a 60dp pill, the height `NimazReaderBottomBar` draws
+      its arrows at), `COMPACT` is 44dp inside 4dp for the foot of a card. A button that is
+      **on** is a filled circle — `primary`, or the caller's `activeColor` — with an icon
+      `NimazPillDefaults.activeContentColor` picks to reach 4.5:1 on it; tinting only the icon, as
+      it used to, made "on" a matter of spotting a slightly different grey. Pass `toggle = true`
+      for an on/off action and TalkBack hears a switch that is "On" or "Off". A destructive action
+      (Reset) is `NimazPillActionStyle.DESTRUCTIVE`: error-coloured, never filled. **There is no
+      divider inside the pill** — the owner ruled them out; colour sets Reset apart.
+      A reader that pages puts the pill in **`NimazReaderBottomBar`** (molecule): prev/next
+      `NimazNavArrowButton`s at the pill's 60dp height on its centre line, and the position
+      beneath as **"current / total" text in every reader** — the dots short pagers used to get
+      said "where am I" differently from the Hadith counter. A disabled arrow is the enabled
+      drawing at 0.38, not a fainter `outlineVariant` one that all but vanished on the dark theme.
+      `canGoPrevious`/`canGoNext`/`indicator` exist for a reader whose arrows mean more than one
+      page, as Tafseer's do.
+    - every other hairline is **`NimazDivider(color, thickness, alpha)`**, and the vertical
+      one — the Mushaf spread's spine, the rule between two stats — is
+      **`NimazVerticalDivider(…)`** with the same parameters (`components/atoms/NimazDivider.kt`).
+      Never Material's `HorizontalDivider`/`VerticalDivider`: none remains outside `:core:ui`.
+      `alpha` **replaces** the colour's own alpha, so a faint line is `NimazDivider(alpha = 0.4f)`,
+      not `NimazDivider(color = outlineVariant.copy(alpha = 0.4f))` — the latter draws at full
+      strength;
+    - the line between two rows of a `NimazMenuGroup` is **`NimazMenuDivider()`**
+      (`components/molecules/NimazMenuItem.kt`), **never** a hand-written `NimazDivider` with its
+      own padding and alpha. The same hairline had been spelled out at ~55 call sites in three
+      different ways — `NimazDivider(Modifier.padding(start = 56.dp), alpha = 0.5f)` in More and
+      Settings, `NimazDivider(Modifier.padding(horizontal = 16.dp))` at full strength in the
+      Qur'an/prayer settings, and nothing at all on the Qur'an home — so four rows that behave
+      identically were separated three different ways or not separated at all. Two shapes, both
+      measured from `NimazMenuDefaults`: the default `inset = true` starts the line where the
+      row's **text** starts — padding, 40dp icon well and gap (`RowDividerInset`, 72dp) — for a
+      group of icon rows, and `inset = false` insets it
+      symmetrically (`SectionDividerInset`, 16dp) between blocks that have no icon column — a
+      slider, a dropdown, a section of prose. A group of one row takes none; a group of two or
+      more takes one between each pair, including where a row is drawn conditionally (guard the
+      divider on what precedes it, as `SurahInfoSheet` does). **Its colour follows the group:**
+      `outlineVariant` on a default group, but on a `NimazMenuGroup(level = RAISED)` (a group on
+      a sheet) `onSurface` at `NimazMenuDefaults.RaisedDividerAlpha` — the raised fill,
+      `surfaceContainer`, *is* `outlineVariant` in dark theme, so the line vanished on the shared
+      picker and "Adjust by minutes". The group passes its level down in a CompositionLocal;
+      callers change nothing (`NimazMenuDividerRaisedTest`).
+    - **`NimazMenuItem` and `NimazSettingsItem` are one row geometry** (`NimazMenuDefaults`:
+      16dp side / 14dp vertical padding, 56dp minimum height, the same 40dp `NimazIconWell`, 16dp
+      to the text), so the two mix in one card without a step in height or text start. A
+      disabled row keeps its transparent container and dims its content to 0.38 — `NimazCard`'s
+      disabled colours are its own container and dimmed content, never Material's grey block. A
+      navigation `NimazMenuItem` reports `selected` only when it *is* selected; pick-one lists are
+      `NimazChoiceCard`s (above), which report both states. A leading element that is
+      not an icon (a language code) goes in `leadingContent`, in the same 40dp column. A long
+      subtitle is capped with **`subtitleMaxLines`** and ends in "…" at the row's real width —
+      never `text.take(80) + "…"`, which cut mid-word on a phone and early on a tablet (U25).
+    - **a jump into system settings goes through `SystemSettingsIntents` +
+      `launchFirstAvailable`** (`presentation/foundation/`) — battery optimisation, the app's
+      notification settings — each with fallbacks ending at the app-details page, because not
+      every device has every settings screen and an unhandled intent is
+      `ActivityNotFoundException`, a crash on the onboarding permission page.
+    - **every directional glyph comes from `NimazIcons`** (`components/atoms/NimazIcons.kt`) —
+      `Forward` (row disclosure, and the rotated expander chevron), `Back`, `Previous`/`Next`
+      (stepping a sequence), `Expand`/`Collapse` — **never** a `Icons.*.ArrowForward` /
+      `ChevronRight` / `ArrowForwardIos` / `KeyboardArrowRight` picked per call site. "This row
+      opens something" used to be drawn four ways: `ArrowForward` on the Qur'an home rows and the
+      browse jump card, `KeyboardArrowRight` on every settings row, `ChevronRight` on the prayer
+      card, `ArrowForwardIos` in Help — so the same affordance on two screens did not look like
+      the same affordance. All the reading-order glyphs are auto-mirrored, so an RTL locale flips
+      them without a call site knowing. Prefer `NimazNavArrowButton` over drawing `Previous`/`Next`
+      directly.
     - an on/off toggle is `NimazSwitch(checked, onCheckedChange, variant = …)`
       (`components/atoms/NimazSwitch.kt`), **not** a raw Material 3 `Switch`. It wraps Material's
       `Switch` (keeping the drag gesture, `Role.Switch` semantics and thumb animation) and bakes in
@@ -1075,8 +1728,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       switch hard-coded every disabled colour to `surface`, so it vanished when disabled —
       `NimazSwitch` fixes that). `variant` is the checked-track colour role (`DEFAULT`/`PRIMARY` =
       `primary`, `SUCCESS`, `ERROR`); `trackTint =` escapes it, `thumbIcon = null` drops the glyph.
-      Pass `onCheckedChange = null` when an enclosing clickable row owns the toggle (the
-      `NimazSettingsItem` pattern — the row toggles, the switch just renders state). It centralised
+      Pass `onCheckedChange = null` when an enclosing row owns the toggle (the
+      `NimazSettingsItem` pattern — the row is `Modifier.toggleable(role = Role.Switch)`, so
+      TalkBack hears one switch that says on or off, and the switch just renders state with its
+      own semantics cleared; `enabled = false` disables the row's toggle too). It centralised
       the settings/notification toggles, the tasbih left-handed switch and the calendar preview.
     - **any** mutually-exclusive inset row of cells — a value choice *or* a view switch — is
       `NimazSegmentedControl(options = listOf(NimazSegmentedOption(label, icon, selectedTone)),
@@ -1099,8 +1754,28 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `0f..1f`) so a zero denominator upstream cannot take a screen down. `gradient = true` ramps
       the fill into gold and is reserved for celebratory progress (the Ramadan strip);
       `fillColor` / `trackColor` escape the tone for a bar on a coloured backdrop, which is what
-      the white-on-gradient Ramadan banner needs. Seven files still hand-roll
-      `LinearProgressIndicator` — see §9 Open; do not add an eighth.
+      the white-on-gradient Ramadan banner needs. The last four hand-rolled
+      `LinearProgressIndicator`s (`QuranSurahInfoComponents`, `SyncScreen`, `WidgetsScreen`, and
+      `AskComponents`' indeterminate one, which went to `NimazProgressLine()`) were converted by
+      fix 5 of the Dec 2026 audit; do not add one back.
+    - a **determinate progress ring** — the ring behind a Mushaf page or juz medallion while a
+      khatam runs, the big ring on the sync screen — is `NimazProgressRing(progress, size = …,
+      strokeWidth = …, color = …, trackColor = …)` (`components/atoms/NimazProgressRing.kt`), not
+      a `CircularProgressIndicator(progress = …)`. It clamps `progress` like `NimazProgressTrack`
+      and reports a determinate range. Not `KhatamProgressRing`, which carries the khatam palette
+      and prints its own percentage.
+    - a **progress line along a container's edge** — the 3dp, square-ended line across the top
+      of the recitation player and along the bottom of the Mushaf page bar — is
+      `NimazProgressLine(progress, contentDescription = …)`
+      (`components/atoms/NimazProgressLine.kt`), placed flush against that edge with no padding.
+      Not `NimazProgressTrack`, which is a rounded pill sitting *inside* content. Pass
+      `contentDescription` and the line also reports a determinate `ProgressBarRangeInfo`, so
+      TalkBack reads it as a progress bar (the page bar: "Page 255 of 604 in the mushaf"); leave
+      it `null` where the same number is spoken beside it, as the player's "-24:31" is — the
+      compact player must not expose a range node, which its layout test pins. Work of **unknown
+      length** — a clip buffering, an answer on its way — is the progress-less overload,
+      `NimazProgressLine(modifier, contentDescription)`: the same thickness and colours with a
+      sweeping segment, reported as an indeterminate range.
     - a **labelled span with a "now" marker** — two named, differently-tinted ends and a position
       between them — is `NimazWindowTrack(startLabel, startValue, endLabel, endValue,
       progress = …)` (`components/atoms/NimazWindowTrack.kt`). Deliberately not `NimazProgressTrack`
@@ -1312,7 +1987,8 @@ feature *art*, not tones — the Material scheme has no role for "Meccan" — so
 fixed-size circular numeral.
 
 **Not consolidated, on purpose:** `NimazChip` (Material interactive filter/assist chips) and
-`NimazActionPill` (a button) do different jobs and were left untouched.
+`NimazActionPill` (a row of buttons — see §8, the `NimazActionPill` bullet) do different jobs and
+were left untouched.
 
 **Sanctioned raw-colour exceptions** — these are the only places colours are still passed
 explicitly, and they are deliberate:
@@ -1330,7 +2006,7 @@ card there, including Verse-of-the-Day and the Khatam row, uses the normal `Nima
 treatment. Verse-of-the-Day and continue-reading previously both carried
 `QuranColors.BannerGradient` and consumed the whole first screenful between them.
 
-### 8.3a The reader's ayah surfaces (`AyahActionSheet`, `ReaderAnchorBar`)
+### 8.3a The reader's ayah surfaces (`AyahActionSheet`, the verse popup, `ReaderAnchorBar`)
 
 - **`AyahActionSheet`** (molecule, `components/molecules/AyahActionSheet.kt`) is where every
   per-verse action lives. It replaces the permanent five-icon `NimazActionPill` that used to sit
@@ -1342,6 +2018,22 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   khatam" renders **only while a khatam is active**, matching the gate `QuranMushafPageBar`
   already applies to the page-level mark: most reading is not part of a plan and should carry no
   tracking chrome.
+- **The verse popup** (`AyahTooltip`, molecule, `components/molecules/Ayahtooltip.kt`) is what a
+  **tap** on a verse opens, in Mushaf view and in the verse list alike: the improved
+  `NimazActionPill` with five 48dp actions — Play from here, Tafseer, Bookmark (a toggle, filled
+  when on), Share, More — and no title, on the theme's own surface. **More opens
+  `AyahActionSheet`**, the same sheet as before; a long press in the verse list still opens it
+  directly. Favourite, Copy, Note, Mark read and, in Mushaf view only, Translation
+  (`AyahSheetActions.onTranslation`; the list prints the translation already) live there.
+  Placement is the pure `popupPlacement(highlightBounds, tapX, popupSize, containerSize)`:
+  **above** the selected verse's highlight with a 12dp gap when it fits, else **below** it, else
+  at the top edge — never over the highlight; centred on the **tap's x**, clamped 8dp from the
+  sides; the beak on the tap's x, clamped inside the rounded ends. The renderers report an
+  `AyahTap` (touch plus the verse's bounds across every line) in window coordinates, and
+  `MushafPopupHost` moves it into the page's box. It closes on a touch outside it
+  (`dismissAyahPopupOnTouch`, watched on the way in and not consumed, so the same swipe still
+  scrolls the page — a scrim would have swallowed it), on a scroll, and on a page turn.
+  `MushafAyahActions` hosts it for both Mushaf renderers and for the list.
 - **`ReaderAnchorBar`** (molecule, `components/molecules/ReaderAnchorBar.kt`) says where you are
   **once**. `Juz 15 · Page 293` used to be a badge on every ayah — the same sentence repeated six
   times a screen about a fact that changes about once a page — and it is one bar under the app bar
@@ -1375,7 +2067,13 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   and 15-line IndoPak editions are a *script* (`MushafScript`, a persisted `SettingsQuran`
   preference that also changes the page count), not a view of the same page, so script stays in
   reader settings. Offering it here as a third "mode" would mean two places writing one
-  preference. `ScreenTags.QuranReaderModeMenu` tags the control.
+  preference. `ScreenTags.QuranReaderModeMenu` tags the control. **When the bar is too narrow**
+  for it — the khatam pill, this icon and `⋮` left the surah's name as "T…" at 360dp and 1.3x
+  text — `readerTopBarFit` (in `QuranReaderScreen.kt`) measures the title and the pill against
+  the bar's width and gives the title six characters first: both modes move into the `⋮`
+  `NimazOverflowMenu` (current one `selected`). That is the only step: the khatam pill has had
+  no icon to drop since it became a `NimazProgressPill`. `QuranReaderKhatamPillTest` pins the six
+  characters, the mode being reachable from `⋮`, and "Al Quran" whole at 411dp.
 
 ### 8.3 Segmented control (`NimazSegmentedControl`) and tree rows (`NimazTreeRow`)
 
@@ -1398,12 +2096,39 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   (`FILL` / `WRAP`) for the intrinsic sizing its call sites in a shared row depended on, and the
   lift from `NimazSegmentedTabs`. Migrating the eight `NimazPillTabs` call sites is what makes the
   Qur'an redesign's "one control for all of them" true rather than aspirational.
-- **`NimazTreeRow`** (molecule, `components/molecules/NimazTreeRow.kt`) is the tree component for
-  the subject browser: a row with depth-based indent ruling, RTL handling, an optional `NimazBadge`
-  count, secondary/supporting text, trailing content, and a 48dp `NimazIconButton` chevron for
-  expand/collapse. It already existed before this redesign and is already the tree row consumed by
-  `QuranTopicsScreen`, `QuranTopicDetailScreen` and `SurahSubjectsScreen` — the three screens later
-  phases of this redesign rewrite — so it is the tree component to build on, not to duplicate.
+- **`NimazTreeRow`** (molecule, `components/molecules/NimazTreeRow.kt`) is the tree row: depth-based
+  indent ruling, RTL handling, an optional `NimazBadge` count, secondary/supporting text, trailing
+  content, and a 48dp `NimazIconButton` chevron for expand/collapse. `SurahSubjectsScreen` uses
+  it. The Topics browser and subject screen **stopped** using it in the 2026-09 redesign, which
+  replaced the one indented tree with a shape per hierarchy (chapter cards, kind tiles, an A–Z
+  concordance) and moved "what is under this" onto the subject screen as subtopic cards — the
+  pieces are `components/organisms/TopicCards.kt` in `:feature:quran`, built on `NimazCard`,
+  `NimazIconWell`, `NimazAssistChip`, `NimazProgressTrack`, `NimazAccordion` and `CitationRow`.
+  `NimazAssistChip` grew `trailingText` (a count set in the brand colour) and `swatch` (a colour
+  dot keyed to a chart above it) for the Themes card's branch chips, rather than the card
+  hand-rolling a chip. (Its `tonal` variant, made for the reader's khatam pill, went when the
+  pill became `NimazProgressPill`; nothing else used it.)
+- **`NimazProgressPill`** (atom, `components/atoms/NimazProgressPill.kt`) is a pill that **is**
+  its own progress bar: a `surfaceContainerHighest` track (one step above the reader's
+  `surfaceContainer` glass group, which `surfaceContainerHigh` matches on the light theme) filling from the start with
+  `primaryContainer` in proportion to `progress`, a straight fill edge clipped by the rounding,
+  and the label — a percentage, bold `labelLarge` with tabular figures — on top. At 100% it is
+  solid `primary` reading the localised `done` in `onPrimary`. The label colour is whichever of
+  `onPrimaryContainer` and `onSurface` has the better *worst* contrast over fill and track
+  (`NimazProgressPillDefaults.contentColor`), since a label straddles the fill edge; the tests
+  hold all three pairings to 4.5:1 in both themes. 32dp tall, at least 72dp wide, a 48dp touch
+  target, no icon. Its one user is the Quran reader's khatam pill (Q13, then owner-approved
+  option A): the active khatam's progress in the top bar, read out as "Khatam 13% complete",
+  that opens `KhatamDetail`. In the reader's glass action group it sits 14dp from the group's
+  edge and 14dp from the next icon — the overflow icon's inset at the other end
+  (`QuranReaderKhatamPillTest` measures all three).
+- **`NimazIndexRail`** (molecule) is the A–Z strip beside a long alphabetical list. It follows the
+  list (the `current` letter is filled, its neighbours swell) and scrubs: a drag hands each letter
+  passed to `onSelect` with a haptic tick, skipping letters not in `available`, while a teardrop
+  bubble whose tip sits on the letter's centre line shows the letter and a label. The bubble is
+  laid out unbounded and zero-sized outside the rail — inheriting the 28dp rail's constraints is
+  what crushed it — and every letter is its own "Jump to M" accessibility node. The Topics Index
+  pairs it with `stickyHeader` letter headings that turn solid while pinned.
 - **`QuranFrame`'s two variants have parted company.** `READER` — the mushaf page — takes the
   paper register: a `paper` ground inside a 16dp rounded card, a second `paperLine` keyline drawn
   **inside** it at 12dp, and the page number as a small `paper`-filled pill straddling that
@@ -1432,6 +2157,40 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   cooler language; reusing `surface` there would make the page indistinguishable from an ordinary
   card. Light is a warm cream with a soft brown rule; dark keeps the app's existing deep teal
   ground so the page doesn't glare at night.
+  It also carries the **verse highlight** for both mushaf renderers: `ayahHighlightFill` (the
+  recited verse — a light wash of `primary`) and `ayahSelectedFill` (the verse whose popup is
+  open — a stronger wash of the same `primary`; it was `tertiary`, a blue-violet that clashed with
+  the teal page). Both renderers paint **one continuous band per line**, from the verse's
+  first word on that line to its last, with no outline, behind the text (a new verse is a redraw,
+  never a relayout). The words are dev's per-word mapping — every word whose verse is the one
+  highlighted, plus its end marker ﴿n﴾, and never the ۩ / ع signs set beside it — and the band
+  spans exactly those words' left-most to right-most edges; a verse is contiguous, so nothing else
+  lies between them. The 16-line renderer reads the edges from its laid-out word boxes. The
+  flowing one **cannot ask the platform**: Android stretches a justified line's spaces only when
+  it draws, while `getPathForRange`, `getBoundingBox` and `getOffsetForPosition` measure the line
+  unjustified (API 34's `Layout.getHorizontal` never calls `TextLine.justify`), so on a
+  right-to-left line they fall short on the left. On 3.0.159 that left "غَيْرِ" — the last word
+  of 1:7's first line — outside the band, laid the band over the previous verse's words, painted a
+  strip under the page where the ع had wrapped, and sent a tap on 1:6's last word to 1:7.
+  `MushafJustifiedGeometry` puts the stretch back (the line's spare width over its spaces, added
+  once per space before each word; zero where a platform already reports justified positions),
+  and both the band and the tap go through it. `MushafContinuousHighlightTest` holds the band to
+  dev's per-word background spans on the real pages 1 and 50; `MushafLineHighlightTest` does the
+  same for the 16-line pages 1 and 3. The old flat `primaryContainer` barely showed on the dark
+  paper.
+  The 16-line page is read whole: at the default Arabic size or below, `MushafLinePage` lays the
+  page out at full width and, when its lines are taller than the frame, draws it scaled down
+  evenly to the frame's height (`scaleDownToFitHeight`) rather than scrolling the last line under
+  the frame's foot; it scrolls only when the reader asks for larger text than the page holds.
+  Scaling is the last resort for short screens, not how an ordinary phone fits: the rows carry no
+  gap between them (each already pads 2dp, and its words 2dp) and the page pads 4dp, which at
+  411×891dp leaves page 3 about 9dp to spare at full width — it was drawn at 0.96 with the old
+  2dp row gap and 8dp padding. `MushafLinePageFitTest` holds page 3's sixteen lines inside the
+  frame at 411×891dp and requires them unscaled.
+  The verse list uses the same popup and the same wash: the verse whose popup is open gets
+  `ayahSelectedFill` behind its whole row (`AyahItem(isSelected)`, also announced as selected),
+  and the popup is placed against that row's bounds by the same `popupPlacement` rule — above
+  it when it fits, else below, never over it (`QuranReaderListPopupTest`).
 
 ---
 
@@ -1454,6 +2213,53 @@ own.** Declaring the same file once per weight registers entries that all resolv
 `theme/Type.kt` builds each family by mapping every weight to an explicit
 `FontVariation.Settings(FontVariation.weight(…))`. Add a weight there, not by re-declaring the font.
 
+### 8.4 The Qaida (children's reader)
+
+The Qaida is built for children, around the shape of the data: 17 lessons, each a list of lines,
+each line a row of cells, plus the 29 letters. The approved design is
+`Nimaz-qaida-rebuild.png`; [`specs/qaida-journey/DESIGN.md`](specs/qaida-journey/DESIGN.md)
+describes every screen.
+
+- **Journey** (`QaidaHomeScreen`): a "Keep going" card (`keepGoingTarget`: the first unfinished
+  lesson, else one whose third-star review is open today, else the last) and the course map,
+  `QaidaCoursePath` (`:core:ui`) — every lesson a 72dp medallion with its title and stars; the
+  current one says "You are here", a locked one "Finish lesson N". At **840dp and up** it is
+  list-detail (`NavigableListDetailPaneScaffold`): the journey on the left, the open lesson on the
+  right, one shared `QaidaReaderViewModel`.
+- **Lesson** (`QaidaReaderScreen`): lines like a printed page (`qaidaLessonLines` /
+  `QaidaLineCard`), cells in equal right-to-left columns sized by `qaidaLineColumns` from the width,
+  the longest word and the font scale. The colour key sits at the top (`QaidaColourKey`).
+- **A cell** opens `QaidaCellSheet` in a `NimazBottomSheet`: the sound huge, its letter (a button
+  to the letter card, `QaidaLetterDetailSheet`) and where it is said, previous / next, and
+  **"I read it"**, which counts the cell (`PractisedCell`). The speaker and "play line" appear only
+  when the lesson's recordings are ready (`QaidaDownloadState.ready`) — **no recordings exist, and
+  the whole flow works without them**; when they are published the same controls play them and a
+  clip played to its end counts the cell (§1 of `SUBSYSTEMS.md`).
+- **Stars and the finished lesson**: one star for half a lesson, two for all of it, three for
+  reading half of it again on a later day (`QaidaProgressRules`, stored as in `SUBSYSTEMS.md` §5).
+  The read that earns the second or third star sets `QaidaReaderViewModel.celebration`, which shows
+  `QaidaCelebrationOverlay` once.
+- **Settings** are a sheet (`QaidaSettingsSheet`) over whichever Qaida screen opened them.
+- **On the device**, besides the `progress` rows: `QaidaJourneyStore` (`SharedPreferences`
+  `qaida_journey_v2`) keeps the two learning settings and each lesson's resume cell. Builds before
+  the rebuild also kept a self-check review schedule there (`cell_*`, `today_*`); nothing reads or
+  writes it now, it is left where it is rather than migrated, and resetting the journey clears it.
+- **Words**: lesson titles and line instructions are English-only in the content, so the app
+  carries them in `feature/content/src/main/res/values*/qaida_journey.xml`, keyed by the content's
+  stable lesson and line ids (`QaidaCopy`, `qaidaLessonTitle`, `qaidaLineInstruction`); an id this
+  build does not know falls back to the data's English.
+
+**One colour, one meaning — and only the mark a lesson teaches.** A cell's `highlight_group`
+names what it teaches; `QaidaMarks` (`:core:domain`, pure) turns it into a `QaidaMark` and finds
+the characters of the cell that carry it, and `QaidaMarkColors` (`theme/QaidaTheme.kt`) picks the
+colour by the mark's *family*: red for "a" (fatha, fathatayn, standing fatha), blue for "i",
+green for "u", orange for madd and leen, purple for sukoon, amber for shadda. Light and dark take
+the 600 and 400 steps of each hue. `HarakatArabicText` paints those characters and nothing else.
+`QaidaMarksTest` runs the rule over every one of the 525 shipped cells
+(`core/domain/src/test/resources/qaida/qaida_cells_data_v11.tsv`, the whole `qaida_cells` table
+of data-v11); `HarakatColouringTest` checks the pixels. Lessons 1, 2, 6, 9 and 17 ship no taught
+mark (no group, or `word`), so they show no colour and no colour key.
+
 ## 9. Known deviations & tech-debt registry
 
 This registry tracks divergences from the canonical patterns. Most have now been resolved
@@ -1469,11 +2275,17 @@ copy anything listed as Open.
 
 | Area | What was fixed |
 |------|----------------|
+| Launch, navigation and small UI contracts (Dec 2026 audit, after #675) | **Cold-start entries no longer crash, and the first session no longer stacks tabs.** `PendingEntryEffects` was composed above `NavGraph`'s loading gate, so a widget tap, worship reminder or FCM tap that started the process navigated a controller with no graph and crashed; it is now composed after the `NavHost` and each effect waits for the graph. The start destination comes from `MainViewModel.startDestination` (read once, latched) instead of an activity-scoped `OnboardingViewModel`, and every tab switch pops to `Route.Home` by name — the start destination stays `Onboarding` all first session, and popping to it popped nothing. A launch intent is read once (not on recreation or a Recents relaunch; consumed extras stripped; `setIntent` in `onNewIntent`). An announcement is stored **only** by `NimazMessagingService.handleIntent`; `MainActivity` (exported) takes just the tapped id and follows the *stored* route, so another app can no longer plant a banner or an https link. Smaller: the celebration card's X dismisses that card (`HomeEvent.DismissCelebration`), onboarding navigates only once completion is saved and no longer reports cancellation as failure, the bar's labels are localised, pin toggles are one atomic DataStore edit that enforces the cap, `NimazCalendar`'s today and Home's dua of the moment follow the clock, and the prayer-row / pin-row / help-path-chip semantics say what they are. `PendingEntryEffectsTest`, `TopLevelNavigationHostTest`, `MainViewModelTest`, `LaunchEntriesTest`, `NimazMessagingServiceTest`, `PinnedShortcutToggleTest`, `OnboardingScreenTest`. |
+| Home stranded in `:app` | **`:feature:home` extracted; `:app` is 27 files and 5,881 lines.** About half of `:app` was the Home screen, and nothing pinned it: no manifest entry, no `BuildConfig` field, no reference to the app's `R`, and not one import of `:app`-only code. It was there because #551's 22-PR stack ran out, not because it belonged — the `:feature:onboarding` case, extracted with no unpicking at all. Four of its components went to **`:core:ui`** rather than with it, because their names or families already claimed design-system membership while `:app` made them unreachable: `NimazCarousel` (a `Nimaz*` prefix), `WorshipEventCard` (sibling of `EventCard`, named beside it in §8), `JumuahCard`, `CountdownTimer`. Three pieces of #551 residue were deleted in the same branch: `QuranSurahBanner` (referenced by nothing), `TafseerNoteCard` (orphaned when `TafseerChaptersScreen` moved to `:feature:quran` and re-declared it privately — and still looking alive because it kept its test), and three `:app` tests that duplicated larger `:core:ui` ones. **Registering a feature module means four registries** — `PresentationSourceRoots`, two `inputs.dir` blocks in `app/build.gradle.kts`, `CrossFeatureViewModelGuardTest.MODULE_OF`, `coverageModules` — and `FeatureModuleRegistrationTest` names the ones you miss. §2.1 records the correction this made necessary: a manifest entry point pins nothing. |
+| Keyboard pushed the window under the status bar (3.0.160) | **`MainActivity` had no `windowSoftInputMode`**, which a Compose window resolves to pan: on the khatam form the system slid the whole window up (top bar gone, stepper over the clock) while the bottom bar's `imePadding` added the keyboard's height again (Save mid-screen over a white gap), and the list — running under the bar with a bottom `contentPadding` — never scrolled the note into view. Fixed with `adjustResize` plus screen-level handling (§8, "The keyboard is the screen's to make room for"); `AddPresetScreen`, the zakat calculator and the Appearance / Search / Weekly / Worship reminder settings lists, which had relied on the pan, now pad for the keyboard themselves. `MainActivitySoftInputModeTest`, `KhatamFormKeyboardTest`, `NimazTextFieldKeyboardTest`, `AddPresetKeyboardTest`, `ZakatCalculatorKeyboardTest`, `SettingsNumberFieldKeyboardTest`. |
+| Layer boundary (`domain` ⇸ everything else) | **The inward-pointing rule was enforced by review alone; it is now a compile error.** `presentation → domain → data` was true in the code and checked by nothing, because a single module cannot check it. `domain/` moved to **`:core:domain`**, a `kotlin-jvm` module: `data`, `presentation` and the Android SDK are simply not on its classpath. Two things that had to be inverted first, both in PR #577: the five `core.navigation.Route` imports, and `RescheduleNotificationsUseCase`'s constructor-injected `PrayerNotificationScheduler` — 910 LOC of `AlarmManager`/`NotificationCompat` behind what looked like a pure use case, which made the "zero Android imports" census true of *direct* edges only. Purity is held after the fact by `androidFreeClasspath` (§11), not by the one-off demonstration the issue originally asked for. `AP-1`, `AP-3`. |
+| Prayer tracking had three write surfaces | **Prayer Times stopped writing.** The screen offered a tap-to-toggle that wrote `PRAYED ⇄ NOT_PRAYED` — and `PrayerTimesViewModel`'s own comment named it as the *third* place a prayer could be tracked, noting that a dashboard built on `prayer_tracked` would under-count even after the two sites #359 lists were fixed. Against the vocabulary the prayer-tracker redesign established (`NOT_RECORDED` is not `MISSED`; `LATE` and `QADA` are first-class) a binary toggle is destructive: tapping a prayer logged as `LATE` flattened it to `PRAYED` with no notice, and a second tap wrote `NOT_PRAYED`, which the tracker reads back as *nobody has said*. **Prayer Times answers *when*; the tracker answers what the reader did about it.** `TogglePrayer`, `togglePrayer()`, the `statuses` map and its `getPrayerRecordsForDate` subscription are gone — the last of those also stopped the screen recomputing a day's solar geometry on every prayer written anywhere in the app. Held by `PrayerTimesViewModelTest.no event writes a prayer record`, asserted over *every* event rather than the removed one. No Room migration, no `PrayerStatus` change, no sync or widget change; `PrayerTimeDisplay.prayerStatus` stays on the shared model because `HomeScreen` shows it. |
 | Screen states | **Loading, empty and error were improvised per screen.** 25 hand-rolled spinners across 19 screens, 9 hand-rolled error blocks, 11 `UiState`s carrying an error no screen read, and three Qur'an screens that reported a failed load as an empty one. Resolved by the screen-states epic: the four states are now evaluated in one fixed order (§8), a failing `UiState` carries `UiError` (`@StringRes` copy, exception text in `details`), and `ScreenStateConventionTest` holds all three lines with empty backlogs. `AP-7.16`. |
 | Use-case layer | `Hadith`, `Dua`, `Fasting`, `Prayer`, `Tasbih`, `Tafseer`, `Zakat` now have `XxxUseCases` wrappers; `PrayerTimes/PrayerTracker/Home/Settings/Location`, `Search`, `Bookmarks` ViewModels inject use cases instead of repositories. |
 | Coroutine failure paths | **No ViewModel launches a bare coroutine any more.** All 229 raw `viewModelScope.launch` calls are `launchSafely(telemetry, feature, "label")` — `viewModelScope`'s `SupervisorJob` isolates siblings but does not contain a throw inside a child `launch`, so each of those was a potential crash that reported nothing. `KhatamViewModel` and `OnboardingViewModel` were still on the static `AppAnalytics`/`CrashReporter`; both now inject `Telemetry`. Sites that set `isLoading = true` clear it in `onFailure`; the rest are deliberately telemetry-only — see `CLEAN_ARCHITECTURE_CHECKLIST.md` AP-7.12 for the per-site test, which turns on whether a screen renders the error at all. |
 | Home daily content | **Stale entry removed from Open.** §9 row 1 still claimed `HomeViewModel` injects `FastingDao`/`HadithDao`/`DuaDao`. It does not: it takes `FastingUseCases`/`HadithUseCases`/`DuaUseCases`, and the daily rotation goes through `GetDailyHadithUseCase`/`GetDailyDuaUseCase`. The fix landed with AP-4; only the registry was not updated. |
-| Settings seams | **`SettingsRepository` is no longer injected into feature ViewModels.** It is a flat preference store — 179 members, a `Flow` plus a setter per preference — so wrapping it in per-operation use cases the way `ZakatUseCases` wraps `ZakatRepository` would have meant ~179 one-line classes, the "use case that adds no value" the checklist warns about. Instead `domain/repository/settings/SettingsSeams.kt` declares nine feature-scoped slices — `QuranPreferences`, `HadithDisplaySettings`, `DuaDisplaySettings`, `TasbihSettings`, `ZakatSettings`, `AiSettings`, `LocationSettings`, `MoreSettings`, `AppSettings` — and `SettingsRepository` **extends all nine**. The DataStore implementation is untouched and `RepositoryModule` binds every seam to the same `PreferencesDataStore` singleton; what changes is reach. 13 ViewModels now declare the one feature's preferences they consume, `OnboardingViewModel` takes two, and `PrayerTimesViewModel`/`FastingViewModel` injected `SettingsRepository` without ever reading it — those params are gone. `SettingsViewModel` keeps the full repository: it *is* the settings feature and edits nearly every preference. **When adding a preference, put it on the seam its feature reads, not on `SettingsRepository` directly.** |
+| Design-system drift left after the redesigns (Dec 2026 audit, fixes 4–7, 14, 15) | **Raw Material primitives and paired-nullable APIs, gone from outside `:core:ui`.** Sixteen `HorizontalDivider`/`VerticalDivider` calls became `NimazDivider` and the new `NimazVerticalDivider`, carrying each site's colour, thickness and alpha (`alpha` replaces the colour's own, so `outlineVariant.copy(alpha = 0.4f)` became `alpha = 0.4f`). Every raw `CircularProgressIndicator`/`LinearProgressIndicator` outside the Glance widgets became `NimazLoadingState` (with a new `spinnerSize` so a 24dp play-button spinner stays 24dp), `NimazProgressTrack`, the new determinate `NimazProgressRing`, or the new indeterminate `NimazProgressLine()` overload — which closes registry Open #14 ("four files still hand-roll `LinearProgressIndicator`"). The Qur'an player's scrubber moved onto a new `NimazSlider` atom, which `NimazSettingsSlider` now draws its track with. Notification and PDF colours come from `NimazPalette` via `.toArgb()`; the two PDF exporters' private hex palettes became one `PdfPalette`, and the per-prayer notification colours, which were Material's defaults, are now the in-app prayer hues. `NimazSettingsItem`'s `checked`/`onCheckedChange` pair became a separate overload and `PrayerSkyScene`'s `locationName`/`onBack`/`onSettings` became one `PrayerSkyNavigation`, so the half-wired states the `!!`s guarded cannot be written; no `!!` remains in a `:core:ui` component. `MainActivity` stopped injecting `SettingsRepository` and collecting nine flows with `collectAsState`: `MainViewModel` reads the new `AppChromeSettings` seam and exposes one `AppChromeState`, collected with `collectAsStateWithLifecycle` (as is the start destination, which `MainViewModel` now owns too — see the launch row above), and `StateCollectionGuardTest` now scans those two `:app` files too. Pinned by `NimazDividerTest`, `NimazSliderTest`, `NimazProgressRingTest`, `NimazProgressLineIndeterminateTest`, `NimazLoadingStateSpinnerSizeTest` and `MainViewModelTest`. |
+| Settings seams | **`SettingsRepository` is no longer injected into feature ViewModels.** It is a flat preference store — 179 members, a `Flow` plus a setter per preference — so wrapping it in per-operation use cases the way `ZakatUseCases` wraps `ZakatRepository` would have meant ~179 one-line classes, the "use case that adds no value" the checklist warns about. Instead `domain/repository/settings/SettingsSeams.kt` declares twelve feature-scoped slices — `QuranPreferences`, `HadithDisplaySettings`, `DuaDisplaySettings`, `TasbihSettings`, `ZakatSettings`, `HijriSettings`, `SearchSettings`, `AiSettings`, `LocationSettings`, `LocationPickerSettings` (the Location screen's remembered tab), `MoreSettings`, `AppSettings` — and `SettingsRepository` **extends all twelve**. The DataStore implementation is untouched and `RepositoryModule` binds every seam to the same `PreferencesDataStore` singleton; what changes is reach. 13 ViewModels now declare the one feature's preferences they consume, `OnboardingViewModel` takes two, and `PrayerTimesViewModel`/`FastingViewModel` injected `SettingsRepository` without ever reading it — those params are gone. `SettingsViewModel` keeps the full repository: it *is* the settings feature and edits nearly every preference. **When adding a preference, put it on the seam its feature reads, not on `SettingsRepository` directly.** |
 | ViewModel package layout | The layer was one flat package of 32 files, documented as deliberate. It is now `viewmodel/<feature>/` across 14 sub-packages, and §2/§4.1 **prescribe** that shape for new features rather than describing a move. The `HighLatitudeRule` enum that `SettingsViewModel` declared — shadowing the domain one, with different member spellings — is deleted; the domain type and its alias-tolerant `fromString` are used everywhere. |
 | Zakat clean-arch leak | `ZakatRepository` now exposes the `ZakatHistoryEntry` domain model (promoted to `domain/model`); entity↔domain mapping lives in `ZakatRepositoryImpl`. |
 | Calendar layer bypass | New `IslamicEventRepository` (+ impl mapping) and `IslamicEventUseCases`; `CalendarViewModel` no longer touches `IslamicEventDao`. |
@@ -1493,7 +2305,7 @@ copy anything listed as Open.
 | Design system — card separation | Separation is now chosen by **context**, not by fill: page-level `NEUTRAL` + `ELEVATED`; nested-in-a-card/sheet `OUTLINED` + `elevation = 0.dp`; selected-among-peers lets the fill carry state. `NimazSurfaceCard` (`surface` fill + 1.dp outline + 0 elevation) was **deleted** — in light mode `surface` and `background` are within a few percent luminance, so those cards barely read as cards. See §8.1. |
 | Design system — one segmented control | **Three components drew the same inset pill row.** `NimazPillTabs` (organism, filled-primary, `Modifier.clickable`, `Role`-less) switched views on eight screens; `NimazSegmentedControl` (atom, icon per cell, per-cell tone, nullable selection, `Role.RadioButton`) chose a value on two; and the Qur'an redesign's phase 1 added a third, `NimazSegmentedTabs`, for the lifted-pill treatment the redesign wanted. Registry Open #15 had flagged the first two as a real risk of a caller reaching for the wrong one; the third made it worse. All three are now `NimazSegmentedControl`, with the differences that were real expressed as parameters — `purpose` (`VALUE` → `Role.RadioButton`, `VIEW` → `Role.Tab`) and `width` (`FILL` → equal shares, `WRAP` → sized to each label, which is what the Qibla, Tasbih, Themes and Bookmarks call sites needed) — plus the lift the redesign specified. `NimazPillTabs` and `NimazSegmentedTabs` are deleted along with their tests, and all eight call sites migrated. See §8.3. |
 | Design system — badges/pills | `NimazBadge` absorbed the badge/pill/status-label family: `tone` × `NimazBadgeEmphasis` (FILLED/SOFT/OUTLINED/CUTOUT) × `NimazBadgeShape` (PILL/ROUNDED) × `NimazBadgeSize`, with `selected`/`selectedTone` collapsing the tab-pill pattern. `NimazLabelChip` (and its test) was deleted, as were the private duplicates `TabPill`, `CategoryTab`, `ExampleQuestionChip`, `CitedChip` and `CutoutBadge`. `BadgeType`/`StatusBadge` keep the Islamic domain palette as feature art via `NimazBadgeDefaults.feature()`. `NimazChip` and `NimazActionPill` were intentionally left alone — different jobs. See §8.2. |
-| `PrayerTimeCalculator` injected into five ViewModels | `FastingViewModel`, `HomeViewModel`, `MonthlyPrayerTimesViewModel`, `NightWorshipViewModel` and `PrayerTimesViewModel` each injected the concrete `core/util/PrayerTimeCalculator`. It is not a use case and not an interface, so it **cannot be faked** — every prayer-time path in five ViewModels was untestable without the real astronomical library, and the untestability was not theoretical: `FastingViewModel` called `getPrayerTimes(lat, lng)` and took **all four** calculation defaults, so Fast Tracker's suhoor and iftar ignored the user's method, school, high-latitude rule and per-prayer adjustments while Home honoured all four. Every one of those arguments has a default, so forgetting them compiled and produced plausible times for the wrong configuration. The seam is `PrayerRepository.observeCalculationSettings()` + `getDaySchedule(date[, settings])` + `getSunnahNightTimes(date[, settings])`, wrapped as `ObservePrayerCalculationSettingsUseCase`/`GetDayPrayerScheduleUseCase`/`GetSunnahNightTimesUseCase` in `PrayerUseCases`. `PrayerCalculationSettings` carries a **already-resolved** `ResolvedLocation`, so no caller can compute against the unset (0, 0). The four near-identical `combine` towers over six preference flows — and the three copies of `try { CalculationMethod.valueOf(s) } catch { MWL }` that came with them — collapse to one flow parsed once in the data layer. Pinned by `FastingPrayerSettingsTest`, which could not have been written before the seam existed. |
+| `PrayerTimeCalculator` injected into five ViewModels | `FastingViewModel`, `HomeViewModel`, `MonthlyPrayerTimesViewModel`, `NightWorshipViewModel` and `PrayerTimesViewModel` each injected the concrete `PrayerTimeCalculator` (then `core/util`, now `domain/prayer` in `:core:domain`). It is not a use case and not an interface, so it **cannot be faked** — every prayer-time path in five ViewModels was untestable without the real astronomical library, and the untestability was not theoretical: `FastingViewModel` called `getPrayerTimes(lat, lng)` and took **all four** calculation defaults, so Fast Tracker's suhoor and iftar ignored the user's method, school, high-latitude rule and per-prayer adjustments while Home honoured all four. Every one of those arguments has a default, so forgetting them compiled and produced plausible times for the wrong configuration. The seam is `PrayerRepository.observeCalculationSettings()` + `getDaySchedule(date[, settings])` + `getSunnahNightTimes(date[, settings])`, wrapped as `ObservePrayerCalculationSettingsUseCase`/`GetDayPrayerScheduleUseCase`/`GetSunnahNightTimesUseCase` in `PrayerUseCases`. `PrayerCalculationSettings` carries a **already-resolved** `ResolvedLocation`, so no caller can compute against the unset (0, 0). The four near-identical `combine` towers over six preference flows — and the three copies of `try { CalculationMethod.valueOf(s) } catch { MWL }` that came with them — collapse to one flow parsed once in the data layer. Pinned by `FastingPrayerSettingsTest`, which could not have been written before the seam existed. |
 | Device seams — `Geocoder`, `FusedLocationProviderClient`, permissions, battery optimisation | `LocationViewModel` and `OnboardingViewModel` each built a `Geocoder` and a `FusedLocationProviderClient` from an injected `@ApplicationContext`, wrapped both in their own `suspendCancellableCoroutine`, branched on API 33 twice each, and flattened an `Address` into a display name with their own copy of the same four-way fallback. Neither ViewModel could be **constructed** on the JVM as a result — which is why both had zero tests, and why the location-search debounce shipped untested. `domain/repository/DeviceLocationRepository` (`currentCoordinates`/`search`/`reverseGeocode`), `PermissionChecker` and `PowerSettings` are the seams; `data/device/AndroidDeviceLocationRepository` is the single Android implementation, dispatching on the new `@IoDispatcher` so the knowledge that a geocode blocks lives where the geocode does. `LocationViewModel` is now Context-free and pinned by `LocationSearchDebounceTest`. `PowerSettings` also replaces the unchecked `getSystemService(POWER_SERVICE) as PowerManager` cast that both ViewModels ran from `init`. |
 | Preferences abstraction | ViewModels no longer inject the `PreferencesDataStore` data class — they depend on the `domain/repository/SettingsRepository` interface (implemented by `PreferencesDataStore`, bound via `@Binds`). `UserPreferences` moved to `domain/model`. |
 | 16-line Mushaf — dropped basmalah (7/7, #271) | The fidelity pass found `MushafLayoutMapper` collapsed a `line_number` group to its first row's type, so the **81 surahs** whose `surah_header` and `basmalah` ship on one `line_number` rendered header-only — the basmalah vanished. The mapper now emits each structural row as its own `MushafLine` (header then basmalah); ayah segments still concatenate. Pinned by `MushafLayoutFidelityTest` (real-data round-trip = 112 basmalah lines), `MushafLayoutMapperTest`, and `MushafLinePageTest`. |
@@ -1505,7 +2317,7 @@ copy anything listed as Open.
 | Qibla compass ignored magnetic declination | `QiblaCalculator.calculateQiblaDirection` returns a great-circle bearing from **true** north; `SensorManager.getOrientation` returns an azimuth from **magnetic** north. `QiblaViewModel` subtracted one from the other directly, so the needle was off by the local declination — near zero across western Europe (where it was invisible), but roughly -13° in New York, +15° in Seattle and Anchorage, +20° in Auckland and -25° in Cape Town. The "facing the qibla" confirmation has a **5°** threshold, so it fired while the reader was up to 25° off and refused to fire when they were correct. A `trueNorthMode` flag sat on `QiblaSettingsUiState`, defaulted to `true` and settable via `QiblaEvent.SetTrueNorthMode`, but **nothing read it**: the correction was designed and never wired. `QiblaCalculator.trueAzimuth`/`rotationToQibla` (pure, declination passed in) now do the reconciliation, fed by `android.hardware.GeomagneticField` at the resolved location and published as `QiblaUiState.magneticDeclination`. The correction is applied to the *azimuth*, not only to `rotationToQibla`, because `QiblaCompassWidget` derives both needles' screen angles straight from `animatedAzimuth`. Pinned by `QiblaCalculatorTest` — the feature previously had no tests at all. |
 | Dates written in English order in every translation | Fifteen call sites each built their own `DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")` (and a dozen variants). A pattern fixes the **field order**, not only the words, so all five shipped translations got English order with translated month names — German showed "Montag, Januar 5, 2026" where it writes "Montag, 5. Januar 2026", and Turkish put the weekday first where it writes it last. The two shared ones (`FULL_DATE_FORMATTER`, `MONTH_YEAR_FORMATTER`) were also top-level `val`s, so the formatter captured `Locale.getDefault()` at class-load; changing language in Settings recreates the activity but not the process, so those headers kept the *previous* language until the app was killed. `DateTimeExtensions.kt` now exposes `formatFullDate`/`formatLongDate`/`formatMediumDate`/`formatMonthYear`/`formatDayMonth`/`formatWeekdayDayMonth`/`formatWeekday`, each taking `locale: Locale = Locale.getDefault()` (read per call, formatter memoised per locale) and deriving its pattern from CLDR via `getLocalizedDateTimePattern`. Pinned by `DateTimeFormattingTest`, which asserts the ordering in German and Turkish and re-reads `res/values-*` so a new translation cannot ship uncovered. |
 | Khatam streak always 0 | `khatam_daily_log` had exactly one writer, `logDailyProgress`, whose only reference anywhere was its own DI construction — nothing called it, so the table was empty on every install and both `currentStreak` and `longestStreak` were permanently 0 on the detail screen and in `KhatamStats`. The reading history was already on disk in the indexed `khatam_ayahs.read_at`, which **no query read**. `KhatamProgressCalculator.dailyLogsFrom` now buckets those stamps by local day and unions them with the table (`maxOf` per day, so a day in both sources doesn't double), fed by the new `KhatamDao.observeReadTimestamps`/`observeAllReadTimestamps`. Deriving rather than back-filling makes the streak correct for history, not just for reading done after the fix. Pinned by `KhatamProgressCalculatorTest`. |
-| Settings screens showed a stale reciter / translation | `hiltViewModel()` scopes a ViewModel to the **nav back-stack entry**, so `QuranSettingsScreen` and the `SelectReciter`/`SelectTranslation` pickers it opens each ran their own `SettingsViewModel`. `loadSettings()` read every preference with a one-shot `.first()`, so the picker wrote DataStore and updated **its own** `_quranState` while the screen behind it kept the snapshot it took at construction — coming back showed the old reciter and the old translator until the screen was destroyed and rebuilt. `SettingsViewModel.observeQuranSettings()` now *collects* all twelve Quran preferences (three grouped `combine`s, because `combine` takes at most five typed flows) for the ViewModel's lifetime, the way `notificationSummary` already did for the notification rollup; DataStore is a singleton, so every instance sees the same live value whichever screen changed it. The optimistic `_quranState.update` in `onEvent` stays — it paints on the frame of the tap and the observer reconciles behind it. `loadSettings()` no longer reads the Quran block at all. See `SUBSYSTEMS.md` §6. |
+| Settings screens showed a stale reciter / translation | `hiltViewModel()` scopes a ViewModel to the **nav back-stack entry**, so `QuranSettingsScreen` and the `SelectReciter`/`SelectTranslation` pickers it opens each ran their own `SettingsViewModel`. `loadSettings()` read every preference with a one-shot `.first()`, so the picker wrote DataStore and updated **its own** `_quranState` while the screen behind it kept the snapshot it took at construction — coming back showed the old reciter and the old translator until the screen was destroyed and rebuilt. `SettingsViewModel.observeQuranSettings()` now *collects* all twelve Quran preferences (three grouped `combine`s, because `combine` takes at most five typed flows) for the ViewModel's lifetime, the way `notificationSummary` already did for the notification rollup; DataStore is a singleton, so every instance sees the same live value whichever screen changed it. The optimistic `_quranState.update` in `onEvent` stays — it paints on the frame of the tap and the observer reconciles behind it. **That first fix covered only the Qur'an block**: the general (theme, language, Hijri offset), prayer (method, Asr, high-latitude rule, adjustments), notification, Dua and Hadith blocks were still `.first()` snapshots, so changing the theme or the calculation method on a sub-screen left the Settings hub behind it showing the old value. `loadSettings()` is gone: `observeSettings()` collects every block (grouped `combine`s, each `distinctUntilChanged` and `catchAndReport`ed on its own so one unreadable preference cannot stop the rest loading), with the same optimistic-update-then-reconcile shape. `SettingsObservedTest` pins it. See `SUBSYSTEMS.md` §6. |
 | Arabic font size did nothing on the IndoPak editions | `MushafLineLayout` auto-fitted **each line independently**, shrinking from the requested size until it fit the width. The densest line of a 16-line page fits at none of the 18–42sp the slider offers, so every value collapsed onto the same width-determined size: the preference moved the Madani reader (`MushafContinuousText` uses it raw) and did nothing at all on the three IndoPak editions. It also meant lines on one page rendered at different sizes, which no printed Mushaf does. The page's densest line is now measured **once** at a reference size and `pageFitFontSize` (pure, `internal`, `MushafLinePageFitTest`) derives one size for the whole page — the fit-to-width size at the default preference, scaled proportionally from there. Above the default the page pans horizontally rather than shrinking back, because line accuracy is what the renderer exists for. See `SUBSYSTEMS.md` §5. |
 | Hizb quarter marker on every verse, labelling four of them | `QuranAyahItem` rendered its quarter badge for every verse with a `rubNumber` — which is every verse, since `hizb_quarters` tiles 1..6236 — and then `when`-matched `rubNumber` against 1..4 as though it were the position within a hizb. It is the **global** quarter (1..240), so the four quarters at the very start of the Quran produced a label and the other 236 produced an empty string: no marker anywhere else in the book. `Ayah.quarterInHizb`/`hizbOfQuarter` derive the position and its hizb from the one counter (`AyahDivisionsTest`), and the `AyahWithText` projection now also carries each division's `start_ayah_id`, so a division a verse *begins* is distinguishable from one it merely falls inside — which is what a printed Mushaf marks. The `rukus` and `surah_structure` tables, shipped but read by nothing, drive a matching rukūʿ badge in the reader and a rukūʿ-count badge on `SurahListItem`. See `SUBSYSTEMS.md` §5. |
 | Juz ayah boundaries wrong (#325) | `KhatamConstants.JUZ_AYAH_RANGES` had drifted — juz 7 off by one, juz 15-30 wrong by hundreds of ayahs (juz 30 started at 4090 instead of 5673) — so the Juz tab's khatam rings disagreed with the Khatam detail screen, which groups by the DB's `ayahs.juz`. Corrected and pinned by `KhatamJuzBoundariesTest`, which re-derives every boundary from the 114 surah ayah counts rather than restating the constant. |
@@ -1520,6 +2332,22 @@ copy anything listed as Open.
 
 ### Open (still to do — do not copy)
 
+**Learn to Pray release gates:** all lesson UI, meanings, posture and audio strings have
+complete keys in en/de/fr/id/ms/tr, without translation suppressions or non-translatable
+declarations. Canonical Arabic and transliteration are explicitly present in every locale.
+Human language review and qualified religious review remain required; resource coverage alone
+does not validate either. Reviewed canonical recitations should move into the content artifact
+before expanding this app-owned course.
+
+The owner approved the female visual set: upper-chest stacked hands, hands-on-thighs bow,
+natural compact sujud with tucked toes and slightly lifted elbows, and aligned sitting mat.
+The bow's hand placement remains an editorial variant without a supporting reference; do not
+attribute it to the male ruku narration. Product approval is not scholarly/anatomical sign-off.
+Seven recitations have sourced streaming audio; seven unmatched passages are explicitly
+unavailable pending exact recordings. See SUBSYSTEMS.md §1 for playback and source mapping.
+Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark and tablet.
+
+
 | # | Area | Deviation | Canonical fix |
 |---|------|-----------|---------------|
 | 2 | Design system | `EventCard` (organism) and `IslamicEventCard` (molecule) both render occasion cards. `IslamicEventCard` migration onto `EventCard` and reconciling `HijriDateCalculator.EventType` with `EventOccasion` is deferred. | See `docs/superpowers/specs/2026-07-24-event-cards-and-celebration-routing-design.md` §8 for the spec. Migrate `IslamicEventCard` onto `EventCard` and unify event-type enums. |
@@ -1530,12 +2358,11 @@ copy anything listed as Open.
 | 7 | Design system | **~47 call sites still pass `style = NimazCardStyle.FILLED` explicitly** and have not been triaged against the light-mode visibility problem (§8.1) — some are deliberate flat cards, some are probably page-level cards that should be `ELEVATED`. | Triage per screen under visual review; convert the page-level ones to `NEUTRAL` + `ELEVATED` and drop the redundant `style =` from the rest (FILLED is already the default). |
 | 8 | Design system | **The tone/badge migration is verified by the Kotlin compiler and unit tests only.** No visual or on-device verification has been done, so a tone that resolves to the wrong role on a particular screen would not have been caught. | Walk the migrated screens in light *and* dark on a device (or drive the `NimazCard`/`NimazBadge` `@Preview` showcases, which render both themes) before this reaches a release branch. |
 | 9 | Announcements | **Dismissed announcement IDs are never pruned.** `dismissed_announcement_ids` is a bare `Set<String>` with no expiry metadata, so the set grows unbounded. Expired announcements can theoretically resurface if re-sent after the expiry window passes and the app was never re-downloaded. | Add expiry timestamps to dismissed IDs (e.g. `Map<String, Long>` where value is the expiry epoch ms); prune entries past the threshold on `ObserveActiveAnnouncementUseCase` observes / app startup. |
-| 10 | Prayers / calendar | **Hijri date offset inconsistency.** Only `HijriDateCalculator.today(offsetDays)` supports the user's `hijriDayOffset` preference; other helpers like `isTodayRamadan()`, `daysUntilNextRamadan()`, etc. ignore it. **Narrowed:** the Ayyam al-Beed countdown honours it as of `GetDaysUntilAyyamAlBeedUseCase`, and `HijriSettings` is the narrow seam that makes passing it to the next helper cheap. The `Ramadan` helpers are what remain. This can cause the offset to apply to event matching but not to other Hijri date displays. | Audit `HijriDateCalculator.*` methods that should accept the offset parameter (any that read "today" or compute relative dates); add `offsetDays` parameter to `Ramadan` helpers and pass it through call sites. |
+| 10 | Prayers / calendar | **Hijri date offset inconsistency.** Only `HijriDateCalculator.today(offsetDays)` supports the user's `hijriDayOffset` preference; other helpers like `isTodayRamadan()`, `daysUntilNextRamadan()`, etc. ignore it. **Narrowed:** the Ayyam al-Beed countdown honours it as of `GetDaysUntilAyyamAlBeedUseCase`, and `HijriSettings` is the narrow seam that makes passing it to the next helper cheap. The Islamic calendar screen honours it too (C6): `CalendarViewModel` reads `HijriSettings` and passes `offsetDays` to every `CalendarUseCases` builder and projection, so its grid, selected-day Hijri date and event days agree with Home and the widgets. **Narrowed again:** the fasting tracker and the monthly prayer table now go through `UserHijriCalendar` (`:core:domain`, `domain/calendar/`), whose `hijriOf(date, offsetDays)` / `isRamadan(date, offsetDays)` / `ramadanDays(hijriYear, offsetDays)` take the offset as a **required** parameter — so `FastingViewModel` decides Ramadan day N, RAMADAN-vs-VOLUNTARY and the make-up fast by the user's calendar, and `MonthlyPrayerTimesViewModel`'s Ramadan badge, per-row Hijri dates and PDF/Ramadan export range move with the offset. What remains is the no-argument `HijriDateCalculator` helpers (`isTodayRamadan`, `daysUntilNextRamadan`, `daysRemainingInRamadan`) and `RamadanCountdown.startsOn`, which is the tabular start date. This can cause the offset to apply to event matching but not to other Hijri date displays. | Audit `HijriDateCalculator.*` methods that should accept the offset parameter (any that read "today" or compute relative dates); add `offsetDays` parameter to `Ramadan` helpers and pass it through call sites. |
 | 11 | Quran / 16-line Mushaf | **Sajda & rukūʿ markers are not shown in the line-accurate views.** The shipped glyph text and layouts carry no sajda (۩) or rukūʿ (۞) glyphs or line types (verified in 7/7, #271), so `MushafLineLayout` renders the printed word glyphs faithfully but overlays no sajda/rukūʿ medallions. The metadata itself is no longer missing — sajda lives in `sajdas`, the sections in `rukus`, and the ayah-keyed reader (`QuranAyahItem`) now badges both, plus the hizb quarter, on the verse that opens each. The gap is the line-accurate renderer, which is keyed by printed line rather than by verse and so has nowhere to hang a per-verse badge. | Regenerate the IndoPak assets with sajda/rukūʿ spans (or a `sajda`/`ruku` `line_type`), map them in `MushafLayoutMapper`, and draw a marker in `MushafLineLayout`; extend `MushafLayoutFidelityTest` to pin the known sajda ayahs. Needs asset regeneration + visual review. |
 | 12 | Quran / 16-line Mushaf | **A raw page number is not equivalent across Mushaf editions.** A page `Int` means a different slice of the Quran in the 604-page Madani scheme vs. the 548-page IndoPak-16 scheme (unrelated pagination). In-app navigation is safe as of #325: "Continue reading" resolves by surah/ayah (`ContinueReadingCard.onClick` → `onNavigateToQuranAyah(lastSurah, lastAyah)`, `lastReadPage` is display-only), and every in-app page surface — the Page tab grid, its juz sections, the surah page ranges, the jump-to-page field and the reader's page content — now resolves through the active edition's `MushafPagination` rather than the Madani tables. The one real gap is `AnnouncementRoutes.parameterisedAnnouncementRoute`'s `quran/page/N` deep link: it validates against `MushafScript.MAX_TOTAL_PAGES` (now 847, the largest edition) and the reader then clamps to the active edition's count, so it can't crash, but a server-sent page deep link can land the reader on unrelated content if the user's active script differs from the one the link was authored against. Accepted as v1 scope — announcement payloads are first-party/curated, not user input. | If this becomes user-facing (e.g. shared deep links), anchor `quran/page/N` by surah/ayah instead of raw page, or tag the page number with its edition in the route. |
 
 | 13 | Quran / search | **An install made before the index shipped never gets one.** `createFromAsset` copies the artifact exactly once, and neither a Room migration nor a content patch can add a table — so the folded search index reaches fresh installs only. Those installs fall back to the `LIKE` queries, which is the search they already had: working for Latin scripts, empty for Arabic. The repositories ask `ContentSearchIndex.isAvailable()` rather than assuming, so nothing crashes and nothing lies. | Either build the index once in a background `WorkManager` job when it is missing (the folding is already in Kotlin; the cost is ~150k documents written off the critical path, and the reason the *previous* attempt failed was doing it synchronously at first launch), or accept that it lands with the next reinstall. Needs a decision, not just code. |
-| 14 | Design system | **Five files still hand-roll `LinearProgressIndicator`** — `QaidaCourseHeader`, `QuranSurahInfoComponents`, `search/AskComponents`, `settings/SyncScreen`, `settings/WidgetsScreen`. `QuranSurahListItem` and `QuranAudioBottomBar` moved onto the atom with the Qur'an redesign, which was already rewriting both — each with its own height, shape and colours. `NimazProgressTrack` (§8) now exists and coerces its input; these predate it. `RamadanCards` was the eighth and moved onto the atom with the fasting redesign, which is what proved the atom's `fillColor` escape hatch was needed at all. The rest were deliberately left so an app-wide sweep did not ride along inside one screen's change. | Convert each to `NimazProgressTrack(progress, tone = …, size = …)`, dropping the local height/shape/colour constants; verify under visual review since several sit on tinted surfaces. |
 | 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | Decide which side is canonical and converge, most likely by pointing `NimazBadgeDefaults` at `NimazToneColors` and deleting its private copies. Needs visual review of every badge, so it is not a mechanical change. |
 
 > **Accepted patterns (NOT deviations):**
@@ -1552,7 +2379,7 @@ copy anything listed as Open.
 >   itself is reached through the composition.
 > - **Flag emoji on the Location screen** — the Location screen renders country flags as emoji,
 >   the one sanctioned exception to the "Material icons via `NimazIcon`, no emoji" rule (§7).
->   Bounded to curated cities in `LocationCatalog.kt` / `LocationScreen.kt`; do not generalise.
+>   Bounded to curated cities in `CityCatalog.kt` / `LocationScreen.kt`; do not generalise.
 > - Exposing multiple `StateFlow`s from one ViewModel for distinct sub-screens (list/detail) is
 >   the house style (see `AsmaUlHusnaViewModel`). Do **not** "consolidate" them into one mega-state.
 > - Audio-playback ViewModels (`QaidaReaderViewModel`, `QuranViewModel`, `SettingsViewModel`)
@@ -1566,7 +2393,8 @@ copy anything listed as Open.
 >   same reason as the audio engines: peer-to-peer transfer is a stateful transport session, not
 >   a query, and `ConnectionState` is a sealed value type the screen renders directly. It is
 >   deliberately the *only* such ViewModel; a new feature does not get one by pointing at this.
-> - **Domain→`core.navigation.Route` coupling (announcement routing)** — `AnnouncementAction.NavigateToFeature(route: Route)` and `ResolveAnnouncementRouteUseCase(resolveFeatureKey: (String) -> Route?)` introduce a domain-layer dependency on `core.navigation.Route`. This is **permitted** because `Route` is a core/navigation type, not a data-layer entity or DAO; it is a **pure Kotlin value type** (serializable). The coupling is intentional: the domain use case resolves the abstract grammar into a typed navigation target; DI passes `::announcementRoute` as the resolver function.
+> - **Domain→`core.navigation.Route` coupling — RESOLVED.** `AnnouncementAction.NavigateToFeature` carried a `Route`, `ResolveAnnouncementRouteUseCase` took a `(String) -> Route?` resolver, `Proof` carried a `Route`, and `UnifiedBookmark` imported one it never used. Domain no longer names `Route` at all. `NavigateToFeature(routeKey: String)` carries the raw key and the use case takes an `isKnownFeatureKey: (String) -> Boolean` predicate, wired in `AnnouncementModule` as `{ announcementRoute(it) != null }` — nothing outside domain ever read the resolved value, so validating the key was the only real requirement. `Proof.target: ContentTarget` (`domain/model/ContentTarget.kt`) names the *content* — an ayah or a hadith id — and `ContentTarget.toRoute()` (`core/navigation/ContentTargetRoutes.kt`) maps it at the presentation edge, in `NavGraph`, so screens are free of the route graph too. The arrow now points inward: navigation depends on domain, never the reverse.
+> - **Domain→Android via `PrayerNotificationScheduler` — RESOLVED.** `RescheduleNotificationsUseCase` constructor-injected `core.util.PrayerNotificationScheduler`, which pulls in `AlarmManager`, `Context`, `NotificationCompat`, `R` and `@ApplicationContext`. An import census of `domain/` never showed it, but the domain layer depended on Android **transitively**. It is now behind the `PrayerAlarmScheduler` port (`domain/repository/PrayerAlarmScheduler.kt`), a sibling of `WidgetRefresher` and `CompassSensors`; `PrayerNotificationScheduler` implements it and is bound in `RepositoryModule`. The method no longer has default argument values: the launch and reboot re-arms silently took them (MWL, Standard Asr, no adjustments, Friday reminder off), so every caller now goes through `RescheduleNotificationsUseCase` and an omission is a compile error. `preReminderMinutesByPrayer` / `enabledPrayerTypes` moved with it, from `core/util/PrayerNotificationPrefs.kt` to `domain/repository/PrayerNotificationPrefs.kt`: they were always pure `SettingsRepository` extensions over domain types, only misplaced.
 > - **`announcement_route_rejected` fired from presentation, not domain** — the `announcement_route_rejected` analytics event is logged from `HomeViewModel`, not from `ResolveAnnouncementRouteUseCase`, to keep the domain layer free of `AppAnalytics` dependencies. HomeViewModel fires it when a non-empty announcement route resolves to `null` (unparseable or out-of-range).
 
 ---
@@ -1575,20 +2403,74 @@ copy anything listed as Open.
 
 1. **Domain models** — `domain/model/XxxModels.kt` (immutable data classes/enums).
 2. **Repository interface** — `domain/repository/XxxRepository.kt` (domain types only).
-3. **Room** — add `XxxEntity` (`entity/`) and `XxxDao` (`dao/`); register the DAO in
-   `NimazDatabase` and provide it in `DatabaseModule`. Add a migration if the schema changes.
-4. **Repository impl** — `data/repository/XxxRepositoryImpl.kt` with `toDomain()/toEntity()`
-   mapping. Bind it with `@Binds` in `RepositoryModule`.
-5. **Use cases** — `domain/usecase/XxxUseCases.kt` (wrapper + per-operation classes). Provide
-   the wrapper with `@Provides` in `UseCaseModule`.
+3. **Room** — add `XxxEntity` (`entity/`) and `XxxDao` (`dao/`) in **`:core:database`**; register
+   the DAO in `NimazDatabase` and provide it in `DatabaseModule`, which lives in that module now.
+   Add a migration if the schema changes.
+4. **Repository impl** — `data/repository/XxxRepositoryImpl.kt` in **`:core:data`** with
+   `toDomain()/toEntity()` mapping. Bind it with `@Binds` in **`DataBindingsModule`**, in the same
+   module — not in `:app`'s `RepositoryModule`, which now holds only bindings whose implementation
+   cannot leave `:app`.
+5. **Use cases** — `domain/usecase/XxxUseCases.kt` in **`:core:domain`** (wrapper + per-operation
+   classes). Provide the wrapper with `@Provides` in `UseCaseModule`, in that module.
 6. **ViewModel** — `presentation/viewmodel/XxxViewModel.kt` (`@HiltViewModel`, inject
    `XxxUseCases`, `StateFlow<XxxUiState>` + sealed `XxxEvent` + `onEvent`).
 7. **Screen** — `presentation/screens/xxx/XxxScreen.kt`, collecting state with
    `collectAsStateWithLifecycle()` and reusing shared components + theme.
-8. **Navigation** — add `Route.Xxx` and a `composable<Route.Xxx>` in `NavGraph`.
-9. **Tests** — unit-test the ViewModel (fake use cases) and use cases (fake repository);
-   DAO/repository tests where logic warrants. See `app/src/test/...`.
-10. **Verify** — `./gradlew :app:compileDebugKotlin` then `./gradlew :app:testDebugUnitTest`.
+8. **Navigation** — add a `@Serializable` `Route.Xxx` and a `ScreenTags.XXX` entry in
+   **`:core:navigation`**, then register the destination with
+   `taggedComposable<Route.Xxx>(ScreenTags.XXX)` inside your feature's **`XxxGraph.kt`**, beside
+   the screens it registers. Never in `NavGraph.kt` — that has registered nothing since PR 11 of
+   #551 and only calls each feature's graph function — and never a bare `composable`, which
+   leaves the screen untestable. `EveryRouteIsRegisteredTest` compares the declared and
+   registered sets in both directions, so a missed registration is a red build rather than a
+   blank screen.
+9. **Telemetry** — inject `Telemetry` (never call `AppAnalytics`/`CrashReporter`; §6.1, enforced
+   by `MonitoringSeamGuardTest`). Add `Feature.XXX` / `Action.XXX` constants to the catalog in
+   the same commit as the call site. For anything a user waits on, add a `PerfMonitor.Traces`
+   constant and start it in the same commit — `TraceCatalogueReachabilityTest` fails on a
+   declared trace nothing calls. Pick the shape by what you are measuring: a `suspend` call is
+   `telemetry.trace(Traces.XXX) { … }`; a `Flow` the screen collects for its lifetime is
+   `flow.traceFirstEmission(telemetry, Traces.XXX)`, because a block trace around the collection
+   measures how long the user *looked* at the screen. `SUBSYSTEMS.md` §9.1 has the full table.
+10. **Tests** — unit-test the ViewModel (fake use cases, `RecordingTelemetry`) and the use cases
+    (fake repository); DAO/repository tests where logic warrants. Tests live in the same module
+    as their subject — `internal` is module-scoped, so a test left behind in `:app` stops
+    compiling, which is the boundary telling you the coupling is real.
+11. **Docs** — update the doc that owns the area **in the same commit** (`NAVIGATION.md` §3 for
+    the route; `SUBSYSTEMS.md` §0 for any Service, Worker, widget, channel or DataStore file),
+    then `python3 scripts/check_docs.py`.
+12. **Verify** — `./gradlew :feature:xxx:check`, `./gradlew :app:compileDebugKotlin`,
+    `./gradlew :app:testDebugUnitTest`. If you touched navigation, also
+    `./gradlew :app:assembleDebugAndroidTest` — `FeatureNavigationTest` names `ScreenTags`
+    constants directly, and none of the other gates compile `androidTest`.
+
+### If the feature needs its own module
+
+Steps 1–12 assume the feature lives in an existing `:feature:*`. A genuinely new product area
+gets its own module, and that is **five** files plus four registrations — miss one of the four
+and `FeatureModuleRegistrationTest` fails, which is why it exists:
+
+1. `feature/xxx/build.gradle.kts` — apply `nimaz.android.feature`, set `namespace`, and depend on
+   `:core:{domain,common,ui,navigation}`. Add `:core:data` **only** if you genuinely import from
+   it; three modules currently declare a dependency they never use. A `@HiltWorker` also needs
+   `ksp(libs.hilt.work.compiler)` in its own module — omitting it compiles and fails at *runtime*
+   with `NoSuchMethodException`.
+2. `include(":feature:xxx")` in `settings.gradle.kts` — the source of truth the registration test
+   reads.
+3. `implementation(project(":feature:xxx"))` in `app/build.gradle.kts`, since only `:app` may
+   depend on a feature.
+4. The four registrations: `PresentationSourceRoots.ALL` (or four cross-module scans stop
+   covering it), `inputs.dir` in `app/build.gradle.kts` (or those scans stay `UP-TO-DATE` and
+   never run), `coverageModules` (or reported coverage *rises* by measuring less), and
+   `CrossFeatureViewModelGuardTest.MODULE_OF` (or its screens are exempt from the rule).
+5. `XxxGraph.kt` — the `NavGraphBuilder` extension, called from `NavGraph.kt`.
+
+Two things that cannot travel into a feature module: **`BuildConfig`** (a library's carries only
+its own fields — take app identity as a constructor parameter, or read it via `LocalAppIdentity`)
+and **the app's `R`** (with `nonTransitiveRClass=true`, `R.string.*` lives in `:core:ui`, so
+import `com.arshadshah.nimaz.core.ui.R`). Where an implementation is genuinely pinned to `:app`,
+move a **port** rather than the class — `AppUpdateController`, `QuranPlayback` and
+`PrayerAlarmScheduler` are the three worked examples.
 
 ---
 
@@ -1609,21 +2491,389 @@ copy anything listed as Open.
 # identical copies to five locales.
 ./gradlew :app:lintDebug
 
-# Full CI lane (Gradle tests + lint), as run on PRs
+# Convention-plugin tests (Gradle TestKit). An included build's tasks only run when asked
+# for by name, so this is NOT covered by :app:testDebugUnitTest.
+./gradlew :build-logic:convention:test
+
+# Full CI lane (convention-plugin tests + Gradle tests + lint), as run on PRs
 bundle exec fastlane android test
 
 # Debug APK
 ./gradlew assembleDebug
 ```
 
-Requires JDK 21 and an Android SDK (compileSdk 36). Set `sdk.dir` in `local.properties` or
+Requires JDK 21 and an Android SDK (compileSdk 37). Set `sdk.dir` in `local.properties` or
 `ANDROID_HOME`.
 
 ### Modules
 
-Two: **`:app`**, which is the whole application, and **`:baselineprofile`**, a
-`com.android.test` module that exists only to generate `app/src/main/baseline-prof.txt`.
-Nothing depends on `:baselineprofile` at runtime and no product code lives there.
+Twenty-one modules plus `:baselineprofile` — the finished state of #551 (seven `:core:*`,
+twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar library:
+
+| Module | Plugin | What it holds |
+|---|---|---|
+| **`:core:domain`** | `nimaz.jvm.library` | The whole domain layer — models, repository *interfaces*, use cases, `domain/search`, and the four pure calculators domain depends on (`domain/time`, `domain/calendar`, `domain/worship`, `domain/prayer`). **Pure JVM: no AGP, no Android SDK on the classpath.** |
+| **`:core:common`** | `nimaz.android.library` | `core/common` (formatting helpers with no feature attached), `core/monitoring` (the `Telemetry` seam and its Firebase wrappers) and `core/text` (`StringProvider`). Depends on `:core:domain` and Android. **Below `:core:ui`, so no `R`.** |
+| **`:core:database`** | `nimaz.android.library` + `nimaz.android.hilt` | Both Room `@Database` classes, every entity and DAO, the migrations, the user-data slice, the content-artifact installer, and the exported `schemas/` with the `room.schemaLocation` arg that writes them. |
+| **`:core:datastore`** | `nimaz.android.library` + `nimaz.android.hilt` | All three DataStore files — `PreferencesDataStore` and its `PreferenceCodec` registry, the announcement store, and `DeviceIdProvider`. Implements the thirteen `SettingsSeams` interfaces (`AppChromeSettings`, read by `:app`'s `MainViewModel`, is the newest), which live in `:core:domain`, so a feature depends on the seam it needs rather than on this. |
+| **`:core:data`** | `nimaz.android.library` + `nimaz.android.hilt` | Eighteen of the nineteen repository implementations, the `data/device`, `data/text` and `data/ai` slices, and the announcement store's repository. It is the only module that sees both `:core:database` and `:core:datastore`, which is what lets every other module depend on a `:core:domain` interface instead of on a DAO. |
+| **`:core:ui`** | `nimaz.android.library` + `nimaz.android.compose` | The design system — 54 atoms, the generic `Nimaz*` molecules, `theme/`, `foundation/`, `presentation/model` and `core/share` — plus **`strings.xml` and its five translations, `colors.xml` and the eight fonts**. The first module to own `res/`, which is why every other module now spells resources `com.arshadshah.nimaz.core.ui.R`. |
+| **`:core:navigation`** | `nimaz.android.library` + `nimaz.android.compose` | The route vocabulary — `Routes.kt`, `ScreenTags`, `taggedComposable`, `ContentTargetRoutes`, and the announcement and help deep-link grammars. Every feature module needs it to declare its destinations. **It may not import `presentation.screens`, `presentation.viewmodel` or `:core:ui`** — a `Route` carries a destination's identity, never its label. `NavGraph.kt` itself is still in `:app`; it is decomposed in PR 12. |
+| **`:core:rail`** | `nimaz.android.library` + `nimaz.android.compose` | **Rail**, the Compose scrollbar library, vendored verbatim from `arshad-shah/rail` (commit in `core/rail/RAIL_VERSION`) so it can be validated in the real app before it is published. Compose foundation/UI/animation only. **Only `:core:ui` depends on it**, as `implementation`: screens use `NimazScrollbarBox`, never Rail directly. Do not edit it here — fix upstream and re-copy. |
+| **`:feature:widget`** | `nimaz.android.library` + `nimaz.android.hilt` + `nimaz.android.compose` | The six Glance widgets, their receivers, the tick receiver and six Workers — plus their manifest entries, `widget_colors.xml`, the `ic_widget_*` drawables, the preview layouts, the provider descriptors and the seventeen strings nothing else uses. **The first feature module**, chosen because it has zero `presentation/` imports. |
+| **`:feature:onboarding`** | `nimaz.android.feature` | The first-run flow — `screens/onboarding` and `viewmodel/onboarding`. **Extracted with nothing to unpick**, because `OnboardingViewModel` already took two settings *seams* and three domain ports rather than `SettingsRepository` and the Android APIs behind it. The reference shape for the modules still to come. |
+| **`:feature:about`** | `nimaz.android.feature` | About, Help and More — one module, because they are one destination: `AdaptiveMoreScreen` puts all three in a single list-detail scaffold and `aboutGraph` registers every route for all three. Six couplings to `:app` had to be unpicked; its build file lists them. **AboutLibraries stays in `:app`** — the plugin reads the applying project's runtime classpath, so applying it here would silently shorten the licence list. |
+| **`:feature:tools`** | `nimaz.android.feature` | The zakat calculator and its history — `screens/zakat`, `screens/tools` and `viewmodel/tools`. Nothing to unpick: `ZakatViewModel` reads the `ZakatSettings` seam, and its screens draw on `:core:common` and `:core:ui` only. At 1,368 lines of screens it is less than half of `:feature:about`'s 3,467, and `:feature:about` still needed six couplings resolved — size is not what decides this. |
+| **`:feature:calendar`** | `nimaz.android.feature` | The Islamic calendar — one screen, one ViewModel, plus `IslamicEventCard`, which nothing else names. Small enough to question and it still earns a module: folding it into a neighbour would create the coupling the split exists to remove. `IslamicEvent` is a `:core:domain` model, so sharing it with `fasting`/`prayer`/`settings` is not a feature-to-feature edge. |
+| **`:feature:search`** | `nimaz.android.feature` | Local library search and the opt-in Ask-with-Proof screen. **The only feature with a network dependency, and none of it is in the module** — the Worker client, its DTOs and `IntegrityTokenProvider` are `:core:data`, reached through `AiRepository`. Proof resolution reads Quran and Hadith content owned by other features, through repositories; `moduleBoundary` makes the alternative impossible. |
+| **`:feature:content`** | `nimaz.android.feature` | The library — duas, hadith, qaida, the ninety-nine names, the names of the Prophet, the prophets, and the catalog shell they share. **Eight `screens/` packages in one module, because `viewmodel/content` is one package they all drive.** The concrete case behind "the module boundary follows the ViewModel axis, not the `screens/` axis". `QaidaAudioManager` came with it. |
+| **`:feature:tracker`** | `nimaz.android.feature` | What the user *did*: prayer tracking, fasting and the tasbih counter, behind one `viewmodel/tracker`. **Six of `screens/prayer`'s nine files are here** — the ones driving `viewmodel/tracker`; the other three went to `:feature:prayer`, and `PrayerGraph.kt` split accordingly. |
+| **`:feature:quran`** | `nimaz.android.feature` | The reader, khatam and bookmarks, plus the whole Mushaf rendering stack. (`TajweedParser` came here in PR 19 and went on to `:core:ui` in PR 21, when `QuranSettingsScreen` took `TajweedLegendSheet` to a second feature module.) The largest feature. **`QuranDao` stays in `:core:database`** — four repositories use it. **`QuranAudioManager` stays in `:app`**, behind the `QuranPlayback` port, because `MainActivity` holds one too. |
+| **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` too. |
+| **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
+| **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and twelve Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
+| **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
+| **`:baselineprofile`** | `com.android.test` | Generates `app/src/main/baseline-prof.txt`. Nothing depends on it at runtime and no product code lives there. |
+
+Plus one **included build**, `build-logic`, which is not a module of the app — it produces the
+convention plugins the modules are built with. See below.
+
+**`:core:domain` is enforced, not merely intended.** Two things keep it pure:
+
+1. **The compiler.** `kotlin-jvm` puts no Android SDK on the classpath, so
+   `import android.content.Context` in a use case does not compile. That is the point of the
+   module rather than a side effect of it.
+2. **`androidFreeClasspath`**, registered by `nimaz.jvm.library` and wired into `check`. The
+   compiler only rejects Android *types*; it says nothing about a future
+   `implementation(libs.androidx.…)` line pulling in a JAR-packaged `androidx` artifact, which
+   would resolve and compile perfectly well. The task walks every resolvable `*Classpath`
+   configuration — including the test and test-fixture ones, so Robolectric cannot appear either
+   — and fails on any component under `com.android`, `androidx` or `com.google.android`.
+
+When domain needs something Android can do, invert it behind a domain port rather than reaching
+for the platform: `WidgetRefresher`, `CompassSensors` and `PrayerAlarmScheduler` are the
+existing shapes to copy (§2).
+
+**`moduleBoundary` does the same job for the Android modules,** and is registered by
+`nimaz.android.library` on every one of them. An Android library has Android on its classpath by
+definition, so the rule worth enforcing there is the *direction* one from `SPEC.md` §4 —
+**`:core:*` never depends on `:feature:*` or `:app`, and no `:feature:*` depends on another
+`:feature:*`**. Nothing in the compiler objects to a sideways
+`implementation(project(":feature:quran"))`; it just quietly rebuilds the mesh the epic exists to
+remove. **A feature also never depends on the data layer** — `:core:data`, `:core:datastore`,
+`:core:database`, or `:core:rail` (reached only through `:core:ui`). That rule is on the
+*target*, so a feature module created tomorrow is covered without anyone editing a list; the one
+real edge, `:feature:settings → :core:data` (§9), is named in `DATA_LAYER_EXCEPTIONS`. Before the
+rule, three such edges sat in build files with no source using them. The task reads *declared*
+project dependencies across every configuration and fails on one that points the wrong way.
+
+**Shared test fakes cross the boundary through `testFixtures`,** not by duplication.
+`:core:domain` publishes `src/testFixtures` — `FakeTodayProvider`, `FakeSearchSettings`,
+`FakeStringProvider` and `RecordingWidgetRefresher` — and the consuming modules take
+`testImplementation(testFixtures(project(":core:domain")))`. Both sides of a seam get one
+definition of the fake for it, and the pattern is now regular enough to expect rather than
+discover: **a fake of a `:core:domain` port is wanted by whichever module implements the port and
+by whichever module drives it**, so it belongs beside the port rather than in either.
+
+**A feature module talks to repositories, never to DAOs — and the boundary is what proves it.**
+`:feature:widget` was the first one extracted, and the move found a widget injecting `PrayerDao`
+and another constructing a `PrayerRecordEntity` to write a prayer record. Nothing objected while
+both lived in `:app`; `:core:database` simply is not on a feature module's classpath, so the
+compiler turned two silent layering violations into unresolved references. Both now use
+`PrayerRepository`, which `:core:domain` already declared with exactly the operations needed — and
+the rewrite narrowed the types as a side effect, replacing the string literals `"prayed"` /
+`"not_prayed"` with `PrayerStatus`. **Expect one of these per feature module**, and route it
+through the existing domain seam rather than adding `:core:database` as a dependency.
+
+A feature must also not name a type in `:app`. The widgets opened the app with
+`actionStartActivity<MainActivity>()`; they now resolve the launcher component from the package
+manager, the same inversion `NavGraph`'s `restartApp` uses.
+
+**A feature module's tests move with it, and a file-scanning test needs two things checked when
+they do.** `:feature:widget` took all 59 of its unit tests out of `app/src/test`. Two of them
+would have gone quietly wrong:
+
+- `PrayerTrackerWidgetDataSourceTest` mocked `PrayerDao`, so it stopped compiling the moment its
+  subject took `PrayerRepository`. Rewriting it against the repository made two assertions
+  stronger for free — `PrayerStatus.entries` now enumerates the five non-prayed statuses the
+  stringly-typed version had listed by hand (and got wrong: `LATE` and `NOT_PRAYED` were missing),
+  and the "unknown prayer name" case became `SUNRISE`, a real sixth `PrayerName` that a careless
+  `PrayerName.entries` in the data source would let the widget count.
+- `WidgetGlyphGuardTest` scanned `src/main/java/com/arshadshah/nimaz/widget` **relative to the
+  module directory**, a path that ceased to exist in `:app`. Its only floor was
+  `dir.isDirectory` — a check that passes on the day the directory is empty and fails only on the
+  day it is gone. It now asserts on files actually read (`MINIMUM_FILES`), which is the rule §9
+  already carries: **assert on what the scan found, not on where it looked.**
+
+**A `:app` test that reads another module's sources must be declared as an input of the test
+task.** `AnalyticsReachabilityTest` scans four modules' UI roots; Gradle cannot infer that from a
+file walk, so `app/build.gradle.kts` names `core/ui`, `core/navigation` and `feature/widget` via
+`inputs.dir(...)`. Without it `testDebugUnitTest` stays `UP-TO-DATE` when the scanned sources
+change and the assertion simply does not run — the failure that hid a broken `:core:common`
+assertion through two full local sweeps.
+
+**Cross-module source scans share one root list.** Four `:app` tests walk presentation sources
+looking for something — a `NavController` outside a graph, a route declared but never registered,
+an unreachable analytics branch, a cross-module `hiltViewModel()` — and each kept its own
+hand-maintained list of roots. PR 14 moved four screen packages into two feature modules and
+**three of the four failed at once**, every one reporting a shrunken scan rather than a real
+problem. They now read `PresentationSourceRoots`, so **extracting a feature module means adding one
+line**. They failed loudly only because each carries a floor; without one, three scans would have
+quietly stopped covering the code they exist to cover.
+
+**What a feature module needs from `:app`, and how to invert it.** Four shapes have now recurred,
+and the answer differs by shape:
+
+| Shape | Example | Resolution |
+|---|---|---|
+| App identity | `BuildConfig.VERSION_NAME`, `R.mipmap.ic_launcher_foreground` | The composition root states it once — `LocalAppIdentity`. A library's `BuildConfig` holds only its own fields and `nonTransitiveRClass` keeps the app's `R` off its classpath, so neither can travel. |
+| An implementation that must stay in `:app` | `InAppUpdateManager` (holds an `Activity`) | Move the **port**, not the class: `AppUpdateController` in `:core:ui`, three of the class's seven members, implementation left behind. The same split as `WidgetRefresher` and `CompassSensors`, on the UI side. |
+| A shared presentation helper | `SubtitleSpec`, `WorshipReminderContent` | Move it **down** to `:core:ui`, not across. Both were used by `:app` screens too. |
+| Another feature's ViewModel | `SettingsViewModel` in `AdaptiveMoreScreen` | Delete it. `hiltViewModel()` scopes to the destination's `NavBackStackEntry`, so this never read the other feature's instance in the first place — see `CrossFeatureViewModelGuardTest`. |
+
+**A shared `internal` test helper multiplies per module *and* per package — this one reached
+twenty copies before it was fixed.** `setThemedContent` / `createComponentComposeRule` are ten
+lines that existed five times in `:core:ui`, three times in `:app`, and twelve times across seven
+feature modules; `:feature:prayer` alone carried four. Two properties compounded: the helpers were
+`internal`, so no module could see another's, **and** they were imported by package, so one module
+needed one per test package.
+
+**PR 22 published them from `core/ui/src/testFixtures/` as public functions and all twenty
+collapsed into one**, consumed by 130 test files through a single import — the way
+`:core:domain`'s fakes already were. `testFixturesApi` rather than `implementation`, because
+`createComponentComposeRule()` returns a `ComposeContentTestRule` and `setThemedContent` takes a
+`@Composable` lambda, so every consumer needs both on its own compile classpath; that is the same
+`api`/`implementation` distinction PR 15 got wrong on `WindowSizeClass`. Test fixtures stay off the
+runtime classpath — verified against the debug APK's dex, which carries 48,809 references to
+`androidx/compose/ui` and none to `androidx/compose/ui/test/junit4`.
+
+The lesson is about *when*, not what. This was identified in PR 15 and deferred to PR 22 as a
+guardrail change rather than a feature move. Deferring it cost fifteen further copies, each one
+written by hand, and every feature module extracted in between paid for it. **A duplication that
+grows once per PR should be fixed in the PR that first notices it.**
+
+**A component test does not move with its subject on its own, and nothing says so until a member
+turns `internal`.** PR 19 moved the Quran components into `:feature:quran` and left eleven of
+their tests in `app/src/testDebug`. They kept compiling — the subjects were public and `:app`
+depends on the feature — so every local gate was green. CI was not: two of those tests read
+`computeJuzHeaderIndices` and `BottomActions`, which are `internal`, and `internal` does not cross
+a module.
+
+Two things made that worse than a one-off, and both are worth carrying forward:
+
+- **Kotlin's incremental compiler does not re-check a file whose own module did not change.**
+  `:app:compileDebugUnitTestKotlin` reported BUILD SUCCESSFUL locally against the exact sources CI
+  rejected. Only `--rerun-tasks`, or a clean checkout, surfaced it. *A compile only checks what it
+  recompiles* — the same shape as "an assertion only fires if its task runs", one layer down.
+- **The same stranding was already sitting in two merged PRs**: fifteen files belonging to
+  `:feature:content` and one to `:feature:tracker`, inert only because nothing they touch is
+  `internal`. Nineteen files in total were swept back to their modules.
+
+`FeatureTestsLiveWithSubjectTest` in `:app` now fails on it directly, before any visibility
+narrows. It indexes every top-level declaration in every module's `src/main` and reports an `:app`
+test that names symbols unique to exactly one feature module and none unique to `:app`. It counts
+a symbol as named when the test imports it, writes it fully qualified, or shares its package —
+three forms because two were load-bearing: `MushafLinePageFitTest` reaches `pageFitFontSize`,
+declared in `MushafLineLayout.kt` rather than a file named after the test (**search the symbol,
+not the file name**), and `CompassQiblaViewTest` imports nothing at all. Ambiguous names are
+ignored, which is what keeps `layout`, `fill` and `Map` from attributing a test to a random
+feature, and what leaves `ScreenStateConventionTest` — which reads every screen in the app by
+design — alone.
+
+**The general rule: when a subject moves, its test moves in the same commit.** A test that merely
+still compiles is not evidence it is in the right module.
+
+**A screen belongs to the module that owns the ViewModel it drives, not the one its directory
+name suggests.** `DuaSettingsScreen` and `HadithSettingsScreen` sit in `screens/dua` and
+`screens/hadith`, and both dispatch `SettingsEvent` on `SettingsViewModel` — so they stayed in
+`:app` when the rest of those directories became `:feature:content`, and they register in
+`settingsGraph` rather than `contentGraph`. They go to `:feature:settings` with their ViewModel.
+The same axis rule that keeps eight screen packages together in `:feature:content` splits two
+files out of it.
+
+**`data/audio` is three features' audio in one directory, and they end up in three places.**
+`QaidaAudioManager` moved into `:feature:content` — only `QaidaReaderViewModel` uses it, and
+qaida audio does not belong in `:feature:prayer`. **Quran audio could not follow it into
+`:feature:quran`**: `QuranAudioService` builds its media notification from
+`R.drawable.ic_stat_nimaz` and a content intent aimed at `MainActivity`, and `MainActivity` holds
+a `QuranAudioManager` of its own — one consumer above the feature and one inside it. The class
+stays in `:app` behind the `QuranPlayback` port (13 of its 39 members), the same split
+`AppUpdateController` and `CounterFeedback` use. Only the adhan players remain for PR 20.
+
+**A public signature must not name a type the module keeps to itself.** `:core:ui` declares
+`currentWindowSizeClass()` public, returning `androidx.window.core.layout.WindowSizeClass`, while
+holding the artifact that supplies it as `implementation`. Every caller in a module that did not
+separately declare the adaptive artifacts failed with *"Cannot access class WindowSizeClass"*.
+`:feature:about` masked it by declaring them for its own list-detail scaffold; `:feature:tools` and
+`:feature:calendar` do not, and found it. **A dependency whose types appear in this module's public
+API is `api`, not `implementation`** — and a module that happens to redeclare the dependency will
+hide the mistake, so the absence of complaints is not evidence.
+
+**`@HiltWorker` needs its processor in the module that declares it, and forgetting it fails at
+runtime.** `nimaz.android.hilt` supplies Dagger's compiler and deliberately leaves
+`hilt-work-compiler` to the module that needs it. Without it the module compiles, its `check` is
+green, and then `HiltWorkerFactory` has no entry for the class, so WorkManager reflects a
+`(Context, WorkerParameters)` constructor an `@AssistedInject` worker does not have.
+`HiltWorkerProcessorTest` fails the build for any module that gets this wrong.
+
+**The nav graph is per-feature, and `NavGraph.kt` registers nothing.** Since PR 12 of #551 the 94
+destinations live in eleven `NavGraphBuilder.<feature>Graph(navController)` extensions beside their
+screens; `:app` keeps only the `NavHost` and the shell. A new destination goes in its feature's
+graph. Two tests hold the line: `NavControllerConfinementTest` (a **screen** may not name a
+`NavController` — `*Graph.kt` is the sole exemption, since a graph function *is* the wiring) and
+`EveryRouteIsRegisteredTest` (the registered set equals the declared set, both directions, no
+duplicates). The second exists because NAV-03 compares *totals*: a route dropped in one graph while
+another is duplicated leaves the count at 94 and surfaces as a blank screen at runtime.
+
+**A route names a destination; it must never reach for what draws it.** `:core:navigation`
+depends on `:core:domain` and nothing above it — deliberately **not** on `:core:ui`. The test case
+is `NamesTab`, which lived inside `NamesScreen.kt` and looked like presentation but whose own KDoc
+says the ordinal *is* the deep-link contract: reorder it and every saved link and announcement
+silently repoints. Its identity moved to `:core:navigation`; the `@StringRes label` each constant
+carried stayed behind as a `when` in the screen, because keeping it would have bought a
+navigation → ui edge for three strings — and that edge is very hard to remove once eleven feature
+modules depend on both. `NavigationHasNoPresentationImportsTest` enforces all three exclusions.
+
+**A symbol read across a module boundary is public API, and that is not the same as widening for
+convenience.** `internal` in a single-module app meant "not part of the app's public surface",
+which said nothing, because the app was the top. Splitting turns each such symbol into a compile
+error that names a coupling nobody had written down — 30 of them in PR 10 alone. Where the
+consumer legitimately lives in another module (`NimazToneColors` read by feature molecules, the
+`QuranOrnamentGeometry` path builders drawn with by `SurahHeaderCartouche`, `PageSurahSeparator`
+rendered by `QuranReaderScreen`), the fix is to make the declaration public and say why at the
+declaration. Where the consumer is a **test**, the fix is to move the test to the module that owns
+its subject — never to widen production visibility so a test in the wrong module keeps compiling.
+PR 10 moved 62 component tests and `UiError` itself on that rule.
+
+**What `:core:data` may hand out is checked.** The obvious rule — *repositories return domain
+models* — needs no test: they implement interfaces declared in `:core:domain`, a `kotlin-jvm`
+module, so an entity in one of those signatures does not compile. The rule that does need a test
+is the quiet one, a *helper* whose signature carries a Room type: nothing in `:core:domain` is
+involved, so nothing objects, and the leak only bites later when a feature module reaches for the
+helper and drags a database type into presentation with it.
+`PublicApiHasNoPersistenceTypesTest` walks `:core:data`'s sources, applies enclosing-container
+visibility, and fails on a public `fun`/`val`/`var` whose signature names a `*Entity`, `*Row` or
+`*Dao`. `MushafLayoutMapper` was such a leak and is now `internal`.
+
+**Coverage is merged, and the merge is asserted.** `:app:jacocoTestReport` aggregates each
+module's classes, sources and `test.exec`; `assertEveryModuleIsMeasured` in
+`app/build.gradle.kts` fails the report if a listed module contributed no classes. Without that
+floor, an extraction that forgot its jacoco wiring would make the reported percentage *rise*
+while measuring less of the app — the exact failure mode #553 guards the doc scans against.
+**Every module extracted from here on adds itself to `coverageModules`.**
+
+### Convention plugins (`build-logic`)
+
+`build-logic` is an included build (wired via `includeBuild("build-logic")` inside
+`settings.gradle.kts`'s `pluginManagement` block) holding a single project, `:convention`. It
+exists so that the build configuration every module shares is stated **once**:
+
+| Plugin id | Applies | Carries |
+|---|---|---|
+| `nimaz.android.application` | `com.android.application` | compileSdk 37, minSdk 29, Java 21, the `-Xannotation-default-target=param-property` compiler arg |
+| `nimaz.android.library` | `com.android.library` | the same shared config, plus the `moduleBoundary` and `coverageFloor` guards wired into `check` |
+| `nimaz.jvm.library` | `org.jetbrains.kotlin.jvm` | Java 21 + the JVM toolchain, no Android, and the `androidFreeClasspath` and `coverageFloor` guards wired into `check` — applied by `:core:domain` |
+| `nimaz.android.compose` | `org.jetbrains.kotlin.plugin.compose` | `buildFeatures.compose = true`; reacts to whichever of `AppPlugin`/`LibraryPlugin` the module has |
+| `nimaz.android.hilt` | `com.google.devtools.ksp`, `com.google.dagger.hilt.android` | `hilt-android` on `implementation`, `hilt-compiler` on `ksp` |
+| `nimaz.android.feature` | the three above (library + compose + hilt) | the standard shape of a feature module |
+
+`:app` applies `nimaz.android.application` + `.compose` + `.hilt`, so the plugins are exercised
+by the real build rather than only by their tests.
+
+They also carry the **coverage ratchet**. Every module that applies `jacoco` gets two tasks from
+`Coverage.kt`:
+
+- **`moduleCoverage`** — a JaCoCo report over that module's own classes, measured against the
+  shared `COVERAGE_EXCLUSIONS`. The same list `:app:jacocoTestReport` uses, so a module's own
+  number and the merged one describe the same classes.
+- **`coverageFloor`** — reads that report back and fails when the module has slipped below what it
+  was locked at. Wired into `check`, and run in CI by `fastlane android test` as an unqualified
+  `coverageFloor`, which Gradle resolves in every project that has it.
+
+A module joins the gate by declaring a floor in its own build file, and nothing central changes:
+
+```kotlin
+nimazCoverage {
+    lineFloor.set(0.80)
+    branchFloor.set(0.80)
+}
+```
+
+A module with no floor still gets the report and no gate — which is what makes bringing the
+modules up one at a time possible. The floor is a **ratchet**: it is raised when a module is
+brought up to standard and never lowered to make a build green.
+
+Two rules that are easy to break and expensive to debug:
+
+1. **No convention plugin may apply `org.jetbrains.kotlin.android`.** AGP 9 compiles Kotlin
+   through its built-in Kotlin support; applying the standalone plugin alongside it fails the
+   build. `AndroidLibraryConventionPluginTest` asserts this as a negative.
+2. **A convention plugin never depends on a task in another project.** Both halves of
+   `fetchNimazData` live here — the task type `FetchNimazDataTask` and the lint/asset ordering
+   (`GeneratedAssetOrdering` / `Project.orderAssetConsumersAfter(...)`) — but the task is
+   *registered* in `app/build.gradle.kts`, because it belongs to the project that consumes the
+   generated assets. A library reaching for `:app:fetchNimazData` would invert the dependency
+   graph.
+
+The plugins are covered by Gradle TestKit tests in
+`build-logic/convention/src/test/kotlin/`, run with `./gradlew :build-logic:convention:test`
+(also wired into the `fastlane android test` lane). They assert *effects* — the resolved
+`compileSdk`, `minSdk`, Java level, compiler args, applied plugin set and task graph — rather
+than the plugins' source.
+
+### The configuration cache
+
+`org.gradle.configuration-cache=true`, with `org.gradle.configuration-cache.problems=fail`.
+Enabling it was #503; the numbers, the protocol they were measured under, and the before/after
+comparison are in
+[`specs/multi-module-migration/BASELINE.md`](specs/multi-module-migration/BASELINE.md).
+
+`problems=fail` is the part worth keeping. A configuration-cache problem downgraded to a warning
+is invisible in a green build: the build still works, it is merely slower, and nobody finds out
+until someone wonders why. Failing means the PR that introduces the regression is the PR that
+fixes it.
+
+What that costs you when writing build logic — the four rules that broke it before:
+
+1. **No `project` at execution time.** Inside a `@TaskAction` or a `doLast`, `Task.project` is
+   not available. Use the task's own `logger`, and injected services
+   (`ProviderFactory`, `ExecOperations`, `FileSystemOperations`) for the rest.
+2. **No ad-hoc `doLast` that calls script-level helpers.** The closure captures the script
+   object, which cannot be serialised — *"cannot serialize Gradle script object references"*.
+   That single block is why the cache was off for a year. Write a typed task class.
+3. **Read the outside world through providers**: `providers.gradleProperty(...)`,
+   `providers.environmentVariable(...)`, `providers.fileContents(...)`. Two different reasons,
+   worth keeping apart.
+   *Correctness*, for **file contents**: a raw `File.readText()` or `JsonSlurper().parse(File)`
+   at configuration time is **not** tracked, so a changed file does not invalidate the cached
+   configuration and a stale value is used silently. `:app` reads `data.lock.json` this way for
+   `CONTENT_ARTIFACT_SHA256`, and probes for `google-services.json` this way before applying the
+   Firebase plugins — both decide what ends up in the shipped APK, so both had to move.
+   *Consistency*, for **properties and environment variables**: Gradle already instruments
+   `project.findProperty` and `System.getenv` at configuration time, so those were never broken.
+   The provider form is the house style anyway, so that no reader has to work out which category
+   a given read falls into. There are no remaining `findProperty` calls in `app/build.gradle.kts`.
+   A `ProcessBuilder` is a third case — see the `ValueSource` note below.
+4. **A secret is `@Internal`, never `@Input`.** Input values are written into the cache entry on
+   disk. `FetchNimazDataTask.dataToken` is `@Internal` for this reason.
+
+An external process that build logic genuinely needs — `gh auth token`, here — goes through a
+`ValueSource` (`GhAuthTokenValueSource`), which is the sanctioned form: Gradle re-obtains it when
+deciding whether a cached entry is still usable.
+
+One landmine the provider rewrite very nearly stepped on, kept here because the next such
+rewrite will meet it too. `Provider.orElse` falls through on **absence**, not on emptiness. The
+credential chain (`NimazDataCredentials`) must therefore `filter { it.isNotBlank() }` **each**
+source, not the combined result — a pull request from a fork cannot read repository secrets, so
+`NIMAZ_DATA_TOKEN` there is *set and empty*, and a single trailing `isNotBlank` would
+short-circuit the chain and fail the build with "no credential" without ever trying the other two
+sources. `NimazDataCredentialsTest` holds that behaviour.
+
+Two known non-participants, both deliberate. `signingConfigs` reads `System.getenv` — tracked, so
+rotating a CI secret invalidates the entry, which is correct. And the fastlane deploy lane
+rewrites `versionCode`/`versionName` in `app/build.gradle.kts` during the build, so that lane
+invalidates the configuration cache by construction and never reuses it; there is nothing to fix
+there.
 
 ### The baseline profile
 

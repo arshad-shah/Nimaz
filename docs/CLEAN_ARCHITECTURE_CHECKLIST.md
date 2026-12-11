@@ -26,6 +26,23 @@ snapshot, not gospel. Re-run the detection commands to refresh.
 
 ---
 
+## 0. What the module graph now makes impossible
+
+Several rows below describe anti-patterns you can no longer write, because the compiler or a
+`check` task rejects them. They are kept rather than deleted, so the detection commands still
+document what to look for in a module that has not been split.
+
+| Was a convention | Is now |
+|---|---|
+| domain must not import `data` | **`:core:domain` is a JVM module.** `import android.*` is a compile error; `androidFreeClasspath` fails on an `androidx` artifact |
+| presentation must not import entities or DAOs | **`:core:database` is not on a feature module's classpath.** A screen that reaches for a DAO does not resolve |
+| a feature must not reach into another feature | **`moduleBoundary`**, wired into `check` on every Android module, fails the build. Demonstrated failing on all three of its rules in PR 22 of #551 |
+| a helper must not leak a persistence type | **`PublicApiHasNoPersistenceTypesTest`** in `:core:data` |
+| a test must live with its subject | **`FeatureTestsLiveWithSubjectTest`** in `:app` |
+
+`grep` still finds the shapes; the point is that a PR introducing one now fails before review.
+
+
 ## Contents
 
 | # | Anti-pattern | Detector |
@@ -56,8 +73,12 @@ unit-test the domain without Room on the classpath.
 
 **Detect:**
 ```bash
-grep -rlnE "import com.arshadshah.nimaz.data\." app/src/main/java/com/arshadshah/nimaz/domain/
+grep -rlnE "import com.arshadshah.nimaz.data\." core/domain/src/main/kotlin/
 ```
+
+Since #556 this is belt-and-braces: `:core:domain` is a `kotlin-jvm` module and `data/` is not on
+its classpath, so the import would not compile. The grep stays because it also covers
+`src/test` and reads in one second.
 
 - [x] ~~**`PageAyahRange` leak.**~~ **Resolved.** Added `PageAyahRange` to
   `domain/model/QuranModels.kt`; the Room projection was renamed to `PageAyahRangeRow` (kept in
@@ -113,7 +134,7 @@ change.
 ```bash
 # Domain repository interfaces importing a Room entity:
 grep -rlnE "import com.arshadshah.nimaz.data.local.database.entity" \
-  app/src/main/java/com/arshadshah/nimaz/domain/repository/
+  core/domain/src/main/kotlin/com/arshadshah/nimaz/domain/repository/
 ```
 
 - [x] ~~`ZakatRepository` exposed `ZakatHistoryEntity`~~ — **resolved** (now `ZakatHistoryEntry`).
@@ -137,7 +158,8 @@ god-object.
   which used to seed-then-read until the content seeders retired at versionCode 385. Behaviour preserved (identical
   queries/selection math; field mappings verified); full unit suite green.
 - [x] ~~**Prayer-time calculation assembled in five ViewModels.**~~ **Resolved.** Each injected the
-  concrete `core/util/PrayerTimeCalculator` and built its own arguments: three of them ran a
+  concrete `PrayerTimeCalculator` (then in `core/util`, now `domain/prayer`) and built its own
+  arguments: three of them ran a
   near-identical tower of `combine`s over six preference flows and parsed the persisted strings
   themselves, and the fourth — `FastingViewModel` — skipped the block and took the calculator's
   four defaults, so Fast Tracker ignored every calculation preference the user had set. The
@@ -217,7 +239,7 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
 - [x] ~~**`PreferencesDataStore` injected directly** into many ViewModels.~~ **Resolved.**
   Extracted a `domain/repository/SettingsRepository` interface (180 members); `PreferencesDataStore`
   now implements it, and `UserPreferences` moved to `domain/model`. All 13 ViewModels + `MainActivity`
-  inject `SettingsRepository`; bound via `@Binds` in `RepositoryModule`. Data-layer consumers
+  inject `SettingsRepository`; bound via `@Binds` in `SettingsBindingsModule` (`:core:datastore`). Data-layer consumers
   (seeders, sync, workers, `AppInitializer`, `BootReceiver`) keep the concrete class.
 - [x] ~~**`SettingsRepository` itself injected whole into 15 feature ViewModels.**~~ **Resolved.**
   The interface that replaced `PreferencesDataStore` was still the entire preference surface, so a
@@ -260,6 +282,20 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   ViewModel to anchor them through `TodayProvider`. **Detect a regression:**
   `grep -rn "= LocalDate.now()" app/src/main --include='*UiState.kt'` — must be empty. (The
   bare name still appears in those files' KDoc, explaining why the parameter is required.)
+- [x] ~~**A `@Provides` passthrough for an implementation `:app` does not own.**
+  `AnnouncementModule` provided `AnnouncementRepository` from `AnnouncementRepositoryImpl`
+  (`:core:data`) plus two use cases that read nothing from `:app`, and `AiModule` provided
+  `AiRepository` from `AiRepositoryImpl` — rule 5 broken in its most harmless-looking shape.~~
+  **Resolved** (launch/navigation audit after #675): the repositories are `@Binds` in
+  `DataBindingsModule`, the use cases `@Provides` in `UseCaseModule`; `:app` keeps only the
+  `BuildConfig`-pinned providers. **Detect a regression:**
+  `grep -rn "Impl): [A-Za-z]* = impl" app/src/main --include='*Module.kt'` — must be empty.
+- [x] ~~**`catch (e: Exception)` that swallows cancellation inside a launched block.**
+  `OnboardingViewModel` caught `CancellationException` with everything else, so leaving the
+  screen reported a failure and raised an error on a screen nobody was looking at.~~
+  **Resolved** there (it rethrows first); `launchSafely` itself already rethrows. **Detect:**
+  `grep -rn "catch (e: Exception)" --include='*ViewModel.kt' feature core` and check each site
+  either rethrows `CancellationException` first or wraps only non-suspending code.
 - [ ] **God ViewModels / mega-state:** a single VM owning many unrelated `StateFlow`s is fine for
   distinct sub-screens (house style), but watch for one VM serving several *features*.
 - [ ] **`!!` and unsafe casts** on domain/data boundaries — prefer safe mapping + defaults (see
@@ -269,6 +305,44 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
 - [ ] **Use cases that only re-expose a repository verbatim across a whole feature:** acceptable
   (the wrapper is the seam the UI depends on), but if a use case adds no value and the feature is
   trivial, that's fine — don't over-engineer net-new tiny features.
+
+### AP-7.17 · Failure paths that crash, or report a normal stop as a crash
+
+The two halves of the same mistake: a coroutine with *no* failure path, and one whose failure
+path also catches `CancellationException`.
+
+- [x] ~~**`stateIn` with nothing upstream to catch.** `.stateIn(viewModelScope, …)` launches a
+  collector in `viewModelScope`, so an upstream Room or DataStore throw is the same crash a bare
+  `launch` is. 13 of 14 had no catch (`QaidaReader` ×6, `Settings` ×5, `Home`, `Help`).~~
+  **Resolved.** Each has `catchAndReport` with its initial value as the fallback — on the inner
+  flow where the chain is a `flatMapLatest`. Each ViewModel has a test whose upstream throws.
+  **Detect:** every `.stateIn(` in a `*ViewModel.kt` has `catchAndReport` or `.catch` earlier
+  in the same chain.
+- [x] ~~**`launchIn(viewModelScope)` with nothing upstream to catch.** The same crash as an
+  uncaught `stateIn`, by the other door: `launchIn` is a bare `launch`, so a DataStore or Room
+  throw anywhere in the chain reached `viewModelScope`'s handler. Six had no catch — `Ask`,
+  `SearchSettings` ×2, `SurahThematic`, and `Settings` ×2 (the Qur'an settings `combine`, and the
+  preview-translation chain, whose *inner* flow was caught but whose upstream `quranTranslatorId`
+  was not).~~ **Resolved.** Each has `catchAndReport` before `launchIn` (on the inner flow as well
+  where the chain is a `flatMapLatest`), and each ViewModel has a test whose upstream throws. The
+  `observeSettings()` chains that replaced `SettingsViewModel.loadSettings()` follow the rule from
+  the start. A `.collect` inside `launchSafely` is already covered — `launchSafely` reports the
+  throw — so it needs no second catch. **Detect:** every `.launchIn(` in a `*ViewModel.kt` has
+  `catchAndReport` or `.catch` earlier in the same chain —
+  `grep -rn -B15 "launchIn(viewModelScope)" --include=*ViewModel.kt feature` and read each chain
+  (a fallback lambda can push the catch several lines up, so a fixed-context count is not enough).
+- [x] ~~**Four raw `viewModelScope.launch` left after AP-7.13** (`QaidaReader` ×3, `Search`).~~
+  **Resolved:** `launchSafely` where a flag must be cleared, `launchBestEffort` where the screen
+  loses nothing (a cache size, a remembered default scope).
+- [x] ~~**Catch-alls that swallow cancellation.** 37 `catch (e: Exception)` in coroutine code
+  across `:app`, the widgets, `:core:data`, `:core:database`, settings and onboarding, and ten
+  `runCatching { suspendCall() }`. `AdhanDownloadWorker` recorded WorkManager stopping it as a
+  crash and returned `retry()`; `BootReceiver` recorded its own `withTimeout` as one.~~
+  **Resolved.** Each is preceded by `catch (c: CancellationException) { throw c }`, or uses
+  `runCatchingCancellable` (`:core:common`); `BootReceiver` catches the timeout by name and only
+  logs it. `AdhanDownloadWorkerTest` cancels a run and asserts nothing is recorded.
+  **Detect:** a `catch (e: Exception)` or `runCatching {` in a `suspend fun` or a `launch` block
+  with no `CancellationException` catch in the lines above it.
 
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
@@ -287,6 +361,16 @@ the package manager, WorkManager, `Service` start. Six held one; **none do now**
 - [x] ~~**Widget refresh** (`Home` called `PrayerTrackerWorker.enqueueImmediateWork(context)`).~~
   **Resolved** — `WidgetRefresher`. What Home wants to say is "the tracker changed, redraw".
 - [x] ~~**Locale and adhan download** (`Settings`).~~ **Resolved** — `AppLocale`, `AdhanDownloader`.
+- [x] ~~**A domain use case constructor-injecting an Android class.**~~ **Resolved** —
+  `PrayerAlarmScheduler`. `RescheduleNotificationsUseCase` injected the concrete
+  `core/util/PrayerNotificationScheduler`, which imports `AlarmManager`, `Context`,
+  `NotificationCompat`, `R` and `@ApplicationContext`. The detection command everyone reaches for
+  — grep `^import android` under `domain/` — reports **clean**, because the dependency is one hop
+  away. Worth remembering as a class of miss: an import census only sees direct edges. The port
+  is a sibling of `WidgetRefresher` / `CompassSensors`; the implementation did not move, only the
+  direction of the arrow. `preReminderMinutesByPrayer` / `enabledPrayerTypes` moved from
+  `core/util/` to `domain/repository/PrayerNotificationPrefs.kt` in the same change — they were
+  always pure `SettingsRepository` extensions over domain types.
 - [x] ~~**`QiblaViewModel` — the last one, and the only hard one.**~~ **Resolved.**
   `CompassSensors` emits finished orientation (azimuth/pitch/roll + accuracy) and `Haptics` the
   confirmation buzz. The low-pass filtering and the `getRotationMatrix`/`getOrientation` fusion
@@ -769,7 +853,7 @@ Detect:
 
 ```bash
 # A Get* use case whose Observe* twin also exists
-rg -o -N 'class (Get|Observe)(\w+)UseCase' app/src/main/java/com/arshadshah/nimaz/domain/usecase   | sed -E 's/.*class (Get|Observe)(\w+)UseCase//' | sort | uniq -d
+rg -o -N 'class (Get|Observe)(\w+)UseCase' core/domain/src/main/kotlin/com/arshadshah/nimaz/domain/usecase   | sed -E 's/.*class (Get|Observe)(\w+)UseCase//' | sort | uniq -d
 ```
 
 ### AP-7.3 · Stub implementations that satisfy a signature
@@ -810,6 +894,55 @@ rg -n 'Card\(|Surface\(|Box\(.*\.background\(' app/src/main/java/com/arshadshah/
   tracker's row drew its own 24dp `Box` with `.background()` / `.border()` and a raw `Check` icon.
   Replaced by `NimazAccordion(style = FLAT)` with a `NimazBadge` status and a
   `NimazSegmentedControl` picker, so the row's tap target and ripple come from the design system.
+- [x] ~~**`PrayerTimesScreen`'s `DayNavBar` wrapped a `.clickable` around a card's contents.**~~
+  **Resolved.** The date row inside the nav card was a `Row` with `.clip().clickable()`, which
+  paints a sharp-cornered ripple ignoring the card radius (CLAUDE.md rule 8). The whole nav bar is
+  gone: date selection is a `NimazDayRail` plus a `NimazIconButton` month jump, both of which carry
+  their own tap targets.
+- [x] ~~**Cards toned to the background they sit on.**~~ **Resolved, and worth knowing before
+  writing a new screen.** `NimazTone.NEUTRAL` at `NimazCardLevel.BASE` resolves to
+  `colorScheme.surface` — the same colour a screen's own background usually is — so a
+  `NimazCard(style = FILLED)` taking the default tone renders an *invisible container*. All three
+  cards on the rebuilt Prayer Times screen did this at once, and the screen read as a flat list.
+  A card that should read as a card takes `MUTED` (`surfaceContainer`) or `NEUTRAL` +
+  `NimazCardLevel.RAISED`. Detect by eye, not by grep: it type-checks, it passes every semantics
+  assertion, and only a render shows it — see `PrayerTimesScreenRenderTest`.
+- [x] ~~**Residue left when a consumer changes module and its producer does not.**~~ **Resolved
+  for #551's leftovers, and worth a detection pass after any future extraction.** When a screen
+  moves to a feature module, it can no longer import from `:app` — so someone re-declares the
+  component it needed as a private copy, and the original is orphaned. It keeps its test, so it
+  still looks alive. `TafseerNoteCard` was exactly this; `QuranSurahBanner` was referenced by
+  nothing at all; and three `:app` tests duplicated larger `:core:ui` ones, testing components
+  that had moved without them — so `:core:ui`'s own coverage floor never measured them.
+
+  **Detect** — a component whose only references are its own file and its own test:
+  ```bash
+  # For each component, count references outside its own definition and test:
+  for f in $(find . -path '*/components/*' -name '*.kt' -not -path '*/build/*' -not -name '*Test.kt'); do
+    n=$(basename "$f" .kt)
+    c=$(grep -rl "\b$n\b" --include='*.kt' app core feature | grep -v "/$n.kt\|/${n}Test.kt" | wc -l)
+    [ "$c" -eq 0 ] && echo "ORPHAN: $f"
+  done
+  ```
+- [x] ~~**Raw Material dividers, progress indicators and sliders outside `:core:ui`.**~~
+  **Resolved** (Dec 2026 audit, fixes 4–6). Sixteen `HorizontalDivider`/`VerticalDivider`
+  calls, seventeen `CircularProgressIndicator`/`LinearProgressIndicator` calls and the Qur'an
+  player's `Slider` now go through `NimazDivider`/`NimazVerticalDivider`,
+  `NimazLoadingState`/`NimazProgressTrack`/`NimazProgressRing`/`NimazProgressLine` and
+  `NimazSlider`. The Glance widgets in `:feature:widget` keep theirs: Glance cannot draw Compose UI.
+  ```bash
+  # Should print nothing; the second, only feature/widget (Glance).
+  grep -rnP '(?<![A-Za-z])(HorizontalDivider|VerticalDivider|Slider)\(' app/src/main feature/*/src/main
+  grep -rnP '(?<![A-Za-z])(CircularProgressIndicator|LinearProgressIndicator)\(' app/src/main feature/*/src/main
+  ```
+- [x] ~~**Component APIs whose nullable parameters only make sense together.**~~ **Resolved**
+  (fix 14). `NimazSettingsItem(checked: Boolean?, onCheckedChange: …?)` and
+  `PrayerSkyScene(locationName: String?, onBack: …?, onSettings: …?)` accepted half a pair and
+  forced the rest with `!!`. The first is now two overloads, the second one
+  `PrayerSkyNavigation?`. No `!!` remains in a `:core:ui` component.
+  ```bash
+  grep -rn '!!' core/ui/src/main --include=*.kt | grep -v '^\s*\*\|//'
+  ```
 - [ ] **Cards that need a border still bypass `tone`.** A `NimazTone` resolves container + content
   but **not** a stroke, so any bordered card falls back to an explicit
   `NimazCardDefaults.colors(container = …, border = …)`. 10 files today. Fix by teaching the tone
@@ -889,6 +1022,12 @@ those upstreams never actually stop.
   `StateCollectionGuardTest`, which also documents the one case the rule does *not* fit: a
   replay-less `SharedFlow`/`Channel` of one-shot events, which needs `repeatOnLifecycle` and an
   entry in that test's allowlist.
+- [x] ~~**The composition root was outside the guard.**~~ **Resolved** (Dec 2026 audit, fix 15).
+  `MainActivity` collected nine `SettingsRepository` flows with `collectAsState`, and `NavGraph`
+  its onboarding state — both in `:app`, which has no presentation root, so the guard scanned
+  neither. `MainActivity` now collects one `AppChromeState` from `MainViewModel` (which reads the
+  `AppChromeSettings` seam), `NavGraph` uses `collectAsStateWithLifecycle`, and the guard scans
+  both files.
 
 ---
 
@@ -957,6 +1096,17 @@ module (`ObserveLocalEventsUseCase`) is a false positive. Read the hit before ac
 - [x] `QuranReaderUiState.mushafPageLayout` — **Removed**, superseded by
   `mushafPageLayoutCache`, which is what the reader actually reads.
 - [x] `QiblaCalculator.calculateQiblaAngle` — **Removed**, unused.
+- [x] Dead-code sweep (`chore/remove-dead-code`) — **Removed**: eight Room entities no
+  `@Database` declared (the legacy per-feature bookmark/progress tables, now in
+  `NimazUserDatabase`'s consolidated `bookmarks`/`progress`), `JuzProgressRow`, eight unused
+  domain models, the never-invoked `LogDailyProgressUseCase` and six `QuranUseCases` members
+  (`getAvailableTranslators`, `isAyahBookmarked`, `incrementAyahsRead`, `getTopicTreeRoots`,
+  `getTopicChildren`, `searchTopics`) plus `QaidaUseCases.unlockNextLesson` (the class stays —
+  `MarkCellHeardUseCase` uses it), twenty-one repository methods and thirty DAO queries with no
+  caller, 171 unused string keys, and three never-imported Gradle artifacts (`media3-ui`,
+  `app-update-ktx`, `review-ktx`). Settings setters went but their preference keys did not —
+  `preference-keys.golden` is unchanged. A repository method kept because sync or a test reads
+  it is not dead; check the whole repo, `androidTest` included, before the next sweep.
 - [x] `ZakatCalculatorUiState.showBreakdown` — **Resolved**, now read. It was settable (by an
   event with no producer) and read by nothing, so the breakdown was permanently expanded and
   the flag was decoration. The calculator's breakdown is now a disclosure driven by it, and it

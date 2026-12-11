@@ -16,8 +16,13 @@ into Global Search's **single search bar** — the same text drives both keyword
 search (as-you-type) and the AI ask (there is no separate "ask" field). While
 AI is enabled and there is text, the shared `NimazSearchBar` shows a trailing
 **Ask** pill; tapping it — or pressing Enter — submits the question. The
-source filter (All / Qur'an / Hadith / Duas / Names) is **pinned under the
-search bar** and scopes everything below it.
+source filter (All / Qur'an / Hadith / Duas / Names) opens from a **filter icon
+in the top bar**, beside search settings, and scopes the results list. It reuses
+`NimazIconButton`, `NimazDropdownMenu` and `NimazDropdownChoiceRow`; the
+options are compact choice cards and the selected one is marked, existing source counts are retained, and choosing an option
+closes the menu. A non-All scope gives the icon a tonal fill and is announced
+as its accessibility state. As before, filtering is offered when there is a
+query or an answer. The search input and result cards are unchanged.
 
 When AI is enabled, each submit makes **one** Worker call (`search-assist`):
 
@@ -46,7 +51,7 @@ The answer card itself is deliberately slim — badge, confidence chip, the
 answer text and a trust note. Its grounding lives in the **one merged,
 filterable results list** below it: cited verses and hadiths first, then
 related results (any related result that duplicates a cited record is
-dropped). The pinned filter scopes the whole merged list, cited cards
+dropped). The top-bar filter scopes the whole merged list, cited cards
 included. The list never blanks into a separate loading stage: while the
 AI-terms lookup runs, the keyword results the user was already looking at
 stay on screen below the cited rows and are swapped in place when it lands.
@@ -154,26 +159,46 @@ The Worker is
 unaffected: `decodeIntegrityToken` decodes classic and standard tokens alike,
 and the verdict fields it checks are identical.
 
-Layers (Android):
+Layers (Android), with the Gradle module each lives in since #551:
 
 ```
-presentation/components/organisms/NimazSearchBar.kt shared bar; optional trailing Ask pill (showAskButton/askEnabled/onAsk; IME action routes to onAsk while live)
-presentation/screens/search/SearchScreen.kt         pinned bar+filter; merges cited proofs + related results into ONE list (dedup, "Cited" cards)
-presentation/screens/search/AskComponents.kt        answer card (no proof list) / loading / error banner (NimazBanner) / AI-off discovery card
-presentation/screens/settings/SearchSettingsScreen  consent + toggles + privacy; clear-history opens a destructive NimazDialog listing the saved questions
-presentation/viewmodel/AskViewModel                 ask state machine (exposes relatedTerms)
-presentation/viewmodel/SearchViewModel              results list (+ ApplyAiTerms event)
-presentation/viewmodel/SearchSettingsViewModel      settings + consent state
-domain/usecase/ai/AskWithProofUseCase               ask → resolve refs → proofs (+ related terms)
-domain/usecase/SearchLibraryUseCase                 smart multi-word local search (also non-AI path)
-domain/model/{AiModels,CitationId,LibrarySearch}    SearchAssist/HadithRef/Proof/AiError/LibrarySearchResults
-domain/repository/AiRepository                      gateway interface (assist)
-data/ai/{AiApiClient,IntegrityTokenProvider,DeviceIdProvider}
-data/ai/dto/AiDtos                                  wire DTOs (mirror the Worker)
-data/repository/AiRepositoryImpl                    error-envelope → AiError mapping
-core/di/AiModule                                    Ktor client + wiring
-worker/src/capabilities/search-assist               the single AI capability
+:core:ui        presentation/components/organisms/NimazSearchBar.kt shared bar; optional trailing Ask pill (showAskButton/askEnabled/onAsk; IME action routes to onAsk while live)
+:feature:search presentation/screens/search/SearchScreen.kt         pinned search bar + top-bar filter menu; merges cited proofs + related results into ONE list (dedup, "Cited" cards)
+:feature:search presentation/screens/search/AskComponents.kt        answer card (no proof list) / loading / error banner (NimazBanner) / AI-off discovery card
+:app            presentation/screens/settings/SearchSettingsScreen  consent + toggles + privacy; clear-history opens a destructive NimazDialog listing the saved questions
+:feature:search presentation/viewmodel/ai/AskViewModel              ask state machine (exposes relatedTerms)
+:feature:search presentation/viewmodel/search/SearchViewModel       results list (+ ApplyAiTerms event)
+:app            presentation/viewmodel/settings/SearchSettingsViewModel  settings + consent state
+:core:domain    domain/usecase/ai/AskWithProofUseCase               ask → resolve refs → proofs (+ related terms)
+:core:domain    domain/usecase/SearchLibraryUseCase                 smart multi-word local search (also non-AI path)
+:core:domain    domain/model/{AiModels,CitationId,LibrarySearch}    SearchAssist/HadithRef/Proof/AiError/LibrarySearchResults
+:core:domain    domain/repository/AiRepository                      gateway interface (assist)
+:core:data      data/ai/{AiApiClient,IntegrityTokenProvider,DeviceIdProvider}
+:core:data      data/ai/dto/AiDtos                                  wire DTOs (mirror the Worker)
+:core:data      data/repository/AiRepositoryImpl                    error-envelope → AiError mapping
+:core:datastore PreferencesDataStore (AiSettings)                   the opt-in defaults — see below
+:app            core/di/AiModule                                    Ktor client + wiring
+worker/         worker/src/capabilities/search-assist               the single AI capability
 ```
+
+**Nothing network-facing is in `:feature:search`.** The client, its DTOs and the attestation
+provider are all `:core:data`; the feature module holds the screen and two ViewModels and reaches
+the Worker through `AiRepository`, a `:core:domain` interface. `worker/` is untouched by the module
+split, and the `search-assist` wire format is unchanged by it.
+
+**`AI_WORKER_BASE_URL` and `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` are read in exactly one place** —
+`core/di/AiModule.kt`, in `:app`. A library module's `BuildConfig` carries only its own fields, so
+neither value can be read from `:core:data` or `:feature:search`; both are passed in as constructor
+parameters instead. `AiModule` moves in the final milestone of #551, and that is the point at which
+this needs re-reading.
+
+**The opt-in defaults are pinned by a test.** `AiOptInDefaultsTest` (in `:core:datastore`) asserts
+that all five `AiSettings` preferences start off — `aiAskEnabled` false, `aiConsentTimestamp` 0,
+history and hint false, saved questions empty. Before it, the "off by default" guarantee was a
+single literal with nothing under it: every test touching `aiAskEnabled` mocks the seam and
+supplies its own value, and `preference-keys.golden` records each key's type but not its default.
+Since the question text leaves the device, a silent flip is a privacy regression rather than a
+product change.
 
 ## Capability contract
 
@@ -244,12 +269,32 @@ The non-AI search got better too. The DAO queries match one contiguous
 substring (`LIKE '%q%'`), so multi-word queries used to return nothing. The
 use case now:
 
-- always searches the whole phrase (exact hits score highest),
+- always searches the whole phrase (exact hits score highest, 100),
+- for multi-word queries, searches for **every word in any order**
+  (`SearchMatch.ALL_WORDS`, 10) — "patience hardship" finds "be patient in times of
+  hardship", which the phrase cannot reach,
 - additionally tokenizes multi-word queries into significant words (stopwords
-  dropped) and searches each word, ranking records by how many words they
-  match,
-- exposes `byTerms(terms)` — the same union+rank over the AI's related terms,
+  dropped) and searches each word (1 each),
+- breaks ties by the position the index ranked a record at — every list arrives
+  **best match first** (see `SUBSYSTEMS.md` §5, "Ranked, then capped"), not in book order,
+- widens every word to its other endings and synonyms on the way to the index
+  (`SearchTermExpander`: `prayers` → `prayer`, `salah` ↔ `salat` ↔ `prayer`),
+- exposes `byTerms(terms)` — the same union+rank over the AI's related terms (no
+  every-word pass: the AI's terms are alternatives, not one query),
 - dedupes per source, caps results, and keeps the UI responsive.
+
+A word is letters, digits **and combining marks** (`\p{M}`, C10), so pasted vocalised Arabic
+(ٱلرَّحْمَٰنِ ٱلرَّحِيمِ) splits into its two words rather than at every vowel mark. Each pass's
+database reads (Qur'an, surah names, hadith, duas) run concurrently, and the passes themselves run
+together and are merged in pass order (C13): a broad five-word query was up to 105 reads one after
+another. `AskWithProofUseCase` resolves cited refs only until each cap is met, loading each cited
+surah once however many of its verses are cited.
+
+The results list highlights every matched word through the same folding the index uses,
+so a plain-typed الله highlights inside vowelled text; a long result's snippet starts just
+before its first match; and Arabic or Urdu result text is drawn in a face that has its
+glyphs. An Arabic query is shown against a hadith's or dua's Arabic text rather than its
+translation.
 
 `SearchViewModel` uses it for search-as-you-type, submits, and `ApplyAiTerms`.
 
@@ -269,20 +314,22 @@ changed mid-query cannot leave half the passes on the old settings):
 | `resultsPerSource` | `MAX_PER_SOURCE = 60` | 10–200, stepped by 10 |
 | `sources` | all, always | any non-empty subset of `LibrarySource`; a source that is off is **not queried**, so narrowing is faster as well as narrower |
 | `strictness` | `MAX_WORD_QUERIES = 8` | `MatchStrictness` — `EXACT` (0 word passes), `BALANCED` (8, the old behaviour), `BROAD` (20) |
-| `defaultScope` | always "All" | which filter chip `SearchScreen` opens on; `null` is everything |
+| `defaultScope` | always "All" | which source filter `SearchScreen` opens on; `null` is everything |
 
 `LibrarySource` is `QURAN` (ayat, translations **and** surah names), `HADITH`, `DUAS` and
 `NAMES`. Surah names are not a separate source — "search the Qur'an but not its surah names" is
 not a distinction anyone wants — and for the same reason `NAMES` is one source covering all
 three name catalogues rather than three: they are one destination (`Route.Names`), one search
-box and one favourites area, so they are one switch and one filter chip too.
+box and one favourites area, so they are one switch and one source filter option too.
 
 `NAMES` is the one source that is **not** a database query. `SearchNamesUseCase` filters the
 catalogues in memory: they are 99 + 99 + 25 rows, already loaded by whatever screen is showing
 them, and none of the three repositories has a search method — a `LIKE` round trip would be
 slower than the filter *and* would need three new DAO queries to exist first. It matches the
-same fields the Names screen's own filter does, so a query typed into either box finds the same
-names. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
+same fields the Names screen's own filter does, both through `domain/search/matchesFolded` (C7),
+so a query typed into either box finds the same names — and folded, the way the database sources
+already were: الرحمن finds ٱلرَّحْمَٰنُ and "rahman" finds "Ar-Raḥmān". `forTerms` reads the three
+catalogues **once per search** for every pass (C13), where each pass used to read all three again. Hits arrive as `NameSearchResult`, flattened out of the three catalogue models, which is
 why `LibrarySearchResults` carries one `names` list rather than three.
 
 Two invariants are enforced in `SearchPreferences.sanitised` rather than trusted, because a
@@ -313,7 +360,8 @@ action and the Settings hub):
   back as "everything", so the switch would appear to turn itself on again. Switching off the
   source the default scope points at clears the scope in the same write.
 - **AI answers** — master toggle. Turning it **on** first opens a consent
-  `ModalBottomSheet` stating exactly what is shared (**only the question text**
+  sheet (`NimazBottomSheet`: the disclosure scrolls and Enable/Cancel are a pinned footer, so
+  both stay reachable on a small phone at large text — U8) stating exactly what is shared (**only the question text**
   → Nimaz server on Cloudflare → Anthropic Claude), that the cited verses and
   results are looked up locally, that questions are never used for analytics,
   that answers can be wrong and must be verified against the cited sources,
@@ -365,6 +413,15 @@ Turning "AI question history" **off** clears the stored list *and* what is on sc
 recent questions are derived from `aiQuestionHistory` on every emission rather than loaded
 once into a mutable list, so the two cannot drift — previously the loaded questions stayed
 visible for the rest of the session after the toggle went off.
+
+The Search screen shows these questions in one **Recent** list with the keyword searches, so its
+**Clear** and per-row remove reach both (C8): `AskEvent.ClearRecentQuestions` writes `[]` to
+`aiQuestionHistory` whether or not remembering is on now, and `AskEvent.RemoveRecentQuestion`
+drops one. Before, both touched only the keyword searches and the questions stayed on disk.
+
+An answer carries the question it answers (`AskPhase.Answer.question`). Editing the question
+after an answer makes `AskUiState.isAnswerStale` true (C9): the answer card is dimmed under an
+"Answer for “…”" line with **Ask again**, rather than reading as the answer to the new text.
 
 ## Cost model
 

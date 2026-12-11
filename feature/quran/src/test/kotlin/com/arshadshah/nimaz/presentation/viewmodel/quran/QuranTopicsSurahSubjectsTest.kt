@@ -1,0 +1,222 @@
+package com.arshadshah.nimaz.presentation.viewmodel.quran
+
+import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.model.QuranTopic
+import com.arshadshah.nimaz.domain.model.RevelationType
+import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.SurahTopic
+import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.usecase.GetTopicDetailUseCase
+import com.arshadshah.nimaz.domain.usecase.GetTopicsForSurahUseCase
+import com.arshadshah.nimaz.domain.usecase.HasThematicContentUseCase
+import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * One surah's subject list — the subject browser's job that is not the browser.
+ *
+ * The distinction the whole feature turns on is "this install has no subject index" versus "this
+ * surah has no subjects". They are one empty list and two completely different sentences, and
+ * the ViewModel only asks the expensive question when the list comes back empty — so the answer
+ * has to be right in both directions.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class QuranTopicsSurahSubjectsTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val telemetry = RecordingTelemetry()
+
+    private lateinit var useCases: QuranUseCases
+    private lateinit var hasContent: HasThematicContentUseCase
+    private lateinit var forSurah: GetTopicsForSurahUseCase
+    private lateinit var settings: SettingsRepository
+
+    private val doctrine = topic(1, "Doctrine")
+    private val law = topic(2, "Law")
+
+    private val surahs = listOf(
+        Surah(
+            number = 18,
+            nameArabic = "الكهف",
+            nameEnglish = "The Cave",
+            nameTransliteration = "Al-Kahf",
+            revelationType = RevelationType.MECCAN,
+            ayahCount = 110,
+            orderInMushaf = 18,
+            startPage = 293,
+        )
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+
+        hasContent = mockk()
+        coEvery { hasContent.invoke() } returns true
+
+        forSurah = mockk()
+        coEvery { forSurah.invoke(any()) } returns emptyList()
+
+        val getDetail = mockk<GetTopicDetailUseCase>()
+        coEvery { getDetail.invoke(any(), any()) } returns null
+
+        settings = mockk(relaxed = true)
+        every { settings.quranTranslatorId } returns MutableStateFlow("sahih_international")
+
+        useCases = mockk(relaxed = true)
+        every { useCases.hasThematicContent } returns hasContent
+        every { useCases.getTopicsForSurah } returns forSurah
+        every { useCases.getTopicDetail } returns getDetail
+        every { useCases.getSurahList() } returns flowOf(surahs)
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() =
+        QuranTopicsViewModel(useCases, settings, telemetry, dispatcher)
+
+    private fun opened(): QuranTopicsViewModel = viewModel().also {
+        it.onEvent(QuranTopicsEvent.OpenBrowser)
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    // ---- One surah's subjects ----
+
+    @Test
+    fun `a surah's subjects arrive with the surah's name`() = runTest {
+        coEvery { forSurah.invoke(18) } returns listOf(SurahTopic(doctrine, versesInSurah = 4))
+        val vm = viewModel()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        val state = vm.surahSubjects.value
+        assertThat(state.surahName).isEqualTo("The Cave")
+        assertThat(state.subjects.map { it.topic.id }).containsExactly(1)
+        assertThat(state.isAvailable).isTrue()
+        assertThat(state.isLoading).isFalse()
+    }
+
+    @Test
+    fun `a surah with subjects never pays for the availability question`() = runTest {
+        coEvery { forSurah.invoke(18) } returns listOf(SurahTopic(doctrine, versesInSurah = 4))
+        val vm = viewModel()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { hasContent.invoke() }
+    }
+
+    @Test
+    fun `an empty list on an install that has the index means this surah has none`() = runTest {
+        coEvery { forSurah.invoke(18) } returns emptyList()
+        coEvery { hasContent.invoke() } returns true
+        val vm = viewModel()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        assertThat(vm.surahSubjects.value.subjects).isEmpty()
+        assertThat(vm.surahSubjects.value.isAvailable).isTrue()
+    }
+
+    @Test
+    fun `an empty list on an install without the index means the content predates it`() = runTest {
+        coEvery { forSurah.invoke(18) } returns emptyList()
+        coEvery { hasContent.invoke() } returns false
+        val vm = viewModel()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        assertThat(vm.surahSubjects.value.isAvailable).isFalse()
+    }
+
+    @Test
+    fun `asking for the surah already loaded does not re-run the query`() = runTest {
+        coEvery { forSurah.invoke(18) } returns listOf(SurahTopic(doctrine, versesInSurah = 4))
+        val vm = viewModel()
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { forSurah.invoke(18) }
+    }
+
+    @Test
+    fun `a failed read clears the surah subjects spinner`() = runTest {
+        coEvery { forSurah.invoke(18) } throws IllegalStateException("content database missing")
+        val vm = viewModel()
+
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        assertThat(vm.surahSubjects.value.isLoading).isFalse()
+    }
+
+    @Test
+    fun `the subject filter is applied in memory and runs no query`() = runTest {
+        coEvery { forSurah.invoke(18) } returns listOf(
+            SurahTopic(doctrine, versesInSurah = 4),
+            SurahTopic(law, versesInSurah = 2),
+        )
+        val vm = viewModel()
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+
+        vm.onEvent(QuranTopicsEvent.FilterSurahSubjects("law"))
+        advanceUntilIdle()
+
+        assertThat(vm.surahSubjects.value.query).isEqualTo("law")
+        coVerify(exactly = 1) { forSurah.invoke(18) }
+    }
+
+    @Test
+    fun `clearing the subject filter empties the box`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(QuranTopicsEvent.LoadSurahSubjects(18))
+        advanceUntilIdle()
+        vm.onEvent(QuranTopicsEvent.FilterSurahSubjects("law"))
+        advanceUntilIdle()
+
+        vm.onEvent(QuranTopicsEvent.ClearSurahSubjectsFilter)
+        advanceUntilIdle()
+
+        assertThat(vm.surahSubjects.value.query).isEmpty()
+    }
+
+    private fun topic(id: Int, name: String, parent: Int? = null) = QuranTopic(
+        id = id,
+        name = name,
+        arabicName = "",
+        description = "",
+        wikiLink = "",
+        ayahCount = 12,
+        parentId = parent,
+        thematicParentId = parent,
+        ontologyParentId = parent,
+        isThematic = true,
+        isOntology = true,
+        relatedTopicIds = emptyList(),
+    )
+}

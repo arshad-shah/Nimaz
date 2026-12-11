@@ -149,11 +149,23 @@ Every widget also refreshes when a setting it is computed from changes, via
 Each is a separate file on disk; a new one is a new migration surface, so prefer adding keys to
 `nimaz_preferences` unless the slice is genuinely self-contained.
 
+Three are Preferences DataStores created with `preferencesDataStore(name = …)`. The fourth entry
+is a **typed** DataStore built by hand with `DataStoreFactory.create`, which takes its file name
+as a parameter rather than a literal — so it is listed by its owner.
+
 | File name | Owner | Holds | Section |
 |---|---|---|---|
-| `nimaz_preferences` | `data/local/datastore/PreferencesDataStore.kt` | every user setting; the sync payload's `preferences` block | [§6](#6-preferences-datastore) |
-| `nimaz_announcements` | `data/local/datastore/AnnouncementLocalDataSource.kt` | the current announcement (JSON) + permanently dismissed ids | [§12](#12-engagement-announcements-fcm) |
-| `nimaz_ai_device` | `data/ai/DeviceIdProvider.kt` | the rotating pseudonymous device id sent with Ask-with-Proof calls | [`ai-ask-with-proof.md`](ai-ask-with-proof.md) |
+| `nimaz_preferences` | `core/datastore/PreferencesDataStore.kt` | every user setting; the sync payload's `preferences` block | [§6](#6-preferences-datastore) |
+| `nimaz_announcements` | `core/datastore/AnnouncementLocalDataSource.kt` | the current announcement (JSON) + permanently dismissed ids | [§12](#12-engagement-announcements-fcm) |
+| `nimaz_ai_device` | `core/datastore/DeviceIdProvider.kt` | the rotating pseudonymous device id sent with Ask-with-Proof calls | [`ai-ask-with-proof.md`](ai-ask-with-proof.md) |
+| `<widget>_widget` × 6 | `JsonGlanceStateDefinition` (`widget/core/`) | one JSON-serialized Glance state per widget: `next_prayer_widget`, `prayer_times_widget`, `prayer_tracker_widget`, `hijri_date_widget`, `hijri_calendar_widget`, `khatam_widget` | [§2](#2-glance-widgets) |
+
+The widget stores hold **rendered state, never user data**: each is a cache a worker refills, and
+a corrupt one is replaced with the default rather than migrated ([§2](#2-glance-widgets)). They
+are deliberately outside the sync payload for that reason.
+
+> Not a DataStore, and correctly outside this table: `SharedPreferencesContentArtifactStore`
+> (`data/local/content/ContentArtifactStore.kt`, in `:core:database`) is a `SharedPreferences` file.
 
 ### 0.6 Notification channels
 
@@ -166,26 +178,42 @@ is why vibration is modelled as a *pair* of channels rather than a per-notificat
 | `prayer_notifications` | `CHANNEL_ID_PRAYER` | HIGH | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `prayer_notifications_silent` | `CHANNEL_ID_PRAYER_SILENT` | HIGH, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `prayer_notifications_muted` | `CHANNEL_ID_PRAYER_MUTED` | LOW, no sound, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_notifications` | `CHANNEL_ID_ADHAN` | HIGH | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_notifications_silent` | `CHANNEL_ID_ADHAN_SILENT` | HIGH, no vibration | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
+| `adhan_playing` | `CHANNEL_ID_ADHAN_PLAYING` | HIGH, **no sound** | `PrayerNotificationScheduler.createAdhanChannels` (scheduler `init` + `AdhanPlaybackService.onCreate`) | [§4](#4-prayer-time--adhan-notifications) |
+| `adhan_playing_no_vibration` | `CHANNEL_ID_ADHAN_PLAYING_NO_VIBRATION` | HIGH, no sound, no vibration | `PrayerNotificationScheduler.createAdhanChannels` | [§4](#4-prayer-time--adhan-notifications) |
 | `daily_summary_notifications` | `CHANNEL_ID_DAILY_SUMMARY` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `khatam_notifications` | `CHANNEL_ID_KHATAM` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
 | `worship_reminders` | `CHANNEL_ID_WORSHIP` | DEFAULT | `PrayerNotificationScheduler` | [§4](#4-prayer-time--adhan-notifications) |
-| `adhan_playback_channel` | `AdhanPlaybackService.CHANNEL_ID` | LOW | `AdhanPlaybackService` | [§1](#1-audio-playback) |
 | `adhan_download_channel` | `AdhanDownloadService.CHANNEL_ID` | LOW | `AdhanDownloadService` | [§1](#1-audio-playback) |
 | `quran_audio_channel` | `QuranAudioService.CHANNEL_ID` | LOW | `QuranAudioService` | [§1](#1-audio-playback) |
 | `nimaz_announcements` | `AnnouncementBootstrap.CHANNEL_ID` | LOW | `AnnouncementBootstrap` | [§12](#12-engagement-announcements-fcm) |
 
-> `adhan_playback_channel` is created but the visible notification is posted on
-> `adhan_notifications` — see §4. It is kept because the foreground service must declare *some*
-> channel at start.
+> **Retired channels** (`PrayerNotificationScheduler.RETIRED_CHANNEL_IDS`, deleted on every
+> scheduler start): `adhan_notifications` and `adhan_notifications_silent` carried the default
+> notification sound, so a "ding" played over the start of every adhan and vibration ignored the
+> preference — a channel's sound cannot be changed once created, so they were replaced by the two
+> soundless `adhan_playing*` channels rather than edited. `adhan_playback_channel` was created by
+> `AdhanPlaybackService` and never posted on.
 
 ---
 
 ## 1. Audio playback
 
-All in `data/audio/`. There are **three independent playback engines** (Quran recitation,
-Adhan, Qaida tap-to-hear) plus an Adhan **download** pipeline. They share no player instance.
+All in `data/audio/` across their owning modules. Quran recitation, Adhan, Qaida tap-to-hear
+and Learn to Pray have independent engines, plus an Adhan download pipeline.
+
+**Learn to Pray audio:** `PrayerAudioManager` in `:feature:content` is owned by
+`LearnPrayViewModel`, not a singleton or background service. It streams Al-Husary from
+EveryAyah (Al-Fatihah 1–7; basmalah then Al-Ikhlas 1–4), and Hisn al-Muslim clips 33, 41,
+48, 52 and 53 (ruku, sujud, sitting, tashahhud, salawat). Published Arabic metadata was
+matched to the lesson. The short Hisn phrases may repeat; the localized source note says so.
+Listen/Stop uses shared Nimaz buttons and Material icons, with loading/error/retry states and
+provider attribution. Audio focus and unplugged-output handling are enabled. Navigation,
+figure changes, backgrounding and leaving the screen stop playback; clearing the ViewModel
+releases the player. Finishing audio never changes lesson position or prayer tracking.
+These streams require internet; the rest of the lesson is offline. No recordings are bundled
+or redistributed. Opening, refuge, Amin, takbir, rise, final dua and salam have no exact
+approved clip yet and show a localized unavailable message, not a misleading Listen button.
+Listening QA, provider availability and usage terms remain release checks.
 
 **Manager / service split.** The *manager* owns the player + playback logic and exposes a
 `StateFlow`; the *service* is a foreground `Service` that only owns the notification /
@@ -194,13 +222,13 @@ Adhan, Qaida tap-to-hear) plus an Adhan **download** pipeline. They share no pla
 | Class | Role |
 |---|---|
 | `data/audio/QuranAudioManager.kt` | `@Singleton`; one `ExoPlayer`, gapless ayah playlist, exposes `val audioState: StateFlow<AudioState>` |
-| `data/audio/QuranAudioService.kt` | `@AndroidEntryPoint` foreground `mediaPlayback` service; `MediaStyle` notification (channel `quran_audio_channel`, id 1001) over the manager's `ForwardingPlayer` |
-| `data/audio/AdhanAudioManager.kt` | `@Singleton`; legacy `MediaPlayer` for in-app `preview()`, plus adhan **download** logic; exposes `isPlaying`, `currentlyPlaying`, `downloadState` flows |
-| `data/audio/AdhanPlaybackService.kt` | foreground `mediaPlayback` service; plays the adhan when a prayer fires (works app-closed) using `ExoPlayer` with `USAGE_ALARM` + wake lock + audio focus |
+| `data/audio/QuranAudioService.kt` | `@AndroidEntryPoint` foreground `mediaPlayback` service; `MediaStyle` notification (channel `quran_audio_channel`, id 1001) over the manager's `ForwardingPlayer`. Calls `startForeground` at the top of every `onStartCommand` but `STOP` — `start()` uses `startForegroundService`, and waiting for the state observer to see active audio crashed a start whose audio had already failed |
+| `data/audio/AdhanAudioManager.kt` | **`:core:data`** as of PR 21 of #551. `@Singleton`; legacy `MediaPlayer` for in-app `preview()`, plus adhan **download** logic; exposes `isPlaying`, `currentlyPlaying`, `downloadState` flows. **Downloads are serialised per file** (a `Mutex` per file name): preview, select, the download service and the worker can all request the same adhan at once, and used to share one `.tmp` and delete or rename it from under each other. `cleanupTempFiles` skips a temp file whose download holds its lock and any younger than 10 minutes; `AdhanDownloadService` stops with `stopSelf(startId)` so the first job to finish no longer cancels a sibling's. Its two `AdhanPlaybackService` methods — `playAdhanForNotification` and `stopNotificationAdhan` — were deleted in that PR: they were the only thing tying it to `:app`, and neither had a call site anywhere. |
+| `data/audio/AdhanPlaybackService.kt` | foreground `mediaPlayback` service; plays the adhan when a prayer fires (works app-closed) using `ExoPlayer` with `USAGE_ALARM` + wake lock + audio focus. **`startForeground` comes first** in `ACTION_PLAY`, before the file is chosen: stopping without it is a crash at prayer time. When nothing can be played, **when the adhan finishes, and when the user taps Stop**, it detaches the notification (it is also the prayer notification) with `STOP_FOREGROUND_DETACH`, re-posts it without the Stop action and stops — stopping a foreground service any other way removes its notification, which used to take the prayer reminder out of the shade the moment the adhan ended |
 | `data/audio/AdhanDownloadService.kt` | foreground `dataSync` service that downloads both adhan variants with a progress notification (channel `adhan_download_channel`, id 7777) |
 | `data/audio/AdhanDownloadWorker.kt` | `@HiltWorker` background fallback for the download (see §3) |
 | `data/audio/QaidaAudioManager.kt` | `@Singleton`; stripped-down `ExoPlayer` for single Qaida tokens — **no service/notification/MediaSession/CDN**; exposes `val state: StateFlow<QaidaAudioState>` and `val completions: SharedFlow<String>` |
-| `data/audio/AdhanSound.kt` | enum of adhans (MISHARY, ABDUL_BASIT, MAKKAH, SIMPLE_BEEP) with per-variant file names + download URLs |
+| `data/audio/AdhanSound.kt` | **`:core:data`** as of PR 21 of #551. Enum of adhans (MISHARY, ABDUL_BASIT, MAKKAH, SIMPLE_BEEP) with per-variant file names + download URLs |
 
 **Wiring.** None of these have a DI module — the managers are `@Singleton @Inject constructor(@ApplicationContext …)` (Hilt provides them automatically) and the services are `@AndroidEntryPoint` field-injecting their manager. Services are declared in `AndroidManifest.xml` with `foregroundServiceType` `mediaPlayback`/`dataSync`; permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_DATA_SYNC`.
 
@@ -208,17 +236,17 @@ Adhan, Qaida tap-to-hear) plus an Adhan **download** pipeline. They share no pla
 
 **How ViewModels consume it.** Playback ViewModels inject the manager and forward **its flow, never itself** — `QuranViewModel` holds `private val audioManager` and exposes only `audioState: StateFlow<AudioState>`; `QaidaReaderViewModel` and `SettingsViewModel` follow the same shape. Every command is a `QuranEvent` (`PlayAyahAudio`, `SeekAudioTo`, `NextAyahAudio`, `SetRecitationRepeat`, `SetPlaybackSpeed`, `SetFollowAlong`, `PauseAudio`, `StopAudio`), so no composable holds a handle on the engine. `ARCHITECTURE.md` §9 lists "the audio engines were handed to screens whole" under **resolved**, and forwarding the engine's `StateFlow` under **accepted patterns** — this paragraph used to claim the opposite, describing a public manager field that the code has not had for some time.
 
-**The player.** `AudioState` carries `repeat: RecitationRepeat` (off / a verse N times / a range / the surah), `speed: RecitationSpeed` (0.75×–1.5×) and `followAlong: Boolean` alongside the position, duration and download counts it always had. `RecitationRepeat.Surah` maps to ExoPlayer's `REPEAT_MODE_ALL`; the other two are counted in the media-item transition listener, because both have to *stop* — an ayah repeat moves on after N, a range comes back to its start — and `REPEAT_MODE_ONE` can express neither. Repeat only acts on an **automatic** transition, so tapping next always wins. Speed is deliberately **not persisted**: it belongs to the sitting, not to the reader. Follow-along scrolls the verse list or turns the mushaf page to keep the recited verse on screen; it is off by default, because scrolling the page out from under someone who started audio and went to read elsewhere is the reader arguing with them. Its neighbour in reader settings, **Continuous playback** (`SettingsQuran.continuousReading` → `AudioManager.setContinuousPlayback`), is a different thing entirely — whether the recitation carries on past the end of a verse into the next verse and surah — and now says so: it was called "Continuous Reading", filed under *Reading behaviour*, and read as a twin of the player's "Follow along". It sits under **Audio** with the reciter.
+**The player.** `AudioState` carries `repeat: RecitationRepeat` (off / a verse N times / a range / the surah), `speed: RecitationSpeed` (0.75×–1.5×) and `followAlong: Boolean` alongside the position, duration and download counts it always had. `RecitationRepeat.Surah` maps to ExoPlayer's `REPEAT_MODE_ALL`; the other two are counted in the media-item transition listener, because both have to *stop* — an ayah repeat moves on after N, a range comes back to its start — and `REPEAT_MODE_ONE` can express neither. Repeat only acts on an **automatic** transition, so tapping next always wins. The counting lives in **`RecitationRepeatCounter`** (`data/audio/`, pure, `RecitationRepeatCounterTest`): the manager's own seek back to the repeated verse is itself reported as a transition, and the counter only starts again when the player lands on a *different* verse — before, that seek reset the count and "3 times" never stopped. The last verse of a playlist produces no transition at all, only `STATE_ENDED`, so the counter is asked there too before any roll into the next surah; a repeat of the last verse, or a range ending on it, used to play once and stop. A range finds its verses **by number** in the surah being played, not by playlist position. If a verse's file fails to download it is dropped from the queue and the manager's playlist is replaced by what was actually queued, so every lookup after the gap stays on the right verse. `stop()` and `release()` keep `reciterName` (the CDN id outlives the session, so the name must too), and `seekToTotal` writes the new position into the state at once — the position ticker only runs while playing, so a seek made while paused used to snap back. The precomputed-duration pass runs on the injected `@IoDispatcher`, like the downloads, so tests drive it rather than racing a real IO thread. Speed is deliberately **not persisted**: it belongs to the sitting, not to the reader. Follow-along scrolls the verse list or turns the mushaf page to keep the recited verse on screen — and, inside a mushaf page that is taller than the frame, scrolls the page itself to the recited verse (a `BringIntoViewRequester` on the verse's first line, asked only by the page the pager is settled on, so a pre-composed neighbour never drags the pager). The page it turns to comes from the active edition's `MushafPagination.pageForAyah`, **not** `Ayah.page`, which is the Madani page and sent the 16-line edition to the wrong page; it is off by default, because scrolling the page out from under someone who started audio and went to read elsewhere is the reader arguing with them. Its neighbour in reader settings, **Continuous playback** (`SettingsQuran.continuousReading` → `AudioManager.setContinuousPlayback`), is a different thing entirely — whether the recitation carries on past the end of a verse into the next verse and surah — and now says so: it was called "Continuous Reading", filed under *Reading behaviour*, and read as a twin of the player's "Follow along". It sits under **Audio** with the reciter.
 
-**Playing from one verse.** Everything that starts a recitation at a particular verse — the mushaf's ayah tooltip, the verse action sheet's "Play from here", the bar's play button — sends one `QuranEvent.PlayAyahAudio`, and `QuranViewModel.playAyahAudio` decides what playlist that verse sits in. It prefers the **reader's own** `ayahs`, so playing from a page plays that page and playing from a juz carries on through the juz. That list frequently does not hold the verse being asked for, and until now that meant *nothing happened at all*: `playFromAyah` looked for an index, found none, and returned without playing, without failing and without touching `AudioState` — the tooltip's play button was dead on every verse `ayahs` did not cover. `ayahs` tracks a single page, so in **dual-page** mode it holds only the left half of a spread (the two `LoadPage` calls a settled spread issues leave the right page's verses out of it), and the **line-accurate** renderer draws from `mushafPageLayoutCache`, a different source that can have a page fully on screen before `getAyahsByPage` has landed for it. A miss is now resolved rather than dropped: the verse's own surah is fetched and it plays from there, which is what "play from here" means everywhere else; only a verse its surah cannot account for falls back to `playAyah`, one verse alone. `playFromAyah` returns `Boolean` to make that decision the caller's — a playlist that cannot start is a fact, not a no-op. Covered by `QuranViewModelAyahPlaybackTest`.
+**Playing from one verse.** Everything that starts a recitation at a particular verse — the mushaf's ayah tooltip, the verse action sheet's "Play from here", the bar's play button — sends one `QuranEvent.PlayAyahAudio`, and `QuranViewModel.playAyahAudio` decides what playlist that verse sits in. In surah and juz mode it is the **reader's own** `ayahs`, so playing from a juz carries on through the juz. In **page** mode it is the verse's own surah, fetched — a page is where the reader is looking, not what they asked to hear, and queueing only its verses read one page and then rolled into the next surah; follow-along turns the pages. Any list can fail to hold the verse — in **dual-page** mode `ayahs` covers only the left page of a spread, and the **line-accurate** renderer draws from `mushafPageLayoutCache`, which can put a page on screen before `getAyahsByPage` has landed — and until #547 a miss meant *nothing happened at all*: `playFromAyah` found no index and returned without playing, failing or touching `AudioState`. A miss is now resolved rather than dropped: the surah is tried, then the reader's list, and only a verse neither can account for falls back to `QuranPlayback.playAyah`, one verse alone (also the `onFailure` of the fetch). `QuranPlayback.playFromAyah` returns `Boolean` so a playlist that cannot start is the caller's decision, not a silent no-op. Covered by `QuranViewModelAyahPlaybackTest`.
 
 **Past the end of a surah.** Continuous playback promised the next surah and delivered only the next verse: an ExoPlayer playlist is *one* surah's ayahs, so `STATE_ENDED` ended the sitting whatever the setting said, and finishing Al-Kahf never carried into Maryam. The player cannot fetch what it does not have, so the next surah's verses arrive through a seam — **`NextSurahPlaylistSource`** (`data/audio/`, bound in `RepositoryModule` to `QuranNextSurahPlaylistSource`, which reads `QuranRepository.getAyahsBySurah` **without** a translation, since a playlist needs ayah ids and nothing else). *Whether* to advance is `QuranAudioManager.nextSurahToPlay`, pure and unit-tested (`NextSurahToPlayTest`) because the alternative is arranging for a real ExoPlayer to reach `STATE_ENDED`: it declines when the setting is off, when any `RecitationRepeat` is set (a repeat is a request to stay), when a **single verse** was playing rather than a reading (`playAyah` clears the flag `playAyahsSequentially` sets, so tapping one verse's play button does not roll into a whole surah), and after An-Nas. The handover re-enters `playAyahsSequentially`, which now carries `speed` and `followAlong` across it — the same sitting, so dropping back to 1× at a surah boundary would be the app undoing what the reader set — and re-applies the speed to the freshly built player. `STATE_ENDED` only tears the session down when no advance has taken it over, which is what keeps the foreground service alive across the boundary (it stops itself 500 ms after `isActive` goes false).
 
 **And the reader goes with it.** The recitation moved on and the *screen* did not: the roll into Maryam left `QuranReaderScreen` showing the whole of Al-Kahf, so anyone with the app actually open read verses nobody was reciting any more while the audio bar named a surah that was not on the page. `surahToFollowRecitationInto` (pure, `internal`, in `QuranReaderScreen.kt`, covered by `ReaderFollowsRecitationTest` — same reasoning as `nextSurahToPlay`: driving it the other way round means an instrumented reader with a real ExoPlayer reaching the end of a surah) decides, and a `LaunchedEffect` on `AudioState.currentSurahNumber` calls `onNavigateToNextSurah` — **the same hop the khatam "next surah" action takes**, a real navigation (`Route.QuranReader(n+1)`, `popUpTo<Route.QuranReader> { inclusive = true }`, and the equivalent detail-pane move in `AdaptiveQuranScreen`), so the route argument moves with the reader and a rotation restores the surah on screen rather than the one that finished. The rule is narrow on purpose: it fires only when the surah on screen is precisely the one that just ended **and** the recitation has gone to its immediate successor. Reading Al-Hijr with Al-Baqarah playing is a supported state — the bar below is written for it — and must not be thrown to Al-Imran when Al-Baqarah ends. It is **not** gated on follow-along, which governs scrolling *within* what the reader is showing and is off by default, whereas what the reader is showing here has finished. Surah mode only: a juz carries on inside content the reader already holds, and the mushaf pager is paginated rather than navigated, so moving it is a page turn — follow-along's job.
 
-**The bar.** `AudioBottomBar` (`components/molecules/QuranAudioBottomBar.kt`) draws **nothing** unless audio is active or preparing — a permanent strip with a play button at the foot of the reader is furniture, and recitation starts from the ayah sheet's "Play here" or surah info's "Listen". When it does draw, it follows the design prototype (`docs/superpowers/prototypes/2026-08-13-quran-mushaf-and-player.html`): a full-bleed **violet** download strip across the top while files are being fetched (violet, `NimazPalette.Violet500`, because the accent already means progress *through* the recitation a few millimetres below), then now-playing on the left with previous / play / next / recitation-settings on the right, then the seek rail between elapsed and remaining, then reciter and speed on the left with the repeat mode in the accent on the right. **Stop is not on the bar** — it is the recitation sheet's secondary action, out of mis-tap range of next/previous, and the bar disappearing is its own confirmation.
+**The bar.** `AudioBottomBar` (`components/molecules/QuranAudioBottomBar.kt`) draws **nothing** unless audio is active or preparing — a permanent strip with a play button at the foot of the reader is furniture, and recitation starts from the ayah sheet's "Play here" or surah info's "Listen". When it does draw it has two shapes (Q15, the approved `Nimaz-player-compact` and `Nimaz-player-proposal-2` designs). On a **phone** it is one slim bar, about 68dp: a thin progress line across the top (`NimazProgressLine`, the same atom the Mushaf page bar draws along its bottom edge; or the violet download strip, `NimazPalette.Violet500`, while files are fetched), a 48dp filled play/pause, the surah and "Ayah n / N · -time" — or, when repeat or speed is on, the repeat and speed themselves with their icons — then previous, next and recitation settings, with a dot on settings while repeat or speed is on. Tapping the bar opens `RecitationSheet`, whose `nowPlaying` block carries the seek bar, the clocks and previous / play / next above the reciter, repeat and speed. At **600dp and wider** it is one centred row of at most 900dp — what is playing on the left, the transport in the middle, the repeat and speed chips and settings on the right — with the seek bar on its own full-width row and the reciter beneath. Every control is a 48dp `NimazIconButton`; long names end in "…" and the controls never move (`AudioPlayerLayoutTest`, 360/411dp at 130% text and 1280dp). No waveform. **Stop is not on the bar** — it is the recitation sheet's secondary action, out of mis-tap range of next/previous, and the bar disappearing is its own confirmation.
 
-**Where the bar is drawn.** Both screens that can *start* a recitation: `QuranReaderScreen` and `QuranBrowseScreen`. Browse had none, which made surah info's "Listen" read as a dead button — it starts a whole-surah playlist, and `playAyahsSequentially` downloads every verse before the first note, so on a long surah nothing was audible for a long time and the screen said nothing at all about why. Nothing could stop it either, short of opening a surah to find a player. The bar sets `isPreparing` in the same frame as the tap, so wiring it to browse turns that silence into the download strip counting up; "Listen" also closes the sheet now, which used to stand over the player it had just summoned. Coordinates come from `AudioState` alone there — no reading position to borrow, and `pageNumber`/`juzNumber` are passed 0 rather than invented, the same as the reader does for a verse off its page. On a tablet the list pane yields the player to the detail pane's reader (`showPlayer = currentArgs == null` in `AdaptiveQuranScreen`), so the two panes never draw the same player twice — but with an empty detail pane the list keeps it, which is the tablet case "Listen" would otherwise have nowhere to report in. **The whole-surah pre-download is still there**: this makes the wait legible, not shorter.
+**Where the bar is drawn.** Both screens that can *start* a recitation: `QuranReaderScreen` and `QuranBrowseScreen` (via `BrowseRecitationPlayer`). Browse had none, which made surah info's "Listen" read as a dead button — it starts a whole-surah playlist, and `playAyahsSequentially` downloads every verse before the first note, so on a long surah nothing was audible for a long time and the screen said nothing at all about why. Nothing could stop it either, short of opening a surah to find a player. The bar sets `isPreparing` in the same frame as the tap, so wiring it to browse turns that silence into the download strip counting up; "Listen" also closes the sheet now, which used to stand over the player it had just summoned. Coordinates come from `AudioState` alone there — no reading position to borrow, and `pageNumber`/`juzNumber` are passed 0 rather than invented, the same as the reader does for a verse off its page. On a tablet the list pane yields the player to the detail pane's reader (`QuranBrowsePane.showPlayer = currentArgs == null` in `AdaptiveQuranScreen`), so the two panes never draw the same player twice — but with an empty detail pane the list keeps it, which is the tablet case "Listen" would otherwise have nowhere to report in. **The whole-surah pre-download is still there**: this makes the wait legible, not shorter.
 
 **Qaida progress is credited by playback, not by intent.** `QaidaAudioManager.completions` emits an
 `audio_key` only when its clip reached its **natural** end — a media-item transition with
@@ -269,7 +297,19 @@ only the state update and not the delay. Each tick recomputes `computeTotalPosit
 
 ## 2. Glance widgets
 
-All in `widget/`. Six Jetpack **Glance** AppWidgets, each in its own subpackage, plus a shared
+All in **`:feature:widget`** (`feature/widget/`, package `com.arshadshah.nimaz.widget` — a module
+move does not change package names). It was the first feature module extracted, in PR 13 of #551,
+chosen because `widget/` is the only top-level package with **zero** imports from `presentation/`,
+so it proved the module pipeline without risking a screen. It owns its own manifest entries (the
+six providers plus `WidgetTickReceiver`), its `widget_colors.xml`, the `ic_widget_*` drawables, the
+preview layouts, the six `*_widget_info.xml` provider descriptors, and the seventeen strings
+nothing else uses; the twelve it shares with `WidgetsScreen`'s previews stay in `:core:ui` and are
+read through an aliased `UiR`.
+
+The widgets open the app by resolving the launcher component from the package manager rather than
+naming `MainActivity`, which lives in `:app` — the dependency direction `moduleBoundary` fails on.
+
+Six Jetpack **Glance** AppWidgets, each in its own subpackage, plus a shared
 `widget/core/` package and two top-level helpers (`widget/WidgetEntryPoint.kt`,
 `widget/WidgetUpdateScheduler.kt`). **The widget roster lives in [§0.4](#04-widgets)** — this
 section documents how they work, not which ones exist.
@@ -299,8 +339,8 @@ Doze throttles the worker.
 Each widget = a `GlanceAppWidget` subclass (`provideGlance` → `provideContent { GlanceTheme { … } }`, reads `currentState<T>()`) + a `GlanceAppWidgetReceiver` (the manifest-registered `BroadcastReceiver`; `onEnabled` starts refresh, `onUpdate` re-arms it, `onDisabled` cancels). State is a `@Serializable sealed interface` with `Loading`/`Success(data)`/`Error(message)`. Colors come from `res/color` via `ColorProvider(R.color.widget_*)` — no hardcoded colors.
 
 **Data access — two patterns.**
-1. **`@HiltWorker` injection (main path).** Workers inject an `XxxWidgetDataSource`, which injects the real deps (e.g. `NextPrayerWidgetDataSource` and `PrayerTimesWidgetDataSource` inject `PrayerRepository` + `SettingsRepository`; `PrayerTrackerWidgetDataSource` injects `PrayerDao`; the two Hijri sources inject `SettingsRepository` to read the `hijriDayOffset`). Each `doWork()` returns `Result.success()` early if no widgets are placed, computes fresh data, persists via `setWidgetState(...) → Success`, and on failure retries for the first 3 attempts — see **failure handling** below for what it does and does not publish. This only works because `NimazApp` provides the `HiltWorkerFactory` (§3).
-2. **Hilt `@EntryPoint`** — `widget/WidgetEntryPoint.kt` exposes `prayerDao()` via `EntryPointAccessors.fromApplication(...)`. Used by the **only interactive widget** (Prayer Tracker): its checkbox click handler (`togglePrayerStatus` in `PrayerTrackerWidget.kt`) writes to Room from inside the composable click callback (not a Worker), then re-renders via `PrayerTrackerWorker.enqueueImmediateWork(context)`.
+1. **`@HiltWorker` injection (main path).** Workers inject an `XxxWidgetDataSource`, which injects the real deps — all of them repositories: `NextPrayerWidgetDataSource` and `PrayerTimesWidgetDataSource` take `PrayerRepository` + `SettingsRepository`, `PrayerTrackerWidgetDataSource` takes `PrayerRepository`, and the two Hijri sources take `SettingsRepository` to read the `hijriDayOffset`. (`PrayerTrackerWidgetDataSource` injected `PrayerDao` until PR 13 of #551 made `widget/` its own module and the boundary turned that into an unresolved reference.) Each `doWork()` returns `Result.success()` early if no widgets are placed, computes fresh data, persists via `setWidgetState(...) → Success`, and on failure retries for the first 3 attempts — see **failure handling** below for what it does and does not publish. This only works because `NimazApp` provides the `HiltWorkerFactory` (§3).
+2. **Hilt `@EntryPoint`** — `widget/WidgetEntryPoint.kt` exposes `prayerRepository()` via `EntryPointAccessors.fromApplication(...)`. Used by the **only interactive widget** (Prayer Tracker): its checkbox click handler (`togglePrayerStatus` in `PrayerTrackerWidget.kt`) writes from inside the composable click callback (not a Worker), then re-renders via `PrayerTrackerWorker.enqueueImmediateWork(context)`. It exposed `prayerDao()` and constructed a `PrayerRecordEntity` until PR 13 of #551; it now goes through the same repository seam as every ViewModel, and the statuses it compares are `PrayerStatus` rather than the string literals `"prayed"` / `"not_prayed"`.
 
 **Prayer times come from `PrayerRepository`, not `PrayerTimeCalculator`.** Both prayer widgets
 used to call `getPrayerTimes(latitude, longitude)` and take all four calculation defaults —
@@ -377,9 +417,12 @@ scans `widget/` for English prayer/weekday literals outside comments.
 
 **Gotchas.**
 - Default state is `Success(emptyData)`, not `Loading` → widgets show em-dash skeletons, not a spinner, before the first worker run. That is why retention asks `hasData` rather than "is it `Success`".
+- **Countdowns are whole minutes, rounded up** (`formatWidgetCountdown`, `WidgetUpdateScheduler.computeCountdown`): "2h 5m", "14m", and "<1m" under a minute. The tick is inexact and roughly once a minute, so a seconds figure ("14m 37s") sat still and was wrong by up to a minute; rounding up means the widget never claims less time than is left. Pinned in `FormattingEdgesTest` and `WidgetUpdateSchedulerTest`.
+- **The countdown's units are localised.** `formatWidgetCountdown` in `:core:common` does only the arithmetic and writes the words it is handed as a `CountdownUnits`; `:core:common` cannot read a resource. The widgets pass `WidgetCountdownUnits(context)`, which reads `widget_countdown_hours_minutes`, `widget_countdown_minutes` and `widget_countdown_under_a_minute` from `:feature:widget`'s own strings in every shipped language (German: "1 Std. 31 Min."). Pinned by `NextPrayerWidgetRenderTest` under a German configuration. The "in" before the countdown is still English.
 - The 1-min tick only recomposes. The *values* — prayer times, the Hijri date, the tracker's ticks — only refresh on the worker; what the tick advances is the selection and countdown derived from stored instants.
 - NextPrayer and PrayerTimes share one AlarmManager request code (`9876`), so they share one alarm. `cancelIfUnused` is what keeps removing one from cancelling the other's tick: it checks `AppWidgetManager.getAppWidgetIds` for both providers and only cancels when neither is placed. `WidgetUpdateScheduler.schedule` is idempotent (`FLAG_UPDATE_CURRENT`), so the shared code is safe to re-arm from either side.
 - The alarm does not survive a reboot. `BootReceiver` calls `WidgetUpdateScheduler.ensureScheduled` on `BOOT_COMPLETED`, and `onUpdate` re-arms it as well; periodic work needs neither, because WorkManager persists it itself.
+- **Midnight refresh (all six widgets).** Every widget shows something that belongs to a day (the tracker's weekday and ticks, the Hijri date, today's times), and the periodic workers run every 30 minutes or more, so after midnight they drew yesterday for up to that long — on the tracker, a tap then marked the new day while the widget showed the old one. `WidgetUpdateScheduler.scheduleMidnightRefresh` arms one non-waking `setWindow(RTC, nextLocalMidnight, 10 min)` alarm (request code `9877`, action `ACTION_WIDGET_MIDNIGHT_REFRESH`) delivered to the same `WidgetTickReceiver`, which enqueues all six workers' one-shot refresh and re-arms the next midnight. It is armed by `WidgetWorkReceiver.onEnabled`/`onUpdate` for every widget, re-armed by `ensureScheduled` (boot, clock and time-zone change, which moves midnight), and cancelled by `onDisabled` only once no widget of any kind is placed. `PrayerNotificationScheduler`'s own 00:01 alarm is not used for this: it is armed only while prayer notifications are on and a location is set. Pinned by `WidgetMidnightRefreshTest`.
 - `togglePrayerStatus` writes a Room `PrayerRecordEntity` directly from the widget layer via the EntryPoint — a layering deviation, noted but intentional for interactivity.
 - `PrayerTimesWidgetDataSource` still calls `HijriDateCalculator.today()` with **no** offset, so it ignores `hijriDayOffset` — the inverse of the Hijri-date widget, which applies it to too much (#509). Two widgets on one home screen can disagree about the Hijri date.
 
@@ -400,14 +443,16 @@ download fallback. What is worth knowing beyond the list:
   attempts, and publish an `Error` state only when the widget has no loaded data to keep
   ([§2](#2-glance-widgets)).
 - `AdhanDownloadWorker` builds a `OneTimeWorkRequest` with a `CONNECTED` constraint,
-  `ExistingWorkPolicy.KEEP` and the unique name `adhan_download_work`, retrying up to 3 times. It
+  `ExistingWorkPolicy.KEEP` and a unique name per sound (`adhan_download_work:<SOUND>`, so a
+  queued default never swallows the user's chosen sound), retrying up to 3 times — including when
+  a variant's download returns `false` rather than throwing. It
   shares its download logic with `AdhanDownloadService` via `AdhanAudioManager`.
 
 **Foreground-service-from-background gotcha.** On Android 12+ starting a foreground service from the background throws `ForegroundServiceStartNotAllowedException`. `AdhanDownloadService.startServiceWithFallback` gates on `ActivityManager` process importance: start the foreground service only if the app is foregrounded, otherwise **degrade to `AdhanDownloadWorker`**. The two share the same `AdhanAudioManager` download logic.
 
 **Note: prayer notifications do NOT use WorkManager** — they use `AlarmManager` exact alarms (§4). WorkManager here is widgets + the adhan-download fallback.
 
-**Boot.** `core/util/BootReceiver.kt` re-runs scheduling on `BOOT_COMPLETED` (§4); widget periodic work survives reboots via WorkManager's own persistence. The widgets' per-minute **AlarmManager** tick does not, so the same branch calls `WidgetUpdateScheduler.ensureScheduled` (§2).
+**Boot.** `core/util/BootReceiver.kt` re-runs scheduling on `BOOT_COMPLETED` and the two OEM `QUICKBOOT_POWERON` spellings (§4); widget periodic work survives reboots via WorkManager's own persistence. The widgets' per-minute **AlarmManager** tick does not, so the same branch calls `WidgetUpdateScheduler.ensureScheduled` (§2).
 
 ---
 
@@ -419,12 +464,18 @@ and re-scheduling on midnight rollover and boot.
 
 **Key files.**
 - `core/util/PrayerNotificationScheduler.kt` — `@Singleton`; schedules/cancels alarms, owns the channels.
+  Implements the domain port `PrayerAlarmScheduler` (`domain/repository/`), which is what
+  `RescheduleNotificationsUseCase` injects — the use case must not name an Android class. The
+  method has **no default argument values**: two callers that relied on them (the reboot/midnight
+  re-arm and the launch re-arm) computed every alarm with MWL and Standard Asr, dropped the
+  per-prayer minute adjustments and switched the Friday reminder off on every app open. A caller
+  that omits a value is now a compile error.
 - `core/util/BootReceiver.kt` — `@AndroidEntryPoint BroadcastReceiver`; fires for **all** alarms and actually posts notifications / triggers adhan.
 - `core/util/NotificationContentHelper.kt` — pure title/message/summary text generator.
 - `data/audio/AdhanPlaybackService.kt` — plays the adhan and posts the merged prayer+adhan notification (§1).
 
 **Channels.** The full roster — ids, constants, importance and creator — is in
-[§0.6](#06-notification-channels); seven of the eleven are created here in
+[§0.6](#06-notification-channels); eight of the eleven are created here in
 `PrayerNotificationScheduler.init` (API 26+). Two behaviours are worth stating in full:
 
 - **Vibration is a channel property.** Android ignores `enableVibration()` changes after a
@@ -437,12 +488,20 @@ and re-scheduling on midnight rollover and boot.
   `SILENT` alert style therefore posts on `prayer_notifications_muted` (`IMPORTANCE_LOW`,
   `setSound(null, null)`), because importance cannot be lowered on an existing channel either.
   `muted` wins over `vibrate` in `channelForPrayer`.
-- **The Khatam and worship channels take their name/description from string resources** rather
-  than English literals, because they are the ones a user is most likely to meet in a
-  non-English locale from a cold alarm process.
+- **Every channel this section creates takes its name and description from string resources**
+  (`notif_channel_*`, `notif_khatam_channel_*`, `worship_channel_*`), as do the notification
+  bodies `NotificationContentHelper` builds — the per-prayer reflections and the daily-summary
+  lines are `string-array`s, and prayer names come from `prayer_*` — and the adhan and Quran
+  players' buttons and fallback text. A channel's name is read at creation, so an existing install
+  shows the new language once the app next creates the channel (every scheduler start). That
+  includes `nimaz_announcements`: `AnnouncementBootstrap` is in `:core:data`, which has no
+  `:core:ui` resources, so `:app`'s `AnnouncementModule` hands it an `AnnouncementChannelLabels`
+  whose lambdas read `notif_channel_announcements_*` each time the channel is created.
 
-`AdhanPlaybackService` also creates `adhan_playback_channel` but **posts on `CHANNEL_ID_ADHAN`**,
-so the playback channel is effectively unused for the visible notification.
+`AdhanPlaybackService` posts its foreground notification — which doubles as the prayer
+notification — on `channelForAdhan(vibrate)`: `adhan_playing` or `adhan_playing_no_vibration`,
+both with **no sound**, because the adhan is the sound. The receiver passes the vibration
+preference on the play intent (`EXTRA_VIBRATE`).
 
 ```mermaid
 sequenceDiagram
@@ -467,19 +526,29 @@ sequenceDiagram
     Note over BR,Sched: self-perpetuating daily chain —<br/>an alarm armed outside this call fires once and never again
 ```
 
-**Who calls it, and with what.** Every caller builds its arguments from **DataStore**, never from
-ViewModel state: `BootReceiver` reads `PreferencesDataStore` directly, and the settings screens go
-through `RescheduleNotificationsUseCase` (`domain/usecase/notification/`). That is a rule with a
+**Who calls it, and with what.** There is **one path**: `RescheduleNotificationsUseCase`
+(`domain/usecase/notification/`), which reads every value from **DataStore**, never from ViewModel
+state. The settings screens call it through `SettingsViewModel.rescheduleNotifications()`, which
+**serializes and coalesces** — one rebuild at a time, and any requests made meanwhile fold into one
+more — and the use case runs the blocking scheduler call on `Dispatchers.IO`, never the caller's
+thread. "Remind me before every prayer" is one `SetReminderForAllPrayers` event (it was twelve,
+each a full rebuild launched at once); `BootReceiver` (boot and the midnight chain) and
+`AppInitializer` (launch) call it through `PrayerRescheduler`, which only adds the receiver's
+report-and-swallow contract. **Changing the location re-arms too**: the location screen (search
+and GPS), onboarding and the settings location list store a new place through
+`ChangeLocationUseCase`, which writes the coordinates and then calls the reschedule — without it,
+the old city's alert times stayed armed until midnight and a new install had no alarms until it
+was opened again. That is a rule with a
 scar behind it — `SettingsViewModel` used to build the alarm set from `_notificationState.value`,
 a snapshot taken at construction, and since `hiltViewModel()` gives each settings screen its own
 instance, a prayer switched off on the Notification screen was re-armed by an unrelated change on
 the Prayer screen. The use case exists so there is no state to pass in. Reuse
 `settingsRepository.enabledPrayerTypes()` and `preReminderMinutesByPrayer()`
-(`core/util/PrayerNotificationPrefs.kt`) rather than re-deriving either.
+(`domain/repository/PrayerNotificationPrefs.kt`) rather than re-deriving either.
 
-**Scheduling.** `scheduleTodaysPrayerNotifications(...)` cancels everything then re-arms enabled prayers, using `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` with `PendingIntent.getBroadcast` targeting `BootReceiver` (explicit intent). Request codes: prayer `1000 + ordinal`, pre-reminder `2000 + ordinal`, midnight reschedule `9999` (00:01), daily summary `8889` (23:00), Friday reminder `8890`, Khatam reminder `8891`. Pre-reminders fire at `prayerTime − preReminders[type]` (skipped for Sunrise) — see **per-prayer alert style and reminder** below. The **Friday (Jummah) reminder** (`scheduleFridayReminder`, gated on `fridayReminderEnabled`) is a one-shot at the upcoming Friday's Dhuhr − `fridayReminderMinutes`, re-armed on every reschedule so it always targets the next Friday.
+**Scheduling.** `scheduleTodaysPrayerNotifications(...)` cancels everything then re-arms enabled prayers, every alarm through one helper, `armAlarm`: `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` when `canScheduleExactAlarms()` allows it, otherwise — or if the exact call throws `SecurityException` — `setAndAllowWhileIdle` (a few minutes late under Doze rather than not at all), with `PendingIntent.getBroadcast` targeting `BootReceiver` (explicit intent). The midnight re-arm is armed **first**, so a failure later in the call cannot break the daily chain. Before this, the first denied exact alarm threw out of the whole call and nothing after it — midnight included — was armed. Request codes: prayer `1000 + ordinal`, pre-reminder `2000 + ordinal`, midnight reschedule `9999` (00:01), daily summary `8889` (23:00), Friday reminder `8890`, Khatam reminder `8891`. Pre-reminders fire at `prayerTime − preReminders[type]` (skipped for Sunrise) — see **per-prayer alert style and reminder** below. The **Friday (Jummah) reminder** (`scheduleFridayReminder`, gated on `fridayReminderEnabled`) is a one-shot at the upcoming Friday's Dhuhr − `fridayReminderMinutes`, re-armed on every reschedule so it always targets the next Friday.
 
-**Firing.** `BootReceiver.onReceive` dispatches on action: boot → reschedule; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
+**Firing.** `BootReceiver.onReceive` calls `goAsync()` and runs the branch in a coroutine under a `RECEIVER_BUDGET_MS` (9 s) timeout, calling `finish()` in `finally` — a receiver that only launches a coroutine and returns lets Android freeze the process before the notification is posted or the reboot re-arm runs. It dispatches on action: boot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `com.htc…QUICKBOOT_POWERON`) → reschedule; `TIMEZONE_CHANGED`, `TIME_SET` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → reschedule (armed alarms are wall-clock instants for one zone; all three are exempt from the implicit-broadcast limits); `LOCKED_BOOT_COMPLETED` is not handled — it reaches only direct-boot-aware receivers, and this one reads DataStore, which is unreadable before first unlock; `ACTION_MIDNIGHT_RESCHEDULE` → reschedule (self-perpetuating daily chain — each pass arms, per prayer, the *earlier* of yesterday's and today's occurrence still ahead, because under the middle-of-the-night and one-seventh rules Isha falls after midnight and the 00:01 pass used to cancel it and arm only the next night's); `ACTION_PRAYER_NOTIFICATION` → post notification &/or play adhan; `ACTION_DAILY_SUMMARY` → summary; `ACTION_FRIDAY_REMINDER` → post the Jummah reminder; `ACTION_KHATAM_REMINDER` → post the Khatam nudge. The midnight chain used to also rewrite every unlogged past prayer to `missed`. It no longer does: a prayer nobody logged is not a prayer the user missed, and those rows fed the qada list. Confirming them is an explicit action in the prayer tracker. If adhan should play and the file exists, it calls `AdhanPlaybackService.playAdhan(...)` and the service's foreground notification **doubles as** the prayer notification (shared id `prayerName.hashCode()`); if the file is missing it triggers a download for next time and falls back to beep. **Do Not Disturb:** when `adhanRespectDnd` is on and the system is in a DND mode, `dndBlocksAdhan` gates only the **adhan audio** (`shouldPlayAdhan`/`shouldPlayBeep`) — the visual prayer notification is still posted, and the OS silences its channel sound under DND. The `SILENT` alert style is different in kind: it is the user's own choice, so it silences the visual notification too. The Friday reminder (no adhan audio) always posts and is likewise silenced by the OS under DND.
 
 **Per-prayer alert style and reminder.** Each of the five prayers carries its own
 `PrayerAlertStyle` (`ADHAN` | `NOTIFICATION` | `SILENT`, `domain/model/PrayerAlertStyle.kt`) and
@@ -496,9 +565,8 @@ The two are honoured at **different times**, which is the thing to keep straight
 
 `scheduleTodaysPrayerNotifications` takes `preReminders: Map<PrayerType, Int>` — a prayer absent
 from the map gets no reminder, which is how "off" is expressed rather than a zero offset. The
-three callers (`AppInitializer`, `BootReceiver`, `SettingsViewModel`) build it through
-`SettingsRepository.preReminderMinutesByPrayer()` (`core/util/PrayerNotificationPrefs.kt`) so they
-cannot drift. `PrayerAlertStyle.playsAdhan(globalAdhanEnabled, isSunrise)` and `.isMuted(isSunrise)`
+one caller, `RescheduleNotificationsUseCase`, builds it through
+`SettingsRepository.preReminderMinutesByPrayer()` (`domain/repository/PrayerNotificationPrefs.kt`). `PrayerAlertStyle.playsAdhan(globalAdhanEnabled, isSunrise)` and `.isMuted(isSunrise)`
 state the fire-time rules once: the global adhan switch stays a **master gate** over the per-prayer
 style, so turning the adhan off in Adhan & sound silences the call everywhere without rewriting
 five styles.
@@ -547,9 +615,16 @@ live in Notification settings (toggle + 24-hour time picker).
 
 **App Bundle language splits are disabled** (`android { bundle { language { enableSplit = false } } }`
 in `app/build.gradle.kts`). Settings lets the user pick an app language independently of the device
-locale (`core/util/LocaleHelper.kt`), but Play's default language splitting only delivers the
+locale (`core/common/LocaleHelper.kt`, in `:core:common`), but Play's default language splitting only delivers the
 resources matching the *device* locale — so on a Play install every other language would silently
-fall back to English. Disabling the split ships all locales in the base APK. This never reproduces
+fall back to English. Disabling the split ships all locales in the base APK.
+
+**Showing a newly picked language.** From API 33 `LocaleManager` recreates every Activity itself.
+Below it nothing does, and a recreated Activity builds its resources from the *device*
+configuration, so `MainActivity.attachBaseContext` wraps its base context in the chosen locale
+(`LocaleHelper.wrap`) and `LanguageScreen` calls `onLanguageApplied` once the language is stored,
+which recreates the Activity (`showAppliedLanguage`, below API 33 only). Picking the language
+already in use stores, applies and recreates nothing. This never reproduces
 on a locally built APK, only on an Play-installed build, so **do not re-enable it** without moving
 to Play Core's on-demand language download.
 
@@ -565,7 +640,10 @@ prayers). The pure `WorshipReminderCalculator` (`core/util/`, JVM-tested) comput
 `scheduleTodaysPrayerNotifications`** so the midnight/boot chain re-arms them daily. They post on
 the DEFAULT-importance `worship_reminders` channel (`CHANNEL_ID_WORSHIP`) via
 `BootReceiver.handleWorshipReminder` (re-checks the per-type pref + re-applies the saved locale),
-with copy from `WorshipReminderContent`. Prefs are generic dynamic keys
+with copy from `WorshipReminderContent`. **Tapping one opens what it is about**: the launch intent
+carries `BootReceiver.EXTRA_OPEN_WORSHIP` (the type's key), `MainActivity` resolves it with
+`worshipCardDestination` — the same map the Home card uses (NAVIGATION.md §6) — and `NavGraph`
+navigates with `popUpTo(Home)`. It used to open Home whatever the reminder was. Prefs are generic dynamic keys
 (`worship_<key>_enabled` / `_offset` / `_mode`) on `SettingsRepository`/`PreferencesDataStore`. The
 notification settings screen is now a **hub** (`NotificationSettingsScreen`, #301) linking to focused
 subscreens — `PrayerNotificationsScreen`, `WorshipRemindersScreen`, `NotificationWeeklyScreen`,
@@ -642,7 +720,7 @@ Ramadan.
 > recomposition instead of two astronomical passes.
 >
 > `PrayerTimeDisplay` carries `timeAt: Instant`; `List<PrayerTimeDisplay>.withClockState(now)`
-> re-derives `isPassed`/`isCurrent`/`isNext`, and `core/util/PrayerClock.kt` holds the pure
+> re-derives `isPassed`/`isCurrent`/`isNext`, and `core/common/PrayerClock.kt` (in `:core:common`) holds the pure
 > `nextPrayerIndexAt` / `currentPrayerIndexAt` / `prayerTimelineProgressAt`. This also fixed a real
 > bug: the old derivation compared `LocalTime` (dropping the date), so after Isha no row highlighted
 > and before Fajr today's Isha rendered as "current".
@@ -663,14 +741,13 @@ Ramadan.
 > current occurrence's window closes — one wake per transition instead of 1,440 polls a day, each
 > costing ~30 DataStore reads — guarded end-to-end so nothing escapes to the uncaught handler.
 
-**Wiring.** `PrayerNotificationScheduler` is constructor-injected (`@Singleton @Inject`, deps: `PrayerTimeCalculator`, `SettingsRepository`). Called by `AppInitializer` on startup and by `SettingsViewModel.rescheduleNotifications()` when prayer/notification settings change. Permissions in `AndroidManifest.xml`: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+**Wiring.** `PrayerNotificationScheduler` is constructor-injected (`@Singleton @Inject`, deps: `PrayerTimeCalculator`, `SettingsRepository`). Reached only through `RescheduleNotificationsUseCase`: from `AppInitializer` (first screen of a start), `BootReceiver` (boot, midnight, time/zone/exact-alarm changes) via `PrayerRescheduler`, `ChangeLocationUseCase` (any location change), and `SettingsViewModel.rescheduleNotifications()` when prayer/notification settings change. Permissions in `AndroidManifest.xml`: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
 
 **Gotchas.**
-- Uses `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and does **not** check `canScheduleExactAlarms()` or catch `SecurityException`.
+- Declares `USE_EXACT_ALARM` (auto-granted, alarm-clock class app) and `SCHEDULE_EXACT_ALARM`, and still checks `canScheduleExactAlarms()` and catches `SecurityException` in `armAlarm`, falling back to inexact alarms: either permission can be withheld on some builds.
 - **Doze / battery optimization** is the main "fired late" failure mode; the code measures `deliveryLatencySeconds` for telemetry but doesn't request the battery exemption itself.
-- `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op.
+- `POST_NOTIFICATIONS` (API 33+) isn't checked before `notify()` — denied → silent no-op. The Notifications hub is where it is recovered: turning alerts on while notifications are blocked requests the permission, and while they stay blocked an error banner says so with **Allow**, which opens the system's app-notification settings (the only way back after two refusals).
 - Channels exist only once the scheduler singleton is first instantiated by DI.
-- `BootReceiver` handles `LOCKED_BOOT_COMPLETED`/QUICKBOOT in code but only `BOOT_COMPLETED` has a manifest intent-filter.
 
 ---
 
@@ -680,7 +757,28 @@ Ramadan.
 > `data/local/database/NimazDatabase.kt`). Bumping it without updating this section fails
 > `SUB-01`. Every bump needs a `Migration` **and** a line in the migration history below.
 
-Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt`:
+> **Module:** everything in this section lives in **`:core:database`** since #558 — both
+> `@Database` classes, all entities and DAOs, the migrations, the user-data slice, the
+> content-artifact installer, and the exported `schemas/`. Package names are unchanged, so the
+> paths below still read the same; the files are under `core/database/src/main/kotlin/`.
+>
+> Three things follow from that and are easy to get wrong:
+>
+> - **`room.schemaLocation` lives in `core/database/build.gradle.kts`** and writes to
+>   `core/database/schemas`. On `:app` it would be inert, and an un-exported schema is not a build
+>   failure — it is a missing file `MigrationTestHelper` discovers on a device.
+> - **The migration and DAO instrumented tests stay in `app/src/androidTest`**, with `:app`'s
+>   `assets.srcDir` repointed at `core/database/schemas`. `android_instrumented_tests.yml` runs
+>   exactly one APK (`app-debug-androidTest.apk`), so instrumented tests in a library module are
+>   not run by anything and the lane stays green having lost them.
+> - **`ContentArtifactInstaller` takes the installed sha256 as a constructor parameter.** A
+>   library's `BuildConfig` does not carry the application's fields, so it cannot read
+>   `BuildConfig.CONTENT_ARTIFACT_SHA256` itself; `DatabaseModule` in `:app` supplies it.
+>
+> `ExportedSchemaIdentityTest` pins both identity hashes as plain JVM tests — the only per-PR
+> evidence available, since every migration test is instrumented.
+
+Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt` (which stays in `:app`):
 
 - `data/local/database/NimazDatabase.kt` (`nimaz_database`, `NIMAZ_DATABASE_VERSION`) — shipped
   content. Read-only in practice and disposable: it arrives as a fetched artifact (§7) and is
@@ -689,6 +787,28 @@ Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt`:
   everything the user made. Created by Room on the device, never shipped. Split out at content
   `schemaVersion 23`; `MIGRATION_22_23` is deliberately empty, because the old tables are **left
   in place** rather than dropped so the original rows stay recoverable.
+  **User schema v2** (C3) adds `zakat_history.currency` (`TEXT NOT NULL DEFAULT ''`) through
+  `AutoMigration(from = 1, to = 2)` — the user database's first migration, generated by Room from
+  the exported `1.json`/`2.json`. Rows from v1 keep everything and get `""`, which the zakat history
+  reads in the current zakat currency. `ExportedSchemaIdentityTest` pins both identity hashes, and
+  `UserDatabaseMigrationTest` (instrumented) migrates a v1 row. `LegacyUserDataImport` leaves a
+  column the user database added later *with a default* out of its straight copies, so a legacy
+  `zakat_history` without `currency` still copies; a missing column without a default still fails
+  the copy loudly, as before.
+
+**Qaida stars: the third is for coming back.** Qaida progress is two kinds of row in the user
+database's `progress` table, unchanged: `QAIDA_LESSON` (`state` = status, `score` = stars,
+`resume_id` = last cell) and `QAIDA_CELL` (`context_id` = its lesson, `updated_at` = last read).
+One star for reading half a lesson, two for all of it, three for reading at least half of it again
+on a **later calendar day** than the one it was finished on (`QaidaProgressRules.reviewEarned`).
+That needs the day it was finished, and it lives in the lesson row's **`created_at`**, which no
+lesson row used for anything (it was always written equal to `updated_at`): `QaidaRepositoryImpl`
+writes the completion moment there once the lesson is complete and reads it back as
+`QaidaLessonProgress.completedAt`. **No schema change, no new preference key, and the sync payload
+is unchanged** — stars travel in `stars` as before. A row imported by sync, or written by an older
+version, carries its last update in `created_at`; that only ever moves the review day *later*,
+never earlier, and a completed row with no date is stamped on its next read. Cells re-read count
+through their own `updated_at`. `QaidaStarsTest` walks the rule over days against stored rows.
 
 **One current location, and it is the newest.** `locations` lives in the *user* database, and
 `LocationDao.saveCurrentLocation` is the only supported way to record a chosen place. It clears
@@ -824,7 +944,7 @@ itself the mismatch.
 **One HTML dialect.** `surah_overview_sections.body` and `quran_topics.description` carry markup,
 normalised at import onto four tags — `<p>`, `<strong>`, `<em>`, and `<a href="quran:2:153-251">` /
 `<a href="topic:61">`. A build rule (`thematic.sections-dialect`) refuses to ship a fifth, so
-`core/util/ThematicMarkup` is a 130-line scanner rather than an HTML parser, and the two link
+`core/common/ThematicMarkup` (in `:core:common`) is a 130-line scanner rather than an HTML parser, and the two link
 schemes address screens this app has: 446 cross-references the source writes as prose ("see
 2:153-251") are taps into the reader, and 509 `topic:` links are taps into the subject browser.
 
@@ -860,26 +980,35 @@ schemes address screens this app has: 446 cross-references the source writes as 
   detail in `QuranTopic.homeTree`, the hierarchy that actually places that subject, since the
   thematic outline carries only 695 of the 2,512. The whole index stays one tap away at the
   bottom.
-- **`Route.QuranTopics`** browses all three hierarchies as **one tree that opens in place**: a
-  node's children insert beneath it, the breadcrumb is a bar of tappable crumbs rather than a
-  truncating top-bar string, and past three levels of indent a row offers to re-root the tree on
-  itself. `getBranchTopicIds(tree)` is one query per tree telling every row whether it is a branch,
-  which is what lets a leaf carry no disclosure control and open on its label instead. Reachable
-  from a labelled card on the Qur'an home (gated on `hasThematicContent()`), from `SurahSubjects`,
-  and from the reader's overflow in page/juz mode before a surah has resolved.
-- **`Route.QuranTopicDetail`** gives its four kinds of content four shapes: description as body
-  prose, subtopics as tree rows, related subjects as chips, and the citations grouped by surah
-  under sticky headers with a line of each verse — resolved for the whole list in one
-  `getTranslationsForAyahs` call, so a subject citing 153 verses costs two reads. Its `fromSurah`
-  argument is the surah the reader arrived from: it filters nothing, but that surah's group is
-  lifted to the front of an otherwise Qur'anic ordering and badged as such, a badge beside the
-  verse count gives its share, and the argument rides every lateral move — subtopic, related
-  subject, `topic:` cross-link — so the context survives more than one hop.
+- **`Route.QuranTopics`** is a front page with a shape per hierarchy: **Themes** as chapter
+  cards (a proportion bar of the chapter's branches, keyed to chips that open them), **Kinds** as a
+  two-column grid of tiles, and **Index** as a concordance — A–Z under letter headings with a
+  letter rail, or its 120 most-cited entries. Every tap opens a subject; nothing expands in place.
+  All three tabs are built from one **`TopicCatalog`** (`core/domain/model`), made by
+  `GetAllTopicsUseCase.catalog()` from two queries — every topic, and every citation as a bare
+  `(topic_id, ayah_id)` pair (`QuranDao.getAllTopicAyahPairs`, 30,687 rows) — so switching tabs
+  runs no query, and every count is **distinct verses through the whole branch**: the same set the
+  subject screen lists, where summing children double-counted verses cited under two siblings.
+  Search runs over the same catalogue in memory (name or Arabic name; prefix matches first, then
+  subtree size), and each result carries its path in the hierarchy it opens in. Reachable from a
+  labelled card on the Qur'an home (gated on `hasThematicContent()`), from `SurahSubjects`, and
+  from the reader's overflow in page/juz mode before a surah has resolved.
+- **`Route.QuranTopicDetail`** reads top to bottom: a hero with the branch's verse, surah and
+  subtopic counts; the path back up the hierarchy as links; the description as a gold-ruled note,
+  clamped with "Read more"; subtopics as swipeable cards counted through their own branches (from
+  the catalogue, arriving just after the detail); related subjects as chips; "Where it appears",
+  the five busiest surahs as bars; and the citations grouped by surah as folding cards — the first
+  open, three verses each until "Show all" — with a line of each verse, resolved for the whole
+  list in one `getTranslationsForAyahs` call. Its `fromSurah` argument is the surah the reader
+  arrived from: it filters nothing, but that surah's group is lifted to the front of an otherwise
+  Qur'anic ordering and badged as such, a badge under the hero gives its share, and the argument
+  rides every lateral move — subtopic, related subject, `topic:` cross-link — so the context
+  survives more than one hop.
 - The **Tafseer** screen shows the verse's subjects as chips, capped at six.
 
-Two new search kinds — `theme` and `topic` — ride the shipped FTS index, and topic search results
-carry their ancestor path, resolved for the whole result set by
-`QuranRepository.getTopicBreadcrumbs` at one query per level of depth rather than one per result.
+Two new search kinds — `theme` and `topic` — ride the shipped FTS index for library search. The
+Topics browser's own search does not: it runs over the in-memory `TopicCatalog`, which already
+holds every path.
 
 **Tafseer range blocks (`v21`, #329).** Tafseer is range-based, not ayah-based — a single commentary passage (e.g. Ibn Kathir discussing 43:81-89) is one block, not nine identical rows. `tafseer_texts` (one row per ayah, `ayah_id`/`surah_number`/`ayah_number`) is replaced by `tafseer_blocks` (`tafseer_id`, `surah_number`, `ayah_start`, `ayah_end`, `text`), indexed on `(tafseer_id, surah_number, ayah_start, ayah_end)`. `MIGRATION_20_21` drops the old table outright — it is shipped content, not user data, replaced wholesale by the schemaVersion 21 artifact (`nimaz-data` issue #1) — and creates the new one empty; the block rows arrive with that artifact. `TafseerDao.getTafseerForAyah(surahNumber, ayahNumber, tafseerId)` now matches by containment (`ayah_start <= ? AND ayah_end >= ?`) instead of equality. `tafseer_highlights`/`tafseer_notes` (user data) are untouched: they stay keyed by the single `ayah_id` they were made on — the offsets they store index into the block text, which is unchanged for that ayah — but the reader now gathers every highlight/note whose ayah falls inside the *displayed block's* range (`TafseerDao.getHighlightsForRange`/`getNotesForRange`, joined against `ayahs`) so an annotation shows whenever its block is on screen, not only on the exact ayah it was created on. `TafseerPageContent` renders a "Commentary on 43:81-89" header from the block's own range, and `TafseerViewModel` hoists the reader's content-page index into `TafseerUiState.currentTafseerPage` so swiping to the next ayah of the same block holds reading position instead of reopening the block from page 1.
 
@@ -898,7 +1027,9 @@ The old table is dropped and `ayahs.text_indopak` is set to `NULL` (kept as an i
 - `rub_number` — the **global** quarter (1..240) the verse falls in, plus `rub_start_ayah_id`.
 - `ruku_number` — the rukūʿ, numbered **within its surah** the way a printed Mushaf numbers them (`rukus.number` is global 1..556, which no Mushaf prints), plus `ruku_end_ayah_id`.
 
-The two `*_start_ayah_id`/`*_end_ayah_id` columns are what let the reader tell a division a verse *falls inside* from one it *begins* or *ends*, which is what a printed Mushaf marks. `QuranRepositoryImpl.AyahWithText.toDomain` compares them to `ayahs.id` and publishes `Ayah.rukuNumber`, `isRukuEnd` and `isRubStart` — opposite conventions, because the ʿayn closes a rukūʿ while the ۞ opens a quarter; `Ayah.quarterInHizb` / `hizbOfQuarter` derive the 1..4 position and its hizb from `rubNumber`. `QuranAyahItem` renders both as `NimazBadge` markers in its indicators row — the hizb quarter in `SUCCESS`, the rukūʿ in `ACCENT` — only on the opening verse. Before this, the quarter badge rendered on *every* verse and matched `rubNumber` against 1..4 as though it were the position within a hizb, so the four quarters at the very start of the Quran produced a label and the other 236 produced an empty string, i.e. no marker anywhere else in the book. All four division columns are nullable and null on a device whose `rukus`/`hizb_quarters` have not been filled, so the markers simply do not render rather than rendering wrongly — and that is not a hypothetical state. `MIGRATION_21_22` creates those two tables (and `manzils`) empty, and nothing in the app has ever filled them: the `QuranStructureSeeder` its comment named as the upgrade path does not exist, and `QuranDao.insertRukus`/`insertSurahStructure` have no callers. Until `ContentArtifactInstaller` (§7) began replacing the content database on a release, they therefore reached fresh installs only and stayed empty for good on every upgrade. Replacing the file is what makes these markers reachable on an install that predates them. `surah_structure.ruku_count` surfaces through `QuranRepository.getSurahRukuCounts()` → `GetSurahRukuCountsUseCase` → `QuranHomeUiState.rukuCounts` as a badge on `SurahListItem`, beside the verse count and page span.
+`juzs` itself is still read directly, twice: by `KhatamRepositoryImpl.observeJuzProgress`, and by `QuranRepository.getJuzRanges()` → `GetJuzHeadingsUseCase` for Quran Browse's juz-first index, which also reads each juz's naming verse (its first; juz 1's is 2:1) through `getAyahsByIds` and keeps its first two words as the heading. Those headings are the **only** source of a juz's name: `QuranJuzGrid` takes them as a parameter too, and the hand-typed `juzNames` list it used to carry is gone — it named juz 4, 7, 11, 14, 20, 21 and 23 by a verse other than the one the juz opens on (`QuranJuzGridTest` checks all 30 against the fixture's exported text). An empty or short table falls back to `QuranStructure.defaultJuzRanges()` — the same figures as `KhatamConstants.JUZ_AYAH_RANGES`, checked against the exported table in `QuranJuzSectionsTest`.
+
+The two `*_start_ayah_id`/`*_end_ayah_id` columns are what let the reader tell a division a verse *falls inside* from one it *begins* or *ends*, which is what a printed Mushaf marks. `QuranRepositoryImpl.AyahWithText.toDomain` compares them to `ayahs.id` and publishes `Ayah.rukuNumber`, `isRukuEnd` and `isRubStart` — opposite conventions, because the ʿayn closes a rukūʿ while the ۞ opens a quarter; `Ayah.quarterInHizb` / `hizbOfQuarter` derive the 1..4 position and its hizb from `rubNumber`. `QuranAyahItem` renders both as `NimazBadge` markers in its indicators row — the hizb quarter in `SUCCESS`, the rukūʿ in `ACCENT` — only on the opening verse. Before this, the quarter badge rendered on *every* verse and matched `rubNumber` against 1..4 as though it were the position within a hizb, so the four quarters at the very start of the Quran produced a label and the other 236 produced an empty string, i.e. no marker anywhere else in the book. All four division columns are nullable and null on a device whose `rukus`/`hizb_quarters` have not been filled, so the markers simply do not render rather than rendering wrongly — and that is not a hypothetical state. `MIGRATION_21_22` creates those two tables (and `manzils`) empty, and nothing in the app has ever filled them: the `QuranStructureSeeder` its comment named as the upgrade path does not exist, and `QuranDao` never had a caller for the `insertRukus`/`insertSurahStructure` it declared (both since deleted as dead code). Until `ContentArtifactInstaller` (§7) began replacing the content database on a release, they therefore reached fresh installs only and stayed empty for good on every upgrade. Replacing the file is what makes these markers reachable on an install that predates them. `surah_structure.ruku_count` surfaces through `QuranRepository.getSurahRukuCounts()` → `GetSurahRukuCountsUseCase` → `QuranHomeUiState.rukuCounts` as a badge on `SurahListItem`, beside the verse count and page span. On the Mushaf pages the hizb quarter is **not drawn by the app**: `isRubStart` only labels the verse list and the page bar, and the ۞ on a page is the edition's own glyph — the Uthmani text carries it at 198 of the 240 quarter openings, the IndoPak texts at none, so the 16-line pages show no star. Both renderers used to insert a gold ۞ of their own, which beside the Uthmani text's printed two stars (14:10 on page 256); `MushafRubMarkerTest` holds it to the data's one.
 
 **16-line IndoPak read path (sub-task 4/7 of #263).** The renderer needs a page grouped **by printed line**, not by ayah. `QuranDao.getMushafLayoutByPage(script, textSource, page)` LEFT-JOINs `mushaf_layout_lines` onto `mushaf_ayah_texts` (for the glyph text) and `ayahs` (for `number_in_surah`) and returns ordered `MushafLayoutLineRow` segments; `MushafLayoutMapper` (data layer, pure/Android-free) groups them by `line` and reconstructs each segment's glyph words by slicing that text with the stored `first/last_word_position`, yielding the domain model `MushafPageLayout(page, lines: List<MushafLine>)` where each `MushafLine` carries typed segments (`AYAH` words, or a word-less `SURAH_HEADER`/`BASMALAH` line + `surahId`). Ayah segments on one `line_number` concatenate into a single `AYAH` line, but each **structural** row (`SURAH_HEADER`/`BASMALAH`) maps 1:1 to its own `MushafLine` — even when the source data places a header and its basmalah on the *same* `line_number` (81 of the 112 basmalah-bearing surahs do; see the 7/7 verification note below). It surfaces through `QuranRepository.getMushafPageLayout` → `GetMushafPageLayoutUseCase` → `QuranViewModel` (`QuranEvent.LoadMushafPageLayout`, `QuranReaderUiState.mushafPageLayout` + the per-page `mushafPageLayoutCache`). Page-count totals are script-aware via `MushafScript` (`MADANI` = 604, `INDOPAK_16` = 548, `INDOPAK_15` = 610, `INDOPAK_13` = 847); `ReadingProgressCalculator.TOTAL_QURAN_PAGES` is single-sourced from `MushafScript.MADANI`.
 
@@ -916,21 +1047,22 @@ The reader pager (`QuranReaderScreen`) selects the renderer per page through the
 
 **Settings toggle & script-aware pagination (sub-task 6/7 of #263, #270).** The renderer choice is now user-selectable and persisted. `QuranReaderUiState.mushafScript: MushafScript` is the single seam: `useLineAccurateLayout` and `totalPages` are computed from it (`useLineAccurateLayout = mushafScript.isLineAccurate`; `totalPages = mushafScript.totalPages`). The old `use16LineLayout` boolean tested for one specific entry and stopped being equivalent the moment a second line-accurate edition existed. `QuranViewModel.observeQuranSettings` folds `SettingsRepository.quranMushafScript` (a `MushafScript`-name string, key `quran_mushaf_script`, default `MADANI`) into both `readerState` and `homeState`, so switching the setting reflows the reader live. `QuranReaderScreen`'s pager page-count and dual-page spread count derive from `state.mushafScript.totalPages`; the Quran-home "jump to page" validates against the same total. The control is a "Mushaf Script" dropdown in `QuranSettingsScreen`, driven from `MushafScript.entries` (so a new edition needs no screen change) via `SettingsEvent.SetMushafScript` → `SettingsRepository.setQuranMushafScript`. It stays **off by default** so the Uthmani/604 view is unchanged unless the user opts in. Deep-link page bounds (`announcementRoute`, `quran/page/N`) validate against `MushafScript.MAX_TOTAL_PAGES` (the largest edition) and the reader clamps to the active edition.
 
-**Script-aware page↔ayah mapping (#325).** 6/7 made the page *count* script-aware but left every page→*content* mapping Madani-only, so selecting the 16-line layout still listed 604 tiles on the Page tab and pointed khatam page progress at the wrong ayahs. `MushafPagination` (domain, pure) is now the single source of truth: built from one ordered `List<PageAyahRange>` per edition, it answers `totalPages`, `rangeFor(page)`, `pageForAyah(id)`, `juzStartPage/juzEndPage/juzPages` and `juzForPage`. The ranges come from `QuranRepository.getPageAyahRanges(script)` — `ayahs.page` grouped for Madani, and `QuranDao.getLayoutPageAyahRanges(script)` (grouped over `mushaf_layout_lines`, header/basmalah rows excluded) for any line-accurate edition, seeded on demand and memoised per edition in the repository. `GetMushafPaginationUseCase` wraps it; `QuranViewModel.observeMushafPagination` re-derives it whenever `quranMushafScript` changes and publishes it as `QuranHomeUiState.pagination`, so the Page tab's tiles, its juz sections and header indices, the surah→page badges/ranges, the Juz tab's page badges, the surah list's juz badge and the Continue-Reading percentage all reflow live. Before an edition's ranges load, `MushafPagination.fallback(script)` serves the printed Madani juz table for `MADANI` and reports `isReady = false` for any other edition (the Page tab shows a spinner rather than printing wrong page numbers). Reader page *content* is script-aware too: `getAyahsByPage(page, translatorId, script)` resolves an IndoPak page through that edition's span and fetches it via `getAyahsByIdRange`, which fixes the page info bar, the ayah-action lookups and "mark this page read" for khatam — all of which previously read the unrelated Madani page. The per-page caches (`pageCache`, `mushafPageLayoutCache`) are cleared on a script change, since page *N* no longer holds the same ayahs.
+**Script-aware page↔ayah mapping (#325).** 6/7 made the page *count* script-aware but left every page→*content* mapping Madani-only, so selecting the 16-line layout still listed 604 tiles on the Page tab and pointed khatam page progress at the wrong ayahs. `MushafPagination` (domain, pure) is now the single source of truth: built from one ordered `List<PageAyahRange>` per edition, it answers `totalPages`, `rangeFor(page)`, `pageForAyah(id)`, `juzStartPage/juzEndPage/juzPages` and `juzForPage`. The ranges come from `QuranRepository.getPageAyahRanges(script)` — `ayahs.page` grouped for Madani, and `QuranDao.getLayoutPageAyahRanges(script)` (grouped over `mushaf_layout_lines`, header/basmalah rows excluded) for any line-accurate edition, seeded on demand and memoised per edition in the repository. `GetMushafPaginationUseCase` wraps it; `QuranViewModel.observeMushafPagination` re-derives it whenever `quranMushafScript` changes and publishes it as `QuranHomeUiState.pagination`, so the Page tab's tiles, its juz sections and header indices, the surah→page badges/ranges, the Juz tab's page badges, the surah list's juz badge and the Continue-Reading percentage all reflow live. Before an edition's ranges load, `MushafPagination.fallback(script)` serves the printed Madani juz table for `MADANI` and reports `isReady = false` for any other edition (the Page tab shows a spinner rather than printing wrong page numbers). Reader page *content* is script-aware too: `getAyahsByPage(page, translatorId, script)` resolves an IndoPak page through that edition's span and fetches it via `QuranDao.getAyahsWithTextByRange`, which fixes the page info bar, the ayah-action lookups and "mark this page read" for khatam — all of which previously read the unrelated Madani page. The per-page caches (`pageCache`, `mushafPageLayoutCache`) are cleared on a script change, since page *N* no longer holds the same ayahs.
 
 **How the reader fetches pages.** The pager keeps the settled page *and* its neighbours composed (`beyondViewportPageCount = 1`, plus both halves of a dual-page spread), so several pages ask for content at once. Two rules follow, and both had to be fixed after the reader's blank-page reports:
 
 - **One collector per page, not one per reader.** `QuranViewModel` keeps `pageJobs: Map<Int, Job>` for page loads, separate from the `contentJob` that surah/juz mode cancels on every load. When page loads shared `contentJob`, each pager page cancelled its neighbour's fetch and only the last page requested in a frame reached `pageCache`; the rest rendered an empty `MushafPage` — a blank Mushaf frame. It only showed on the ayah-flow editions (Madani), because the line-accurate ones render from `mushafPageLayoutCache`, whose loader never shared a job. A page already in flight is not re-requested, and `pageJobs` is cancelled wholesale when the pages stop being valid — a script or translation change (whose queries capture those as *parameters* at subscription, so a live collector would keep serving the old edition and re-populate the cache that was just cleared) or a switch back to surah/juz mode. A script change also re-issues the current page, so switching edition in the reader repaints instead of emptying it.
 - **Composed ≠ current.** `QuranEvent.LoadPage` makes a page the one the reader is *on* (title, `ayahs`, the saved reading position, the target a settings change re-issues); `QuranEvent.PrefetchPage` only fills the cache. The pager's settle handler sends `LoadPage`; `ReaderMushafPage` sends `PrefetchPage` for whichever page it is drawing. Both renderers show a spinner while their page's content is missing from the cache, so an unfetched page reads as *loading* rather than as a blank page — an empty page that has actually been fetched still renders, framed and empty.
+- **Where the reader is.** A list row maps to a verse through `ayahIndexForListItem` — the surah banner is row 0 in surah mode only, so juz mode no longer saves, plays and labels the verse *before* the one at the top. `UpdateReadingPosition` is reported for every verse that scrolls past but **saved once the reader settles** (`QuranViewModel.POSITION_SAVE_QUIET_MS`, 1 s; each report replaces the last), since a fling through Al-Baqarah used to be ~286 writes; the report made as the reader closes carries `saveNow = true`, which skips the wait. Opening at a verse scrolls to it **once** per surah and verse (it re-ran on every bookmark, which changes the surah's data). Switching the list to the mushaf opens the page of the verse at the top in the active edition (`MushafPagination.pageForAyah`), not the surah's first page. Playing a verse in **page** mode queues the verse's whole surah (`getSurahWithAyahs`), not just the page — the page alone played five verses and rolled into the next surah.
 
 **Quran translations.** The app ships a catalogue of **15 translations across 11 languages**, defined once in `domain/model/QuranTranslation.kt` — the single source of truth, in the same spirit as `QuranArabicFont` for fonts. Each entry carries a frozen `id`, the translator's name and a `TranslationLanguage` (code, English + native name, `isRtl`).
 
 - **Storage.** `translations(ayah_id, text, translator_id)`, with a unique index on `(ayah_id, translator_id)` since `v19`.
 - **Delivery.** All 15 arrive in the content artifact as `tr.<id>` collections, 6,236 rows each, imported in **arshad-shah/nimaz-data** by `upstream/scripts/download_translations.py` from the Al Quran Cloud API; the importer hard-fails unless the upstream edition aligns with the corpus verse for verse, and each collection carries a `rows_min: 6236` floor. They used to ship as ~18 MB of bundled JSON seeded per translation on first read — that went with `QuranTranslationSeeder` at versionCode 385 (`docs/retirement.yaml`).
 - **Seeding.** Lazy and per translation (§7): a translation's 6,236 rows are written the first time it is *selected*, not all 15 up front.
-- **Selection.** `SettingsRepository.quranTranslatorId` (key `quran_translator_id`, default `sahih_international`). `QuranSettingsScreen` shows a single `NimazSettingsItem` row carrying the current translator; it navigates to **`Route.SelectTranslation`** → `SelectTranslationScreen`, built in the shape of `SelectReciterScreen` (search bar, "currently selected" hero card, grouped list). 15 translations across 11 languages therefore cost one row on the settings screen rather than ~23 inlined items, and the dedicated screen has room for the live preview below. Each list row passes `selected =` to `NimazMenuItem`, so the active translation is filled + checked in place — before that the list gave no indication of which of the fifteen you were on, and the only feedback for a tap was the hero card updating off-screen at the top.
+- **Selection.** `SettingsRepository.quranTranslatorId` (key `quran_translator_id`, default `sahih_international`). `QuranSettingsScreen` shows a single `NimazSettingsItem` row carrying the current translator; it navigates to **`Route.SelectTranslation`** → `SelectTranslationScreen`, built in the shape `SelectReciterScreen` used to have (search bar, "currently selected" hero card, grouped list — the reciter screen has since dropped its hero, which only repeated the highlighted card in its own list; the translation hero stays because it carries the live preview). 15 translations across 11 languages therefore cost one row on the settings screen rather than ~23 inlined items, and the dedicated screen has room for the live preview below. Each list row passes `selected =` to `NimazMenuItem`, so the active translation is filled + checked in place — before that the list gave no indication of which of the fifteen you were on, and the only feedback for a tap was the hero card updating off-screen at the top.
 - **Size.** `SettingsRepository.quranTranslationFontSize` (key `quran_translation_font_size`, default 16f). The Quran reader has always read it (`QuranViewModel` → `AyahItem.fontSize`) and `SettingsEvent.SetTranslationFontSize` has always persisted it, but until the settings screen was regrouped **no screen ever raised that event** — unlike the Dua and Hadith settings screens, which both had the slider — so Quran translation size was stuck at 16f for every user. It now sits in the Translation section, disabled while "Show Translation" is off.
-- **Live preview.** Both the settings preview card and `SelectTranslationScreen`'s hero card render the *selected translation's actual text* for the same sample ayah (`SettingsViewModel.PREVIEW_AYAH_ID` = 1, the Bismillah, shared with the renderers via the `BISMILLAH_TEXT` constant). On the selection screen it updates as you tap down the list, so a translation can be judged by reading it rather than by its translator's name. `observeQuranPreviewTranslation()` watches the persisted preference and resolves it through `GetAyahTranslationUseCase`; `flatMapLatest` keeps a slow earlier load from overwriting a newer pick, which matters because the first read of a translation also seeds its 6,236 rows. A null result keeps the previous text rather than blanking the card.
+- **Live preview.** Both the settings preview card and `SelectTranslationScreen`'s hero card render the *selected translation's actual text* for the same sample ayah (`SettingsViewModel.PREVIEW_AYAH_ID` = 1, the Bismillah, shared with the renderers via the `BISMILLAH_TEXT` constant). On the selection screen it updates as you tap down the list, so a translation can be judged by reading it rather than by its translator's name. `observeQuranPreviewTranslation()` watches the persisted preference and resolves it through `GetAyahTranslationUseCase` — started on the first collector of `quranState`, not at construction, so the Language page and every other settings screen that never shows the preview runs no translation query (S12; the three location queries behind `locationState` wait the same way); `flatMapLatest` keeps a slow earlier load from overwriting a newer pick, which matters because the first read of a translation also seeds its 6,236 rows. A null result keeps the previous text rather than blanking the card.
 - **RTL + script.** The catalogue includes Urdu, which needs two things the default body text does not give it:
   - *Direction* — `QuranAyahItem`, `AyahTranslationBottomSheet`, the settings preview and the selection screen all set `textDirection = TextDirection.Content`, resolving direction from the text rather than the app locale.
   - *Face* — the app's Latin body fonts (Outfit / Plus Jakarta) carry **no Arabic-script glyphs**, so an Urdu translation would fall back to whatever Naskh face the system happens to have. `res/font/noto_nastaliq_urdu.ttf` (Noto Nastaliq Urdu, variable weight) ships for this, exposed as `NotoNastaliqUrduFontFamily` and selected by `translationFontFamily(language)` in `presentation/theme/Type.kt` — keyed on `TranslationLanguage`, so a second Urdu translation needs no change. It only ever styles translation *prose*; the Quran's own Arabic keeps using the selected `QuranArabicFont`.
@@ -980,9 +1112,10 @@ plus monotonicity across all 604 pages) and by `QuranViewModelPageLoadTest`.
 **Juz ayah boundaries corrected (#325).** `KhatamConstants.JUZ_AYAH_RANGES` — the hand-maintained juz→global-ayah-id table the Juz tab's khatam rings read — had drifted: juz 7 was off by one and juz 15-30 were wrong by hundreds of ayahs (juz 30 started at 4090 rather than 5673 = An-Naba 78:1, claiming a third of the Quran). The Khatam detail screen was unaffected because `KhatamDao.observeJuzProgress` groups by the database's own `ayahs.juz` column, so the two surfaces disagreed. `KhatamJuzBoundariesTest` now re-derives every boundary from the 114 surah ayah counts and the classical juz start references, so the table cannot silently drift again.
 
 **Khatam streak derived from read stamps, not the daily-log table.** `khatam_daily_log` is
-written by exactly one function, `KhatamRepositoryImpl.logDailyProgress`, reached only through
-`LogDailyProgressUseCase` — whose sole reference in the whole codebase is its own DI
-construction in `RepositoryModule`. **Nothing ever called it**, so the table was empty on every
+written by exactly one function, `KhatamRepositoryImpl.logDailyProgress`, once reached only
+through a `LogDailyProgressUseCase` whose sole reference in the whole codebase was its own DI
+construction (that use case has since been deleted as dead code; the repository method stays).
+**Nothing ever called it**, so the table was empty on every
 install, `KhatamProgressCalculator.currentStreak/longestStreak` always ran on an empty list, and
 the "streak" stat on the Khatam detail screen and in `KhatamStats` was permanently 0. The data
 was on disk the whole time: `khatam_ayahs.read_at` is stamped on every mark, is indexed, and
@@ -1028,13 +1161,32 @@ The index is **compiled into the content artifact** by `nimaz-data`'s build, nev
 - **One folding, two implementations.** `domain/search/ArabicSearchNormaliser` folds a typed
   query; `nimaz_data/normalise/arabic.py` folded the indexed text. They must agree exactly or
   every query matches nothing *and no test fails*, so both are held to the generated
-  `app/src/test/resources/search/fold-fixtures.json` (`nz search fixtures`, exported by `nz app
+  `core/domain/src/test/resources/search/fold-fixtures.json` (`nz search fixtures`, exported by `nz app
   sync`). `search_meta.fold_version` is checked at runtime; a mismatch makes the app refuse the
   index rather than under-match silently.
 - **Reading it.** `data/local/search/ContentSearchIndex` is the only reader, via `@RawQuery`. The
-  query shape matters: `WHERE d.docid IN (SELECT docid FROM search_index WHERE … MATCH ?)` takes
-  0.6 ms where the equivalent `JOIN` takes 595 ms, because the join lets SQLite drive from
-  `search_docs` and interrogate a contentless index one docid at a time.
+  query shape matters: never a `JOIN` between `search_index` and `search_docs`, because the join
+  lets SQLite drive from `search_docs` and interrogate a contentless index one docid at a time
+  (1.8 s for a 76-hit word, measured on data-v10). The kind filter is a `docid IN (SELECT …
+  FROM search_docs …)` subquery instead.
+- **Ranked, then capped.** `hits()` asks for every match (up to `MAX_CANDIDATES`, 6,000) with its
+  `matchinfo(search_index, 'pcx')` blob, scores each one in `MatchScore` — BM25's saturating term
+  frequency times inverse document frequency — and only then keeps the best `limit`, looking their
+  keys up in `search_docs` by docid. It used to keep the *first* 400 in index order, which for a
+  common word meant book order: "prayer" has 4,817 hadith hits and every one shown was Bukhari.
+  The artifact is built with `matchinfo=fts3`, which stores no document lengths, so this is not
+  full BM25 and a long text is not penalised for its length; dropping that option in nimaz-data
+  is the next step. Measured on data-v10 (desktop): 3–47 ms per query, against 2–18 ms for the
+  old capped one. The by-ids DAO lookups that follow sort by book or id, so the repositories put
+  the ranking back with `inOrderOf`.
+- **Word forms and synonyms are query-side.** FTS4 on Android has no stemmer, so
+  `domain/search/SearchTermExpander` widens each query word into prefixes instead: a trimmed
+  ending (`prayers` → `prayer*`, `fasting` → `fast*`) and a small hand-kept list of Islamic terms
+  (`salah`/`salat`/`namaz`/`prayer`, …), OR-ed into the MATCH expression. It only ever widens.
+  `SearchMatch.ALL_WORDS` asks for every word in any order, which `SearchLibraryUseCase` uses as
+  the tier between the exact phrase and single words. Highlighting in the results
+  (`ArabicSearchNormaliser.highlightRanges`) goes through the same folding and prefixes, so what
+  is highlighted is what matched — including a plain-typed word inside vowelled Arabic.
 - **The `LIKE` queries stay, and are not dead code.** `createFromAsset` copies the artifact
   **once**, so an install made before the index shipped has no index and cannot get one without a
   reinstall. `QuranRepositoryImpl`, `HadithRepositoryImpl` and `DuaRepositoryImpl` ask
@@ -1054,15 +1206,46 @@ place** whenever you add a migration — the two can no longer drift.
 
 ---
 
+### Khatam daily assignments
+
+`KhatamDao.observeReadMarks` exposes the existing ayah rows to the repository, which maps
+only IDs and original `read_at` timestamps into `KhatamDetailSnapshot.readAtByAyah`.
+`GetTodaysPortion.forDay` reconstructs the unread set at local midnight, chooses up to the
+plan's daily target, and skips verses read on earlier days. Today's newly marked verses fill
+that same assignment rather than extending its end. It survives process restart and synced
+read marks without a schema change or a second source of saved progress. Undoing an older
+mark makes that verse eligible again; editing the target intentionally resizes the assignment.
+A complete/archived plan has no assignment. Calendar boundaries use the device zone and DST.
+The list/detail share one resolver, cancel stale content lookups with `mapLatest`, and refresh
+on resume as well as read-mark emissions. `KhatamProgressCalculator.readingWeek` supplies seven
+local calendar dates, including days with zero reading, for the accessible activity chart.
+
+
+### Backup and device transfer
+
+`backup_rules.xml` (Android 11 and lower) and `data_extraction_rules.xml` (cloud backup and
+device transfer on 12+) are **include-only**: the user database (`nimaz_user_database` and its
+`-wal`/`-shm`) and the two user-facing DataStore files, `nimaz_preferences` and
+`nimaz_announcements`. Nothing else — not the content database, downloaded audio, Qaida lesson
+audio and journey, widget state, or `nimaz_ai_device`, a per-device id.
+
+Include-only is deliberate. Cloud backup has a **25 MB quota, and an app over it gets nothing
+backed up at all**. The exclude-list these files used to be let the content database count
+against it, and the Android 11 file kept a half-uncommented sample `<include>` that limited
+backup to SharedPreferences, so prayer history and settings were never restored on a new phone.
+`BackupRulesTest` pins the shape: every section include-only, all three identical, the user
+database and preferences in, nothing large or re-downloadable.
+
 ## 6. Preferences (DataStore)
 
-The app has **three** DataStore files, listed in [§0.5](#05-datastore-files). This section is
-about the main one; the other two are self-contained slices documented where they are used.
+The app has **three** Preferences DataStore files plus the per-widget Glance state stores, all
+listed in [§0.5](#05-datastore-files). This section is about the main one; the others are
+self-contained slices documented where they are used.
 
-`data/local/datastore/PreferencesDataStore.kt` — the app's **single central settings store**,
+`core/datastore/PreferencesDataStore.kt` (in `:core:datastore`) — the app's **single central settings store**,
 backed by a Jetpack Preferences DataStore (`preferencesDataStore(name = "nimaz_preferences")`).
 
-> **Adding a fourth DataStore file is a decision, not a detail.** Each one is an independent
+> **Adding another DataStore file is a decision, not a detail.** Each one is an independent
 > migration and export surface: the sync payload (§10) carries `nimaz_preferences` only, so a
 > setting that lives anywhere else silently does not sync. Add keys to `nimaz_preferences`
 > unless the slice is genuinely not user settings (as announcements and the AI device id are).
@@ -1082,12 +1265,17 @@ suspend fun setCalculationMethod(method: String) = put(PreferencesKeys.CALCULATI
 ```
 Getters expose `Flow<…>` only (never `MutableStateFlow`/`LiveData`); writes are `suspend`. Internal helpers `preference(key, default)` / `preference(key)` / `put(key, value)` keep the surface uniform. `private object PreferencesKeys` holds all typed keys and is private to the class — consumers never touch raw keys.
 
-**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
+**Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and by the Islamic calendar screen (`CalendarViewModel`, through `HijriSettings`, which passes it as `offsetDays` to `CalendarUseCases` so the grid and its event days move with it), and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Also read by the fasting tracker (`FastingViewModel`: Ramadan day/remaining, RAMADAN vs VOLUNTARY on write, and whether a missed day owes a make-up fast) and the monthly prayer table (`MonthlyPrayerTimesViewModel`: Ramadan detection, per-row Hijri dates, the Ramadan export range and the PDF), both through `UserHijriCalendar`, whose functions take the offset as a required argument. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
 
 **Zakat basis.** `zakat_gold_price_per_gram: Double` (default 65.0),
 `zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default `USD`) and
 `zakat_nisab_type: String` (a `NisabType` enum name, default `GOLD`), with the defaults themselves
-in `domain/model/ZakatDefaults` and `NisabType.DEFAULT`. The three prices were previously literals
+in `domain/model/ZakatDefaults` and `NisabType.DEFAULT`. Two more, `zakat_gold_price_currency` and
+`zakat_silver_price_currency` (`String`, default `""` = "same as `zakat_currency`"), record the
+currency each price was typed in (C4): `ZakatSettingsViewModel` pins them to the old currency when
+the currency changes and to the current one when a price is entered, and `stalePricesCurrency()`
+(`domain/model/ZakatPriceCurrency.kt`) turns a mismatch into a warning banner on both the settings
+screen and the calculator — a switch from USD to PKR used to read a dollar gold price as rupees. The three prices were previously literals
 on `ZakatCalculatorUiState` that **no screen could change** — the events existed but nothing
 emitted them — so every zakat figure the app produced was wrong by however stale they had become.
 It was not only the amount: `ZakatCalculator` derives the **nisab threshold** from the basis and
@@ -1122,6 +1310,14 @@ newer build is **dropped**, so a future pin cannot crash an older install's More
 explicitly saved empty value means *no pins* and is honoured rather than reset to the defaults,
 or unpinning the last shortcut would not stick. Read through the `MoreSettings` seam.
 
+**The location picker's tab.** `location_picker_tab: String` — a `LocationPickerTab` name
+(`PLACES` = "Your places", `BROWSE`), read and written through the one-member
+`LocationPickerSettings` seam so the Location screen reopens on the tab last used. Empty or
+unknown maps to `LocationPickerTab.DEFAULT` (`PLACES`) via `fromName`. It is its own seam rather
+than a member of `LocationSettings` because that seam is the user's *place*, read by onboarding,
+Qibla, Home and the alarm use case, none of which care about a picker's tab. `LocationViewModel`
+reads it once on open; a tab tapped before that read lands wins.
+
 **Local search behaviour.** `search_results_per_source: Int` (default 60, clamped to 10–200),
 `search_sources: String` (comma-separated `LibrarySource` names, **empty = every source**),
 `search_strictness: String` (a `MatchStrictness` name, default `BALANCED`) and
@@ -1146,7 +1342,7 @@ still being searched) are applied in `SearchPreferences.sanitised` on every read
 **One `SettingsViewModel` per screen — so settings state must be *collected*, not snapshotted.**
 `hiltViewModel()` scopes a ViewModel to the **nav back-stack entry**, so a settings hub and every
 subscreen it opens run their own `SettingsViewModel`. A screen that snapshots DataStore once (a
-`.first()` read in `loadSettings()`) therefore keeps showing what was true when it was
+`.first()` read at construction) therefore keeps showing what was true when it was
 constructed, however many other screens have written since. That is not theoretical: the reciter
 and translation pickers wrote the new value and updated **their own** `_quranState`, and returning
 to `QuranSettingsScreen` showed the old reciter and the old translator until that screen was
@@ -1157,13 +1353,17 @@ ViewModel and let every instance see the same live value:
 
 - `observeQuranSettings()` folds all twelve Quran preferences into `quranState` (three grouped
   `combine`s, because `combine` takes at most five typed flows).
-- `notificationSummary` does the same for the notification rollup other screens show as subtitles.
+- `observeSettings()` does the same for every other block — general (theme, language, Hijri
+  offset…), prayer (method, Asr, high-latitude rule, the six adjustments), notifications, Dua and
+  Hadith. Each block is its own `combine` → `distinctUntilChanged` → `catchAndReport` chain, so a
+  corrupt preference is reported and leaves the other blocks loading.
+- `notificationSummary` does the same for the notification rollup other screens show as subtitles — including every row of the Notifications hub (prayers, sound, worship count, weekly). The hub used to read the last three from `notificationState`, its own construction-time snapshot, so turning Jumu'ah on in the Weekly screen and going back still said it was off.
 
 The optimistic `_quranState.update` in `onEvent` stays: it paints the change on the frame of the
-tap, and the observer reconciles right behind it. **When you add a Quran/notification preference,
-add it to the observer** — `loadSettings()` no longer reads the Quran block at all. (The Dua,
-Hadith, general and prayer blocks are still one-shot; they have no cross-screen picker today, but
-the same trap applies the moment one is added.)
+tap, and the observer reconciles right behind it. **When you add a settings preference, add it to
+the observer for its block** — there is no one-shot loader any more (`loadSettings()` was removed:
+it left the Settings hub showing the theme, calculation method and notification values it read on
+opening, after a sub-screen had changed them).
 
 **Aggregate.** `val userPreferences: Flow<UserPreferences>` maps a curated subset of keys into a top-level `data class UserPreferences(...)` for one-shot reads of the common cross-cutting settings (used by `SettingsViewModel`, `LocationViewModel`, `AppInitializer`, `BootReceiver`, `WidgetsScreen`).
 
@@ -1171,7 +1371,13 @@ the same trap applies the moment one is added.)
 
 **The wire loses the type, so the type is declared.** The export flattens every value with `toString()`, so the payload is `Map<String,String>`. The import used to *guess* the type back from the shape of the value and substrings of the key name; DataStore keys are typed and reading one at the wrong type throws, so the six keys the heuristic missed — `tasbih_preset_seed_version`, `content_patch_version`, `ai_consent_timestamp`, `tasbih_selected_preset`, `current_location_id` (Long guessed as Int) and `tasbih_favorites` — did not merely import wrong, they **crashed on next read after any sync**. `tasbih_preset_seed_version` is read with `.first()` in `TasbihViewModel`'s init and `current_location_id` resolves the active location for prayer times.
 
-`data/local/datastore/PreferenceCodec.kt` now holds the declared type of every named key plus shape patterns for the runtime-composed ones — `worship_<type>_{enabled,offset,mode}` and the per-prayer `<prayer>_{alert_style,reminder_enabled,reminder_minutes}` ([§4](#4-prayer-time--adhan-notifications)). Sets are joined on the ASCII unit separator rather than `Set.toString()` (`[a, b]` cannot be split back safely), with the bracket form still accepted so payloads from older builds land. An unknown key from a newer sender is kept as a string rather than dropped. `onboarding_completed` is never imported. `PreferenceCodecTest` reads the key declarations straight out of `PreferencesDataStore.kt` and fails if the registry drifts from them, so a new preference cannot be added without registering its type.
+`core/datastore/PreferenceCodec.kt` now holds the declared type of every named key plus shape patterns for the runtime-composed ones — `worship_<type>_{enabled,offset,mode}` and the per-prayer `<prayer>_{alert_style,reminder_enabled,reminder_minutes}` ([§4](#4-prayer-time--adhan-notifications)). Sets are joined on the ASCII unit separator rather than `Set.toString()` (`[a, b]` cannot be split back safely), with the bracket form still accepted so payloads from older builds land. An unknown key from a newer sender is **dropped**: it used to be stored as a String, which becomes a `ClassCastException` the day this install upgrades to a build declaring that key as another type. `PreferenceCodec.NOT_SYNCED` lists the keys that describe the device rather than the person, filtered on export and refused again on import — AI consent and history, the prayer location (`latitude`, `longitude`, `location_name`, `current_location_id`), the local row id `tasbih_selected_preset`, the per-install bookkeeping `notification_prefs_migration_version` / `tasbih_preset_seed_version` / `content_patch_version`, and `onboarding_completed` (see §10). `PreferenceCodecTest` reads the key declarations straight out of `PreferencesDataStore.kt` and fails if the registry drifts from them, so a new preference cannot be added without registering its type.
+
+**A renamed key is silent, permanent data loss**, and `PreferenceCodecTest` alone does not catch it: it asserts that two files in this repo agree with each other, and an IDE "rename symbol" updates both in lockstep. Two files agreeing is not evidence that either agrees with what is on a device. So `:core:datastore` also carries **`src/test/resources/preference-keys.golden`** — 109 `name<TAB>type` lines, a third copy that nothing automatic updates — and `PreferenceKeyGoldenTest` compares the whole list rather than checking containment, so a rename surfaces as one removal plus one addition.
+
+The asymmetry is what makes it reviewable: **additions regenerate freely, removals require an entry in `retired-preference-keys.txt`** with a versionCode and a reason. A new key is harmless because nothing has it stored yet; a removed one resets that setting for every existing user on their next launch.
+
+The six runtime-composed keys are stored in their literal `${'$'}{key}` template form, exactly as they appear in source — which is why `PreferencesDataStore.kt` preserves that shape rather than building the strings elsewhere. A golden built from *resolved* keys would churn whenever a worship type was added and would miss a template rename entirely.
 
 **Wiring.** Provided in `core/di/DataStoreModule.kt` via `@Provides @Singleton`. (Minor: it already has an `@Inject constructor(context)`, so the explicit provider is redundant with constructor injection.)
 
@@ -1180,6 +1386,21 @@ It also stores the **content-version flags** that drive seeding — see §7.
 ---
 
 ## 7. Content seeding & versioning
+
+**Learn to Pray review edition:** the app-owned two-rak‘ah practice lesson uses Android resources
+and separate local illustrations so it works without a network or content download. It does not
+seed or modify either database and never records prayer-tracker completion. Its position lives in
+`LearnPrayViewModel` through `SavedStateHandle`, not a preference or synced completion record.
+The `learnpray` ViewModel package is registered to `:feature:content` in the cross-feature guard.
+Its Qur’an/hadith citations use the existing readers through `ContentTarget.toRoute()`;
+audio stops before navigation and Back restores the lesson. `PrayerReference` maps cited
+references to verified stable corpus record ids, not printed numbers. In particular, Muslim
+402a/580b/588a/772/582 correspond to local records 8486/8899/8913/9403/8904. The crosswalk
+was checked against the report text and is pinned by `scripts/test_learn_pray_references.py`.
+Only the two scholarly commentaries absent from the corpus and audio-provider attribution
+remain external, labelled accordingly; canonical citations never fall back to a browser.
+This is a review-stage exception: reviewed canonical recitations should move to the content
+artifact before expanding the course; see the release gates in `ARCHITECTURE.md` §9.
 
 **Why this exists.** `createFromAsset` copies the prepopulated DB (§5) **only when the file is
 absent**, and schema migrations only create empty tables. So without help, content that changes in
@@ -1222,8 +1443,16 @@ Three things make deleting it safe, and the third is the one that bites on a rea
 
 1. The artifact carries no user tables — `artifact.content-only` fails the data build if one
    reappears, and `DeviceStateCorpusTest` asserts each is absent.
-2. Nothing writes to this database at runtime; the `@Insert`/`DELETE FROM` methods still on its
-   DAOs are leftovers of the six retired seeders.
+2. Nothing the user makes is written to this database at runtime; the `@Insert`/`DELETE FROM`
+   methods still on its DAOs are leftovers of the six retired seeders. **Custom tasbih presets
+   were the exception until the Dec 2026 audit**: `TasbihRepositoryImpl` wrote them to
+   `tasbih_presets` here, so every content release deleted them, and `LegacyUserDataImport` never
+   copied them because it stops once the user database holds any bookmark or progress. They live
+   in the user database's `custom_tasbih_presets` now, numbered from 100,000 so an id never names
+   a shipped preset too. Presets written by older builds are copied out by
+   `LegacyUserDataImport.rescueCustomPresets` (ids kept, since sessions and the selected-preset
+   preference refer to them), and the installer defers the replace while any remain un-rescued —
+   `ContentArtifactStore.customPresetsRescued`, the same one-launch shape as the legacy gate.
 3. **A device that upgraded from schemaVersion ≤22 still physically holds the old user tables in
    this file**, kept so `LegacyUserDataImport` can copy them out. The installer refuses while any
    of them still holds rows, and reports `DeferredForLegacyData`; `UserDataMigrator` runs on every
@@ -1306,7 +1535,7 @@ entry with the same id — `nz import --check` fails if the two catalogues drift
 
 ## 8. Prayer-time calculation
 
-`core/util/PrayerTimeCalculator.kt` — `@Singleton @Inject constructor()` (pure compute,
+`domain/prayer/PrayerTimeCalculator.kt` in `:core:domain` — `@Singleton @Inject constructor()` (pure compute,
 no deps). All third-party usage is isolated here.
 
 **Library.** **Adhan2** by Batoul Apps (`com.batoulapps.adhan:adhan2:0.0.6`, `libs.adhan`). Adhan2 types are import-aliased (e.g. `CalculationMethod as AdhanMethod`) to avoid colliding with the app's own domain enums.
@@ -1314,15 +1543,15 @@ no deps). All third-party usage is isolated here.
 **Integration.** The calculator maps domain enums → Adhan2 `CalculationParameters`:
 - **Method** — `adhanMethodFor(method)` maps 11 domain `CalculationMethod`s to `AdhanMethod` (MWL, Egyptian, Karachi, Umm al-Qura, Dubai, MoonSighting, North America, Kuwait, Qatar, Singapore, Turkey).
 - **Madhab / Asr** — `AsrCalculation.STANDARD → SHAFI`, `HANAFI → HANAFI`.
-- **High-latitude rule** — optional; maps MIDDLE_OF_THE_NIGHT / SEVENTH_OF_THE_NIGHT / TWILIGHT_ANGLE, else library default.
+- **High-latitude rule** — optional; maps MIDDLE_OF_THE_NIGHT / SEVENTH_OF_THE_NIGHT / TWILIGHT_ANGLE, else library default. Adhan2 ignores it under **MoonSighting**, which keeps Fajr and Isha within the Moon Sighting Committee's own seasonal limits instead (`methodTwilight(method).seasonalLimits`). So under that method every rule gives the same times at any latitude, and the prayer settings' preview (`PrayerPreviewUiState.seasonalLimits`) says *the method's limits apply*, never *the sky is dark enough here* — `ruleHasNoEffect` is false whenever `seasonalLimits` is true.
 
 **Inputs/outputs.** `getPrayerTimes(lat, lon, date, method, asr, highLat, adjustments)` → `List<PrayerTime>` (raw `Instant`s; supports per-prayer minute `adjustments`). `calculatePrayerTimes(date, location)` / `…ForRange(...)` take a domain `Location` and return `PrayerTimes`/`List<PrayerTimes>` (Adhan `Instant`s converted to `LocalDateTime` in the location's zone). Returns **domain models** (`domain/model/PrayerModels.kt`), never Adhan types. Settings come from `PreferencesDataStore` (string prefs parsed to enums by the caller).
 
-**Hijri conversion** — `core/util/HijriDateCalculator.kt`, a stateless Kotlin `object` (no Hilt). It does **not** use `ummalqura`; it delegates to the platform `java.time.chrono.HijrahChronology.INSTANCE` (OS-updated Umm al-Qura). Provides `toHijri`/`toGregorian`, Ramadan helpers, validity checks, and a hardcoded Islamic-events calendar (`getIslamicEvents`/`getUpcomingEvents`). **Day-offset support:** `today(offsetDays = 0)` returns today's Hijri date adjusted by the user's `hijriDayOffset` preference (§6), used for local event matching and both Hijri widgets. Other `now()` helpers (`isTodayRamadan`, `daysUntilNextRamadan`, …) currently ignore the offset — see deferred follow-up in §9.
+**Hijri conversion** — `domain/calendar/HijriDateCalculator.kt` in `:core:domain`, a stateless Kotlin `object` (no Hilt). It does **not** use `ummalqura`; it delegates to the platform `java.time.chrono.HijrahChronology.INSTANCE` (OS-updated Umm al-Qura). Provides `toHijri`/`toGregorian`, Ramadan helpers, validity checks, and a hardcoded Islamic-events calendar (`getIslamicEvents`/`getUpcomingEvents`). **Day-offset support:** `today(offsetDays = 0)` returns today's Hijri date adjusted by the user's `hijriDayOffset` preference (§6), used for local event matching and both Hijri widgets. `UserHijriCalendar` (same package) is the offset-applying layer over it — `hijriOf(date, offsetDays)`, `isRamadan(date, offsetDays)`, `ramadanDays(hijriYear, offsetDays)` (tabular dates `− offset`, the rule `IslamicEventProjection.inYear` uses) — with **no default** for the offset, so a new caller cannot forget it. Other `now()` helpers (`isTodayRamadan`, `daysUntilNextRamadan`, …) currently ignore the offset — see deferred follow-up in §9.
 
 **Wiring.** No module — both are constructor-injected / static. `PrayerTimeCalculator` is injected into `PrayerRepositoryImpl`, into `PrayerNotificationScheduler`, and (a deviation from the use-case rule) into `WidgetsScreen`. The widget data sources used to take it too and are the one place that has been closed: they go through `PrayerRepository` now, so they honour the user's calculation settings ([§2](#2-glance-widgets)).
 
-**Display formatting.** Wall-clock times are rendered through `core/util/TimeFormatting.kt`
+**Display formatting.** Wall-clock times are rendered through `core/common/TimeFormatting.kt` (in `:core:common`)
 (`formatClockTime(hour, minute, use24Hour)` + `LocalTime`/`LocalDateTime.formatClock(...)`),
 never via ad-hoc `String.format("%d:%02d %s", …, "AM"/"PM")` or `Locale.US`-pinned formatters.
 It uses the **default locale** (localized am/pm marker and digits — Nimaz is worldwide) and
@@ -1340,12 +1569,75 @@ formatted strings.
 `AppAnalytics.init(this)`, logs a crash breadcrumb, tags the crash DB-schema key, and runs
 `appInitializer.initialize()`. It also supplies the `HiltWorkerFactory` (§3).
 
-**`core/init/AppInitializer.kt`** — `@Singleton`. `initialize()` launches an IO coroutine that runs four tasks **in parallel under a 5 s `withTimeout`** (then proceeds to UI regardless): apply saved locale, schedule today's prayer notifications (§4), download the default adhan/beep if missing (§1), and bootstrap FCM announcements (§12 — create the Updates channel + topic subscribe). It exposes `val isReady: StateFlow<Boolean>` (the splash gate). Failures are reported to monitoring but never block startup.
+**`core/init/AppInitializer.kt`** — `@Singleton`, in **two halves**. `NimazApp.onCreate` calls `initializeProcess()` on *every* process start: apply the saved locale (process-local below API 33, and a receiver's notification text resolves through it) and the one-shot notification-preference migration. The rest runs only when the first Activity is created (`FirstActivityCallbacks`, registered in `NimazApp`): an alarm, widget update or push starts the process several times a day with no screen, and running all of startup for each of those cost a full alarm re-arm racing the alarm being handled, an FCM sign-up and the migration checks. Both halves are idempotent. `initialize()` (the screen half, which awaits the process half first) launches an IO coroutine that runs four tasks **in parallel under a 5 s `withTimeout`** (then proceeds to UI regardless): apply saved locale, schedule today's prayer notifications (§4), download the default adhan/beep if missing (§1), and bootstrap FCM announcements (§12 — create the Updates channel + topic subscribe). It exposes `val isReady: StateFlow<Boolean>` (the splash gate). Failures are reported to monitoring but never block startup.
 
-**`core/monitoring/`** — three thin Kotlin `object` wrappers over Firebase, each guarded so **every call is wrapped in `runCatching` and no-ops if Firebase isn't initialized** (debug/PR-check builds without `google-services.json` run unchanged). They are static singletons, never Hilt-injected.
+**`core/monitoring/`** (in `:core:common`) — three thin Kotlin `object` wrappers over Firebase, each guarded so **every call is wrapped in `runCatching` and no-ops if Firebase isn't initialized** (debug/PR-check builds without `google-services.json` run unchanged). They are static singletons, never Hilt-injected.
 - `AppAnalytics.kt` → Firebase **Analytics**. The only one with `init(context)` (called from `NimazApp`) — it caches `applicationContext` so any caller can log without a `Context`. Provides semantic helpers + name catalogs (`Event`/`Param`/`UserProperty`), notably the notification pipeline (`notification_scheduled`/`_displayed`/`_suppressed`/`_opened`) and `logDiagnostics()` (records OS-level notification/exact-alarm/battery state as durable user properties).
 - `CrashReporter.kt` → Firebase **Crashlytics**. `recordException`, `log` (breadcrumb), `setCustomKey`. Pairs with `AppAnalytics.logError` (frequency) for the stack trace.
-- `PerfMonitor.kt` → Firebase **Performance**. Custom traces via `newTrace`/`stop` + inline `trace { }` / `traceSuspend { }`; catalog `Traces` (`app_initialize`, `notification_schedule`).
+- `PerfMonitor.kt` → Firebase **Performance**. Custom traces via `newTrace`/`stop` + inline `trace { }` / `traceSuspend { }`; catalog `Traces`, 16 entries — see [§9.1](#91-performance-tracing) below.
+
+### 9.1 Performance tracing
+
+Firebase Performance had been wired and paid for since the SDK went in, and the app started
+**two** traces: `app_initialize` and `notification_schedule`, both from `:app`. Nothing else could
+— `PerfMonitor` is an `object`, §6.1 of `ARCHITECTURE.md` forbids presentation code from calling
+the monitoring objects directly, and the `Telemetry` seam that replaced them had no performance
+method at all. The rule and the API together made the feature unreachable from every module that
+had anything worth measuring.
+
+The seam now carries it, and the catalogue is instrumented end to end.
+
+**Three shapes, and the choice between them is not stylistic:**
+
+| Shape | Use when | API |
+|---|---|---|
+| Block | a `suspend` call whose return is the answer | `telemetry.trace(Traces.X) { … }` |
+| First emission | a `Flow` collected for the life of a screen | `flow.traceFirstEmission(telemetry, Traces.X)` |
+| Known duration | work that runs where neither can wrap it | `telemetry.traceValue(Traces.X, DURATION_METRIC, ms)` |
+
+Nearly every load in this app is a Room `Flow`. Wrapping the *collection* in a block trace would
+measure how long the user looked at the screen, not how long they waited for it — the trace would
+stop when they navigated away. `traceFirstEmission` (in `:core:common`) times the gap to the
+**first** value, which is the moment the spinner can stop, files it as `first_emission_ms`, and
+reports once however many re-emissions follow. A flow that never emits reports nothing rather
+than reporting zero: a screen closed before its data arrived should be absent from the numbers,
+not recorded as instant.
+
+The known-duration shape exists for the PDF exports, which render on the caller's thread inside a
+click handler. The screen measures and dispatches `ExportCompleted(durationMs)`; the ViewModel
+records it. Monitoring stays out of the composable either way.
+
+**What is traced, and where it is started:**
+
+| Trace | Started in | Shape |
+|---|---|---|
+| `app_initialize` | `AppInitializer` (`:app`) | block |
+| `notification_schedule` | `PrayerNotificationScheduler` (`:app`) | block |
+| `content_artifact_install` | `ContentArtifactInstaller` (`:core:database`) | block |
+| `quran_page_load` | `QuranViewModel` | first emission |
+| `quran_surah_load` | `QuranViewModel` | first emission |
+| `mushaf_layout_build` | `QuranViewModel` | block |
+| `tafseer_load` | `TafseerViewModel` | block |
+| `hadith_chapter_load` | `HadithViewModel` | first emission |
+| `dua_chapter_load` | `DuaViewModel` | first emission |
+| `prayer_times_calculate` | `PrayerTimesViewModel` | block |
+| `prayer_month_calculate` | `MonthlyPrayerTimesViewModel` | block |
+| `qibla_resolve` | `QiblaViewModel` | block |
+| `library_search` | `SearchViewModel` | block |
+| `sync_export` | `SyncViewModel` | block |
+| `sync_import` | `SyncViewModel` | block |
+| `pdf_export` | `MonthlyPrayerTimesViewModel`, `TafseerViewModel` | known duration |
+
+`content_artifact_install` is traced from the *replace* rather than from the top of
+`installIfChanged()`. The three early returns above it are a flag read apiece and are the
+overwhelming majority of launches; including them would drag the median of "what does a content
+release cost a user" to nearly zero.
+
+**`TraceCatalogueReachabilityTest`** (in `:app`) scans every module's `src/main` and fails if a
+declared trace has no call site, if a call site names a trace that is not declared, if two traces
+share a wire name, or if a name exceeds the 100 characters Firebase silently truncates at. An
+uncalled trace is the one kind of constant whose absence is invisible: no warning, no failing
+build, and a dashboard with no card for it — which looks exactly like a code path nobody takes.
 
 **Instrumentation conventions (apply these as you write code):**
 - **Error-swallowing `catch`/`runCatching`** that hides a real failure (data load, IO, parse,
@@ -1380,6 +1672,12 @@ formatted strings.
 over Google's **Nearby Connections** API. No server, no account: one device sends, the other
 receives.
 
+**It lives in `:core:data`, not with the screen that drives it.** `SyncScreen` and `SyncViewModel`
+are the only things that touch the slice, so PR 21 of #551 expected it to move to
+`:feature:settings` with them — and it cannot: `SyncDataExporter` and `SyncDataImporter` import
+**21 DAOs and 14 entities** directly, and `:core:database` is not on a feature module's classpath.
+`SyncViewModel` reaches them the way every other ViewModel reaches persistence.
+
 **Progress totals come from one source each, and logging carries no payload.**
 `SyncDataExporter.export` reports `(step, total, label)` with the total from
 `SyncDataExporter.STEP_COUNT`, which `SyncDataExporterStepsTest` pins by counting the real
@@ -1399,16 +1697,21 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 |---|---|
 | `data/sync/NearbyConnectionsManager.kt` | `@Singleton`; transport (advertise/discover/connect/payload) |
 | `data/sync/SyncDataExporter.kt` | `@Singleton`; DB + DataStore → `SyncPayload` |
-| `data/sync/SyncDataImporter.kt` | `@Singleton`; `SyncPayload` → DB + DataStore (last-write-wins merge) |
+| `data/sync/SyncDataImporter.kt` | `@Singleton`; `SyncPayload` → DB + DataStore (last-write-wins merge, one transaction per step) |
+| `data/sync/UserDatabaseTransaction.kt` | the importer's transaction seam over `NimazUserDatabase.withTransaction` |
 | `data/sync/SyncData.kt` | `SyncPayload` + per-table DTOs + `categories()` |
 | `data/sync/SyncSignal.kt` | control-message protocol |
 | `presentation/viewmodel/SyncViewModel.kt` | orchestrator (`@HiltViewModel`, proper UDF) |
 
-**What syncs.** `SyncDataExporter.export()` pulls 14 DAOs + the full DataStore dump (`exportAllPreferences()`) into one `SyncPayload`: Quran bookmarks/favorites/progress, prayer/fast/makeup records, tasbih, khatam, tafseer highlights/notes, zakat, name/prophet favorites, hadith/dua bookmarks + dua progress, qaida progress, and **favorite locations only** (the active-location flag is deliberately never carried, so a sync never changes the receiver's prayer times). `SyncData.categories()` is the single source of truth for the UI summary; a reflection-based test fails the build if a `SyncPayload` field is added without a matching category.
+**What syncs.** `SyncDataExporter.export()` pulls 14 DAOs + the full DataStore dump (`exportAllPreferences()`) into one `SyncPayload`: Quran bookmarks/favorites/progress, prayer/fast/makeup records, tasbih, khatam, tafseer highlights/notes, zakat, name/prophet favorites, hadith/dua bookmarks + dua progress, qaida progress, and **favorite locations only** (the active-location flag is deliberately never carried, so a sync never changes the receiver's prayer times). That promise used to be broken by the preferences block: `PrayerRepositoryImpl.observeCalculationSettings` computes times from the `latitude`/`longitude` preferences, and they synced, so a sync moved the receiver's prayer times to wherever the sender was. They, `location_name`, `current_location_id` and the other device-local keys are now in `PreferenceCodec.NOT_SYNCED` ([§6](#6-preferences-datastore)), and keys the receiving build does not declare are dropped. `SyncData.categories()` is the single source of truth for the UI summary; a reflection-based test fails the build if a `SyncPayload` field is added without a matching category.
 
 **Transport.** `kotlinx.serialization` JSON, GZIP-compressed, over `Strategy.P2P_POINT_TO_POINT` (`SERVICE_ID = "com.arshadshah.nimaz.sync"`). Handshake: sender advertises, receiver discovers → auto `requestConnection` → user confirms via `authenticationDigits`. State is `StateFlow<ConnectionState>` (sealed). Payloads multiplex over one channel: a `0x1F` prefix (GZIP magic byte) distinguishes compressed **data** from `SyncSignal` JSON; **BYTES** is used when ≤ 31 KB, else a **FILE** payload (`cacheDir/sync_export.gz`). `SyncSignal` (sealed) carries control messages (`Ready`/`Cancel`/`ImportStarted`/`ImportProgress`/`ImportComplete`/`Ack`) so the sender mirrors the receiver's import progress.
 
+**Every transport is inflated, and none is unbounded.** The FILE holds the gzip stream itself (no `0x1F` prefix — it starts with the full `1F 8B` header), and the receiver used to hand it to `SyncViewModel` still compressed, so **every sync too large for a BYTES payload failed to decode**. The FILE and STREAM paths now sniff the gzip header and inflate (`decodeIncoming`); `NearbyConnectionsManagerTest` round-trips `sendData` output back through the receive path on both sides of the 31 KB line. The input comes from another phone, so every read — the BYTES inflate, the FILE read, the STREAM read — goes through `readCapped` at `MAX_INCOMING_BYTES` (16 MB): a 16 KB gzip of zeros used to inflate into memory unchecked, and now ends as `ConnectionState.Error("Received data is too large")`. An empty BYTES payload is ignored (a log line read `bytes[0]` and crashed the callback), and the manager logs sizes, never payload content — it ships to release logcat. The sender closes its FILE `Payload` before deleting the temp file, and the receiver closes the incoming one after reading: both used to leak the descriptor.
+
 **Conflict handling.** `SyncDataImporter` does a per-table **last-write-wins** merge on `updatedAt`. `Json { ignoreUnknownKeys = true }` tolerates app-version skew.
+
+**Each import step is one transaction on the user database.** The importer's KDoc used to promise "full import in one transaction" while it injected the *content* `NimazDatabase`, never used it, and wrote row by row — so a step that failed half way (a khatam inserted, its ayahs not) stayed half written. It now takes `UserDatabaseTransaction`, a one-method seam over `NimazUserDatabase.withTransaction`, and every `importXxxData` step except preferences runs inside it. Steps still commit separately, which is what lets `SyncViewModel` report progress between them; the preferences step writes DataStore, outside any transaction. `SyncDataImporterTransactionTest` reads, at the moment of each DAO write, whether it is inside the transaction.
 
 **Merge keys are natural, never the row id.** Every table below has an `autoGenerate` primary key, so two phones that have both been used each hold a row with id 1 — a collision is the ordinary case, not an edge case. Seven importers merged on that id, which silently **overwrote** an unrelated local record when the incoming one was newer, and silently **dropped** the incoming one when it was older. Each now matches on what actually identifies the record across devices, and anything genuinely new is inserted with `id = 0` so Room assigns a fresh local id rather than the sender's:
 
@@ -1422,7 +1725,7 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 | tasbih presets | `name` |
 | tasbih sessions | `startedAt` |
 | makeup fasts | `originalDate` (the missed day) |
-| prayer records | `(date, prayerName)` — was already correct |
+| prayer records | `(date, prayerName)` — was already correct; a row whose prayer or status this build cannot parse (`PrayerName`/`PrayerStatus.fromStringOrNull`) is **skipped**, because every reader's lenient `fromString` turns an unknown prayer into FAJR and a newer peer's prayer would shadow this device's Fajr. Known values are written in canonical lowercase so the key matches local rows |
 | fast records | `date` — was already correct |
 | locations | `(latitude, longitude)` — was already correct |
 
@@ -1442,7 +1745,7 @@ same way — `SyncNameBookmark` has no `updatedAt` at all, so a union is the onl
 available. All of this is pinned by `SyncDataImporterBookmarkMergeTest` and
 `SyncDataImporterIdentityTest`.
 
-**Wiring.** No DI module — all three classes are `@Singleton @Inject constructor`; the Nearby client is `by lazy { Nearby.getConnectionsClient(context) }`. Reached from `SyncScreen.kt`.
+**Wiring.** No DI module — the three classes are `@Singleton @Inject constructor` (and `UserDatabaseTransaction` a plain `@Inject constructor` over the `NimazUserDatabase` that `DatabaseModule` provides); the Nearby client is `by lazy { Nearby.getConnectionsClient(context) }`. Reached from `SyncScreen.kt`.
 
 **Gotchas.**
 - Runtime permissions required (`AndroidManifest.xml`): `ACCESS_FINE_LOCATION`, the `BLUETOOTH_*` set, `ACCESS_WIFI_STATE`, `NEARBY_WIFI_DEVICES` — without them advertising/discovery fails as `ConnectionState.Error`.
@@ -1510,34 +1813,48 @@ is inert by default.
 
 ```mermaid
 flowchart TD
-    Console["Firebase console composer<br/>notification + custom data<br/>topic: announcements"] --> App{"app state"}
-
-    App -->|foreground| Fg["NimazMessagingService.onMessageReceived"]
-    Fg --> Map["AnnouncementPayloadMapper.fromPayload"]
-
-    App -->|"backgrounded / killed"| Bg["OS posts the tray notification itself<br/>channel nimaz_announcements<br/>(onMessageReceived is NOT called)"]
-    Bg -->|"user taps"| Intent["MainActivity.handleIntent"]
-    Intent --> MapI["AnnouncementPayloadMapper.fromIntentExtras"]
-    Bg -->|"user does not tap"| Gap["nothing shown — accepted gap"]
-
-    Map --> Store
+    Console["Firebase console composer<br/>notification + custom data<br/>topic: announcements"] --> Deliver["NimazMessagingService.handleIntent<br/>(every delivery, foreground or not)"]
+    Deliver --> MapI["AnnouncementPayloadMapper.fromIntentExtras"]
     MapI --> Store["AnnouncementRepository →<br/>DataStore nimaz_announcements"]
+    Deliver --> App{"app state"}
+    App -->|foreground| Fg["onMessageReceived — stores nothing<br/>(the delivery already has)"]
+    App -->|"backgrounded / killed"| Bg["SDK posts the tray notification<br/>channel nimaz_announcements"]
+    Bg -->|"user taps"| Tap["MainActivity → LaunchEntries<br/>keeps only the tapped id"]
+    Tap --> Match{"id == the stored<br/>active announcement?"}
+    Match -->|yes| Nav["navigate to the STORED route"]
+    Match -->|no| Home["open on Home, nothing else"]
     Store --> Gate["ObserveActiveAnnouncementUseCase<br/>dismissed? expired? not started? version window?"]
     Gate -->|"type != celebration"| Banner["AnnouncementBanner on Home"]
     Gate -->|"type == celebration"| Cards["ObserveEventCardsUseCase →<br/>EventsCarousel on Home"]
 ```
 
-*Accepted gap:* when the app was backgrounded, opening it **without** tapping the notification
-shows no banner — the payload only reaches the app through the tap intent. The console can only
-send notification-bearing messages, so the foreground banner and the background tray are mutually
-exclusive surfaces per delivery.
+**Stored from the delivery, never from a tap.** `NimazMessagingService` overrides
+`handleIntent` — which every FCM delivery passes through, in the app's process, *before* the SDK
+decides whether to call `onMessageReceived` (foreground) or post the tray notification itself
+(background) — and stores the announcement there. The intent is trustworthy: the service is not
+exported, and the SDK receiver that forwards to it requires
+`com.google.android.c2dm.permission.SEND`, which only Google Play services holds.
+
+`MainActivity`, by contrast, **is** exported (it is the launcher), so any installed app can start
+it with whatever extras it likes. It used to map a tap's extras to an `Announcement` and store
+it, which let another app plant a Home banner of its choosing — its own title and body,
+`dismissable=false`, no expiry, an https CTA. A tap is now **navigation only**: `LaunchEntries`
+keeps the tapped `id` and nothing else, and `MainActivity` navigates to the route of the
+*stored* active announcement only when that id matches it
+(`LaunchEntries.routeForTappedAnnouncement`). A planted intent opens the app on Home and does
+nothing more; an https route can only ever come from FCM.
+
+This also closed what used to be the *accepted gap* here: a backgrounded delivery reached the app
+only through the tap intent, so opening the app without tapping showed no banner. Storing in
+`handleIntent` means the banner is waiting either way.
 
 ### 12.2 Key files
 
 | File | Role |
 |---|---|
-| `data/announcement/NimazMessagingService.kt` | the app's **only** `FirebaseMessagingService` (`@AndroidEntryPoint`; parse-and-write only; `onNewToken` logs only) |
+| `data/announcement/NimazMessagingService.kt` | the app's **only** `FirebaseMessagingService` (`@AndroidEntryPoint`; stores from `handleIntent` — the one place an announcement is stored; `onMessageReceived` is a no-op; `onNewToken` logs only) |
 | `data/announcement/AnnouncementPayloadMapper.kt` | `Map<String,String>` / intent extras → `Announcement?`; returns null, never throws |
+| `app/…/core/navigation/LaunchEntries.kt` | a tap intent → the tapped `id` only; `routeForTappedAnnouncement` matches it against the stored announcement |
 | `data/announcement/AnnouncementBootstrap.kt` | per-launch channel create + idempotent `subscribeToTopic("announcements")`, called from `AppInitializer` (§9); no-ops when Firebase isn't initialized (no `google-services.json`) |
 | `data/local/datastore/AnnouncementLocalDataSource.kt` | the `nimaz_announcements` DataStore, plus the `@Serializable AnnouncementEntity` JSON DTO it stores (a DataStore DTO — **not** a Room entity) and its `toDomain()`/`toEntity()` mapping |
 | `data/repository/AnnouncementRepositoryImpl.kt` | implements `domain/repository/AnnouncementRepository` |
@@ -1545,7 +1862,7 @@ exclusive surfaces per delivery.
 | `domain/usecase/AnnouncementUseCases.kt` | `ObserveActiveAnnouncementUseCase` (applies `isActiveFor` — start, expiry, version window; **dismissal is filtered one layer down**, by `AnnouncementRepositoryImpl`), `SetAnnouncementUseCase`, `DismissAnnouncementUseCase`, `ResolveAnnouncementRouteUseCase` |
 | `domain/usecase/ObserveEventCardsUseCase.kt` | merges local calendar occasions with a pushed celebration |
 | `core/navigation/AnnouncementRoutes.kt` | `announcementRoute(key)` — the route allowlist and grammar |
-| `core/di/AnnouncementModule.kt` | the DI wiring |
+| `core/di/AnnouncementModule.kt` (`:app`) | `AnnouncementUseCases` (reads `BuildConfig.VERSION_CODE` and the route allowlist) and the channel labels. The repository binding is in `DataBindingsModule` (`:core:data`); `ObserveLocalEventsUseCase` / `ObserveEventCardsUseCase` are provided by `UseCaseModule` (`:core:domain`) |
 | `presentation/components/molecules/AnnouncementBanner.kt` | the banner; state in `HomeViewModel.announcement` (`StateFlow<AnnouncementUiState>`) |
 | `presentation/components/organisms/HomeBannerSlot.kt` | the **attention slot** an announcement shares with the permission/update warnings — see below |
 
@@ -1565,8 +1882,9 @@ sheet, because the single remaining banner is already on the screen behind it.
 ### 12.3 Payload contract
 
 Console → *Additional options* → *Custom data*. Every key below is a string; the mapper's
-`PAYLOAD_KEYS` list is what gets copied off the tap intent, so **a key missing from that list is
-invisible in the background path** even if `fromPayload` would read it.
+`PAYLOAD_KEYS` list is what `fromIntentExtras` reads off the FCM delivery intent — which is now the
+**only** path that stores — so **a key missing from that list is never stored at all**, even if
+`fromPayload` would read it.
 
 | Key | Required | Format | On malformed |
 |---|---|---|---|
@@ -1647,6 +1965,26 @@ A stored announcement reaches Home through **exactly one** of two paths, decided
 Splitting them this way is what stops the same occasion appearing twice — once as a banner and
 once as a card.
 
+**A pushed card's X dismisses that card.** `occasionEventCards` hands its `onDismiss` the card's
+own `announcementId`, which Home sends as `HomeEvent.DismissCelebration(id)`. It used to send
+`DismissAnnouncement`, which acts on the *banner's* announcement — and the banner filters
+celebrations out — so the X on a pushed Eid card did nothing.
+
+**Both Home layouts render the merged list.** Compact does it through `HomeOccasionsSection`
+(between the banner slot and the prayer card); tablet prepends the worship and Jumu'ah cards and
+renders the lot in one `EventsCarousel`. Both map the domain cards with the *same*
+`occasionEventCards`, which is the point: the mapping used to live inline in the tablet branch
+only, so from #528 until that section existed, **no celebration card ever reached a phone** —
+local occasion or pushed. Mawlid on 12 Rabi' al-Awwal 1448 (25 Aug 2026) was the one that
+surfaced it. Jumu'ah and the next worship reminder stay out of the compact section because
+`HomeAlsoTodaySection` already carries both as rows.
+
+**The occasion collector is day-scoped.** `ObserveLocalEventsUseCase` reads the wall clock inside
+its `map`, so the flow it returns re-emits only when `hijriDayOffset` changes. `HomeViewModel`
+therefore re-arms `observeCelebrationCards()` from `observeDateRollover()`, alongside the fasting,
+prayer-record, hadith and dua collectors — without it, an app left open overnight keeps showing
+the previous day's answer.
+
 ### 12.7 Storage & dismissal
 
 `nimaz_announcements` (its own Preferences DataStore, see [§0.5](#05-datastore-files)) holds the
@@ -1656,7 +1994,8 @@ a newer send replaces the current one.
 
 ### 12.8 Channel
 
-`nimaz_announcements` ("Updates & Announcements"), **IMPORTANCE_LOW** — visible, silent, and
+`nimaz_announcements` ("Updates & Announcements", from `notif_channel_announcements_name` in
+the app's language — see §4), **IMPORTANCE_LOW** — visible, silent, and
 strictly separate from the prayer/adhan channels (§4), which are never touched. Wired as the
 default via the manifest meta-data `default_notification_channel_id` / `_icon` / `_color`.
 
@@ -1670,15 +2009,18 @@ for this subsystem: a spike means a console typo or an allowlist that never ship
 
 ### 12.10 Gotchas
 
-- `POST_NOTIFICATIONS` denied → no tray in the background; the banner still works for foreground
-  receipt and the notification-tap entry is simply never exercised.
+- `POST_NOTIFICATIONS` denied → no tray in the background; the banner still appears (the delivery
+  is stored either way) and the notification-tap entry is simply never exercised.
+- **Never store from an intent `MainActivity` received.** It is exported; its extras can come from
+  any app. A tap is honoured only by matching its `id` to the stored announcement, and only the
+  stored route is followed (§12.1).
 - Old app versions ignore route keys they don't know — **never serialize `Route` objects into
   payloads**; extend the allowlist instead, and use `min_version_code` to gate a key that only
   newer builds understand.
 - `khatam/{id}` route keys reference a **local** row id, so a broadcast using one resolves on
   essentially no device but the author's. Prefer feature-level keys for broadcasts.
-- Adding a payload key means adding it to `PAYLOAD_KEYS` too, or the background tap path will
-  silently drop it.
+- Adding a payload key means adding it to `PAYLOAD_KEYS` too, or the delivery path will silently
+  drop it.
 
 
 ---
