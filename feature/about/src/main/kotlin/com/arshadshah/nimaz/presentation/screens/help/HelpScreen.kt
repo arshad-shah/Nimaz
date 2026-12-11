@@ -1,8 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.help
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,10 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.arshadshah.nimaz.core.navigation.Route
+import com.arshadshah.nimaz.core.share.ContentShareManager
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.HelpSearchResult
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
@@ -41,22 +40,30 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionTitle
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
+import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
 import com.arshadshah.nimaz.presentation.viewmodel.help.HelpEvent
 import com.arshadshah.nimaz.presentation.viewmodel.help.HelpViewModel
-import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
-import androidx.compose.foundation.lazy.rememberLazyListState
 
+/**
+ * Help home: search, the topic grid, and a way to write to support.
+ *
+ * Writing to support is done here rather than hoisted, as About does it — it needs nothing from
+ * the host, and both hosts (`aboutGraph` and the tablet pane) built the same mail intent.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToTopic: (String) -> Unit,
-    onContact: () -> Unit,
+    onNavigate: (Route) -> Unit,
     viewModel: HelpViewModel = hiltViewModel()
 ) {
     val state by viewModel.homeState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // The unified support inbox — the address About writes to, with Help's own subject.
+    val supportEmail = stringResource(R.string.contact_email)
+    val supportSubject = stringResource(R.string.nimaz_support_request)
 
     NimazScreenScaffold(
         topBar = {
@@ -102,9 +109,7 @@ fun HelpScreen(
                         }
                     } else {
                         items(state.results, key = { "${it.topicId}:${it.itemId}" }) { result ->
-                            HelpResultRow(
-                                result = result,
-                                onClick = { onNavigateToTopic(result.topicId) })
+                            HelpResultRow(result = result, onClick = { onNavigate(result.route()) })
                         }
                     }
                 } else if (loadError != null) {
@@ -112,12 +117,11 @@ fun HelpScreen(
                     // stays usable: search reads a different code path, and a reader whose
                     // topic list failed can still find a topic by name.
                     item {
-                        val error = loadError
                         NimazErrorState(
-                            title = stringResource(error.message),
+                            title = stringResource(loadError.message),
                             message = stringResource(R.string.help_load_failed_body),
-                            kind = error.kind,
-                            details = error.details,
+                            kind = loadError.kind,
+                            details = loadError.details,
                             variant = NimazErrorVariant.SECTION,
                             primaryAction = NimazErrorDefaults.retry(
                                 onRetry = { viewModel.onEvent(HelpEvent.Retry) },
@@ -138,16 +142,34 @@ fun HelpScreen(
                                 HelpTopicTile(
                                     topic = topic,
                                     modifier = Modifier.weight(1f),
-                                    onClick = { onNavigateToTopic(topic.id) }
+                                    onClick = { onNavigate(Route.HelpTopicDetail(topic.id)) }
                                 )
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                    item { HelpContactCard(onClick = onContact) }
+                    item {
+                        HelpContactCard(onClick = {
+                            ContentShareManager.sendEmail(context, supportEmail, supportSubject)
+                        })
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Where a search hit goes: straight to the guide it names, or to its topic with the matched
+ * question already open. Every hit used to open the bare topic, leaving the reader to find the
+ * question they had just been shown among the collapsed ones.
+ */
+internal fun HelpSearchResult.route(): Route {
+    val item = itemId // from another module, so it does not smart-cast
+    return when {
+        item == null -> Route.HelpTopicDetail(topicId)
+        isGuide -> Route.HelpGuide(item)
+        else -> Route.HelpTopicDetail(topicId, item)
     }
 }
 
@@ -191,20 +213,7 @@ private fun HelpContactCard(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(tint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Filled.MailOutline,
-                    contentDescription = null,
-                    tint = tint,
-                    iconSize = 21.dp
-                )
-            }
+            HelpIconBox(icon = Icons.Filled.MailOutline, tint = tint)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.help_still_need),

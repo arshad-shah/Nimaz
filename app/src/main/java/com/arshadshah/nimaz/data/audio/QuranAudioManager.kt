@@ -13,15 +13,16 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.IoDispatcher
+import com.arshadshah.nimaz.core.common.MainDispatcher
+import com.arshadshah.nimaz.core.common.childScope
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.domain.model.QuranReciter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -61,8 +62,15 @@ class QuranAudioManager @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     /** What to play when a surah ends — see [NextSurahPlaylistSource]. */
     private val nextSurah: NextSurahPlaylistSource,
+    /** The process scope; this singleton's own work runs on a main-thread child of it. */
+    @ApplicationScope applicationScope: CoroutineScope,
+    /**
+     * ExoPlayer is main-thread only. Injected rather than `Dispatchers.Main` inline so the scope
+     * and the two hops back to the player run on a test's scheduler.
+     */
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : QuranPlayback {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = applicationScope.childScope(mainDispatcher)
     private var player: ExoPlayer? = null
     private var positionTrackingJob: Job? = null
     private var downloadJob: Job? = null
@@ -734,7 +742,7 @@ class QuranAudioManager @Inject constructor(
                 currentPlaylistIndex = adjustedStartIndex
 
                 // Setup player with all media items for gapless playback
-                withContext(Dispatchers.Main) {
+                withContext(mainDispatcher) {
                     val exoPlayer = getOrCreatePlayer()
                     exoPlayer.stop()
                     exoPlayer.clearMediaItems()
@@ -812,7 +820,7 @@ class QuranAudioManager @Inject constructor(
             }
 
             if (audioFile.exists() && audioFile.length() > 0) {
-                withContext(Dispatchers.Main) {
+                withContext(mainDispatcher) {
                     playFile(audioFile)
                 }
             } else {

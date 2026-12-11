@@ -20,6 +20,9 @@ import com.arshadshah.nimaz.presentation.theme.PdfPalette
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.TafseerHighlight
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.FileOutputStream
 import java.time.LocalDate
 
@@ -46,6 +49,23 @@ private const val CONTENT_BOTTOM = FOOTER_Y - 14f
  * resolved from resources, so the PDF respects the app language.
  */
 object TafseerPdfExporter {
+
+    /**
+     * [export], off the main thread. Layout and PDF encoding are CPU-bound, and the caller is a
+     * composable's main-thread scope. The dispatcher is a parameter — the screen has nothing to
+     * inject — so the default is production's and a test can hand in its own.
+     */
+    suspend fun exportOffMain(
+        context: Context,
+        surahName: String,
+        ayah: Ayah,
+        sourceLabel: String,
+        tafseerText: String,
+        highlights: List<TafseerHighlight>,
+        dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ): File = withContext(dispatcher) {
+        export(context, surahName, ayah, sourceLabel, tafseerText, highlights)
+    }
 
     fun export(
         context: Context,

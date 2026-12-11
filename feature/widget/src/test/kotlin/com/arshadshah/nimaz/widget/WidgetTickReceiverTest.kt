@@ -11,9 +11,14 @@ import com.arshadshah.nimaz.widget.prayertimes.PrayerTimesWidget
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
 import io.mockk.just
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -36,9 +41,16 @@ class WidgetTickReceiverTest {
     private val receiver = WidgetTickReceiver()
     private val action = "com.arshadshah.nimaz.ACTION_WIDGET_TICK"
 
+    /** The application scope the receiver asks [WidgetEntryPoint] for. */
+    private val testScope = TestScope()
+
     @Before
     fun stubGlance() {
         mockkStatic("androidx.glance.appwidget.GlanceAppWidgetKt")
+        mockkStatic(EntryPointAccessors::class)
+        every {
+            EntryPointAccessors.fromApplication(any<Context>(), WidgetEntryPoint::class.java)
+        } returns mockk<WidgetEntryPoint> { every { applicationScope() } returns testScope }
         context.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
     }
 
@@ -51,6 +63,7 @@ class WidgetTickReceiverTest {
     private fun tick() {
         context.sendBroadcast(Intent(action))
         shadowOf(Looper.getMainLooper()).idle()
+        testScope.advanceUntilIdle()
     }
 
     @Test
@@ -59,8 +72,8 @@ class WidgetTickReceiverTest {
 
         tick()
 
-        coVerify(timeout = 5_000) { any<NextPrayerWidget>().updateAll(any()) }
-        coVerify(timeout = 5_000) { any<PrayerTimesWidget>().updateAll(any()) }
+        coVerify { any<NextPrayerWidget>().updateAll(any()) }
+        coVerify { any<PrayerTimesWidget>().updateAll(any()) }
     }
 
     /**
@@ -75,7 +88,7 @@ class WidgetTickReceiverTest {
 
         tick()
 
-        coVerify(timeout = 5_000) { any<PrayerTimesWidget>().updateAll(any()) }
+        coVerify { any<PrayerTimesWidget>().updateAll(any()) }
     }
 
     @Test
@@ -84,7 +97,7 @@ class WidgetTickReceiverTest {
 
         tick()
 
-        coVerify(timeout = 5_000) { any<PrayerTimesWidget>().updateAll(any()) }
+        coVerify { any<PrayerTimesWidget>().updateAll(any()) }
     }
 
     @Test

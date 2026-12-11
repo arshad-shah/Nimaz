@@ -29,6 +29,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import javax.inject.Inject
+import java.time.Clock
 
 enum class SyncMode { NONE, SEND, RECEIVE }
 
@@ -43,7 +44,8 @@ data class SyncDataSummary(
     val totalBytes: Long = 0,
 )
 
-data class ActivityLogEntry(val label: String, val timestamp: Long = System.currentTimeMillis())
+/** [timestamp] has no default: the ViewModel stamps it from its injected `Clock`. */
+data class ActivityLogEntry(val label: String, val timestamp: Long)
 
 @HiltViewModel
 class SyncViewModel @Inject constructor(
@@ -51,6 +53,12 @@ class SyncViewModel @Inject constructor(
     private val exporter: SyncDataExporter,
     private val importer: SyncDataImporter,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SyncUiState())
@@ -258,7 +266,7 @@ class SyncViewModel @Inject constructor(
                 currentStep = "Advertising...",
                 stepsCompleted = 0,
                 totalSteps = SEND_TOTAL_STEPS,
-                activityLog = listOf(ActivityLogEntry("Started sending mode"))
+                activityLog = listOf(ActivityLogEntry("Started sending mode", clock.millis()))
             )
         }
         connectionsManager.startAdvertising(getDeviceName())
@@ -272,7 +280,7 @@ class SyncViewModel @Inject constructor(
                 currentStep = "Discovering...",
                 stepsCompleted = 0,
                 totalSteps = RECEIVE_TOTAL_STEPS,
-                activityLog = listOf(ActivityLogEntry("Started receiving mode"))
+                activityLog = listOf(ActivityLogEntry("Started receiving mode", clock.millis()))
             )
         }
 
@@ -350,9 +358,9 @@ class SyncViewModel @Inject constructor(
                 updateStep("Encoding data...", SyncDataExporter.STEP_COUNT + 1)
                 addLogEntry("Encoding data...")
                 debugLog("Starting JSON encode...")
-                val startEncode = System.currentTimeMillis()
+                val startEncode = clock.millis()
                 val jsonBytes = json.encodeToString(SyncPayload.serializer(), payload).toByteArray()
-                val encodeMs = System.currentTimeMillis() - startEncode
+                val encodeMs = clock.millis() - startEncode
                 debugLog("JSON encoded: ${jsonBytes.size} bytes in ${encodeMs}ms")
 
                 _uiState.update {
@@ -472,7 +480,7 @@ class SyncViewModel @Inject constructor(
     private fun addLogEntry(label: String) {
         _uiState.update { current ->
             current.copy(
-                activityLog = current.activityLog + ActivityLogEntry(label)
+                activityLog = current.activityLog + ActivityLogEntry(label, clock.millis())
             )
         }
     }

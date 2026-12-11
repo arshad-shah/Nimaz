@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.theme.NimazColors
+import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.util.WorshipReminderContent
 import com.arshadshah.nimaz.core.common.formatCurrency
@@ -67,6 +68,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBar
+import com.arshadshah.nimaz.presentation.screens.about.rememberAppPromotion
 import com.arshadshah.nimaz.presentation.screens.resolve
 import com.arshadshah.nimaz.presentation.viewmodel.more.MoreEvent
 import com.arshadshah.nimaz.presentation.viewmodel.more.MoreUiState
@@ -74,62 +76,29 @@ import com.arshadshah.nimaz.presentation.viewmodel.more.MoreViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
+/**
+ * The menu every feature that is not a bottom-nav tab is reached from.
+ *
+ * Every row names its [Route] and hands it to [onNavigate]; the host decides what navigating
+ * means (a push on a phone, a detail pane on a tablet for About and Help — see
+ * `AdaptiveMoreScreen`). Rate and Share stay on this screen, as they do on About.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreMenuScreen(
-    onNavigateToSettings: () -> Unit,
-    onNavigateToCalendar: () -> Unit,
-    onNavigateToAbout: () -> Unit,
-    onNavigateToHelp: () -> Unit,
-    onShareApp: () -> Unit,
-    onRateApp: () -> Unit,
-    onNavigateToHadith: () -> Unit,
-    onNavigateToFasting: () -> Unit,
-    onNavigateToZakat: () -> Unit,
-    onNavigateToDuas: () -> Unit,
-    onNavigateToTafseer: () -> Unit,
-    onNavigateToPrayerTracker: () -> Unit,
-    onNavigateToNightWorship: () -> Unit,
-    onNavigateToPrayerTimes: () -> Unit,
-    onNavigateToMonthlyPrayerTimes: () -> Unit,
-    onNavigateToKhatam: () -> Unit,
-    onNavigateToNames: () -> Unit,
-    onNavigateToQaida: () -> Unit,
-    onNavigateToLearnToPray: () -> Unit,
-    onNavigateToTasbih: () -> Unit,
-    onNavigateToQibla: () -> Unit,
+    onNavigate: (Route) -> Unit,
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showPinSheet by remember { mutableStateOf(false) }
-
-    // The pin row navigates to destinations this screen already links to, so the pinnable set is
-    // a *view* of the lambdas above rather than a second navigation surface. A pin that had its
-    // own navigation would be the second place a destination is reached from, and the two would
-    // drift the first time a route changed.
-    val pinDestinations: Map<PinnedShortcut, () -> Unit> = remember(
-        onNavigateToTasbih, onNavigateToPrayerTracker, onNavigateToKhatam, onNavigateToZakat,
-        onNavigateToQibla, onNavigateToFasting, onNavigateToNightWorship, onNavigateToQaida,
-        onNavigateToCalendar,
-    ) {
-        mapOf(
-            PinnedShortcut.TASBIH to onNavigateToTasbih,
-            PinnedShortcut.PRAYER_TRACKER to onNavigateToPrayerTracker,
-            PinnedShortcut.KHATAM to onNavigateToKhatam,
-            PinnedShortcut.ZAKAT to onNavigateToZakat,
-            PinnedShortcut.QIBLA to onNavigateToQibla,
-            PinnedShortcut.FASTING to onNavigateToFasting,
-            PinnedShortcut.NIGHT_WORSHIP to onNavigateToNightWorship,
-            PinnedShortcut.QAIDA to onNavigateToQaida,
-            PinnedShortcut.ISLAMIC_CALENDAR to onNavigateToCalendar,
-        )
-    }
+    val promotion = rememberAppPromotion()
+    promotion.ShareSheet()
 
     // The countdown to the next worship window is a snapshot, not a live flow, and this
-    // ViewModel outlives a trip to another screen — it is scoped to the back-stack entry. Without
-    // this, coming back to More after an hour shows an hour-old "in 5h 12m". Asking on resume is
-    // the alternative to keeping a timer alive behind a menu nobody is looking at.
+    // ViewModel outlives a trip to another screen — it is scoped to the back-stack entry. Asking
+    // on every resume, the first included, is the only place it is resolved: coming back to More
+    // after an hour must not show an hour-old "in 5h 12m", and no timer runs behind the menu.
     LifecycleResumeEffect(Unit) {
         viewModel.onEvent(MoreEvent.Refresh)
         onPauseOrDispose { }
@@ -151,7 +120,7 @@ fun MoreMenuScreen(
                 actions = {
                     NimazIconButton(
                         icon = Icons.Default.Settings,
-                        onClick = onNavigateToSettings,
+                        onClick = { onNavigate(Route.Settings) },
                         contentDescription = stringResource(R.string.settings),
                     )
                 },
@@ -189,10 +158,7 @@ fun MoreMenuScreen(
                     )
                 }
                 item {
-                    PinnedShortcutRow(
-                        pinned = state.pinnedShortcuts,
-                        destinations = pinDestinations,
-                    )
+                    PinnedShortcutRow(pinned = state.pinnedShortcuts, onNavigate = onNavigate)
                 }
 
                 // Daily Practice Section
@@ -209,7 +175,7 @@ fun MoreMenuScreen(
                             ).resolve(),
                             icon = Icons.Default.Schedule,
                             iconTint = MoreSectionTints.dailyPractice,
-                            onClick = onNavigateToPrayerTracker
+                            onClick = { onNavigate(Route.PrayerTracker) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
@@ -217,7 +183,7 @@ fun MoreMenuScreen(
                             subtitle = MoreSubtitles.fasting(state.pendingMakeupFasts).resolve(),
                             icon = Icons.Default.Fastfood,
                             iconTint = MoreSectionTints.dailyPractice,
-                            onClick = onNavigateToFasting
+                            onClick = { onNavigate(Route.FastingHome) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
@@ -228,7 +194,7 @@ fun MoreMenuScreen(
                             ).resolve(),
                             icon = Icons.Default.Bedtime,
                             iconTint = MoreSectionTints.dailyPractice,
-                            onClick = onNavigateToNightWorship
+                            onClick = { onNavigate(Route.NightWorship) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
@@ -239,7 +205,7 @@ fun MoreMenuScreen(
                             ).resolve(),
                             icon = Icons.AutoMirrored.Filled.MenuBook,
                             iconTint = MoreSectionTints.dailyPractice,
-                            onClick = onNavigateToKhatam
+                            onClick = { onNavigate(Route.KhatamList) }
                         )
                     }
                 }
@@ -255,7 +221,7 @@ fun MoreMenuScreen(
                             subtitle = stringResource(R.string.learn_pray_subtitle),
                             icon = Icons.AutoMirrored.Filled.MenuBook,
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToLearnToPray,
+                            onClick = { onNavigate(Route.LearnToPray) },
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
@@ -266,7 +232,7 @@ fun MoreMenuScreen(
                             ).resolve(),
                             icon = Icons.Default.Abc,
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToQaida
+                            onClick = { onNavigate(Route.QaidaHome) }
                         )
                         NimazMenuDivider()
                         // No subtitle from here down: these are reference collections with nothing
@@ -279,28 +245,28 @@ fun MoreMenuScreen(
                             subtitle = stringResource(R.string.names_more_subtitle),
                             icon = Icons.Default.AutoAwesome,
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToNames
+                            onClick = { onNavigate(Route.Names()) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.hadith),
                             icon = Icons.Default.FormatQuote,
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToHadith
+                            onClick = { onNavigate(Route.HadithHome) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.duas),
                             icon = ImageVector.vectorResource(R.drawable.ic_dua),
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToDuas
+                            onClick = { onNavigate(Route.DuaHome) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.tafseer),
                             icon = Icons.AutoMirrored.Filled.Article,
                             iconTint = MoreSectionTints.learning,
-                            onClick = onNavigateToTafseer
+                            onClick = { onNavigate(Route.TafseerChapters) }
                         )
                     }
                 }
@@ -316,21 +282,21 @@ fun MoreMenuScreen(
                             subtitle = MoreSubtitles.islamicCalendar(state.hijriToday).resolve(),
                             icon = Icons.Default.CalendarMonth,
                             iconTint = MoreSectionTints.tools,
-                            onClick = onNavigateToCalendar
+                            onClick = { onNavigate(Route.IslamicCalendar) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.prayer_times),
                             icon = Icons.Default.Mosque,
                             iconTint = MoreSectionTints.tools,
-                            onClick = onNavigateToPrayerTimes
+                            onClick = { onNavigate(Route.PrayerTimes) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.monthly_prayer_times),
                             icon = Icons.Default.CalendarViewMonth,
                             iconTint = MoreSectionTints.tools,
-                            onClick = onNavigateToMonthlyPrayerTimes
+                            onClick = { onNavigate(Route.MonthlyPrayerTimes) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
@@ -338,7 +304,7 @@ fun MoreMenuScreen(
                             subtitle = state.zakatSubtitle(),
                             icon = Icons.Default.Calculate,
                             iconTint = MoreSectionTints.tools,
-                            onClick = onNavigateToZakat
+                            onClick = { onNavigate(Route.ZakatCalculator) }
                         )
                     }
                 }
@@ -352,25 +318,25 @@ fun MoreMenuScreen(
                         NimazMenuItem(
                             title = stringResource(R.string.about_nimaz),
                             icon = Icons.Default.Info,
-                            onClick = onNavigateToAbout
+                            onClick = { onNavigate(Route.SettingsAbout) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.help_support),
                             icon = Icons.AutoMirrored.Filled.Help,
-                            onClick = onNavigateToHelp
+                            onClick = { onNavigate(Route.SettingsHelp) }
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.share_app),
                             icon = Icons.Default.Share,
-                            onClick = onShareApp
+                            onClick = promotion::share
                         )
                         NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.rate_us),
                             icon = Icons.Default.Star,
-                            onClick = onRateApp
+                            onClick = promotion::rate
                         )
                     }
                 }
@@ -392,10 +358,7 @@ fun MoreMenuScreen(
  * wrapping clickable paints a sharp-cornered ripple that ignores the card's radius (rule 8).
  */
 @Composable
-private fun PinnedShortcutRow(
-    pinned: List<PinnedShortcut>,
-    destinations: Map<PinnedShortcut, () -> Unit>,
-) {
+private fun PinnedShortcutRow(pinned: List<PinnedShortcut>, onNavigate: (Route) -> Unit) {
     if (pinned.isEmpty()) {
         Text(
             text = stringResource(R.string.more_pins_empty),
@@ -407,27 +370,34 @@ private fun PinnedShortcutRow(
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(pinned, key = { it.key }) { shortcut ->
-            val onClick = destinations[shortcut]
-            // A pin whose destination is not wired is dropped rather than rendered dead. It can
-            // only happen if the enum gains a member and this map does not, and a pill that does
-            // nothing when tapped is worse than one that is not there.
-            if (onClick != null) {
-                NimazCard(onClick = onClick) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        NimazIcon(imageVector = shortcut.icon(), contentDescription = null)
-                        Text(
-                            text = stringResource(shortcut.labelRes()),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+            NimazCard(onClick = { onNavigate(shortcut.route()) }) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    NimazIcon(imageVector = shortcut.icon(), contentDescription = null)
+                    Text(
+                        text = stringResource(shortcut.labelRes()),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
         }
     }
+}
+
+/** The route a pin opens — the same one its menu row does. Exhaustive, so a new shortcut must say. */
+internal fun PinnedShortcut.route(): Route = when (this) {
+    PinnedShortcut.TASBIH -> Route.TasbihHome
+    PinnedShortcut.PRAYER_TRACKER -> Route.PrayerTracker
+    PinnedShortcut.KHATAM -> Route.KhatamList
+    PinnedShortcut.ZAKAT -> Route.ZakatCalculator
+    PinnedShortcut.QIBLA -> Route.Qibla
+    PinnedShortcut.FASTING -> Route.FastingHome
+    PinnedShortcut.NIGHT_WORSHIP -> Route.NightWorship
+    PinnedShortcut.QAIDA -> Route.QaidaHome
+    PinnedShortcut.ISLAMIC_CALENDAR -> Route.IslamicCalendar
 }
 
 /** The same icon the destination's own menu row carries, so a pill is recognisable as it. */

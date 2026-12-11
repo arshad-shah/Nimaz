@@ -147,10 +147,20 @@ class ZakatCalculatorTest {
         nisabType = nisabType,
         goldPricePerGram = goldPricePerGram,
         silverPricePerGram = silverPricePerGram,
-        currency = "USD"
+        currency = "USD",
+        calculatedAt = CALCULATED_AT,
     )
 
+    @Test
+    fun `the calculation is stamped with the time it is given, not the system clock`() {
+        // `calculatedAt` used to default to System.currentTimeMillis(), so two calculations from
+        // the same inputs differed and a test could not compare one with an expected value.
+        assertThat(calculate(ZakatAssets()).calculatedAt).isEqualTo(CALCULATED_AT)
+        assertThat(calculate(ZakatAssets())).isEqualTo(calculate(ZakatAssets()))
+    }
+
     private companion object {
+        const val CALCULATED_AT = 1_700_000_000_000L
         const val TOLERANCE = 1e-6
     }
 }

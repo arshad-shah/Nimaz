@@ -7,9 +7,9 @@ import java.time.LocalDate
 /**
  * The four calculator functions that ask about *today*.
  *
- * They read `LocalDate.now()` rather than taking a date, so they cannot be pinned to a fixed
- * answer — but the interesting failures here are not "wrong day", they are shape failures that
- * hold whatever day the suite runs on:
+ * Each takes the Gregorian "today" as a parameter (defaulting to the system clock), so the
+ * pinned tests at the bottom fix the date; the shape tests above them hold whatever day the
+ * suite runs on:
  *
  * - a Ramadan countdown that goes negative, or past a year, has picked the wrong Hijri year —
  *   the same off-by-a-year that made "upcoming events" drop Islamic New Year and Ashura during
@@ -19,7 +19,9 @@ import java.time.LocalDate
  * - the upcoming-events list must respect its limit and be sorted, or the calendar's "next up"
  *   card names something that is not next.
  *
- * Anything that needs a fixed today is tested through `CalendarUseCases`, which takes one.
+ * Until the audit's clock-seam fix they read `LocalDate.now()` and could not be pinned at all,
+ * which is how `daysUntilNextRamadan` answered next year's Ramadan on the first day of this one —
+ * the "zero exactly when Ramadan has begun today" test below only ran that arm one day a year.
  */
 class HijriDateCalculatorTodayTest {
 
@@ -109,5 +111,60 @@ class HijriDateCalculatorTodayTest {
     @Test
     fun `asking for none gives none`() {
         assertThat(HijriDateCalculator.getUpcomingEvents(limit = 0)).isEmpty()
+    }
+
+    // ---- Pinned dates: the seam this class did not have ----
+
+    private val year = 1446
+    private val firstOfRamadan = HijriDateCalculator.toGregorian(1, 9, year)
+
+    @Test
+    fun `today converts the date it is given, not the system clock's`() {
+        val fixed = HijriDateCalculator.toGregorian(10, 1, year)
+
+        assertThat(HijriDateCalculator.today(today = fixed))
+            .isEqualTo(HijriDateCalculator.HijriDate(10, 1, year))
+        // The offset moves the given day, the way the settings' Hijri adjustment does.
+        assertThat(HijriDateCalculator.today(offsetDays = 1, today = fixed))
+            .isEqualTo(HijriDateCalculator.HijriDate(11, 1, year))
+    }
+
+    @Test
+    fun `on the first of Ramadan the countdown is zero, not a year`() {
+        assertThat(HijriDateCalculator.daysUntilNextRamadan(firstOfRamadan)).isEqualTo(0)
+    }
+
+    @Test
+    fun `the day before Ramadan counts one day`() {
+        assertThat(HijriDateCalculator.daysUntilNextRamadan(firstOfRamadan.minusDays(1))).isEqualTo(1)
+    }
+
+    @Test
+    fun `a day into Ramadan counts to next year's`() {
+        val secondDay = firstOfRamadan.plusDays(1)
+        val nextYears = HijriDateCalculator.toGregorian(1, 9, year + 1)
+
+        assertThat(HijriDateCalculator.daysUntilNextRamadan(secondDay))
+            .isEqualTo(java.time.temporal.ChronoUnit.DAYS.between(secondDay, nextYears).toInt())
+    }
+
+    @Test
+    fun `Ramadan's first day is Ramadan with the whole month remaining`() {
+        val length = HijriDateCalculator.getDaysInHijriMonth(year, 9)
+
+        assertThat(HijriDateCalculator.isTodayRamadan(firstOfRamadan)).isTrue()
+        assertThat(HijriDateCalculator.daysRemainingInRamadan(firstOfRamadan)).isEqualTo(length)
+        assertThat(HijriDateCalculator.isTodayRamadan(firstOfRamadan.minusDays(1))).isFalse()
+        assertThat(HijriDateCalculator.daysRemainingInRamadan(firstOfRamadan.minusDays(1))).isEqualTo(-1)
+    }
+
+    @Test
+    fun `upcoming events start from the date given`() {
+        // The day before Ramadan: the first thing upcoming is Ramadan itself.
+        val events = HijriDateCalculator.getUpcomingEvents(limit = 1, from = firstOfRamadan.minusDays(1))
+
+        assertThat(events.single().month).isEqualTo(9)
+        assertThat(events.single().day).isEqualTo(1)
+        assertThat(events.single().year).isEqualTo(year)
     }
 }

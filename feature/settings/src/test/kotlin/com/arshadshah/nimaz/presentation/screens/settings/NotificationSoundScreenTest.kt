@@ -255,7 +255,7 @@ class NotificationSoundScreenTest {
 
         assertThat(ShadowToast.getTextOfLatestToast())
             .isEqualTo(context.getString(com.arshadshah.nimaz.core.ui.R.string.error_adhan_download_failed))
-        io.mockk.verify { viewModel.mock.clearAdhanPreviewError() }
+        assertThat(viewModel.events).contains(SettingsEvent.ClearAdhanPreviewError)
     }
 
     @Test

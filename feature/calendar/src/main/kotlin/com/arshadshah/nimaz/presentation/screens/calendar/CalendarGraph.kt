@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.screens.calendar
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.navigation.taggedComposable
@@ -25,18 +24,12 @@ import com.arshadshah.nimaz.core.navigation.taggedComposable
  * enforces.
  */
 fun NavGraphBuilder.calendarGraph(navController: NavController) {
-    // Islamic Calendar
     taggedComposable<Route.IslamicCalendar>(ScreenTags.IslamicCalendar) {
-        IslamicCalendarScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
+        IslamicCalendarScreen(onNavigateBack = { navController.popBackStack() })
     }
 
-    taggedComposable<Route.IslamicMonth>(ScreenTags.IslamicMonth) { backStackEntry ->
-        val route = backStackEntry.toRoute<Route.IslamicMonth>()
-        IslamicCalendarScreen(
-            onNavigateBack = { navController.popBackStack() },
-            openOnHijriMonth = route.month to route.year,
-        )
+    // The month and year reach `CalendarViewModel` through its `SavedStateHandle`.
+    taggedComposable<Route.IslamicMonth>(ScreenTags.IslamicMonth) {
+        IslamicCalendarScreen(onNavigateBack = { navController.popBackStack() })
     }
 }

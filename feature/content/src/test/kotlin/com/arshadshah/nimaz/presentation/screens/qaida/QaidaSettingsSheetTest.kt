@@ -29,7 +29,15 @@ class QaidaSettingsSheetTest {
         every { cacheBytes } returns MutableStateFlow(1048576L)
         every { onEvent(any()) } answers { events += firstArg<QaidaReaderEvent>() }
     }
-    private fun show() = rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+    /** Shows the sheet and drops the cache measurement it asks for on open, so each test sees only what it did. */
+    private fun show() {
+        rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+        rule.runOnIdle { events.remove(QaidaReaderEvent.RefreshCacheSize) }
+    }
+    @Test fun `opening the sheet measures the saved audio through an event`() {
+        rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
+        rule.runOnIdle { assertThat(events).containsExactly(QaidaReaderEvent.RefreshCacheSize) }
+    }
     @Test fun `preferences send explicit changes and reflect persisted values`() {
         show()
         rule.onNodeWithText("Transliteration reminders").performClick()
