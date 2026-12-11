@@ -116,25 +116,28 @@ class TogglePrayerStatusTest {
     }
 
     /**
-     * The first tap of a day has no row to update. Inserting rather than silently doing nothing is
-     * what makes the widget usable before the app has been opened.
+     * The first tap of a day has no row yet. It goes through the same `updatePrayerStatus` as
+     * every other tap — which creates the row when it is missing — rather than the widget
+     * building and inserting a `PrayerRecord` of its own.
      */
     @Test
-    fun `a day with no record yet gets one inserted as prayed`() {
+    fun `a day with no record yet is written through the repository's upsert`() {
         coEvery { repository.getPrayerRecord(today, PrayerName.FAJR) } returns null
-        val inserted = slot<PrayerRecord>()
+        val prayedAt = slot<Long?>()
 
         togglePrayerStatus(context, PrayerName.FAJR)
 
-        coVerify(timeout = 5_000) { repository.insertPrayerRecord(capture(inserted)) }
-        assertThat(inserted.captured.prayerName).isEqualTo(PrayerName.FAJR)
-        assertThat(inserted.captured.status).isEqualTo(PrayerStatus.PRAYED)
-        assertThat(inserted.captured.date).isEqualTo(today)
-        assertThat(inserted.captured.prayedAt).isNotNull()
-        assertThat(inserted.captured.isJamaah).isFalse()
-        coVerify(exactly = 0) {
-            repository.updatePrayerStatus(any(), any(), any(), any(), any())
+        coVerify(timeout = 5_000) {
+            repository.updatePrayerStatus(
+                date = today,
+                prayerName = PrayerName.FAJR,
+                status = PrayerStatus.PRAYED,
+                prayedAt = captureNullable(prayedAt),
+                isJamaah = false,
+            )
         }
+        assertThat(prayedAt.captured).isNotNull()
+        coVerify(exactly = 0) { repository.insertPrayerRecord(any()) }
     }
 
     /** The tile has to redraw, or the tap looks like it did nothing. */
@@ -144,9 +147,9 @@ class TogglePrayerStatusTest {
 
         togglePrayerStatus(context, PrayerName.ISHA)
 
-        coVerify(timeout = 5_000) { repository.insertPrayerRecord(any()) }
-        // The refresh is enqueued on the IO thread *after* the insert returns, so seeing the
-        // insert does not mean the work is queued yet: wait for it rather than racing it.
+        coVerify(timeout = 5_000) { repository.updatePrayerStatus(any(), any(), any(), any(), any()) }
+        // The refresh is enqueued on the IO thread *after* the write returns, so seeing the
+        // write does not mean the work is queued yet: wait for it rather than racing it.
         val workManager = WorkManager.getInstance(context)
         val deadline = System.currentTimeMillis() + 5_000
         var work = workManager.getWorkInfosForUniqueWork("PrayerTrackerWorkerOneTime").get()
@@ -169,5 +172,6 @@ class TogglePrayerStatusTest {
 
         coVerify(timeout = 5_000) { repository.getPrayerRecord(any(), any()) }
         coVerify(exactly = 0) { repository.insertPrayerRecord(any()) }
+        coVerify(exactly = 0) { repository.updatePrayerStatus(any(), any(), any(), any(), any()) }
     }
 }

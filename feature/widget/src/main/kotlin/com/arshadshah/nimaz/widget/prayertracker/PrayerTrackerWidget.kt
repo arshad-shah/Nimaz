@@ -5,7 +5,6 @@ import com.arshadshah.nimaz.widget.core.launchAppComponent
 import com.arshadshah.nimaz.feature.widget.R
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.presentation.foundation.tokens.prayerNameRes
-import com.arshadshah.nimaz.domain.model.PrayerRecord
 import com.arshadshah.nimaz.domain.model.PrayerName
 
 import android.content.Context
@@ -270,31 +269,17 @@ internal fun togglePrayerStatus(context: Context, prayerName: PrayerName) {
             val prayedAt =
                 if (newStatus == PrayerStatus.PRAYED) System.currentTimeMillis() else null
 
-            if (current != null) {
-                prayerRepository.updatePrayerStatus(
-                    date = todayEpoch,
-                    prayerName = prayerName,
-                    status = newStatus,
-                    prayedAt = prayedAt,
-                    isJamaah = false,
-                )
-            } else {
-                prayerRepository.insertPrayerRecord(
-                    PrayerRecord(
-                        id = 0L,
-                        date = todayEpoch,
-                        prayerName = prayerName,
-                        status = newStatus,
-                        prayedAt = prayedAt,
-                        scheduledTime = System.currentTimeMillis(),
-                        isJamaah = false,
-                        isQadaFor = null,
-                        note = null,
-                        createdAt = System.currentTimeMillis(),
-                        updatedAt = System.currentTimeMillis(),
-                    )
-                )
-            }
+            // One write, whether or not today has a row yet: `updatePrayerStatus` creates the row
+            // when it is missing. The widget used to insert its own `PrayerRecord` for that case,
+            // with a `scheduledTime` of "now" where the app's own path stores the day — two writers
+            // disagreeing about the same row.
+            prayerRepository.updatePrayerStatus(
+                date = todayEpoch,
+                prayerName = prayerName,
+                status = newStatus,
+                prayedAt = prayedAt,
+                isJamaah = false,
+            )
 
             PrayerTrackerWorker.enqueueImmediateWork(context)
         } catch (e: Exception) {

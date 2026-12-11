@@ -244,19 +244,36 @@ class WidgetTickReceiver : BroadcastReceiver() {
         }
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            // finish() in `finally`: the two catches only see `Exception`, so an Error — or the
+            // scope being cancelled — skipped it, and a broadcast never finished keeps the process
+            // flagged as busy until the system kills it for an ANR.
             try {
-                NextPrayerWidget().updateAll(context)
-            } catch (e: Exception) {
-                CrashReporter.recordException(e)
-                Log.e("WidgetTickReceiver", "Failed to update NextPrayerWidget", e)
+                refreshTickWidgets(
+                    { NextPrayerWidget().updateAll(context) },
+                    { PrayerTimesWidget().updateAll(context) },
+                )
+            } finally {
+                pendingResult.finish()
             }
-            try {
-                PrayerTimesWidget().updateAll(context)
-            } catch (e: Exception) {
-                CrashReporter.recordException(e)
-                Log.e("WidgetTickReceiver", "Failed to update PrayerTimesWidget", e)
-            }
-            pendingResult.finish()
+        }
+    }
+}
+
+/**
+ * Runs each per-minute widget refresh in turn; one failing does not stop the next.
+ *
+ * Out of [WidgetTickReceiver] so the "one failure does not skip the rest" rule can be tested
+ * without a `BroadcastReceiver.PendingResult`, which a JVM test cannot construct.
+ */
+internal suspend fun refreshTickWidgets(vararg refreshes: suspend () -> Unit) {
+    refreshes.forEach { refresh ->
+        try {
+            refresh()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CrashReporter.recordException(e)
+            Log.e("WidgetTickReceiver", "Failed to update a per-minute widget", e)
         }
     }
 }
