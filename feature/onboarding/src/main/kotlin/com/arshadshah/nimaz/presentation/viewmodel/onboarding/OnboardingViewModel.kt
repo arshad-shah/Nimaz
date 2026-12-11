@@ -12,6 +12,7 @@ import com.arshadshah.nimaz.domain.repository.PowerSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,6 +82,11 @@ class OnboardingViewModel @Inject constructor(
                         isLoading = false
                     )
                 }
+            } catch (e: CancellationException) {
+                // Cancellation is not a failure: reporting it as one showed an error for a
+                // screen that had simply been left, and swallowing it kept a cancelled
+                // coroutine running.
+                throw e
             } catch (e: Exception) {
                 telemetry.failure(AppAnalytics.Feature.ONBOARDING, "check_status", e)
                 _state.update {
@@ -104,6 +110,11 @@ class OnboardingViewModel @Inject constructor(
                     batteryOptimizationDisabled = current.batteryOptimizationDisabled,
                 )
                 _state.update { it.copy(onboardingCompleted = true) }
+            } catch (e: CancellationException) {
+                // Cancellation is not a failure: reporting it as one showed an error for a
+                // screen that had simply been left, and swallowing it kept a cancelled
+                // coroutine running.
+                throw e
             } catch (e: Exception) {
                 // Both channels are reached by telemetry.failure() below.
                 _state.update { it.copy(error = R.string.error_onboarding_complete) }
@@ -188,6 +199,11 @@ class OnboardingViewModel @Inject constructor(
                 } else {
                     _state.update { it.copy(error = R.string.error_location_not_detected) }
                 }
+            } catch (e: CancellationException) {
+                // Cancellation is not a failure: reporting it as one showed an error for a
+                // screen that had simply been left, and swallowing it kept a cancelled
+                // coroutine running.
+                throw e
             } catch (e: Exception) {
                 telemetry.failure(AppAnalytics.Feature.ONBOARDING, "detect_location", e)
                 _state.update { it.copy(error = R.string.error_location_not_detected) }
