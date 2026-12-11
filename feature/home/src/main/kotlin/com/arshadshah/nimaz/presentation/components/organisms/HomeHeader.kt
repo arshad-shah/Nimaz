@@ -119,7 +119,7 @@ fun HomeHeader(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (useHijriPrimary) hijriDate.ifEmpty { "" } else gregorianDate,
+                    text = if (useHijriPrimary) hijriDate else gregorianDate,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium
@@ -128,7 +128,7 @@ fun HomeHeader(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (useHijriPrimary) gregorianDate else hijriDate.ifEmpty { "" },
+                    text = if (useHijriPrimary) gregorianDate else hijriDate,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -12,9 +12,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.DuaOccasion
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderEvent
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -57,12 +57,11 @@ class DuaReaderScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private val readerState = MutableStateFlow(DuaReaderUiState())
-    private val events = mutableListOf<DuaEvent>()
+    private val events = mutableListOf<DuaReaderEvent>()
 
-    private val viewModel: DuaViewModel = mockk(relaxed = true) {
-        every { this@mockk.readerState } returns this@DuaReaderScreenTest.readerState
-        every { onEvent(any()) } answers { events += firstArg<DuaEvent>() }
-        every { isDuaFavorite(any()) } returns flowOf(false)
+    private val viewModel: DuaReaderViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@DuaReaderScreenTest.readerState
+        every { onEvent(any()) } answers { events += firstArg<DuaReaderEvent>() }
     }
 
     private var settingsOpened = 0
@@ -104,7 +103,7 @@ class DuaReaderScreenTest {
 
         setContent(duaId = "dua_42")
 
-        assertThat(events).containsExactly(DuaEvent.LoadDua("dua_42"))
+        assertThat(events).containsExactly(DuaReaderEvent.LoadDua("dua_42"))
     }
 
     @Test
@@ -298,7 +297,8 @@ class DuaReaderScreenTest {
         composeRule.onNodeWithContentDescription(string(R.string.dua_reader_favorite))
             .performClick()
 
-        assertThat(events).contains(DuaEvent.ToggleFavorite("dua_7", "evening"))
+        assertThat(events.filterIsInstance<DuaReaderEvent.ToggleFavorite>().map { it.dua.categoryId })
+            .containsExactly("evening")
     }
 
     @Test
@@ -313,7 +313,7 @@ class DuaReaderScreenTest {
         composeRule.onNodeWithContentDescription(string(R.string.dua_reader_add_tasbih))
             .performClick()
 
-        assertThat(events).contains(DuaEvent.AddToTasbih(target))
+        assertThat(events).contains(DuaReaderEvent.AddToTasbih(target))
         // The app's snackbar, not an Android toast: a toast cannot carry an action, and the
         // action is the point — the dhikr was just added somewhere the reader cannot see.
         composeRule.onNodeWithText(string(R.string.dua_reader_added_tasbih)).assertIsDisplayed()

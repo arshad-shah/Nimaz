@@ -1,29 +1,44 @@
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
+import com.arshadshah.nimaz.domain.model.Hadith
 import com.arshadshah.nimaz.domain.model.HadithGrade
 
-sealed interface HadithEvent {
-    data class LoadBook(val bookId: String) : HadithEvent
-    data class LoadChapter(val chapterId: String) : HadithEvent
-    data class LoadHadithById(val hadithId: String) : HadithEvent
-    data class LoadHadithByNumber(val bookId: String, val hadithNumber: Int) : HadithEvent
-    data class FilterByGrade(val grade: HadithGrade) : HadithEvent
-    data class ToggleBookmark(val hadithId: String, val bookId: String, val hadithNumber: Int) :
-        HadithEvent
+/** The hadith collection — `Route.HadithHome`. */
+sealed interface HadithCollectionEvent {
+    /** The hadith of the day's bookmark. */
+    data class ToggleBookmark(val hadith: Hadith) : HadithCollectionEvent
+    data object Retry : HadithCollectionEvent
+}
 
-    data class NavigateToHadith(val index: Int) : HadithEvent
-    data class SetFontSize(val size: Float) : HadithEvent
-    data class SetArabicFontSize(val size: Float) : HadithEvent
-    data object ToggleArabic : HadithEvent
-    data object ClearSearch : HadithEvent
-    data object LoadAllBooks : HadithEvent
-    data object LoadBookmarks : HadithEvent
+/** One book's chapters — `Route.HadithBook`, and the `Route.HadithHome` tablet pane. */
+sealed interface HadithChaptersEvent {
+    data class LoadBook(val bookId: String) : HadithChaptersEvent
+}
 
-    /**
-     * Re-runs whichever loads are currently failing.
-     *
-     * One event rather than three because a screen only ever shows its own surface's
-     * error, so "retry what is broken" is unambiguous from where the reader is standing.
-     */
-    data object Retry : HadithEvent
+/**
+ * What the reader opens. Each hadith route states which it is, rather than the screen
+ * inferring it from which strings were empty and whether an id contained an underscore.
+ */
+sealed interface HadithReaderTarget {
+    /** A whole chapter, by its composite `bookId_chapterId` key. */
+    data class Chapter(val chapterId: String) : HadithReaderTarget
+
+    /** A hadith by database id (search, proofs, the hadith of the day), within its chapter. */
+    data class ById(val hadithId: String) : HadithReaderTarget
+
+    /** A hadith as a reader cites it — book plus number in book — as a bookmark stores it. */
+    data class ByNumber(val bookId: String, val hadithNumber: Int) : HadithReaderTarget
+
+    /** Every hadith of one grade, across the collections. */
+    data class ByGrade(val grade: HadithGrade) : HadithReaderTarget
+}
+
+/** The hadith reader — the four hadith reader routes, and the `Route.HadithHome` pane. */
+sealed interface HadithReaderEvent {
+    data class Open(val target: HadithReaderTarget) : HadithReaderEvent
+    data class ToggleBookmark(val hadith: Hadith) : HadithReaderEvent
+
+    /** The pager settled on [index]; a content refresh keeps the reader there. */
+    data class PageSettled(val index: Int) : HadithReaderEvent
+    data object Retry : HadithReaderEvent
 }

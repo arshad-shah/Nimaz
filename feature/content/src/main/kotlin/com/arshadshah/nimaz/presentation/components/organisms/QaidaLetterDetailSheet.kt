@@ -1,8 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
-import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,7 +29,9 @@ import com.arshadshah.nimaz.domain.model.MakhrajArea
 import com.arshadshah.nimaz.domain.model.QaidaLetter
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicText
 import com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.molecules.QaidaLetterForms
 import com.arshadshah.nimaz.presentation.components.molecules.QaidaMakhrajHelper
 import com.arshadshah.nimaz.presentation.theme.NimazCornerRadius
@@ -103,23 +102,17 @@ fun QaidaLetterDetailSheet(
             }
             // Hidden while audio is being regenerated (text-only mode).
             if (audioAvailable) {
-                val playLetterCd = stringResource(R.string.qaida_play_letter)
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.secondary)
-                        .semantics { contentDescription = playLetterCd }
-                        .clickable { onPlay(letter) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    NimazIcon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondary,
-                        iconSize = 28.dp,
-                    )
-                }
+                NimazIconButton(
+                    icon = Icons.Filled.PlayArrow,
+                    onClick = { onPlay(letter) },
+                    contentDescription = stringResource(R.string.qaida_play_letter),
+                    style = NimazIconButtonStyle.FILLED,
+                    size = NimazIconButtonSize.LARGE,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                    ),
+                )
             }
         }
 

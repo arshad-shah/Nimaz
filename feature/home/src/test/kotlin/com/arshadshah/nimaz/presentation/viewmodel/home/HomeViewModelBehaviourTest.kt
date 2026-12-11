@@ -22,7 +22,6 @@ import com.arshadshah.nimaz.domain.repository.FastingRepository
 import com.arshadshah.nimaz.domain.repository.HadithRepository
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.RecordingWidgetRefresher
-import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.buildAnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.buildDuaUseCases
@@ -43,7 +42,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -62,9 +60,8 @@ import org.robolectric.annotation.Config
  * prayer-status writes, and the announcement banner's two records. Between them roughly half
  * the file had never run.
  *
- * The banner tests subscribe to `announcement` first. It is a `WhileSubscribed` flow, so with
- * no collector `announcement.value` is the default and `dismissAnnouncement` returns at its
- * first line — a green test over a ViewModel that did nothing.
+ * The announcement is part of `state`, collected from `init`, so the banner tests need no
+ * subscriber of their own.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -77,7 +74,6 @@ class HomeViewModelBehaviourTest {
     private lateinit var fastingRepository: FastingRepository
     private lateinit var hadithRepository: HadithRepository
     private lateinit var duaRepository: DuaRepository
-    private lateinit var settingsRepository: SettingsRepository
     private val hijriOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
     private val hijriSettings = object : com.arshadshah.nimaz.domain.repository.settings.HijriSettings {
         override val hijriDayOffset: kotlinx.coroutines.flow.Flow<Int> = hijriOffset
@@ -98,7 +94,6 @@ class HomeViewModelBehaviourTest {
         fastingRepository = mockk(relaxed = true)
         hadithRepository = mockk(relaxed = true)
         duaRepository = mockk(relaxed = true)
-        settingsRepository = mockk(relaxed = true)
         announcementRepository = mockk(relaxed = true)
         nextWorshipResolver = mockk(relaxed = true)
         widgets = RecordingWidgetRefresher()
@@ -128,7 +123,7 @@ class HomeViewModelBehaviourTest {
             fastingUseCases = buildFastingUseCases(fastingRepository),
             hadithUseCases = buildHadithUseCases(hadithRepository),
             duaUseCases = buildDuaUseCases(duaRepository),
-            locationSettings = settingsRepository,
+            clock = java.time.Clock.systemDefaultZone(),
             hijriSettings = hijriSettings,
             announcementUseCases = announcementUseCases,
             observeEventCards = buildObserveEventCardsUseCase(announcementUseCases),
@@ -310,46 +305,18 @@ class HomeViewModelBehaviourTest {
     // ── Tracking a prayer from the dashboard ────────────────────────────────────
 
     @Test
-    fun `toggling an untracked prayer records it as prayed and refreshes the widget`() = withScope {
+    fun `recording a prayer writes it and refreshes the widget`() = withScope {
         // The widget is a separate process reading the same rows; without the refresh it keeps
         // showing yesterday's tick until something else happens to update it.
         val viewModel = viewModel()
 
-        viewModel.onEvent(HomeEvent.TogglePrayerStatus(PrayerType.DHUHR))
+        viewModel.onEvent(HomeEvent.SetPrayerStatus(PrayerType.DHUHR, PrayerStatus.PRAYED))
 
         coVerify {
             prayerRepository.updatePrayerStatus(any(), PrayerName.DHUHR, PrayerStatus.PRAYED, any(), false)
         }
+        assertThat(telemetry.prayersTracked).isNotEmpty()
         assertThat(widgets.refreshCount).isAtLeast(1)
-    }
-
-    @Test
-    fun `toggling a prayer that is already prayed takes it back off`() = withScope {
-        every { prayerRepository.getTodayPrayerRecords() } returns
-            flowOf(mapOf(PrayerName.ASR to PrayerStatus.PRAYED))
-        val viewModel = viewModel()
-
-        viewModel.onEvent(HomeEvent.TogglePrayerStatus(PrayerType.ASR))
-
-        coVerify {
-            prayerRepository.updatePrayerStatus(
-                any(), PrayerName.ASR, PrayerStatus.NOT_PRAYED, null, false
-            )
-        }
-    }
-
-    @Test
-    fun `sunrise cannot be tracked, and tapping it records nothing at all`() = withScope {
-        // It is the end of Fajr's window, not a prayer. Logging the tap here is what made the
-        // engagement dashboard count toggles that never happened.
-        val viewModel = viewModel()
-
-        viewModel.onEvent(HomeEvent.TogglePrayerStatus(PrayerType.SUNRISE))
-
-        coVerify(exactly = 0) {
-            prayerRepository.updatePrayerStatus(any(), any(), any(), any(), any())
-        }
-        assertThat(telemetry.prayersTracked).isEmpty()
     }
 
     @Test
@@ -377,7 +344,9 @@ class HomeViewModelBehaviourTest {
     }
 
     @Test
-    fun `sunrise cannot be given an explicit status either`() = withScope {
+    fun `sunrise cannot be given a status, and tapping it records nothing at all`() = withScope {
+        // It is the end of Fajr's window, not a prayer. Logging the tap here is what made the
+        // engagement dashboard count toggles that never happened.
         val viewModel = viewModel()
 
         viewModel.onEvent(HomeEvent.SetPrayerStatus(PrayerType.SUNRISE, PrayerStatus.PRAYED))
@@ -385,6 +354,7 @@ class HomeViewModelBehaviourTest {
         coVerify(exactly = 0) {
             prayerRepository.updatePrayerStatus(any(), any(), any(), any(), any())
         }
+        assertThat(telemetry.prayersTracked).isEmpty()
     }
 
     // ── The announcement banner ─────────────────────────────────────────────────
@@ -392,7 +362,6 @@ class HomeViewModelBehaviourTest {
     @Test
     fun `dismissing an announcement dismisses it once and records that it happened`() = withScope {
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
         announcements.value = announcement()
 
         viewModel.onEvent(HomeEvent.DismissAnnouncement)
@@ -402,7 +371,6 @@ class HomeViewModelBehaviourTest {
             telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementDismissed>()
                 .map { it.id }
         ).contains("a1")
-        collector.cancel()
     }
 
     /**
@@ -412,7 +380,6 @@ class HomeViewModelBehaviourTest {
     @Test
     fun `dismissing a celebration card dismisses that celebration`() = withScope {
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
         announcements.value = announcement(type = AnnouncementType.CELEBRATION)
 
         viewModel.onEvent(HomeEvent.DismissCelebration("a1"))
@@ -422,7 +389,6 @@ class HomeViewModelBehaviourTest {
             telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementDismissed>()
                 .map { it.id }
         ).containsExactly("a1")
-        collector.cancel()
     }
 
     @Test
@@ -439,7 +405,6 @@ class HomeViewModelBehaviourTest {
         // The ViewModel owns no NavController by design; recording the click and navigating
         // are deliberately two different owners, and only one of them is testable here.
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
         announcements.value = announcement(ctaLabel = "Read it", route = "settings")
 
         viewModel.onEvent(HomeEvent.AnnouncementCtaClicked)
@@ -447,7 +412,6 @@ class HomeViewModelBehaviourTest {
         assertThat(
             telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementCtaClicked>()
         ).isNotEmpty()
-        collector.cancel()
     }
 
     @Test
@@ -462,26 +426,22 @@ class HomeViewModelBehaviourTest {
     @Test
     fun `an announcement is recorded as shown once, not on every re-emission`() = withScope {
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
 
         announcements.value = announcement()
         announcements.value = announcement()
         announcements.value = announcement()
 
         assertThat(telemetry.announcementsShown.count { it.id == "a1" }).isEqualTo(1)
-        collector.cancel()
     }
 
     @Test
     fun `a celebration is kept out of the banner, because it renders as a card`() = withScope {
         // Showing it in both places double-renders the same occasion on one screen.
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
 
         announcements.value = announcement(type = AnnouncementType.CELEBRATION)
 
-        assertThat(viewModel.announcement.value.announcement).isNull()
-        collector.cancel()
+        assertThat(viewModel.state.value.announcement).isNull()
     }
 
     @Test
@@ -489,24 +449,43 @@ class HomeViewModelBehaviourTest {
         // A button that goes nowhere is worse than no button: the reader taps it and nothing
         // happens, with no way to tell whether the app or the announcement is broken.
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
 
         announcements.value = announcement(ctaLabel = "Go", route = "not-a-real-route")
 
-        assertThat(viewModel.announcement.value.announcement).isNotNull()
-        assertThat(viewModel.announcement.value.showCta).isFalse()
-        collector.cancel()
+        assertThat(viewModel.state.value.announcement).isNotNull()
+        assertThat(viewModel.state.value.showAnnouncementCta).isFalse()
+    }
+
+    @Test
+    fun `a CTA whose route resolves is offered`() = withScope {
+        val viewModel = viewModel()
+
+        announcements.value = announcement(ctaLabel = "Read it", route = "https://example.org/notes")
+
+        assertThat(viewModel.state.value.showAnnouncementCta).isTrue()
+    }
+
+    @Test
+    fun `a rejected route is reported once, not on every re-emission`() = withScope {
+        // The announcement store re-emits whenever anything in it changes; the dashboard
+        // should count one bad payload once.
+        viewModel()
+
+        announcements.value = announcement(ctaLabel = "Go", route = "not-a-real-route")
+        announcements.value = announcement(ctaLabel = "Go again", route = "not-a-real-route")
+
+        assertThat(
+            telemetry.calls.filterIsInstance<com.arshadshah.nimaz.core.monitoring.TelemetryCall.AnnouncementRouteRejected>()
+        ).hasSize(1)
     }
 
     @Test
     fun `an announcement with no CTA label never offers one`() = withScope {
         val viewModel = viewModel()
-        val collector = launch { viewModel.announcement.collect { } }
 
         announcements.value = announcement(ctaLabel = null, route = "settings")
 
-        assertThat(viewModel.announcement.value.showCta).isFalse()
-        collector.cancel()
+        assertThat(viewModel.state.value.showAnnouncementCta).isFalse()
     }
 
     // ── Permissions ─────────────────────────────────────────────────────────────

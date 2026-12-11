@@ -83,7 +83,6 @@ class HomePrayerCardTest {
                 prayers = prayers,
                 onSettingsClick = { settingsClicks++ },
                 onTrackerClick = { trackerClicks++ },
-                onTogglePrayer = {},
                 onSetPrayerStatus = { type, status -> setStatuses += type to status },
             )
         }

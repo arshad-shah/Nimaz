@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onFirst
@@ -24,7 +25,6 @@ import com.arshadshah.nimaz.presentation.components.organisms.WorshipCardUi
 import com.arshadshah.nimaz.presentation.model.DailyDua
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.viewmodel.UiError
-import com.arshadshah.nimaz.presentation.viewmodel.home.AnnouncementUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeEvent
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel
@@ -64,12 +64,10 @@ class HomeScreenTest {
     val composeRule = createComponentComposeRule()
 
     private val state = MutableStateFlow(HomeUiState(isLoading = false))
-    private val announcement = MutableStateFlow(AnnouncementUiState())
     private val events = mutableListOf<HomeEvent>()
 
     private val viewModel: HomeViewModel = mockk(relaxed = true) {
         every { this@mockk.state } returns this@HomeScreenTest.state
-        every { this@mockk.announcement } returns this@HomeScreenTest.announcement
         every { onEvent(any()) } answers { events += firstArg<HomeEvent>() }
     }
 
@@ -79,16 +77,10 @@ class HomeScreenTest {
         composeRule.setThemedContent {
             HomeScreen(
                 onNavigateToAlKahf = { navigated += "alkahf" },
-                onNavigateToHadith = { navigated += "hadith" },
                 onNavigateToDua = { navigated += "dua:$it" },
-                onNavigateToTasbih = { navigated += "tasbih" },
-                onNavigateToCalendar = { navigated += "calendar" },
-                onNavigateToFasting = { navigated += "fasting" },
-                onNavigateToZakat = { navigated += "zakat" },
                 onNavigateToPrayerTracker = { navigated += "tracker" },
                 onNavigateToSettings = { navigated += "settings" },
                 onNavigateToPrayerSettings = { navigated += "prayerSettings" },
-                onNavigateToPrayerTimes = { navigated += "prayerTimes" },
                 onOpenHadith = { navigated += "openHadith:$it" },
                 onOpenAnnouncementRoute = { navigated += "route:$it" },
                 onOpenWorship = { navigated += "worship:${it.key}" },
@@ -154,11 +146,8 @@ class HomeScreenTest {
                 timeSource = { fakeNow },
             ) {
                 HomeScreen(
-                    onNavigateToAlKahf = {}, onNavigateToHadith = {}, onNavigateToDua = {},
-                    onNavigateToTasbih = {}, onNavigateToCalendar = {}, onNavigateToFasting = {},
-                    onNavigateToZakat = {}, onNavigateToPrayerTracker = {},
-                    onNavigateToSettings = {}, onNavigateToPrayerSettings = {},
-                    onNavigateToPrayerTimes = {}, onOpenHadith = {},
+                    onNavigateToAlKahf = {}, onNavigateToDua = {}, onNavigateToPrayerTracker = {},
+                    onNavigateToSettings = {}, onNavigateToPrayerSettings = {}, onOpenHadith = {},
                     onOpenAnnouncementRoute = {}, onOpenWorship = {},
                     viewModel = viewModel,
                 )
@@ -293,10 +282,9 @@ class HomeScreenTest {
 
     @Test
     fun `an announcement renders in the banner slot alongside the warnings`() {
-        state.value = loadedState()
-        announcement.value = AnnouncementUiState(
+        state.value = loadedState().copy(
             announcement = announcement(type = AnnouncementType.CHANGELOG),
-            showCta = false,
+            showAnnouncementCta = false,
         )
 
         setContent()
@@ -309,14 +297,13 @@ class HomeScreenTest {
         // Two things have to happen, and they are easy to get half-right: the analytics event
         // and the navigation. A CTA that navigates without recording looks fine and reports
         // nothing; one that records without navigating looks broken.
-        state.value = loadedState()
-        announcement.value = AnnouncementUiState(
+        state.value = loadedState().copy(
             announcement = announcement(
                 type = AnnouncementType.CHANGELOG,
                 ctaLabel = "See it",
                 route = "settings",
             ),
-            showCta = true,
+            showAnnouncementCta = true,
         )
 
         setContent()
@@ -327,15 +314,38 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `a dismissable announcement's X dismisses the banner's announcement`() {
+        state.value = loadedState().copy(
+            announcement = announcement(type = AnnouncementType.PRIVACY).copy(dismissable = true),
+        )
+
+        setContent()
+        composeRule.onNodeWithContentDescription(string(R.string.cd_dismiss)).performClick()
+
+        assertThat(events).contains(HomeEvent.DismissAnnouncement)
+    }
+
+    @Test
+    fun `an announcement that cannot be dismissed offers no X`() {
+        state.value = loadedState().copy(
+            announcement = announcement(type = AnnouncementType.FEATURE).copy(dismissable = false),
+        )
+
+        setContent()
+
+        composeRule.onNodeWithText("What's new").assertExists()
+        composeRule.onNodeWithContentDescription(string(R.string.cd_dismiss)).assertDoesNotExist()
+    }
+
+    @Test
     fun `an announcement with no CTA shown never offers the button`() {
-        state.value = loadedState()
-        announcement.value = AnnouncementUiState(
+        state.value = loadedState().copy(
             announcement = announcement(
                 type = AnnouncementType.CHANGELOG,
                 ctaLabel = "See it",
                 route = "settings",
             ),
-            showCta = false,
+            showAnnouncementCta = false,
         )
 
         setContent()
@@ -379,6 +389,18 @@ class HomeScreenTest {
             .performScrollToNode(hasText(string(R.string.home_also_today)))
 
         composeRule.onNodeWithText(string(R.string.dua_of_the_moment)).assertExists()
+    }
+
+    @Test
+    fun `tapping the hadith of the day opens that exact hadith`() {
+        state.value = loadedState().copy(dailyHadith = "Actions are by intentions.", dailyHadithId = "bukhari-1")
+
+        setContent()
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(string(R.string.hadith_of_the_day)))
+        composeRule.onNodeWithText(string(R.string.hadith_of_the_day)).performClick()
+
+        assertThat(navigated).contains("openHadith:bukhari-1")
     }
 
     @Test
@@ -429,6 +451,27 @@ class HomeScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.notifications_disabled_title)).assertExists()
+    }
+
+    /**
+     * The tablet drew the announcement in its own banner above a separate warning carousel, while
+     * its comment claimed it shared the phone's banner path. It does now: one queue, one slot.
+     */
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp")
+    fun `the tablet queues an announcement ahead of the warnings in the same slot`() {
+        state.value = loadedState(hasNotificationPermission = false).copy(
+            announcement = announcement(type = AnnouncementType.CHANGELOG),
+        )
+
+        setContent()
+
+        composeRule.onNodeWithText("What's new").assertExists()
+        composeRule.onNodeWithText(string(R.string.notifications_disabled_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Application>()
+                .getString(R.string.home_n_more_banners, 1)
+        ).assertExists()
     }
 
     @Test

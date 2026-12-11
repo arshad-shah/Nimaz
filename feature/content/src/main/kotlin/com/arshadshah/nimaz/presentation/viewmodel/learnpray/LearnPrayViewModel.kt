@@ -2,7 +2,7 @@ package com.arshadshah.nimaz.presentation.viewmodel.learnpray
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.arshadshah.nimaz.data.audio.PrayerAudioManager
+import com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback
 import com.arshadshah.nimaz.presentation.model.PrayerFigure
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 @HiltViewModel
 class LearnPrayViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
-    private val audioManager: PrayerAudioManager,
+    private val audioManager: PrayerAudioPlayback,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
         LearnPrayUiState(
@@ -26,19 +26,21 @@ class LearnPrayViewModel @Inject constructor(
     val audioState = audioManager.state
 
     fun onEvent(event: LearnPrayEvent) {
-        when (event) {
-            is LearnPrayEvent.ToggleAudio -> { audioManager.toggle(event.clip); return }
-            LearnPrayEvent.StopAudio -> { audioManager.stop(); return }
-            else -> audioManager.stop()
-        }
         val current = mutableState.value
-        val next = when (event) {
-            LearnPrayEvent.Next -> current.copy(page = (current.page + 1).coerceAtMost(LearnPrayUiState.STEP_COUNT))
-            LearnPrayEvent.Previous -> current.copy(page = (current.page - 1).coerceAtLeast(-1))
-            LearnPrayEvent.Restart -> current.copy(page = -1)
-            is LearnPrayEvent.SelectFigure -> current.copy(figure = event.figure)
-            is LearnPrayEvent.ToggleAudio, LearnPrayEvent.StopAudio -> current
+        when (event) {
+            is LearnPrayEvent.ToggleAudio -> audioManager.toggle(event.clip)
+            LearnPrayEvent.StopAudio -> audioManager.stop()
+            LearnPrayEvent.Next ->
+                move(current.copy(page = (current.page + 1).coerceAtMost(LearnPrayUiState.STEP_COUNT)))
+            LearnPrayEvent.Previous -> move(current.copy(page = (current.page - 1).coerceAtLeast(-1)))
+            LearnPrayEvent.Restart -> move(current.copy(page = -1))
+            is LearnPrayEvent.SelectFigure -> move(current.copy(figure = event.figure))
         }
+    }
+
+    /** Any move through the lesson stops the recitation; it never auto-advances. */
+    private fun move(next: LearnPrayUiState) {
+        audioManager.stop()
         savedStateHandle[PAGE_KEY] = next.page
         savedStateHandle[FIGURE_KEY] = next.figure.name
         mutableState.value = next

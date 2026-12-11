@@ -18,12 +18,12 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.Dua
 import com.arshadshah.nimaz.domain.model.DuaCategory
 import com.arshadshah.nimaz.domain.model.DuaOccasion
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCategoryUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaEvent
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaFavoritesUiState
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListUiState
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -61,25 +61,23 @@ class AdaptiveDuaScreenTest {
     private val collectionState = MutableStateFlow(
         DuaCollectionUiState(
             categories = listOf(morning, evening),
-            filteredCategories = listOf(morning, evening),
             isLoading = false,
         )
     )
     private val categoryState = MutableStateFlow(
-        DuaCategoryUiState(category = morning, duas = listOf(wakingDua), isLoading = false)
+        DuaListUiState(category = morning, duas = listOf(wakingDua), isLoading = false)
     )
     private val readerState = MutableStateFlow(
         DuaReaderUiState(duas = listOf(wakingDua), isLoading = false)
     )
-    private val events = mutableListOf<DuaEvent>()
-
-    private val viewModel: DuaViewModel = mockk(relaxed = true) {
-        every { this@mockk.collectionState } returns this@AdaptiveDuaScreenTest.collectionState
-        every { this@mockk.categoryState } returns this@AdaptiveDuaScreenTest.categoryState
-        every { this@mockk.readerState } returns this@AdaptiveDuaScreenTest.readerState
-        every { favoritesState } returns MutableStateFlow(DuaFavoritesUiState(isLoading = false))
-        every { onEvent(any()) } answers { events += firstArg<DuaEvent>() }
-        every { isDuaFavorite(any()) } returns flowOf(false)
+    private val collectionViewModel: DuaCollectionViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveDuaScreenTest.collectionState
+    }
+    private val listViewModel: DuaListViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveDuaScreenTest.categoryState
+    }
+    private val readerViewModel: DuaReaderViewModel = mockk(relaxed = true) {
+        every { state } returns this@AdaptiveDuaScreenTest.readerState
     }
 
     private val navigated = mutableListOf<Route>()
@@ -178,7 +176,9 @@ class AdaptiveDuaScreenTest {
 
     private fun seededOwner(): ViewModelStoreOwner {
         val store = ViewModelStore()
-        seed(store, DuaViewModel::class.java, viewModel)
+        seed(store, DuaCollectionViewModel::class.java, collectionViewModel)
+        seed(store, DuaListViewModel::class.java, listViewModel)
+        seed(store, DuaReaderViewModel::class.java, readerViewModel)
         return object : ViewModelStoreOwner {
             override val viewModelStore: ViewModelStore = store
         }

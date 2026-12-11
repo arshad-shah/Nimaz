@@ -734,7 +734,6 @@
     <string name="grade_daif">Da\'if</string>
     <string name="grade_mawdu">Mawdu\'</string>
     <string name="fasting_logged">Enregistré</string>
-    <string name="fasting_not_logged">Non enregistré</string>
     <string name="notifications_disabled_subtitle">Les rappels de prière ne s\'afficheront pas</string>
     <string name="location_permission_subtitle">Nécessaire pour des horaires précis</string>
     <string name="battery_optimization_subtitle">Les alarmes peuvent être retardées</string>
@@ -1479,7 +1478,6 @@
     <string name="zakat_a11y_stat_format">%1$s, %2$s</string>
     <string name="zakat_a11y_plinth_status_format">%1$s, %2$s, %3$s</string>
     <string name="cd_edit_time">Modifier l\'heure</string>
-    <string name="cd_dismiss_announcement">Fermer l\'annonce</string>
     <string name="cd_page_read">Page lue</string>
     <string name="cd_mark_page_as_read">Marquer la page comme lue</string>
     <string name="cd_mark_page_unread">Marquer la page comme non lue</string>
@@ -1507,7 +1505,6 @@
         <item quantity="many">%1$d restantes</item>
         <item quantity="other">%1$d restantes</item>
     </plurals>
-    <string name="prayer_times_all_done_today">tout est fait pour aujourd\'hui</string>
     <plurals name="prayer_times_passed_upcoming_format">
         <item quantity="one">%1$d passée · %2$d restante</item>
         <item quantity="many">%1$d passées · %2$d restantes</item>

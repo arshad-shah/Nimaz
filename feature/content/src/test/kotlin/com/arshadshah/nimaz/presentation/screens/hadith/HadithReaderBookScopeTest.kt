@@ -9,7 +9,8 @@ import com.arshadshah.nimaz.domain.model.HadithGrade
 import com.arshadshah.nimaz.domain.repository.HadithRepository
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
 import com.arshadshah.nimaz.domain.usecase.buildHadithUseCases
-import com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
+import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -29,7 +30,7 @@ import org.robolectric.annotation.Config
  * On device, "Sahih Muslim · Chapter 1" read "1 / 1003" and showed Bukhari 299: the title came
  * from the chapter's book while the hadiths came from every book's chapter 0. The query is fixed
  * and tested in `:core:data` (`HadithChapterScopeTest`, and against the shipped database in
- * `HadithChaptersMatchShippedDbTest`); this drives the real [HadithViewModel] and screen over a
+ * `HadithChaptersMatchShippedDbTest`); this drives the real [HadithReaderViewModel] and screen over a
  * repository of the same shape — chapter 0 in two books, Bukhari's holding 311 as it does in the
  * shipped data — and checks that everything on screen agrees about which book it is.
  */
@@ -47,7 +48,7 @@ class HadithReaderBookScopeTest {
         )
     )
 
-    private fun viewModel() = HadithViewModel(
+    private fun viewModel() = HadithReaderViewModel(
         buildHadithUseCases(repository),
         mockk<HadithDisplaySettings>(relaxed = true) {
             every { hadithArabicFont } returns flowOf("amiri")
@@ -61,12 +62,11 @@ class HadithReaderBookScopeTest {
         RecordingTelemetry(),
     )
 
-    private fun open(bookId: String, chapterId: String): HadithViewModel {
+    private fun open(chapterId: String): HadithReaderViewModel {
         val vm = viewModel()
         composeRule.setThemedContent {
             HadithReaderScreen(
-                bookId = bookId,
-                chapterId = chapterId,
+                target = HadithReaderTarget.Chapter(chapterId),
                 onNavigateBack = {},
                 viewModel = vm,
             )
@@ -77,29 +77,29 @@ class HadithReaderBookScopeTest {
 
     @Test
     fun `Bukhari's first chapter is titled, cited and counted as Bukhari`() {
-        val vm = open(bookId = "1", chapterId = "1_0")
+        val vm = open(chapterId = "1_0")
 
         composeRule.onNodeWithText("Sahih al-Bukhari").assertExists()
         composeRule.onNodeWithText("Bukhari 299").assertExists()
         composeRule.onNodeWithText("1 / 311").assertExists()
-        assertThat(vm.readerState.value.hadiths.map { it.bookId }.toSet()).containsExactly("1")
+        assertThat(vm.state.value.hadiths.map { it.bookId }.toSet()).containsExactly("1")
     }
 
     @Test
     fun `Muslim's first chapter is titled, cited and counted as Muslim`() {
-        val vm = open(bookId = "2", chapterId = "2_0")
+        val vm = open(chapterId = "2_0")
 
         composeRule.onNodeWithText("Sahih Muslim").assertExists()
         composeRule.onNodeWithText("Muslim 128").assertExists()
         composeRule.onNodeWithText("1 / 344").assertExists()
         composeRule.onNodeWithText("Bukhari 299").assertDoesNotExist()
-        assertThat(vm.readerState.value.book?.id).isEqualTo("2")
-        assertThat(vm.readerState.value.hadiths.map { it.bookId }.toSet()).containsExactly("2")
+        assertThat(vm.state.value.book?.id).isEqualTo("2")
+        assertThat(vm.state.value.hadiths.map { it.bookId }.toSet()).containsExactly("2")
     }
 
     @Test
     fun `the subtitle numbers chapter 0 as the chapter list does`() {
-        open(bookId = "2", chapterId = "2_0")
+        open(chapterId = "2_0")
 
         // The chapter list shows chapter_id 0 as its first chapter; so does the reader.
         composeRule.onNodeWithText("Chapter 1").assertExists()
