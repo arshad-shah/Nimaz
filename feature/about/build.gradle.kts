@@ -106,7 +106,6 @@ dependencies {
 
     // "Rate this app" opens the Play in-app review flow directly from the More menu.
     implementation(libs.app.review)
-    implementation(libs.app.review.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.google.truth)
