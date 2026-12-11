@@ -67,6 +67,7 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
             onOpenSubjects = { surah ->
                 navController.navigate(Route.SurahSubjects(surah))
             },
+            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
         )
     }
 

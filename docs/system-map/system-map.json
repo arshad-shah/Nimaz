@@ -6873,6 +6873,8 @@
      }
     ],
     "screens": [
+     "BrowseRecitationPlayer",
+     "QuranBrowseScreen",
      "QuranHomeScreen",
      "QuranReaderScreen",
      "SurahInfoSheetHost"
@@ -9766,7 +9768,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6679,
+   "lines": 6685,
    "manifest": {
     "components": 8,
     "present": true
@@ -9903,7 +9905,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 135,
-   "lines": 13327,
+   "lines": 13335,
    "manifest": {
     "components": 0,
     "present": false
@@ -10119,8 +10121,8 @@
    },
    "dir": "feature/quran",
    "kind": "feature",
-   "ktFiles": 86,
-   "lines": 23835,
+   "ktFiles": 87,
+   "lines": 24041,
    "manifest": {
     "components": 0,
     "present": false
