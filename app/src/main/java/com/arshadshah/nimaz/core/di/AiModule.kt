@@ -4,8 +4,6 @@ import android.content.Context
 import com.arshadshah.nimaz.BuildConfig
 import com.arshadshah.nimaz.data.ai.AiApiClient
 import com.arshadshah.nimaz.data.ai.IntegrityTokenProvider
-import com.arshadshah.nimaz.data.repository.AiRepositoryImpl
-import com.arshadshah.nimaz.domain.repository.AiRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -79,8 +77,4 @@ object AiModule {
         cloudProjectNumber = BuildConfig.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER,
         isDebugBuild = BuildConfig.DEBUG,
     )
-
-    @Provides
-    @Singleton
-    fun provideAiRepository(impl: AiRepositoryImpl): AiRepository = impl
 }

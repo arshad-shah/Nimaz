@@ -282,6 +282,20 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   ViewModel to anchor them through `TodayProvider`. **Detect a regression:**
   `grep -rn "= LocalDate.now()" app/src/main --include='*UiState.kt'` — must be empty. (The
   bare name still appears in those files' KDoc, explaining why the parameter is required.)
+- [x] ~~**A `@Provides` passthrough for an implementation `:app` does not own.**
+  `AnnouncementModule` provided `AnnouncementRepository` from `AnnouncementRepositoryImpl`
+  (`:core:data`) plus two use cases that read nothing from `:app`, and `AiModule` provided
+  `AiRepository` from `AiRepositoryImpl` — rule 5 broken in its most harmless-looking shape.~~
+  **Resolved** (launch/navigation audit after #675): the repositories are `@Binds` in
+  `DataBindingsModule`, the use cases `@Provides` in `UseCaseModule`; `:app` keeps only the
+  `BuildConfig`-pinned providers. **Detect a regression:**
+  `grep -rn "Impl): [A-Za-z]* = impl" app/src/main --include='*Module.kt'` — must be empty.
+- [x] ~~**`catch (e: Exception)` that swallows cancellation inside a launched block.**
+  `OnboardingViewModel` caught `CancellationException` with everything else, so leaving the
+  screen reported a failure and raised an error on a screen nobody was looking at.~~
+  **Resolved** there (it rethrows first); `launchSafely` itself already rethrows. **Detect:**
+  `grep -rn "catch (e: Exception)" --include='*ViewModel.kt' feature core` and check each site
+  either rethrows `CancellationException` first or wraps only non-suspending code.
 - [ ] **God ViewModels / mega-state:** a single VM owning many unrelated `StateFlow`s is fine for
   distinct sub-screens (house style), but watch for one VM serving several *features*.
 - [ ] **`!!` and unsafe casts** on domain/data boundaries — prefer safe mapping + defaults (see
