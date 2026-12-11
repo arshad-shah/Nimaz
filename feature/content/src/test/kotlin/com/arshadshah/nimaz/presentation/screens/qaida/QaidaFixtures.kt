@@ -12,8 +12,8 @@ import com.arshadshah.nimaz.domain.model.QaidaLetter
 import com.arshadshah.nimaz.domain.model.QaidaLine
 import com.arshadshah.nimaz.domain.model.QaidaLineContent
 import com.arshadshah.nimaz.domain.model.TokenType
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
-import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
 import com.arshadshah.nimaz.domain.usecase.QaidaLessonReview
 import com.arshadshah.nimaz.presentation.viewmodel.content.QaidaCelebration
 import com.arshadshah.nimaz.presentation.viewmodel.content.QaidaDownloadState
@@ -170,7 +170,7 @@ internal class QaidaScreenHarness(
     val celebration = MutableStateFlow<QaidaCelebration?>(null)
     val letters = MutableStateFlow<List<QaidaLetter>>(emptyList())
     val cacheBytes = MutableStateFlow(0L)
-    var resume: Int? = null
+    val resume = MutableStateFlow<Int?>(null)
 
     val viewModel: QaidaReaderViewModel = mockk(relaxed = true) {
         every { this@mockk.settings } returns this@QaidaScreenHarness.settings
@@ -185,7 +185,7 @@ internal class QaidaScreenHarness(
         every { this@mockk.celebration } returns this@QaidaScreenHarness.celebration
         every { this@mockk.letters } returns this@QaidaScreenHarness.letters
         every { this@mockk.cacheBytes } returns this@QaidaScreenHarness.cacheBytes
-        every { resumeCell(any()) } answers { resume }
+        every { resumeCellId } returns resume
         every { onEvent(any()) } answers {
             val event = firstArg<QaidaReaderEvent>()
             events += event

@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +82,7 @@ fun QaidaReaderScreen(
     onOpenLesson: (Int) -> Unit = { viewModel.onEvent(QaidaReaderEvent.SelectLesson(it)) },
 ) {
     LaunchedEffect(lessonId) { viewModel.onEvent(QaidaReaderEvent.SelectLesson(lessonId)) }
-    DisposableEffect(Unit) { onDispose { viewModel.onEvent(QaidaReaderEvent.StopAudio) } }
+    // Fires on pause and on leaving composition alike, so audio never outlives the screen.
     LifecycleResumeEffect(Unit) {
         onPauseOrDispose { viewModel.onEvent(QaidaReaderEvent.StopAudio) }
     }
@@ -99,6 +98,7 @@ fun QaidaReaderScreen(
     val celebration by viewModel.celebration.collectAsStateWithLifecycle()
     val letters by viewModel.letters.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val resumeCellId by viewModel.resumeCellId.collectAsStateWithLifecycle()
 
     val lesson = content?.takeIf { it.lesson.id == activeId }
     val cells = remember(lesson) { lesson?.lines?.flatMap { it.cells }.orEmpty() }
@@ -112,15 +112,14 @@ fun QaidaReaderScreen(
     // "Keep going" opens where the child left off: scroll to the line of the last cell read.
     LaunchedEffect(lesson?.lesson?.id) {
         val current = lesson ?: return@LaunchedEffect
-        val resume = viewModel.resumeCell(current.lesson.id) ?: state?.lastCellId ?: return@LaunchedEffect
+        val resume = resumeCellId ?: state?.lastCellId ?: return@LaunchedEffect
         val line = current.lines.indexOfFirst { l -> l.cells.any { it.id == resume } }
         if (line > 0) listState.scrollToItem(line + HEADER_ITEMS)
     }
 
     fun openAt(cell: QaidaCell?) {
-        viewModel.onEvent(QaidaReaderEvent.StopAudio)
+        viewModel.onEvent(QaidaReaderEvent.OpenCell(cell))
         openCellId = cell?.id
-        cell?.let(viewModel::savePosition)
     }
 
     BackHandler(celebration != null) { viewModel.onEvent(QaidaReaderEvent.DismissCelebration) }

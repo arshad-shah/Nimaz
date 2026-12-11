@@ -1,14 +1,12 @@
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.arshadshah.nimaz.presentation.viewmodel.content
 
 import app.cash.turbine.test
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
-import com.arshadshah.nimaz.data.audio.QaidaAudioManager
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
-import com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore
-import com.arshadshah.nimaz.data.qaida.QaidaJourneyStore
-import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository
+import com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository
+import com.arshadshah.nimaz.domain.repository.QaidaPlayback
 import com.arshadshah.nimaz.domain.model.LessonStatus
 import com.arshadshah.nimaz.domain.model.QaidaCourseProgress
 import com.arshadshah.nimaz.domain.model.QaidaLessonState
@@ -51,12 +49,9 @@ import org.junit.Test
  * The reader's journey and lesson-audio wiring: resume positions, learning settings, the
  * per-lesson audio download and the events that drive them.
  *
- * `QaidaReaderViewModelTest` and `QaidaCourseWalkTest` build the ViewModel **without** a
- * [QaidaJourneyStore] or a [QaidaLessonAudioStore] — both are optional constructor parameters —
- * so every `journey?.` and `lessonAudio?.` call in it only ever took its null side, and the
- * practice, settings and audio-cache events were never sent at all. That is what this
- * suite covers, against both a present and an absent store, because the app always has one and
- * a preview or test never does.
+ * The three engines are ports (`QaidaPlayback`, `QaidaLessonAudioRepository`,
+ * `QaidaJourneyRepository`), mocked here. They used to be concrete classes, two of them
+ * nullable so a test could leave them out — which gave the ViewModel a second code path.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class QaidaReaderJourneyTest {
@@ -68,11 +63,11 @@ class QaidaReaderJourneyTest {
     private lateinit var markCellHeard: MarkCellHeardUseCase
     private lateinit var resetProgress: ResetQaidaProgressUseCase
     private lateinit var useCases: QaidaUseCases
-    private lateinit var audioManager: QaidaAudioManager
+    private lateinit var audioManager: QaidaPlayback
     private lateinit var completions: MutableSharedFlow<String>
-    private lateinit var journey: QaidaJourneyStore
+    private lateinit var journey: QaidaJourneyRepository
     private lateinit var journeySettings: MutableStateFlow<QaidaLearningSettings>
-    private lateinit var lessonAudio: QaidaLessonAudioStore
+    private lateinit var lessonAudio: QaidaLessonAudioRepository
     private lateinit var withStoresVm: QaidaReaderViewModel
 
     private val content = qaidaLessonContent(lessonId = 1)
@@ -117,9 +112,7 @@ class QaidaReaderJourneyTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun withStores() =
-        QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry(), lessonAudio, journey)
-
-    private fun withoutStores() = QaidaReaderViewModel(useCases, audioManager, RecordingTelemetry())
+        QaidaReaderViewModel(useCases, audioManager, lessonAudio, journey, RecordingTelemetry())
 
     /** Opens lesson 1 and keeps [QaidaReaderViewModel.lessonContent] hot, as the screen does. */
     private fun TestScope.openLessonOne(vm: QaidaReaderViewModel) {
@@ -151,36 +144,39 @@ class QaidaReaderJourneyTest {
         assertThat(vm.settings.value).isEqualTo(QaidaLearningSettings(showTransliteration = false, slowPlayback = false))
     }
 
-    @Test
-    fun `without a journey store the toggles still apply for the session`() = runTest {
-        val vm = withoutStores()
-        assertThat(vm.settings.value).isEqualTo(QaidaLearningSettings())
-
-        vm.onEvent(QaidaReaderEvent.SetSlow(true))
-        vm.onEvent(QaidaReaderEvent.SetTransliteration(false))
-
-        assertThat(vm.settings.value).isEqualTo(QaidaLearningSettings(showTransliteration = false, slowPlayback = true))
-        verify { audioManager.setSlow(true) }
-    }
-
     // ── Where the learner is ─────────────────────────────────────────────────
 
     @Test
-    fun `without a journey nothing is resumed and saving a position is a safe no-op`() = runTest {
-        val vm = withoutStores()
-
-        assertThat(vm.resumeCell(1)).isNull()
-        vm.savePosition(alif)
-        vm.onEvent(QaidaReaderEvent.CellTapped(alif))
-        verify { audioManager.play(alif.audioKey) }
-    }
-
-    @Test
-    fun `resume is answered by the journey`() = runTest {
+    fun `opening a lesson reads where it was left off from the journey`() = runTest {
         every { journey.resumeCell(1) } returns 2
         val vm = withStores()
 
-        assertThat(vm.resumeCell(1)).isEqualTo(2)
+        vm.onEvent(QaidaReaderEvent.SelectLesson(1))
+
+        assertThat(vm.resumeCellId.value).isEqualTo(2)
+    }
+
+    @Test
+    fun `moving the cell sheet stops the audio and keeps the place, and closing it keeps it`() =
+        runTest {
+            val vm = withStores()
+
+            vm.onEvent(QaidaReaderEvent.OpenCell(alif))
+            vm.onEvent(QaidaReaderEvent.OpenCell(null))
+
+            verify(exactly = 2) { audioManager.stop() }
+            verify(exactly = 1) { journey.setResume(1, alif.id) }
+        }
+
+    @Test
+    fun `the settings sheet measures the recordings cache`() = runTest {
+        coEvery { lessonAudio.sizeBytes() } returns 512L
+        val vm = withStores()
+
+        vm.onEvent(QaidaReaderEvent.MeasureCache)
+        advanceUntilIdle()
+
+        assertThat(vm.cacheBytes.value).isEqualTo(512L)
     }
 
     @Test
@@ -217,17 +213,6 @@ class QaidaReaderJourneyTest {
     }
 
     @Test
-    fun `practice without a journey store still credits the cell`() = runTest {
-        val vm = withoutStores()
-        openLessonOne(vm)
-
-        vm.onEvent(QaidaReaderEvent.PractisedCell(alif))
-        advanceUntilIdle()
-
-        coVerify { markCellHeard.markPractised(1, alif.id, any()) }
-    }
-
-    @Test
     fun `practice reported for a lesson that is no longer open is ignored`() = runTest {
         val vm = withStores()
         openLessonOne(vm)
@@ -257,7 +242,7 @@ class QaidaReaderJourneyTest {
 
     @Test
     fun `stop audio stops the player`() = runTest {
-        val vm = withoutStores()
+        val vm = withStores()
 
         vm.onEvent(QaidaReaderEvent.StopAudio)
 
@@ -297,16 +282,6 @@ class QaidaReaderJourneyTest {
     }
 
     @Test
-    fun `without a lesson audio store a lesson is simply not ready and the cache is empty`() = runTest {
-        val vm = withoutStores()
-
-        openLessonOne(vm)
-
-        assertThat(vm.download.value).isEqualTo(QaidaDownloadState(ready = false))
-        assertThat(vm.cacheBytes.value).isEqualTo(0L)
-    }
-
-    @Test
     fun `retry re-downloads the open lesson, bypassing the cache`() = runTest {
         coEvery { lessonAudio.prepare(any(), any(), any()) } returns false
         val vm = withStores()
@@ -342,17 +317,6 @@ class QaidaReaderJourneyTest {
 
         coVerify { lessonAudio.clear() }
         verify(atLeast = 1) { audioManager.stop() }
-        assertThat(vm.download.value).isEqualTo(QaidaDownloadState())
-        assertThat(vm.cacheBytes.value).isEqualTo(0L)
-    }
-
-    @Test
-    fun `clearing audio without a store still resets the state`() = runTest {
-        val vm = withoutStores()
-
-        vm.onEvent(QaidaReaderEvent.ClearAudio)
-        advanceUntilIdle()
-
         assertThat(vm.download.value).isEqualTo(QaidaDownloadState())
         assertThat(vm.cacheBytes.value).isEqualTo(0L)
     }

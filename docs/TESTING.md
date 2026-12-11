@@ -290,7 +290,7 @@ settings and audio-cache events were never sent. The number was deterministic (i
 commit before and after, in UTC and UTC+14), so the earlier green was not a measurement of this
 module: `coverageFloor` runs without `--continue`, and while `:app:coverageFloor` was failing in
 the same step Gradle could stop before reaching this one. `QaidaReaderJourneyTest` covers that
-wiring against a present and an absent store, and `QaidaJourneyStoreTest` /
+wiring (the stores are now non-null ports, so there is no absent-store path left to cover), and `QaidaJourneyStoreTest` /
 `QaidaLessonAudioStoreTest` cover the store and manifest-refusal arms.
 `:feature:tracker` is the **eighth** Compose module to hold the standard, at **81.3%** across
 three trackers, twelve screens and two drawn surfaces — with **131 of its 280 missing branches**

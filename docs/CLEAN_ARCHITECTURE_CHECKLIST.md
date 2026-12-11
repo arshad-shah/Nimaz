@@ -257,10 +257,10 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
     Partially mitigated: the read is now a one-off (`loadPreviewLocation`) rather than being repeated
     inside the preview's 1-second refresh loop, which was constructing the class and re-reading the
     DataStore file every second. The per-tick `buildWidgetPreviewData` is now pure.
-- [ ] **Audio managers expose data-layer `AudioState`.** `QuranViewModel` /
-  `QaidaReaderViewModel` surface `audioManager.state` (a `data.audio` type) to the UI. This is an
-  **accepted pattern** for playback features (see `ARCHITECTURE.md` §9). If desired, mirror the
-  fields the UI needs into a domain/UI-state type to drop the `data.audio` import — optional.
+- [ ] **Audio managers expose data-layer `AudioState`.** `QuranViewModel` surfaces
+  `audioManager.state` to the UI. This is an **accepted pattern** for playback features (see
+  `ARCHITECTURE.md` §9). `QaidaReaderViewModel` no longer does: it injects the `QaidaPlayback`
+  port, whose `QaidaAudioState` is a `:core:domain` model, and imports nothing from `data.*`.
 - [x] ~~**The managers themselves were public.** `QuranViewModel.audioManager` and
   `SettingsViewModel.adhanAudioManager` were public `val`s, so the accepted "forward the engine's
   flow" pattern had in fact handed screens `play`, `stop`, `setReciter` and `downloadAdhan` —

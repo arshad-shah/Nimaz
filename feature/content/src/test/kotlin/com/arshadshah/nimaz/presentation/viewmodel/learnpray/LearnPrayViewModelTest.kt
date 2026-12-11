@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.viewmodel.learnpray
 
 import androidx.lifecycle.SavedStateHandle
-import com.arshadshah.nimaz.data.audio.PrayerAudioManager
+import com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback
 import com.arshadshah.nimaz.domain.model.PrayerAudio
 import com.arshadshah.nimaz.domain.model.PrayerAudioState
 import io.mockk.every
@@ -13,7 +13,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class LearnPrayViewModelTest {
-    private val audio = mockk<PrayerAudioManager>(relaxed = true).also {
+    private val audio = mockk<PrayerAudioPlayback>(relaxed = true).also {
         every { it.state } returns MutableStateFlow(PrayerAudioState())
     }
     private fun newViewModel(handle: SavedStateHandle) = LearnPrayViewModel(handle, audio)

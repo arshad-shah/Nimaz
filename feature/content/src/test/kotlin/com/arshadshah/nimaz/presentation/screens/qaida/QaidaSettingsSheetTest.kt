@@ -1,7 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.qaida
 
 import androidx.compose.ui.test.*
-import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
 import com.arshadshah.nimaz.presentation.viewmodel.content.*
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -27,8 +27,12 @@ class QaidaSettingsSheetTest {
     private val vm: QaidaReaderViewModel = mockk(relaxed = true) {
         every { settings } returns preferences
         every { cacheBytes } returns MutableStateFlow(1048576L)
-        every { onEvent(any()) } answers { events += firstArg<QaidaReaderEvent>() }
+        every { onEvent(any()) } answers {
+            val event = firstArg<QaidaReaderEvent>()
+            if (event == QaidaReaderEvent.MeasureCache) measured++ else events += event
+        }
     }
+    private var measured = 0
     private fun show() = rule.setThemedContent { QaidaSettingsSheet({ dismissed++ }, vm, { resets++ }) }
     @Test fun `preferences send explicit changes and reflect persisted values`() {
         show()
@@ -55,6 +59,11 @@ class QaidaSettingsSheetTest {
         assertThat(events).containsExactly(QaidaReaderEvent.ResetJourney)
         assertThat(resets).isEqualTo(1)
         assertThat(dismissed).isEqualTo(1)
+    }
+    @Test fun `opening the sheet measures the saved audio it reports`() {
+        show()
+        rule.waitForIdle()
+        assertThat(measured).isEqualTo(1)
     }
     @Test fun `the sheet is titled and closes from its own close button`() {
         show()

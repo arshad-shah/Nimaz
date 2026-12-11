@@ -2247,6 +2247,90 @@
     "typeFqn": "com.arshadshah.nimaz.domain.usecase.ZakatUseCases",
     "typeText": "ZakatUseCases",
     "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "PrayerAudioManager"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.PrayerAudioManager"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindPrayerAudio",
+    "implementation": "PrayerAudioManager",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.PrayerAudioManager",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "PrayerAudioPlayback",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
+    "typeText": "PrayerAudioPlayback",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaJourneyStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaJourney",
+    "implementation": "QaidaJourneyStore",
+    "implementationFqn": "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaJourneyRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+    "typeText": "QaidaJourneyRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaLessonAudioStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaLessonAudio",
+    "implementation": "QaidaLessonAudioStore",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaLessonAudioRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+    "typeText": "QaidaLessonAudioRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaAudioManager"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaPlayback",
+    "implementation": "QaidaAudioManager",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.QaidaAudioManager",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaPlayback",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+    "typeText": "QaidaPlayback",
+    "via": "binds"
    }
   ],
   "useCaseBundles": [
@@ -4934,8 +5018,12 @@
    {
     "edges": [
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
+      "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
       "com.arshadshah.nimaz.data.audio.PrayerAudioManager"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
+      "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback"
      ]
     ],
     "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/learnpray/LearnPrayViewModel.kt",
@@ -4943,9 +5031,15 @@
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.data.audio.PrayerAudioManager",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "PrayerAudioManager"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerAudioPlayback"
      },
      {
       "id": "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
@@ -5044,6 +5138,18 @@
       "com.arshadshah.nimaz.data.local.user.ProgressDao"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+      "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+      "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+      "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.QaidaRepository",
       "com.arshadshah.nimaz.data.repository.QaidaRepositoryImpl"
      ],
@@ -5053,15 +5159,15 @@
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+      "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+      "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+      "com.arshadshah.nimaz.domain.repository.QaidaPlayback"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
@@ -5073,7 +5179,7 @@
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.data.audio.QaidaAudioManager",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "QaidaAudioManager"
      },
@@ -5097,7 +5203,7 @@
      },
      {
       "id": "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "QaidaJourneyStore"
      },
@@ -5106,6 +5212,24 @@
       "kind": "impl",
       "module": ":core:data",
       "name": "QaidaRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaJourneyRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaLessonAudioRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaPlayback"
      },
      {
       "id": "com.arshadshah.nimaz.domain.repository.QaidaRepository",
@@ -10078,8 +10202,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 133,
-   "lines": 13208,
+   "ktFiles": 136,
+   "lines": 13297,
    "manifest": {
     "components": 0,
     "present": false
@@ -10211,8 +10335,8 @@
    },
    "dir": "feature/content",
    "kind": "feature",
-   "ktFiles": 72,
-   "lines": 11121,
+   "ktFiles": 73,
+   "lines": 11160,
    "manifest": {
     "components": 0,
     "present": false
