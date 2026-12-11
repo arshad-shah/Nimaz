@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.data.repository
 
 import android.content.Context
 import com.arshadshah.nimaz.R
+import com.arshadshah.nimaz.core.common.IoDispatcher
 import com.arshadshah.nimaz.domain.model.LibraryLicense
 import com.arshadshah.nimaz.domain.model.OpenSourceLibrary
 import com.arshadshah.nimaz.domain.repository.LibraryRepository
@@ -9,7 +10,9 @@ import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.util.withJson
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.withContext as onDispatcher
@@ -22,10 +25,11 @@ import kotlinx.coroutines.withContext as onDispatcher
  * data source, and holding the library entity in `remember`. It happens here instead, and
  * what leaves is a domain model.
  *
- * Deliberately uncached: this is a bundled asset parse behind a `suspend` on IO, reached
- * at most twice per visit to the About area. A `by lazy` over a suspend-produced list
- * cannot be written correctly, and a `Mutex`-guarded cache is more machinery than two
- * screens justify.
+ * **Parsed once per process, then cached.** The catalogue is a bundled asset, so it cannot change
+ * while the app runs, and it used to be re-parsed on every call: the list parsed all ~270 entries
+ * on each visit, and every detail screen parsed the whole file again to find one. The `Mutex`
+ * makes concurrent first callers share one parse; a parse that throws caches nothing, so the
+ * list's Retry really does try again.
  *
  * ## Why the resource id, and not `withContext(context)`
  *
@@ -48,17 +52,25 @@ import kotlinx.coroutines.withContext as onDispatcher
 @Singleton
 class LibraryRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : LibraryRepository {
 
-    override suspend fun getLibraries(): List<OpenSourceLibrary> = onDispatcher(Dispatchers.IO) {
+    private val mutex = Mutex()
+
+    @Volatile
+    private var cache: List<OpenSourceLibrary>? = null
+
+    override suspend fun getLibraries(): List<OpenSourceLibrary> =
+        cache ?: mutex.withLock { cache ?: onDispatcher(io) { parse() }.also { cache = it } }
+
+    override suspend fun getLibrary(coordinate: String): OpenSourceLibrary? =
+        getLibraries().firstOrNull { it.coordinate == coordinate }
+
+    private fun parse(): List<OpenSourceLibrary> =
         Libs.Builder().withJson(context, R.raw.aboutlibraries).build()
             .libraries
             .map { it.toDomain() }
             .sortedBy { it.name.lowercase() }
-    }
-
-    override suspend fun getLibrary(id: Int): OpenSourceLibrary? =
-        getLibraries().firstOrNull { it.id == id }
 }
 
 /**
@@ -66,7 +78,6 @@ class LibraryRepositoryImpl @Inject constructor(
  * dependency across version bumps, which `Library.hashCode()` did not.
  */
 internal fun Library.toDomain(): OpenSourceLibrary = OpenSourceLibrary(
-    id = uniqueId.hashCode(),
     name = name,
     coordinate = uniqueId,
     version = artifactVersion,

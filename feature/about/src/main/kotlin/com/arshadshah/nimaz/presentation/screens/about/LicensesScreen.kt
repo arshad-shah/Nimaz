@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,12 +69,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 @Composable
 fun LicensesScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToDetail: (Int) -> Unit,
+    onNavigateToDetail: (coordinate: String) -> Unit,
     viewModel: LicensesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) { viewModel.onEvent(LicensesEvent.LoadLibraries) }
 
     NimazScreenScaffold(
         topBar = {
@@ -127,7 +124,7 @@ private fun LicensesContent(
     onQueryChange: (String) -> Unit,
     onSelectFamily: (LicenseFamily?) -> Unit,
     onToggleGrouping: () -> Unit,
-    onLibraryClick: (Int) -> Unit,
+    onLibraryClick: (coordinate: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -215,11 +212,11 @@ private fun LicensesContent(
 
                 state.sections.forEach { section ->
                     item(key = "section-${section.key}") { SectionHeading(section) }
-                    items(section.libraries, key = { it.id }) { library ->
+                    items(section.libraries, key = { it.coordinate }) { library ->
                         LibraryRow(
                             library = library,
                             query = state.query,
-                            onClick = { onLibraryClick(library.id) },
+                            onClick = { onLibraryClick(library.coordinate) },
                         )
                     }
                 }

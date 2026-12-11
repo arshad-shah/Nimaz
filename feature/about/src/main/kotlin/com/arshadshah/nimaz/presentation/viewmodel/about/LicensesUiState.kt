@@ -58,20 +58,11 @@ data class LicensesListUiState(
                 libraries.isNotEmpty() && sections.isEmpty()
 }
 
-data class LicenseDetailUiState(
-    val library: OpenSourceLibrary? = null,
-    val isLoading: Boolean = true,
-    val error: UiError? = null,
-)
-
 sealed interface LicensesEvent {
-    data object LoadLibraries : LicensesEvent
-    data class LoadLibrary(val id: Int) : LicensesEvent
     data class Search(val query: String) : LicensesEvent
 
     /** Null clears the filter — the "All" chip. */
     data class SelectFamily(val family: LicenseFamily?) : LicensesEvent
     data object ToggleGrouping : LicensesEvent
     data object Retry : LicensesEvent
-    data object DismissError : LicensesEvent
 }

@@ -26,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,8 +71,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorAction
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesEvent
-import com.arshadshah.nimaz.presentation.viewmodel.about.LicensesViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,13 +79,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicenseDetailScreen(
-    libraryId: Int,
     onNavigateBack: () -> Unit,
-    viewModel: LicensesViewModel = hiltViewModel(),
+    viewModel: LicenseDetailViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.detailState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(libraryId) { viewModel.onEvent(LicensesEvent.LoadLibrary(libraryId)) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     NimazScreenScaffold(
         topBar = {

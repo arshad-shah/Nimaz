@@ -54,7 +54,6 @@ class LicenseFamilyTest {
     @Test
     fun `a library speaks for its first licence and exposes its Maven group`() {
         val dual = OpenSourceLibrary(
-            id = 1,
             name = "Dual",
             coordinate = "com.example.group:artifact",
             version = "1.0",
@@ -73,7 +72,6 @@ class LicenseFamilyTest {
     @Test
     fun `a coordinate that is not group colon artifact has no group`() {
         val bundled = OpenSourceLibrary(
-            id = 2,
             name = "Amiri",
             coordinate = "amiri",
             version = null,

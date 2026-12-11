@@ -17,11 +17,12 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 /**
- * The licence list and one library's detail.
+ * The licence list. One library's detail is [LicenseDetailViewModel]'s — a separate back-stack
+ * entry, so sharing this class only ever gave each instance a second state it never used.
  *
- * Two states rather than one, which is the house pattern for a list/detail pair (see
- * `AsmaUlHusnaViewModel`) and not something to consolidate: the screens are separate, and
- * merging them would make either screen's loading flag flicker on the other's work.
+ * Loads in `init`, not on a screen's `LaunchedEffect(Unit)`: that re-ran every time the list
+ * re-entered composition (back from a detail), flashing the spinner over data this
+ * entry-scoped ViewModel already held.
  */
 @HiltViewModel
 class LicensesViewModel @Inject constructor(
@@ -32,13 +33,12 @@ class LicensesViewModel @Inject constructor(
     private val _listState = MutableStateFlow(LicensesListUiState())
     val listState: StateFlow<LicensesListUiState> = _listState.asStateFlow()
 
-    private val _detailState = MutableStateFlow(LicenseDetailUiState())
-    val detailState: StateFlow<LicenseDetailUiState> = _detailState.asStateFlow()
+    init {
+        loadLibraries()
+    }
 
     fun onEvent(event: LicensesEvent) {
         when (event) {
-            LicensesEvent.LoadLibraries -> loadLibraries()
-            is LicensesEvent.LoadLibrary -> loadLibrary(event.id)
             is LicensesEvent.Search ->
                 _listState.update { it.copy(query = event.query).regrouped() }
 
@@ -53,14 +53,7 @@ class LicensesViewModel @Inject constructor(
                 it.copy(grouping = next).regrouped()
             }
 
-            // Retry serves the list only. The detail screen's failure is NOT_FOUND — a
-            // library missing from the bundled list will be missing next time too, so
-            // offering "try again" there would be a lie.
             LicensesEvent.Retry -> loadLibraries()
-            LicensesEvent.DismissError -> {
-                _listState.update { it.copy(error = null) }
-                _detailState.update { it.copy(error = null) }
-            }
         }
     }
 
@@ -92,45 +85,7 @@ class LicensesViewModel @Inject constructor(
         }
     }
 
-    private fun loadLibrary(id: Int) {
-        _detailState.update { it.copy(isLoading = true, error = null) }
-        launchSafely(
-            telemetry, DOMAIN, "load_library",
-            onFailure = { throwable ->
-                _detailState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = UiError(
-                            message = R.string.licenses_load_failed,
-                            kind = NimazErrorKind.GENERIC,
-                            details = throwable.message,
-                        ),
-                    )
-                }
-            },
-        ) {
-            val library = useCases.getLibrary(id)
-            _detailState.update {
-                it.copy(
-                    library = library,
-                    isLoading = false,
-                    // A missing id is a real answer, not a thrown failure: nothing went
-                    // wrong, the library simply is not there. Reported to the reader,
-                    // not to telemetry.
-                    error = if (library == null) {
-                        UiError(
-                            message = R.string.license_detail_library_not_found,
-                            kind = NimazErrorKind.NOT_FOUND,
-                        )
-                    } else {
-                        null
-                    },
-                )
-            }
-        }
-    }
-
-    private companion object {
+    internal companion object {
         const val DOMAIN = "about"
     }
 }

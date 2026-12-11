@@ -13,5 +13,5 @@ class GetLibrariesUseCase(private val repo: LibraryRepository) {
 }
 
 class GetLibraryUseCase(private val repo: LibraryRepository) {
-    suspend operator fun invoke(id: Int): OpenSourceLibrary? = repo.getLibrary(id)
+    suspend operator fun invoke(coordinate: String): OpenSourceLibrary? = repo.getLibrary(coordinate)
 }
