@@ -29,7 +29,10 @@ import javax.inject.Singleton
 import com.arshadshah.nimaz.domain.model.MatchStrictness
 import com.arshadshah.nimaz.domain.model.SearchPreferences
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nimaz_preferences")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "nimaz_preferences",
+    corruptionHandler = resetOnCorruption("nimaz_preferences"),
+)
 
 @Singleton
 class PreferencesDataStore @Inject constructor(
