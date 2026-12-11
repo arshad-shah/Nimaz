@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -185,9 +188,58 @@ class LanguageScreenTest {
         setContent()
         assertThat(languageApplied).isEqualTo(0)
 
-        viewModel.shouldRestart.value = true
+        viewModel.languageApplied.value = true
         composeRule.waitForIdle()
 
         assertThat(languageApplied).isEqualTo(1)
+    }
+
+    /**
+     * #694: the flag was never reset, and the ViewModel survives the `Activity.recreate()` the host
+     * does below API 33 — so the recreated screen saw `true` again and recreated again, forever.
+     * The screen now consumes the one-shot before it calls the host.
+     */
+    @Test
+    fun `the applied language is consumed, so a recreated screen does not show it again`() {
+        var composed by mutableStateOf(true)
+        composeRule.setThemedContent {
+            // Disposing and composing the screen again is what a recreated Activity does to it,
+            // with the same (retained) ViewModel.
+            if (composed) {
+                LanguageScreen(
+                    onNavigateBack = { backs++ },
+                    onLanguageApplied = { languageApplied++ },
+                    viewModel = viewModel.mock,
+                )
+            }
+        }
+
+        viewModel.languageApplied.value = true
+        composeRule.waitForIdle()
+
+        assertThat(viewModel.only<SettingsEvent.LanguageAppliedHandled>())
+            .isEqualTo(SettingsEvent.LanguageAppliedHandled)
+        assertThat(viewModel.languageApplied.value).isFalse()
+
+        composed = false
+        composeRule.waitForIdle()
+        composed = true
+        composeRule.waitForIdle()
+
+        assertThat(languageApplied).isEqualTo(1)
+    }
+
+    /**
+     * #694, tablet: the Settings list and the language pane share one ViewModel, and the list
+     * answers the reset/delete flag with a process restart. A language change must not raise it.
+     */
+    @Test
+    fun `the language screen does not react to the reset-and-delete restart flag`() {
+        setContent()
+
+        viewModel.shouldRestart.value = true
+        composeRule.waitForIdle()
+
+        assertThat(languageApplied).isEqualTo(0)
     }
 }

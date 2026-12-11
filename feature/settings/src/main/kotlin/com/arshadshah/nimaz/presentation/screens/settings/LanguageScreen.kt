@@ -64,9 +64,16 @@ fun LanguageScreen(
     // The language has been stored and applied: let the host show it. The restart flag used to
     // be observed only by the Settings list — a different ViewModel instance, not composed while
     // this screen is up — so on Android 10–12 nothing changed until the app was closed (S10).
-    val languageApplied by viewModel.shouldRestart.collectAsStateWithLifecycle()
+    //
+    // A one-shot: consumed *before* the host recreates the Activity. The ViewModel outlives
+    // `recreate()`, so a flag still raised when the new Activity composes this screen again made
+    // it recreate again, endlessly, on Android 10–12 (#694).
+    val languageApplied by viewModel.languageApplied.collectAsStateWithLifecycle()
     LaunchedEffect(languageApplied) {
-        if (languageApplied) onLanguageApplied()
+        if (languageApplied) {
+            viewModel.onEvent(SettingsEvent.LanguageAppliedHandled)
+            onLanguageApplied()
+        }
     }
 
     NimazScreenScaffold(

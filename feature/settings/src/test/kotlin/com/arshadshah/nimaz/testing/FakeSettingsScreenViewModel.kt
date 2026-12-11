@@ -48,6 +48,7 @@ class FakeSettingsScreenViewModel {
     val todayPrayerTimes = MutableStateFlow<PrayerTimes?>(null)
     val widgetPreviewPreferences = MutableStateFlow<UserPreferences?>(null)
     val shouldRestart = MutableStateFlow(false)
+    val languageApplied = MutableStateFlow(false)
     val calculationLocationName = MutableStateFlow<String?>(null)
     val adhanPreviewError = MutableStateFlow<Int?>(null)
     val adhanDownloadState = MutableStateFlow<Map<AdhanSound, DownloadState>>(emptyMap())
@@ -75,6 +76,7 @@ class FakeSettingsScreenViewModel {
             widgetPreviewPreferences
         } returns this@FakeSettingsScreenViewModel.widgetPreviewPreferences
         every { shouldRestart } returns this@FakeSettingsScreenViewModel.shouldRestart
+        every { languageApplied } returns this@FakeSettingsScreenViewModel.languageApplied
         every {
             calculationLocationName
         } returns this@FakeSettingsScreenViewModel.calculationLocationName
@@ -85,7 +87,13 @@ class FakeSettingsScreenViewModel {
             currentlyPlayingAdhan
         } returns this@FakeSettingsScreenViewModel.currentlyPlayingAdhan
         every { onEvent(any()) } answers {
-            this@FakeSettingsScreenViewModel.events += firstArg<SettingsEvent>()
+            val event = firstArg<SettingsEvent>()
+            this@FakeSettingsScreenViewModel.events += event
+            // The one event whose state change a screen depends on: consuming the one-shot,
+            // exactly as the real ViewModel does, so a recomposition can be tested (#694).
+            if (event == SettingsEvent.LanguageAppliedHandled) {
+                this@FakeSettingsScreenViewModel.languageApplied.value = false
+            }
         }
     }
 

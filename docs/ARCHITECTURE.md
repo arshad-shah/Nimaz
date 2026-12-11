@@ -818,7 +818,10 @@ Three things stayed in `:app` for reasons worth knowing:
   `AiRepository` passthrough the same way: a `@Provides fun x(impl: XImpl): X = impl` in `:app` is
   rule 5 broken in the shape that looks most harmless.
 - **`TimeModule`**'s `@Provides` are the three dispatchers (`@IoDispatcher`, `@DefaultDispatcher`,
-  `@MainDispatcher`), the `@ApplicationScope` `CoroutineScope` and a `Clock`, qualified by
+  `@MainDispatcher`), the `@ApplicationScope` `CoroutineScope` and a `Clock` — always
+  **`SystemZoneClock`** (`:core:domain`, `domain/time/`), never `Clock.systemDefaultZone()`, which
+  reads the zone once and, bound as a singleton, kept the zone the process started in after the
+  phone moved to another one (#696) — qualified by
   annotations declared in `:core:domain` under the `core.common` package (they moved down from
   `:core:common` so a use case could inject `@IoDispatcher`; `:core:common` re-exports
   `:core:domain`, so no import changed). Adding a KSP processor to a module for five JVM values
@@ -928,7 +931,9 @@ date over without waiting for one. The backing `java.time.Clock` is provided by 
 
 The midnight wait is a coroutine `delay`, and on Android that runs on uptime — it stops while the
 phone sleeps, so a screen opened at 22:00 and woken at 07:00 would still think it was yesterday
-for two hours (P2). `MainActivity.onStart` therefore calls **`todayProvider.recheck()`**, which
+for two hours (P2). `MainActivity.onStart` therefore calls **`todayProvider.recheck()`** — and so
+does `BootReceiver` on a time-zone or clock change, since the date can move with the zone (#696) —
+which
 wakes every `todayChanges` collector to re-read the date; the flow is `distinctUntilChanged`, so a
 recheck on the same day sends nothing. `SystemTodayProviderTest` pins both.
 
@@ -953,8 +958,13 @@ stamped themselves on construction (`Khatam.createdAt/updatedAt`, `ZakatCalculat
 `CompassData.timestamp` all defaulted to `System.currentTimeMillis()`). Two models built in one
 test differed by milliseconds, and no test could assert *what* time was written.
 
-- **`java.time.Clock` is the seam.** `TimeModule` binds `Clock.systemDefaultZone()`; it is the same
-  clock `SystemTodayProvider` reads, so "today" and "now" cannot disagree. A ViewModel that stamps
+- **`java.time.Clock` is the seam.** `TimeModule` binds `SystemZoneClock`, whose `getZone()` re-reads
+  `ZoneId.systemDefault()` on every call; it is the same clock `SystemTodayProvider` reads, so
+  "today" and "now" cannot disagree. **Never hold a zone longer than one computation** — not a
+  `Clock.systemDefaultZone()` in a singleton (the binding was exactly that until #696, so after a
+  time-zone change `today()`, the widgets and Home stayed on the old zone's date until the process
+  died), not a `ZoneId.systemDefault()` in a field. Read it per call, as `SystemZoneClock` and
+  `PrayerNotificationScheduler`'s `() -> Clock` do; `SystemZoneClockTest` pins it. A ViewModel that stamps
   or measures time injects it and calls `clock.millis()` / `LocalDateTime.now(clock)`. (Those
   ViewModels declare it as a **last, defaulted** constructor parameter, so existing test
   constructions keep compiling — Hilt always passes the bound one; a test that cares passes

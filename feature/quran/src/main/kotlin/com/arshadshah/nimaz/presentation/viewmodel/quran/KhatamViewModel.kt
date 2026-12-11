@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
+import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
 
 /** Whether the shared form is creating a new khatam or editing an existing one. */
@@ -76,11 +77,11 @@ class KhatamViewModel @Inject constructor(
     private val strings: StringProvider,
     private val telemetry: Telemetry,
     /**
-     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * The wall clock, injected (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes) so a test can fix
      * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
      * passes the bound one.
      */
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = SystemZoneClock,
 ) : ViewModel() {
 
     private val _listState = MutableStateFlow(KhatamListUiState())
