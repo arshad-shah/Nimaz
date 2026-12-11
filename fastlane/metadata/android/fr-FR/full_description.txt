@@ -54,7 +54,7 @@ Nimaz est un compagnon musulman complet : horaires de prière et adhan, le Saint
 • Les 99 Noms d'Allah et leurs significations, les noms du Prophète ﷺ et les histoires des Prophètes
 
 🏠 WIDGETS D'ÉCRAN D'ACCUEIL
-• Six widgets : prochaine prière, horaires du jour, suivi des prières, date et calendrier hégiriens
+• Six widgets : prochaine prière, horaires du jour, suivi des prières, progression du Khatam, date et calendrier hégiriens
 
 🔄 CHANGER DE TÉLÉPHONE
 • Envoyez progression, signets et réglages vers un autre téléphone à proximité, sans compte

@@ -54,7 +54,7 @@ Nimaz is a complete Muslim companion: prayer times and adhan, the Holy Quran wit
 • The 99 Names of Allah with meanings, the names of the Prophet ﷺ, and stories of the Prophets
 
 🏠 HOME SCREEN WIDGETS
-• Six widgets: next prayer, today's prayer times, prayer tracker, Hijri date and Hijri calendar
+• Six widgets: next prayer, today's prayer times, prayer tracker, Khatam progress, Hijri date and Hijri calendar
 
 🔄 MOVE TO A NEW PHONE
 • Send your progress, bookmarks and settings straight to another phone nearby, with no account

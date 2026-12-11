@@ -54,7 +54,7 @@ Nimaz ist ein umfassender muslimischer Begleiter: Gebetszeiten und Adhan, der He
 • Die 99 Namen Allahs mit Bedeutungen, die Namen des Propheten ﷺ und die Geschichten der Propheten
 
 🏠 STARTBILDSCHIRM-WIDGETS
-• Sechs Widgets: nächstes Gebet, heutige Gebetszeiten, Gebets-Tracker, Hidschri-Datum und Hidschri-Kalender
+• Sechs Widgets: nächstes Gebet, heutige Gebetszeiten, Gebets-Tracker, Khatam-Fortschritt, Hidschri-Datum und Hidschri-Kalender
 
 🔄 UMZUG AUF EIN NEUES HANDY
 • Übertrage Fortschritt, Lesezeichen und Einstellungen auf ein anderes Handy in der Nähe – ohne Konto

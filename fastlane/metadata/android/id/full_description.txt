@@ -54,7 +54,7 @@ Nimaz adalah pendamping Muslim yang lengkap: jadwal shalat dan adzan, Al-Quran d
 • 99 Nama Allah (Asmaul Husna) beserta maknanya, nama-nama Nabi Muhammad ﷺ, dan kisah para Nabi
 
 🏠 WIDGET LAYAR UTAMA
-• Enam widget: shalat berikutnya, jadwal shalat hari ini, pelacak shalat, tanggal Hijriah, dan kalender Hijriah
+• Enam widget: shalat berikutnya, jadwal shalat hari ini, pelacak shalat, progres khatam, tanggal Hijriah, dan kalender Hijriah
 
 🔄 PINDAH KE PONSEL BARU
 • Kirim kemajuan, markah, dan pengaturan Anda langsung ke ponsel lain di dekat Anda, tanpa akun

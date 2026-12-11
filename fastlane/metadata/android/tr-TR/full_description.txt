@@ -54,7 +54,7 @@ Nimaz eksiksiz bir Müslüman yol arkadaşıdır: namaz vakitleri ve ezan, kıra
 • Anlamlarıyla Allah'ın 99 ismi (Esmâü'l-Hüsnâ), Peygamber Efendimiz'in ﷺ isimleri ve peygamber kıssaları
 
 🏠 ANA EKRAN WİDGET'LARI
-• Altı widget: sonraki namaz, bugünün namaz vakitleri, namaz takibi, Hicri tarih ve Hicri takvim
+• Altı widget: sonraki namaz, bugünün namaz vakitleri, namaz takibi, hatim ilerlemesi, Hicri tarih ve Hicri takvim
 
 🔄 YENİ TELEFONA GEÇİŞ
 • İlerlemenizi, yer imlerinizi ve ayarlarınızı hesap gerekmeden yakındaki başka bir telefona doğrudan gönderin
