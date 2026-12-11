@@ -246,7 +246,6 @@ class PreferencesDataStoreKeyedTest {
         store.clearAllData()
         store.setThemeMode("dark")
         store.setQuranArabicFontSize(34f)
-        store.setTasbihSelectedPresetId(9L)
         store.setZakatGoldPricePerGram(72.5)
         store.setPrayerAdjustment("fajr", -3)
         val exported = store.exportAllPreferences()
@@ -254,12 +253,51 @@ class PreferencesDataStoreKeyedTest {
         store.clearAllData()
         store.importPreferences(exported)
 
-        // Every type family: string, float, long, double, int.
+        // Every type family the wire carries: string, float, double, int. (Every Long key is
+        // device-local — a row id or a consent timestamp — so none travels.)
         assertThat(store.themeMode.first()).isEqualTo("dark")
         assertThat(store.quranArabicFontSize.first()).isEqualTo(34f)
-        assertThat(store.tasbihSelectedPresetId.first()).isEqualTo(9L)
         assertThat(store.zakatGoldPricePerGram.first()).isEqualTo(72.5)
         assertThat(store.fajrAdjustment.first()).isEqualTo(-3)
+    }
+
+    @Test
+    fun `this device's location and local ids never leave it`() = runTest {
+        store.clearAllData()
+        store.updateLocation(53.349805, -6.26031, "Dublin")
+        // current_location_id has no setter any more (#678); updateLocation's three keys and the
+        // preset ids below still prove device-local keys stay out of the export.
+        store.setTasbihSelectedPresetId(100_004L)
+        store.setTasbihPresetSeedVersion(3)
+        store.setThemeMode("dark")
+
+        val exported = store.exportAllPreferences()
+
+        assertThat(exported.keys).containsNoneOf(
+            "latitude", "longitude", "location_name", "current_location_id",
+            "tasbih_selected_preset", "tasbih_preset_seed_version",
+        )
+        assertThat(exported).containsKey("theme_mode")
+    }
+
+    @Test
+    fun `an import from a peer leaves this device's prayer location where it was`() = runTest {
+        store.clearAllData()
+        store.updateLocation(21.4225, 39.8262, "Makkah")
+
+        // What an older build, which exported everything, would send.
+        store.importPreferences(
+            mapOf(
+                "latitude" to "53.349805",
+                "longitude" to "-6.26031",
+                "location_name" to "Dublin",
+                "current_location_id" to "7",
+            )
+        )
+
+        assertThat(store.latitude.first()).isEqualTo(21.4225)
+        // Unset before, unset after: the peer's "7" was refused rather than written.
+        assertThat(store.currentLocationId.first()).isNull()
     }
 
     @Test
@@ -271,6 +309,9 @@ class PreferencesDataStoreKeyedTest {
         store.importPreferences(mapOf("a_key_from_the_future" to "whatever", "theme_mode" to "dark"))
 
         assertThat(store.themeMode.first()).isEqualTo("dark")
+        // Not stored at all: a String parked under it would throw once an upgrade declares the
+        // key with its real type.
+        assertThat(store.exportAllPreferences()).doesNotContainKey("a_key_from_the_future")
     }
 
     @Test

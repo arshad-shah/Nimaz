@@ -17,7 +17,6 @@ import com.arshadshah.nimaz.data.local.database.dao.QuranDao
 import com.arshadshah.nimaz.data.local.database.dao.TafseerDao
 import com.arshadshah.nimaz.data.local.database.dao.TasbihDao
 import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
-import com.arshadshah.nimaz.data.local.database.NimazDatabase
 import com.arshadshah.nimaz.data.local.database.entity.FastRecordEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamAyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamDailyLogEntity
@@ -114,7 +113,7 @@ class SyncRoundTripTest {
 
     private val importer by lazy {
         SyncDataImporter(
-            database = mockk<NimazDatabase>(relaxed = true),
+            transaction = RecordingTransaction(),
             quranDao = mockk(relaxed = true),
             prayerDao = prayerDao,
             fastingDao = fastingDao,
