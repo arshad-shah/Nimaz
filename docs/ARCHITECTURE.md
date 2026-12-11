@@ -470,7 +470,9 @@ Rules:
   style. Keep each one an immutable `data class`. **That holds only while both screens share
   one back-stack entry.** A detail with its own `Route` gets its own `hiltViewModel()`, so a
   shared class leaves half of every instance unused: give it its own ViewModel that reads the
-  route argument from `SavedStateHandle` (`LicenseDetailViewModel`).
+  route argument from `SavedStateHandle` (`LicenseDetailViewModel`; `CalendarViewModel` reads
+  `Route.IslamicMonth`'s optional month and year the same way, where a screen used to forward
+  them from a `LaunchedEffect` that re-fired on every rotation).
 - Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
   screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
   ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).
@@ -945,8 +947,8 @@ which the screen renders as its empty state. Collect the flow.
 
 #### CPU-bound work goes on the injected `@DefaultDispatcher`
 
-`viewModelScope.launch` is `Dispatchers.Main`. `CalendarViewModel.navigateToYear` did ~365
-Hijri conversions plus a filter per day there. Inject
+`viewModelScope.launch` is `Dispatchers.Main`. `CalendarViewModel`'s year overview did ~365
+Hijri conversions plus a filter per day there (each month grid still does ~30). Inject
 `@DefaultDispatcher CoroutineDispatcher` (`core/di/TimeModule.kt`) and `withContext` it —
 injected rather than `Dispatchers.Default` directly, because a test that substitutes its own
 scheduler stays deterministic, and one that does not has nothing for `advanceUntilIdle()` to

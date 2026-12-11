@@ -379,7 +379,7 @@ Every route below also has a `ScreenTags` entry of the same name.
 | `SettingsZakat` | — | ZakatSettingsScreen — the nisab basis, the metal prices it is priced from, and the display currency. Reached from the calculator's top bar and from the Settings hub; on a wide screen the hub renders it as a detail pane (`SettingsDetailPane.ZAKAT`) instead of navigating |
 | `Qibla` | — | QiblaScreen |
 | `IslamicCalendar` | — | IslamicCalendarScreen |
-| `IslamicMonth` | `month: Int, year: Int` | IslamicMonthScreen |
+| `IslamicMonth` | `month: Int, year: Int` | IslamicCalendarScreen (opened on that Hijri month; `CalendarViewModel` reads the args from `SavedStateHandle`) |
 
 ### 3.10 Qaida (children's Arabic reader)
 | Route | Args | Screen |
