@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Makes the Play Store feature graphic (1024x500, one per locale) and, on request, a candidate
-// hi-res icon (512x512), in the same brand system as the phone screenshots (brand.mjs).
+// Makes the Play Store feature graphic (1024x500, one per locale) and the app icon (launcher and
+// store, 512x512), in the same brand system as the phone screenshots (brand.mjs).
 //
 //   node scripts/store_screenshots/graphics.mjs --raw build/storeShots/raw --out fastlane/metadata/android
 //        [--locales en-US,ar] [--contact <dir>]
-//   node scripts/store_screenshots/graphics.mjs --icon --out /tmp/graphics
+//   node scripts/store_screenshots/graphics.mjs --icon --out /tmp/graphics [--was <old 512 png>]
+//   node scripts/store_screenshots/graphics.mjs --launcher app/src/main/res
 //
 // Feature graphic: for every fastlane locale in captions.json it writes
 // <out>/<locale>/images/featureGraphic.png — or, when --out is not the fastlane metadata
@@ -16,11 +17,18 @@
 // that matters stays clear of the outer 6%, which some Play surfaces crop. With --contact it also
 // writes feature-graphics.png, every locale's banner stacked, for review.
 //
-// Icon (--icon): icon-candidate.png, a full-bleed 512x512 32-bit PNG (Play applies its own mask)
-// — the launcher's existing mark (mipmap-xxxhdpi/ic_launcher_foreground.webp) on the screenshot
-// background with a corner medallion — and icon-compare.png, the current ic_launcher-playstore.png
-// beside it, each square and circle-masked. It is a candidate for review, so it is never written
-// into fastlane; replacing the real icon is a separate, deliberate change.
+// Icon (--icon --out <dir>): icon-candidate.png, the 512x512 full-bleed 32-bit PNG for the listing
+// (Play applies its own mask) — the launcher's mark (mipmap-xxxhdpi/ic_launcher_foreground.webp)
+// on the icon background — icon-compare.png, it beside the committed ic_launcher-playstore.png (or
+// --was <png>), rounded-square and circle-masked, and launcher-preview.png, the adaptive icon under
+// three launcher masks plus the legacy icons. Review sheets only: never written into fastlane.
+//
+// Launcher (--launcher <res dir>, normally app/src/main/res): writes the same icon into the app —
+// ic_launcher_background.webp at every density (the adaptive icon's background layer: gradient and
+// glow, laid out so the 72dp a launcher shows matches the store icon; the foreground layer already
+// carries the mark and is left untouched), the legacy pre-26 ic_launcher.webp (rounded square) and
+// ic_launcher_round.webp (circle) at every density, and ../ic_launcher-playstore.png. A change to
+// the icon is one command, and the launcher and the listing cannot drift apart.
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -96,25 +104,95 @@ const ready = Promise.all(${JSON.stringify(FONT_PROBES)}.map((f) => document.fon
 </script></body></html>`;
 }
 
-function iconPage({ mark }) {
-  const S = 512;
-  // The mark's farthest opaque pixel is 124px from the centre of the 432px foreground; scale it
-  // so that lands at 38% of the icon, well inside the circle Play's mask keeps.
-  const size = 432 * ((S * 0.38) / 124);
-  // The screenshot gradient ends in stone; on a square this small that reads muddy, so the icon
-  // keeps the teal part of it, with a teal bloom behind the mark.
+// The icon background for a canvas of C css px whose "design square" (the part that shows) is
+// the centred D x D: the teal part of the screenshot gradient — the full one ends in stone, which
+// reads muddy this small — with a teal bloom centred on the mark. Positions are in canvas pixels,
+// so an adaptive background layer (C = 108, D = 72) continues the same picture into its bleed.
+function iconBackground(C, D) {
+  const o = (C - D) / 2, k = D / 512;
+  const at = (fx, fy) => `${(o + fx * D).toFixed(2)}px ${(o + fy * D).toFixed(2)}px`;
+  // A 172deg gradient line is C·(|sin|+|cos|) long; the stops sit on D's share of it.
+  const L = Math.abs(Math.sin((172 * Math.PI) / 180)) + Math.abs(Math.cos((172 * Math.PI) / 180));
+  const stop = (f) => `${(L * (o + f * D)).toFixed(2)}px`;
+  return `radial-gradient(${320 * k}px ${320 * k}px at ${at(0.46, 0.54)}, rgba(20,184,166,.30), transparent 70%),
+  radial-gradient(${360 * k}px ${300 * k}px at ${at(0.15, 0.08)}, rgba(20,184,166,.30), transparent 70%),
+  linear-gradient(172deg,#0F4C48 ${stop(0)},#0A3735 ${stop(0.55)},#072A28 ${stop(1)})`;
+}
+// The mark's farthest opaque pixel is 124px from the centre of the 432px foreground; scale it so
+// that lands at 38% of the icon, well inside the circle Play's mask keeps.
+const markSize = (D) => 432 * ((D * 0.38) / 124);
+
+// A page of C x C css px: the background, plus the mark when `mark` is given, in `shape` —
+// 'square' (full bleed), 'legacy' (the pre-26 rounded square, inset as Android Studio's are) or
+// 'round'. `adaptive` lays the background out as a 108dp layer whose middle 72dp shows.
+function iconPage({ C, mark = null, shape = 'square', adaptive = false }) {
+  const inset = shape === 'legacy' ? C / 12 : shape === 'round' ? C / 24 : 0;
+  const box = C - 2 * inset;
+  const D = adaptive ? (C * 72) / 108 : box;
+  const radius = shape === 'legacy' ? `${(box * 0.15).toFixed(2)}px` : shape === 'round' ? '50%' : '0';
+  const shadow = shape === 'square' ? 'none' : `0 ${C / 96}px ${C / 48}px rgba(0,0,0,.35)`;
+  const m = markSize(D);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:${S}px;height:${S}px;overflow:hidden}
-body{position:relative;background:
-  radial-gradient(320px 320px at 46% 54%, rgba(20,184,166,.30), transparent 70%),
-  radial-gradient(360px 300px at 15% 8%, rgba(20,184,166,.30), transparent 70%),
-  linear-gradient(172deg,#0F4C48 0%,#0A3735 55%,#072A28 100%);}
-.orn{position:absolute;inset:0;width:${S}px;height:${S}px}
-.mark{position:absolute;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;left:${((S - size) / 2).toFixed(1)}px;top:${((S - size) / 2).toFixed(1)}px}
-</style></head><body>
-${ornament({ W: S, H: S, r: S * 0.56, corner: 'tr', buds: false, stroke: 2.5, strokeColor: 'rgba(234,179,8,0.22)' })}
-<img class="mark" src="data:image/webp;base64,${mark}">
+html,body{width:${C}px;height:${C}px;overflow:hidden;background:transparent}
+.box{position:absolute;left:${inset}px;top:${inset}px;width:${box}px;height:${box}px;border-radius:${radius};overflow:hidden;
+  box-shadow:${shadow};background:${iconBackground(box, D)}}
+.mark{position:absolute;width:${m.toFixed(2)}px;height:${m.toFixed(2)}px;left:${((box - m) / 2).toFixed(2)}px;top:${((box - m) / 2).toFixed(2)}px}
+</style></head><body><div class="box">${mark ? `<img class="mark" src="data:image/webp;base64,${mark}">` : ''}</div></body></html>`;
+}
+
+// Screenshots `html` (C x C css px) at `scale` device pixels per css px and re-encodes it through a
+// canvas as `type`: that keeps the alpha channel (Play wants a 32-bit PNG; legacy icons are
+// shaped) and is the only way to get WebP out of Chromium.
+async function renderIcon(browser, html, C, scale, type = 'image/png') {
+  const ctx = await browser.newContext({ viewport: { width: C, height: C }, deviceScaleFactor: scale });
+  const tab = await ctx.newPage();
+  await tab.setContent(html, { waitUntil: 'load' });
+  const shot = (await tab.screenshot({ type: 'png', omitBackground: true })).toString('base64');
+  const out = await tab.evaluate(async ([src, t]) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL(t, 1).split(',')[1];
+  }, [shot, type]);
+  await ctx.close();
+  return Buffer.from(out, 'base64');
+}
+
+const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+
+// The adaptive icon (background + foreground layers, stacked as a launcher does) under three
+// launcher masks, the whole 108dp canvas with the 66dp safe zone, and the legacy icons.
+function previewPage({ bg, fg, legacy, round, store }) {
+  const squircle = (n) => { // |x|^4 + |y|^4 = 1
+    let d = '';
+    for (let i = 0; i <= 96; i++) {
+      const t = (i / 96) * 2 * Math.PI, c = Math.cos(t), sn = Math.sin(t);
+      const x = Math.sign(c) * Math.abs(c) ** 0.5, y = Math.sign(sn) * Math.abs(sn) ** 0.5;
+      d += `${i ? 'L' : 'M'}${(((x + 1) * n) / 2).toFixed(1)},${(((y + 1) * n) / 2).toFixed(1)}`;
+    }
+    return `path('${d}Z')`;
+  };
+  const layers = (mask, label) => `<figure><div class="ad" style="${mask}"><img src="data:image/webp;base64,${bg}"><img src="data:image/webp;base64,${fg}"></div><figcaption>${label}</figcaption></figure>`;
+  const img = (src, t, size, label) => `<figure><img style="width:${size}px;height:${size}px" src="data:${t};base64,${src}"><figcaption>${label}</figcaption></figure>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;padding:30px 36px;background:#1c1917;color:#d6d3d1;font:600 20px sans-serif;width:1040px}
+h2{font-size:21px;margin:8px 0 14px;color:#fafaf9}.row{display:flex;gap:30px;align-items:flex-end;margin-bottom:26px;flex-wrap:wrap}
+figure{margin:0;text-align:center}figcaption{margin-top:8px;font-weight:500;font-size:15px}
+.ad{position:relative;width:192px;height:192px;overflow:hidden}
+.ad img{position:absolute;width:288px;height:288px;left:-48px;top:-48px}
+.full{position:relative;width:288px;height:288px}.full img{position:absolute;inset:0;width:288px;height:288px}
+.full .safe{position:absolute;left:56px;top:56px;width:176px;height:176px;border-radius:50%;border:2px dashed rgba(250,204,21,.8)}
+.full .vis{position:absolute;left:48px;top:48px;width:192px;height:192px;border:1px solid rgba(255,255,255,.5)}
+.light{background:#e7e5e4;padding:16px 20px;border-radius:12px;color:#292524}</style></head><body>
+<h2>Adaptive icon (API 26+): background + foreground layers under launcher masks</h2>
+<div class="row">${layers('border-radius:50%', 'circle')}${layers(`clip-path:${squircle(192)}`, 'squircle')}${layers('border-radius:22%', 'rounded square')}
+<figure><div class="full"><img src="data:image/webp;base64,${bg}"><img src="data:image/webp;base64,${fg}"><div class="vis"></div><div class="safe"></div></div>
+<figcaption>108dp canvas: 72dp shown (box), 66dp safe zone</figcaption></figure></div>
+<h2>Legacy (pre-26) at xxxhdpi 192px and mdpi 48px; Play Store 512px</h2>
+<div class="row">${img(legacy, 'image/webp', 192, 'ic_launcher')}${img(round, 'image/webp', 192, 'ic_launcher_round')}
+${img(legacy, 'image/webp', 48, '48px')}${img(round, 'image/webp', 48, '48px')}${img(store, 'image/png', 192, 'ic_launcher-playstore (shown at 192)')}</div>
+<div class="row light">${img(legacy, 'image/webp', 96, 'on a light wallpaper')}${img(round, 'image/webp', 96, '')}</div>
 </body></html>`;
 }
 
@@ -125,8 +203,8 @@ body{margin:0;padding:36px 40px;background:#1c1917;color:#d6d3d1;font:600 20px s
 .row{display:flex;gap:40px;margin-bottom:30px}h2{font-size:22px;margin:0 0 16px;color:#fafaf9}
 figure{margin:0;text-align:center}img{width:256px;height:256px;display:block;border-radius:20%}img.round{border-radius:50%}
 figcaption{margin-top:10px;font-weight:500;font-size:17px}</style></head><body>
-<div class="row"><div><h2>Current</h2><div class="row">${cell(current, 'rounded square', false)}${cell(current, 'circle', true)}</div></div></div>
-<div class="row"><div><h2>Candidate</h2><div class="row">${cell(candidate, 'rounded square', false)}${cell(candidate, 'circle', true)}</div></div></div>
+<div class="row"><div><h2>Before</h2><div class="row">${cell(current, 'rounded square', false)}${cell(current, 'circle', true)}</div></div></div>
+<div class="row"><div><h2>After</h2><div class="row">${cell(candidate, 'rounded square', false)}${cell(candidate, 'circle', true)}</div></div></div>
 </body></html>`;
 }
 
@@ -137,26 +215,39 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width: FG_W, height: FG_H }, deviceScaleFactor: 1 });
   const tab = await ctx.newPage();
 
-  if (o.icon) {
-    if (fastlane) throw new Error('--icon writes a candidate for review; give it an --out outside fastlane');
-    fs.mkdirSync(o.out, { recursive: true });
-    const file = path.join(o.out, 'icon-candidate.png');
-    await tab.setViewportSize({ width: 512, height: 512 });
-    await tab.setContent(iconPage({ mark: b64(MARK) }), { waitUntil: 'load' });
-    // Play wants a 32-bit PNG for the icon, but a screenshot of an opaque page is encoded as
-    // 24-bit RGB; re-encoding through a canvas writes the RGBA colour type.
-    const rgb = (await tab.screenshot({ type: 'png' })).toString('base64');
-    const rgba = await tab.evaluate(async (src) => {
-      const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
-      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      c.getContext('2d').drawImage(img, 0, 0);
-      return c.toDataURL('image/png').split(',')[1];
-    }, rgb);
-    fs.writeFileSync(file, Buffer.from(rgba, 'base64'));
-    await tab.setViewportSize({ width: 680, height: 400 });
-    await tab.setContent(comparePage({ current: b64(STORE_ICON), candidate: b64(file) }), { waitUntil: 'load' });
-    await tab.screenshot({ path: path.join(o.out, 'icon-compare.png'), fullPage: true });
-    console.log(`icon candidate -> ${file}`);
+  if (o.icon || o.launcher) {
+    const mark = b64(MARK);
+    const before = b64(o.was || STORE_ICON); // read before --launcher replaces it
+    const store = await renderIcon(browser, iconPage({ C: 512, mark }), 512, 1);
+    const bgAt = (s) => renderIcon(browser, iconPage({ C: 108, adaptive: true }), 108, s, 'image/webp');
+    const legacyAt = (s, shape) => renderIcon(browser, iconPage({ C: 48, mark, shape }), 48, s, 'image/webp');
+    if (o.launcher) {
+      for (const [d, s] of Object.entries(DENSITIES)) {
+        const dir = path.join(o.launcher, `mipmap-${d}`);
+        if (!fs.existsSync(dir)) throw new Error(`no ${dir}: --launcher takes the app's res directory`);
+        fs.writeFileSync(path.join(dir, 'ic_launcher_background.webp'), await bgAt(s));
+        fs.writeFileSync(path.join(dir, 'ic_launcher.webp'), await legacyAt(s, 'legacy'));
+        fs.writeFileSync(path.join(dir, 'ic_launcher_round.webp'), await legacyAt(s, 'round'));
+      }
+      fs.writeFileSync(path.join(o.launcher, '..', 'ic_launcher-playstore.png'), store);
+      console.log(`launcher icons (${Object.keys(DENSITIES).join(', ')}) + ic_launcher-playstore.png -> ${o.launcher}`);
+    }
+    if (o.icon) {
+      if (fastlane) throw new Error('--icon writes review sheets; give it an --out outside fastlane');
+      fs.mkdirSync(o.out, { recursive: true });
+      const file = path.join(o.out, 'icon-candidate.png');
+      fs.writeFileSync(file, store);
+      await tab.setViewportSize({ width: 680, height: 400 });
+      await tab.setContent(comparePage({ current: before, candidate: store.toString('base64') }), { waitUntil: 'load' });
+      await tab.screenshot({ path: path.join(o.out, 'icon-compare.png'), fullPage: true });
+      await tab.setViewportSize({ width: 1112, height: 400 });
+      await tab.setContent(previewPage({
+        bg: (await bgAt(4)).toString('base64'), fg: mark, store: store.toString('base64'),
+        legacy: (await legacyAt(4, 'legacy')).toString('base64'), round: (await legacyAt(4, 'round')).toString('base64'),
+      }), { waitUntil: 'load' });
+      await tab.screenshot({ path: path.join(o.out, 'launcher-preview.png'), fullPage: true });
+      console.log(`icon review sheets -> ${o.out}`);
+    }
     await browser.close();
     return;
   }

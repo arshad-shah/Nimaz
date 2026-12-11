@@ -2,7 +2,7 @@
 
 > **Owns:** the Play Store phone screenshots in `fastlane/metadata/android/<locale>/images/phoneScreenshots/`,
 > the feature graphics in `fastlane/metadata/android/<locale>/images/featureGraphic.png`, the
-> candidate hi-res icon, and the pipeline that regenerates them: the `src/storeShots` render classes, the
+> app icon (launcher and store), and the pipeline that regenerates them: the `src/storeShots` render classes, the
 > `-PstoreShots` gate in build-logic, and `scripts/store_screenshots/`.
 > **Update when:** you change which screens are on the listing, their captions, the frame or
 > feature-graphic design,
@@ -22,7 +22,8 @@ scripts/store_screenshots/build.sh --out /tmp/shots \
     --contact /tmp/shots                                # anywhere else, plus a contact sheet per locale
 scripts/store_screenshots/build.sh --skip-render        # re-frame the last renders (caption edits)
 scripts/store_screenshots/build.sh --graphics           # ... plus a feature graphic per locale (§4)
-scripts/store_screenshots/build.sh --icon /tmp/icon     # ... plus the candidate icon, never into fastlane
+scripts/store_screenshots/build.sh --icon /tmp/icon     # ... plus the icon review sheets, never into fastlane
+node scripts/store_screenshots/graphics.mjs --launcher app/src/main/res   # rewrite the app icon (§4)
 ```
 
 `--raw <dir>` points steps 2 and 3 at renders from somewhere else (another checkout's
@@ -79,7 +80,7 @@ under translated captions; `en-GB` shares `en-US`'s.
 A caption must describe what its screen actually shows. If you change a screen's state, re-read
 its caption in every language.
 
-## 4. Feature graphic and icon candidate
+## 4. Feature graphic and app icon
 
 **Feature graphic.** `graphics.mjs` (run by `build.sh --graphics`) writes a 1024×500 banner per
 fastlane locale, beside that locale's screenshots: the app icon and the "Nimaz" wordmark, the gold
@@ -92,10 +93,24 @@ most three lines, and the whole block stays inside the outer 6% that some Play s
 script exits non-zero if a headline cannot fit. Pass `--contact <dir>` for `feature-graphics.png`,
 every banner stacked. The output is 24-bit RGB, as Play requires for a feature graphic.
 
-**Icon candidate.** `graphics.mjs --icon --out <dir>` (or `build.sh --icon <dir>`) writes
-`icon-candidate.png` — the launcher's existing mark (`mipmap-xxxhdpi/ic_launcher_foreground.webp`,
-unchanged) on the screenshot palette with a corner medallion, 512×512 full-bleed 32-bit PNG, the mark
-within 38% of the centre so Play's mask cannot reach it — and `icon-compare.png`, the current
-`app/src/main/ic_launcher-playstore.png` beside it, square and circle-masked. It refuses to write
-into `fastlane/`: adopting it means replacing `ic_launcher-playstore.png` (and uploading it) as its
-own reviewed change.
+**App icon.** One definition in `graphics.mjs` draws the icon everywhere it appears: the
+launcher's mark (`mipmap-*/ic_launcher_foreground.webp`, never regenerated) on the teal part of the
+screenshot gradient — the full gradient ends in stone, which reads muddy at icon size — with a teal
+glow centred on the mark. The mark's farthest pixel sits 38% of the width from the centre, inside
+the circle every mask keeps.
+
+- `graphics.mjs --launcher app/src/main/res` writes it into the app: `ic_launcher_background.webp`
+  at every density (the adaptive icon's background layer, laid out so the 72dp a launcher shows
+  matches the store icon and the 108dp bleed continues it for parallax), the legacy pre-26
+  `ic_launcher.webp` (Studio-style inset rounded square) and `ic_launcher_round.webp` (circle) at
+  every density, and `app/src/main/ic_launcher-playstore.png`, the 512×512 32-bit PNG the listing
+  uses. Launcher and listing come from one render, so they cannot drift; commit the result.
+- `graphics.mjs --icon --out <dir>` (or `build.sh --icon <dir>`) writes review sheets only:
+  `icon-candidate.png` (the 512 icon), `icon-compare.png` (beside the committed
+  `ic_launcher-playstore.png`, or `--was <png>`, rounded-square and circle-masked) and
+  `launcher-preview.png` (the adaptive layers under circle, squircle and rounded-square masks, the
+  108dp canvas with its safe zone, and the legacy icons). It refuses to write into `fastlane/`.
+
+There is no monochrome layer, so Android 13 themed icons fall back to the full-colour icon. The
+splash screen (`Theme.Nimaz` in `app/src/main/res/values/themes.xml`) shows only the foreground mark
+on white, so it does not use the icon background.

@@ -80,7 +80,7 @@ update it in its header block.
 | [`retirement.yaml`](retirement.yaml) | the retirement ledger itself — one entry per retirement, with its gate | review |
 | [`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md) | how CI and local builds authenticate to the private content repository | review |
 | [`FONT_LICENSES.md`](FONT_LICENSES.md) | attribution and shipping sign-off for every bundled font | review |
-| [`STORE_LISTING.md`](STORE_LISTING.md) | the Play Store screenshots, feature graphic and icon candidate, and the one-command pipeline that regenerates them from the app | review |
+| [`STORE_LISTING.md`](STORE_LISTING.md) | the Play Store screenshots, feature graphic and app icon, and the one-command pipeline that regenerates them from the app | review |
 | [`system-map/SYSTEM_MAP.md`](system-map/SYSTEM_MAP.md) | **generated** — the module graph, health signals, entry points, Hilt bindings and every ViewModel's data path, parsed from the code; `system-map.json` and the `index.html` viewer sit beside it. Regenerate, never edit — [`ARCHITECTURE.md` §2.2](ARCHITECTURE.md#22-the-generated-system-map) | `generate.py --check` |
 
 ### Not source of truth
