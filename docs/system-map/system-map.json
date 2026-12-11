@@ -3607,6 +3607,54 @@
       "com.arshadshah.nimaz.domain.repository.LibraryRepository"
      ],
      [
+      "com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel",
+      "com.arshadshah.nimaz.domain.usecase.licenses.LicensesUseCases"
+     ]
+    ],
+    "file": "feature/about/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/about/LicenseDetailViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.repository.LibraryRepositoryImpl",
+      "kind": "impl",
+      "module": ":app",
+      "name": "LibraryRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.LibraryRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "LibraryRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.licenses.LicensesUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "LicensesUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.about.LicenseDetailViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:about",
+      "name": "LicenseDetailViewModel"
+     }
+    ],
+    "screens": [
+     "LicenseDetailScreen"
+    ],
+    "viewModel": "LicenseDetailViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.domain.repository.LibraryRepository",
+      "com.arshadshah.nimaz.data.repository.LibraryRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.licenses.LicensesUseCases",
+      "com.arshadshah.nimaz.domain.repository.LibraryRepository"
+     ],
+     [
       "com.arshadshah.nimaz.presentation.viewmodel.about.LicensesViewModel",
       "com.arshadshah.nimaz.domain.usecase.licenses.LicensesUseCases"
      ]
@@ -3640,7 +3688,6 @@
      }
     ],
     "screens": [
-     "LicenseDetailScreen",
      "LicensesScreen"
     ],
     "viewModel": "LicensesViewModel"
@@ -9529,7 +9576,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6545,
+   "lines": 6556,
    "manifest": {
     "components": 8,
     "present": true
@@ -9666,7 +9713,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 133,
-   "lines": 13215,
+   "lines": 13216,
    "manifest": {
     "components": 0,
     "present": false
@@ -9755,8 +9802,8 @@
    },
    "dir": "feature/about",
    "kind": "feature",
-   "ktFiles": 22,
-   "lines": 4557,
+   "ktFiles": 24,
+   "lines": 4572,
    "manifest": {
     "components": 0,
     "present": false

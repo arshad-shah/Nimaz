@@ -405,7 +405,7 @@ sealed interface Route {
     data object Licenses : Route
 
     @Serializable
-    data class LicenseDetail(val libraryHashCode: Int) : Route
+    data class LicenseDetail(val coordinate: String) : Route
 
     /**
      * The three name catalogues, as one tabbed screen.

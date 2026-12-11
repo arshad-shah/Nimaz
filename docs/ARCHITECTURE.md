@@ -467,7 +467,13 @@ Rules:
 - Expose immutable state as `StateFlow<XxxUiState>` via `asStateFlow()`. A ViewModel
   **may** expose more than one `StateFlow` when a feature has genuinely distinct
   sub-screens (e.g. a list state and a detail state) — that is the established house
-  style. Keep each one an immutable `data class`.
+  style. Keep each one an immutable `data class`. **That holds only while both screens share
+  one back-stack entry.** A detail with its own `Route` gets its own `hiltViewModel()`, so a
+  shared class leaves half of every instance unused: give it its own ViewModel that reads the
+  route argument from `SavedStateHandle` (`LicenseDetailViewModel`).
+- Load in `init`, not from a screen's `LaunchedEffect(Unit)`. The effect re-runs every time the
+  screen re-enters composition — back from a detail — and re-fetches what the entry-scoped
+  ViewModel already holds (`LicensesViewModel` did, re-parsing ~270 libraries per return).
 - Mutate with `_state.update { it.copy(...) }`.
 - All UI intents flow through a single `fun onEvent(event: XxxEvent)` that `when`-dispatches
   to private functions. `XxxEvent` is a `sealed interface`.
@@ -2382,6 +2388,7 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 >   Bounded to curated cities in `CityCatalog.kt` / `LocationScreen.kt`; do not generalise.
 > - Exposing multiple `StateFlow`s from one ViewModel for distinct sub-screens (list/detail) is
 >   the house style (see `AsmaUlHusnaViewModel`). Do **not** "consolidate" them into one mega-state.
+>   A detail on its own back-stack entry is the exception — it gets its own ViewModel (§4.1).
 > - Audio-playback ViewModels (`QaidaReaderViewModel`, `QuranViewModel`, `SettingsViewModel`)
 >   forward the audio engine's `StateFlow` (`audioManager.state`, `adhanAudioManager.downloadState`)
 >   to the UI for live highlight/progress/download state. This is an intentional, consistent
