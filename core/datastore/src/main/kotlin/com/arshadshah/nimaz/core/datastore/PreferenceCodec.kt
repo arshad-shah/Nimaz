@@ -175,6 +175,21 @@ internal object PreferenceCodec {
     fun typeOf(key: String): PrefType? =
         TYPES[key] ?: PATTERNS.firstOrNull { (pattern, _) -> pattern.matches(key) }?.second
 
+    /**
+     * Keys that never travel in a peer sync, in either direction.
+     *
+     * "Ask with Proof" is off by default and turned on by **this device's** consent sheet
+     * (`docs/ai-ask-with-proof.md`). Syncing these copied consent — and the network-facing
+     * feature with it — onto a device where nobody had accepted anything, and carried the
+     * question history along too.
+     */
+    val NOT_SYNCED: Set<String> = setOf(
+        "ai_ask_enabled",
+        "ai_consent_timestamp",
+        "ai_history_enabled",
+        "ai_question_history",
+    )
+
     /** A preference value as it travels on the wire. */
     fun encode(value: Any): String = when (value) {
         is Set<*> -> value.joinToString(SET_SEPARATOR)
@@ -189,6 +204,8 @@ internal object PreferenceCodec {
      */
     fun decode(key: String, value: String): Pair<Preferences.Key<*>, Any>? {
         if (key == ONBOARDING_COMPLETED) return null
+        // Checked on the way in as well as out, so a peer on an older build cannot push them.
+        if (key in NOT_SYNCED) return null
         // `Pair(...)` rather than `to`: on a Preferences.Key the infix `to` resolves to
         // DataStore's own operator, which builds a Preferences.Pair, not a Kotlin Pair.
         return when (typeOf(key)) {

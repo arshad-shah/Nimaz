@@ -679,4 +679,22 @@ class SyncRoundTripTest {
         assertThat(marks.single().favourite).isFalse()
         assertThat(marks.single().bookmarked).isTrue()
     }
+
+    @Test
+    fun `an imported session points at this phone's copy of its preset, not the sender's id`() = runTest {
+        // The receiving phone already has the same preset under its own id.
+        coEvery { customPresetDao.all() } returns listOf(SyncFixtures.customPreset().copy(id = 100_005))
+
+        roundTrip()
+
+        assertThat(sessions.single().presetId).isEqualTo(100_005L)
+    }
+
+    @Test
+    fun `a session whose preset this phone does not have keeps no preset id`() = runTest {
+        roundTrip()
+
+        // No local "SubhanAllah": the sender's id would name some other preset here, or none.
+        assertThat(sessions.single().presetId).isNull()
+    }
 }

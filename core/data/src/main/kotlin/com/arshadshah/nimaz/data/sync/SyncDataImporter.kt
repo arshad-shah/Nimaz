@@ -116,7 +116,7 @@ class SyncDataImporter @Inject constructor(
 
     suspend fun importTasbihData(payload: SyncPayload) {
         importTasbihPresets(payload.tasbihPresets)
-        importTasbihSessions(payload.tasbihSessions)
+        importTasbihSessions(payload.tasbihSessions, payload.tasbihPresets)
     }
 
     suspend fun importKhatamData(payload: SyncPayload) {
@@ -363,7 +363,27 @@ class SyncDataImporter @Inject constructor(
         }
     }
 
-    private suspend fun importTasbihSessions(incoming: List<SyncTasbihSession>) {
+    /**
+     * Sessions, matched on `startedAt`, with the preset id **remapped** to this device's.
+     *
+     * Ids are per device: the sender's 3 is not the receiver's 3, and keeping it attached the
+     * imported counts to the wrong preset (or none) in "most used". Presets are matched by name
+     * — the same key [importTasbihPresets] uses — through the sender's own preset list, falling
+     * back to the name the session carries.
+     */
+    private suspend fun importTasbihSessions(
+        incoming: List<SyncTasbihSession>,
+        senderPresets: List<SyncTasbihPreset>,
+    ) {
+        val senderNameById = senderPresets.associate { it.id to it.name }
+        val localIdByName = buildMap {
+            tasbihDao.getAllPresetsSync().filter { it.isCustom == 0 }.forEach { put(it.name, it.id) }
+            customPresetDao.all().forEach { put(it.name, it.id) } // the person's own win a clash
+        }
+        fun localPresetId(item: SyncTasbihSession): Long? {
+            val name = item.presetId?.let(senderNameById::get) ?: item.presetName
+            return name?.let(localIdByName::get)
+        }
         val existing = sessionDao.getAllSessionsSync().associateBy { it.startedAt }
         for (item in incoming) {
             val local = existing[item.startedAt]
@@ -371,7 +391,7 @@ class SyncDataImporter @Inject constructor(
                 sessionDao.insertSession(
                     TasbihSessionEntity(
                         id = local?.id ?: 0,
-                        presetId = item.presetId,
+                        presetId = localPresetId(item),
                         presetName = item.presetName,
                         date = item.date,
                         currentCount = item.currentCount,

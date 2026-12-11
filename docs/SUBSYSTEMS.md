@@ -439,7 +439,9 @@ download fallback. What is worth knowing beyond the list:
   attempts, and publish an `Error` state only when the widget has no loaded data to keep
   ([§2](#2-glance-widgets)).
 - `AdhanDownloadWorker` builds a `OneTimeWorkRequest` with a `CONNECTED` constraint,
-  `ExistingWorkPolicy.KEEP` and the unique name `adhan_download_work`, retrying up to 3 times. It
+  `ExistingWorkPolicy.KEEP` and a unique name per sound (`adhan_download_work:<SOUND>`, so a
+  queued default never swallows the user's chosen sound), retrying up to 3 times — including when
+  a variant's download returns `false` rather than throwing. It
   shares its download logic with `AdhanDownloadService` via `AdhanAudioManager`.
 
 **Foreground-service-from-background gotcha.** On Android 12+ starting a foreground service from the background throws `ForegroundServiceStartNotAllowedException`. `AdhanDownloadService.startServiceWithFallback` gates on `ActivityManager` process importance: start the foreground service only if the app is foregrounded, otherwise **degrade to `AdhanDownloadWorker`**. The two share the same `AdhanAudioManager` download logic.
