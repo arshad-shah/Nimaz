@@ -265,7 +265,8 @@ class PreferencesDataStoreKeyedTest {
     fun `this device's location and local ids never leave it`() = runTest {
         store.clearAllData()
         store.updateLocation(53.349805, -6.26031, "Dublin")
-        store.setCurrentLocationId(7L)
+        // current_location_id has no setter any more (#678); updateLocation's three keys and the
+        // preset ids below still prove device-local keys stay out of the export.
         store.setTasbihSelectedPresetId(100_004L)
         store.setTasbihPresetSeedVersion(3)
         store.setThemeMode("dark")
@@ -283,7 +284,6 @@ class PreferencesDataStoreKeyedTest {
     fun `an import from a peer leaves this device's prayer location where it was`() = runTest {
         store.clearAllData()
         store.updateLocation(21.4225, 39.8262, "Makkah")
-        store.setCurrentLocationId(2L)
 
         // What an older build, which exported everything, would send.
         store.importPreferences(
@@ -296,7 +296,8 @@ class PreferencesDataStoreKeyedTest {
         )
 
         assertThat(store.latitude.first()).isEqualTo(21.4225)
-        assertThat(store.currentLocationId.first()).isEqualTo(2L)
+        // Unset before, unset after: the peer's "7" was refused rather than written.
+        assertThat(store.currentLocationId.first()).isNull()
     }
 
     @Test
