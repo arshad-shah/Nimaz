@@ -29,8 +29,7 @@ import org.junit.Test
  */
 class LibraryRepositoryImplTest {
 
-    private fun library(id: Int, name: String) = OpenSourceLibrary(
-        id = id,
+    private fun library(name: String) = OpenSourceLibrary(
         name = name,
         coordinate = "com.example:$name",
         version = "1.0.0",
@@ -44,13 +43,13 @@ class LibraryRepositoryImplTest {
         private val libraries: List<OpenSourceLibrary>,
     ) : LibraryRepository {
         override suspend fun getLibraries(): List<OpenSourceLibrary> = libraries
-        override suspend fun getLibrary(id: Int): OpenSourceLibrary? =
-            libraries.firstOrNull { it.id == id }
+        override suspend fun getLibrary(coordinate: String): OpenSourceLibrary? =
+            libraries.firstOrNull { it.coordinate == coordinate }
     }
 
     @Test
     fun `getLibraries returns all libraries`() = runTest {
-        val libs = listOf(library(1, "Alpha"), library(2, "Beta"))
+        val libs = listOf(library("Alpha"), library("Beta"))
         val repo = FakeLibraryRepository(libs)
         assertThat(repo.getLibraries()).hasSize(2)
     }
@@ -62,34 +61,18 @@ class LibraryRepositoryImplTest {
     }
 
     @Test
-    fun `getLibrary returns the matching library by id`() = runTest {
-        val alpha = library(10, "Alpha")
-        val beta = library(20, "Beta")
+    fun `getLibrary returns the matching library by coordinate`() = runTest {
+        val alpha = library("Alpha")
+        val beta = library("Beta")
         val repo = FakeLibraryRepository(listOf(alpha, beta))
-        val result = repo.getLibrary(20)
+        val result = repo.getLibrary("com.example:Beta")
         assertThat(result).isEqualTo(beta)
     }
 
     @Test
-    fun `getLibrary returns null for unknown id`() = runTest {
-        val repo = FakeLibraryRepository(listOf(library(1, "Alpha")))
-        val result = repo.getLibrary(999)
+    fun `getLibrary returns null for an unknown coordinate`() = runTest {
+        val repo = FakeLibraryRepository(listOf(library("Alpha")))
+        val result = repo.getLibrary("com.example:Gamma")
         assertThat(result).isNull()
-    }
-
-    @Test
-    fun `OpenSourceLibrary id is derived from Maven coordinate hash`() {
-        val coordinate = "androidx.compose.ui:ui"
-        val expected = coordinate.hashCode()
-        val lib = OpenSourceLibrary(
-            id = expected,
-            name = "Compose UI",
-            coordinate = coordinate,
-            version = "1.0.0",
-            author = null,
-            website = null,
-            licenses = emptyList(),
-        )
-        assertThat(lib.id).isEqualTo(expected)
     }
 }
