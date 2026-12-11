@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.domain.model.PrayerRecord
 import com.arshadshah.nimaz.presentation.components.atoms.GradientCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
@@ -82,10 +83,11 @@ fun QadaPrayerList(
                 }
             }
 
-            state.groupedByMonth.forEach { (monthYear, prayers) ->
+            state.groupedByMonth.forEach { (month, prayers) ->
                 item {
                     Text(
-                        text = monthYear,
+                        // Formatted here, in the reader's locale — never stored as text.
+                        text = month.formatMonthYear(),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,

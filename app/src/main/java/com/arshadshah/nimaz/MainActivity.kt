@@ -6,14 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import com.arshadshah.nimaz.core.navigation.NavGraph
@@ -23,14 +24,11 @@ import com.arshadshah.nimaz.core.util.InAppUpdateManager
 import com.arshadshah.nimaz.data.announcement.AnnouncementPayloadMapper
 import com.arshadshah.nimaz.data.audio.AdhanPlaybackService
 import com.arshadshah.nimaz.data.audio.QuranAudioManager
-import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPatternBackground
 import com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock
-import com.arshadshah.nimaz.presentation.theme.NimazPatternStyle
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
-import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.app.AppIdentity
 import com.arshadshah.nimaz.presentation.app.LocalAppIdentity
 import com.arshadshah.nimaz.presentation.update.LocalAppUpdateController
@@ -55,8 +53,8 @@ private val appIdentity = AppIdentity(
 @UnstableApi
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var settingsRepository: SettingsRepository
+    /** The app's chrome — theme, ornament, feedback, clock, language — as one lifecycle-aware state. */
+    private val mainViewModel: MainViewModel by viewModels()
 
     @Inject
     lateinit var quranAudioManager: QuranAudioManager
@@ -129,45 +127,24 @@ class MainActivity : ComponentActivity() {
         inAppUpdateManager.checkForUpdate()
 
         setContent {
-            val themeModeString by settingsRepository.themeMode.collectAsState(initial = "system")
-            val dynamicColor by settingsRepository.dynamicColor.collectAsState(initial = false)
-            val hapticEnabled by settingsRepository.hapticFeedback.collectAsState(initial = true)
-            val animationsEnabled by settingsRepository.animationsEnabled.collectAsState(initial = true)
-            val use24HourFormat by settingsRepository.use24HourFormat.collectAsState(initial = false)
-            val useHijriPrimary by settingsRepository.useHijriPrimary.collectAsState(initial = false)
-            val showIslamicPatterns by settingsRepository.showIslamicPatterns.collectAsState(
-                initial = true
-            )
-            val patternStyleKey by settingsRepository.patternStyle.collectAsState(
-                initial = "CORNER_MEDALLION"
-            )
-            val localeCode by settingsRepository.appLanguage.collectAsState(initial = "en")
-
-            // NONE is "off": if the reader disabled patterns via the legacy boolean,
-            // honour that regardless of the stored style so the two can't disagree.
-            val patternStyle = NimazPatternStyle.fromKey(patternStyleKey)
-                .takeIf { showIslamicPatterns } ?: NimazPatternStyle.NONE
-
-            val themeMode = when (themeModeString) {
-                "light" -> ThemeMode.LIGHT
-                "dark" -> ThemeMode.DARK
-                else -> ThemeMode.SYSTEM
-            }
+            // Collected lifecycle-aware: the preferences stop being read while the app is in
+            // the background, and StateFlow replays the current value on return.
+            val chrome by mainViewModel.state.collectAsStateWithLifecycle()
 
             CompositionLocalProvider(
                 LocalAppUpdateController provides inAppUpdateManager,
                 LocalAppIdentity provides appIdentity,
             ) {
                 NimazTheme(
-                    themeMode = themeMode,
-                    dynamicColor = dynamicColor,
-                    hapticEnabled = hapticEnabled,
-                    animationsEnabled = animationsEnabled,
-                    use24HourFormat = use24HourFormat,
-                    useHijriPrimary = useHijriPrimary,
-                    showIslamicPatterns = showIslamicPatterns,
-                    patternStyle = patternStyle,
-                    localeCode = localeCode
+                    themeMode = chrome.themeMode,
+                    dynamicColor = chrome.dynamicColor,
+                    hapticEnabled = chrome.hapticEnabled,
+                    animationsEnabled = chrome.animationsEnabled,
+                    use24HourFormat = chrome.use24HourFormat,
+                    useHijriPrimary = chrome.useHijriPrimary,
+                    showIslamicPatterns = chrome.showIslamicPatterns,
+                    patternStyle = chrome.patternStyle,
+                    localeCode = chrome.localeCode
                 ) {
                     // One shared, lifecycle-aware ticker for the whole app — the single source
                     // countdowns and clocks read via rememberNow, replacing the per-screen 1s/30s/60s

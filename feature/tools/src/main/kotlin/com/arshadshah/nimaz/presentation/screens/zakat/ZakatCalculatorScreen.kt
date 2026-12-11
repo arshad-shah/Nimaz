@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -105,6 +104,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tools.ZakatViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -964,7 +964,7 @@ private fun BreakdownCard(
                         valueColor = MaterialTheme.colorScheme.error
                     )
 
-                    HorizontalDivider(
+                    NimazDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )
@@ -992,7 +992,7 @@ private fun BreakdownCard(
                         }
                     )
 
-                    HorizontalDivider(
+                    NimazDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )

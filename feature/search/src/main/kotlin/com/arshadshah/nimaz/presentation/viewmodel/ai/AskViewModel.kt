@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
+import com.arshadshah.nimaz.core.monitoring.catchAndReport
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.model.AiError
 import com.arshadshah.nimaz.domain.model.AnswerConfidence
@@ -80,6 +81,10 @@ class AskViewModel @Inject constructor(
                     )
                 }
             }
+            // A DataStore read can throw (a corrupt file is an IOException). Uncaught, that went
+            // to viewModelScope's handler and crashed the app; now it is reported and the screen
+            // keeps the defaults it already has.
+            .catchAndReport(telemetry, DOMAIN, "observe_settings")
             .launchIn(viewModelScope)
     }
 

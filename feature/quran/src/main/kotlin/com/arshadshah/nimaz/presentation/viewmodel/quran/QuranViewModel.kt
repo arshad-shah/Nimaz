@@ -523,9 +523,24 @@ class QuranViewModel @Inject constructor(
         val mushafScript: MushafScript
     )
 
+    /**
+     * The surah-info read in flight, cancelled and replaced (§4.1), and the surah it is for.
+     *
+     * The load was a bare launch: open surah 2's info, back out, open surah 3's, and whichever
+     * read finished last won — so surah 3's sheet could show surah 2's description. Cancelling
+     * stops a superseded read at its next suspension point; the captured number covers the
+     * window after the last one, where cancellation can no longer reach.
+     */
+    private var surahInfoJob: Job? = null
+    private var requestedSurahInfo: Int? = null
+
     private fun loadSurahInfo(surahNumber: Int) {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surah_info") {
-            _surahInfo.value = quranUseCases.getSurahInfo(surahNumber)
+        surahInfoJob?.cancel()
+        if (requestedSurahInfo != surahNumber) _surahInfo.value = null
+        requestedSurahInfo = surahNumber
+        surahInfoJob = launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surah_info") {
+            val info = quranUseCases.getSurahInfo(surahNumber)
+            if (requestedSurahInfo == surahNumber) _surahInfo.value = info
         }
         loadSurahStructure()
     }

@@ -153,4 +153,31 @@ class FastingModelsTest {
         assertThat(stats.totalFasted).isEqualTo(20)
         assertThat(stats.currentStreak).isEqualTo(7)
     }
+
+    // ── MakeupFastReason ────────────────────────────────────────────
+
+    @Test
+    fun `MakeupFastReason keys round-trip`() {
+        assertThat(MakeupFastReason.parse(MakeupFastReason.keyFor(null)))
+            .isEqualTo(MakeupFastReason.MissedRamadan)
+        ExemptionReason.entries.forEach { reason ->
+            assertThat(MakeupFastReason.parse(MakeupFastReason.keyFor(reason)))
+                .isEqualTo(MakeupFastReason.Exempt(reason))
+        }
+    }
+
+    @Test
+    fun `MakeupFastReason still recognises the English rows written before the key`() {
+        assertThat(MakeupFastReason.parse("Missed Ramadan fast"))
+            .isEqualTo(MakeupFastReason.MissedRamadan)
+        ExemptionReason.entries.forEach { reason ->
+            assertThat(MakeupFastReason.parse(reason.displayName()))
+                .isEqualTo(MakeupFastReason.Exempt(reason))
+        }
+    }
+
+    @Test
+    fun `MakeupFastReason leaves the user's own words alone`() {
+        assertThat(MakeupFastReason.parse("Flu over Eid")).isNull()
+    }
 }

@@ -137,9 +137,11 @@ fun TafseerNotesSheet(
             }
         },
     ) {
+        // Bound once: `state.error` is a property from another module, so it does not smart-cast.
+        val loadError = state.error
         when {
             state.isLoading -> NimazLoadingState()
-            state.error != null -> Text(stringResource(state.error!!.message), color = MaterialTheme.colorScheme.error)
+            loadError != null -> Text(stringResource(loadError.message), color = MaterialTheme.colorScheme.error)
             notes.isEmpty() -> Text(stringResource(R.string.tafseer_no_notes), modifier = Modifier.padding(vertical = 20.dp))
             else -> notes.forEach { note ->
                 TafseerSavedNoteCard(

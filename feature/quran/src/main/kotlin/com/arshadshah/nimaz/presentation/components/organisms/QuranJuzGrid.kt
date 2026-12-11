@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,6 +37,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.ShamsaMedallion
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressRing
 
 /** Test tag of the name shown on juz [juz]'s card. */
 internal fun juzGridNameTag(juz: Int): String = "juz_grid_name_$juz"
@@ -108,9 +108,9 @@ internal fun JuzGrid(
                             // Medallion (with progress ring behind it while khatam is active)
                             Box(contentAlignment = Alignment.Center) {
                                 if (isKhatamActive && progress > 0f && !isComplete) {
-                                    CircularProgressIndicator(
-                                        progress = { progress },
-                                        modifier = Modifier.size(52.dp),
+                                    NimazProgressRing(
+                                        progress = progress,
+                                        size = 52.dp,
                                         color = MaterialTheme.colorScheme.tertiary,
                                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                         strokeWidth = 3.dp

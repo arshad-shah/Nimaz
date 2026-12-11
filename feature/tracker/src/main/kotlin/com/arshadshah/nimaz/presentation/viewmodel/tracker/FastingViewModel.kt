@@ -6,12 +6,14 @@ import com.arshadshah.nimaz.core.monitoring.launchBestEffort
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
 import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
 import com.arshadshah.nimaz.domain.model.MakeupFast
+import com.arshadshah.nimaz.domain.model.MakeupFastReason
 import com.arshadshah.nimaz.domain.model.MakeupFastStatus
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
@@ -82,6 +84,15 @@ class FastingViewModel @Inject constructor(
     private var weekJob: Job? = null
 
     /**
+     * The selected day's record read, cancelled and replaced (§4.1). Without a handle, a read
+     * for Monday that finished after the user had tapped Tuesday wrote Monday's record under
+     * Tuesday's date.
+     */
+    private var selectedRecordJob: Job? = null
+    private var statsJob: Job? = null
+    private var fidyaJob: Job? = null
+
+    /**
      * The most recent calculation settings, so a date change can compute that day's window
      * without re-collecting the settings flow. Written only by the settings observer.
      */
@@ -102,6 +113,7 @@ class FastingViewModel @Inject constructor(
         observeLocationAndLoadPrayerTimes()
         loadCalendarMonth()
         loadMakeupFasts()
+        observeCurrency()
         loadStats()
     }
 
@@ -235,13 +247,17 @@ class FastingViewModel @Inject constructor(
 
         val dateEpoch = date.toUtcMidnightMillis()
 
-        launchSafely(
+        selectedRecordJob?.cancel()
+        selectedRecordJob = launchSafely(
             telemetry,
             DOMAIN,
             "select_date",
             onFailure = { _trackerState.update { it.copy(isLoading = false) } },
         ) {
             val record = fastingUseCases.getFastRecordForDate(dateEpoch)
+            // Cancellation stops a superseded read at its next suspension point; after the
+            // last one there is none, so the captured date is checked against the live one.
+            if (_trackerState.value.selectedDate != date) return@launchSafely
             _trackerState.update {
                 it.copy(
                     todayRecord = record,
@@ -323,19 +339,21 @@ class FastingViewModel @Inject constructor(
                 )
             }
 
+            // By the user's calendar, not the tabular one: with an offset of +1, Home already
+            // says "1 Ramadan" on the eve of the tabular first day, and this banner has to agree.
             val today = todayProvider.today()
-            val hijriToday = HijriDateCalculator.toHijri(today)
-            val isCurrentlyRamadan = hijriToday.month == 9
+            val hijriToday = UserHijriCalendar.hijriOf(today, offset)
+            val isCurrentlyRamadan = hijriToday.month == RAMADAN_HIJRI_MONTH
 
             if (isCurrentlyRamadan) {
                 val currentDay = hijriToday.day
-                val daysInRamadan = HijriDateCalculator.getDaysInHijriMonth(hijriToday.year, 9)
-                val ramadanStart = HijriDateCalculator.getFirstDayOfRamadan(hijriToday.year)
-                val ramadanEnd = HijriDateCalculator.getLastDayOfRamadan(hijriToday.year)
+                val daysInRamadan =
+                    HijriDateCalculator.getDaysInHijriMonth(hijriToday.year, RAMADAN_HIJRI_MONTH)
+                val ramadanDays = UserHijriCalendar.ramadanDays(hijriToday.year, offset)
 
-                val startEpoch = ramadanStart.toUtcMidnightMillis()
+                val startEpoch = ramadanDays.start.toUtcMidnightMillis()
                 val endEpoch =
-                    ramadanEnd.plusDays(1).toUtcMidnightMillis()
+                    ramadanDays.endInclusive.plusDays(1).toUtcMidnightMillis()
 
                 fastingUseCases.getFastRecordsInRange(startEpoch, endEpoch).collect { records ->
                     val fasted = records.count { it.status == FastStatus.FASTED }
@@ -383,12 +401,22 @@ class FastingViewModel @Inject constructor(
                 _makeupState.update { it.copy(allMakeupFasts = all) }
             }
         }
-        launchSafely(telemetry, DOMAIN, "load_makeup_fasts") {
+        fidyaJob?.cancel()
+        fidyaJob = launchSafely(telemetry, DOMAIN, "load_makeup_fasts") {
             val totalFidya = fastingUseCases.getTotalFidyaPaid()
             _makeupState.update { it.copy(totalFidyaPaid = totalFidya, isLoading = false) }
         }
-        // Collected, not read once: the currency can change while this screen is on the
-        // back stack, and a fidya figure labelled with the old symbol is worse than none.
+    }
+
+    /**
+     * Collected, not read once: the currency can change while this screen is on the back stack,
+     * and a fidya figure labelled with the old symbol is worse than none.
+     *
+     * Started **once**, from init. It used to start inside [loadMakeupFasts], with no handle —
+     * and that runs after every day logged, so a Ramadan's worth of logging left some thirty
+     * identical currency collectors alive for the life of the screen.
+     */
+    private fun observeCurrency() {
         launchBestEffort(telemetry, DOMAIN, "observe_currency") {
             zakatSettings.zakatCurrency.collect { code ->
                 _makeupState.update { it.copy(currency = code) }
@@ -429,10 +457,21 @@ class FastingViewModel @Inject constructor(
         val startEpoch = startDate.toUtcMidnightMillis()
         val endEpoch = endDate.plusDays(1).toUtcMidnightMillis()
 
-        launchSafely(telemetry, DOMAIN, "load_stats") {
+        // Cancel-and-replace, with the captured period checked before the write — the same
+        // shape as PrayerTrackerViewModel.loadStats. Without it, a slow ALL_TIME read that
+        // finished after the user switched to THIS_MONTH overwrote the month's figures.
+        statsJob?.cancel()
+        statsJob = launchSafely(
+            telemetry,
+            DOMAIN,
+            "load_stats",
+            onFailure = { _statsState.update { it.copy(isLoading = false) } },
+        ) {
             val stats = fastingUseCases.getFastingStats(startEpoch, endEpoch)
             val ramadanCount = fastingUseCases.getRamadanFastedCount()
             val voluntaryCount = fastingUseCases.getVoluntaryFastCount()
+
+            if (_statsState.value.period != period) return@launchSafely
 
             _statsState.update {
                 it.copy(
@@ -461,6 +500,8 @@ class FastingViewModel @Inject constructor(
 
             if (existing?.status == status) {
                 fastingUseCases.deleteFastRecordByDate(dateEpoch)
+                // A cleared day owes nothing: whatever debt it created goes with it.
+                fastingUseCases.deletePendingMakeupFastForDate(dateEpoch)
             } else {
                 writeRecord(
                     date = date,
@@ -538,7 +579,9 @@ class FastingViewModel @Inject constructor(
     ) {
         val dateEpoch = date.toUtcMidnightMillis()
         val now = System.currentTimeMillis()
-        val hijri = HijriDateCalculator.toHijri(date)
+        // The user's Hijri date, offset applied — it decides RAMADAN vs VOLUNTARY and whether a
+        // make-up fast is owed, so the tabular date would misfile the first or last day.
+        val hijri = UserHijriCalendar.hijriOf(date, hijriSettings.hijriDayOffset.first())
         val fastType = existing?.fastType
             ?: if (hijri.month == RAMADAN_HIJRI_MONTH) FastType.RAMADAN else FastType.VOLUNTARY
 
@@ -564,9 +607,12 @@ class FastingViewModel @Inject constructor(
             fastingUseCases.insertFastRecord(record)
         }
 
-        if (fastType == FastType.RAMADAN &&
-            (status == FastStatus.NOT_FASTED || status == FastStatus.EXEMPTED)
-        ) {
+        val owesMakeup = status == FastStatus.NOT_FASTED || status == FastStatus.EXEMPTED
+        if (!owesMakeup) {
+            // Corrected to fasted: the qada the earlier "not fasted" created is no longer owed.
+            // Only the pending one goes — a make-up already completed or paid stays history.
+            fastingUseCases.deletePendingMakeupFastForDate(dateEpoch)
+        } else if (fastType == FastType.RAMADAN) {
             val existingMakeupCount = fastingUseCases.getMakeupFastCountForDate(dateEpoch)
             if (existingMakeupCount == 0) {
                 fastingUseCases.insertMakeupFast(
@@ -574,7 +620,10 @@ class FastingViewModel @Inject constructor(
                         id = 0,
                         originalDate = dateEpoch,
                         originalHijriDate = hijri.formattedShort(),
-                        reason = exemptionReason?.displayName() ?: "Missed Ramadan fast",
+                        // A key, never display text: it is resolved to a string resource at the
+                        // leaf. Storing `displayName()` / "Missed Ramadan fast" put English into
+                        // every user's database whatever their locale.
+                        reason = MakeupFastReason.keyFor(exemptionReason),
                         status = MakeupFastStatus.PENDING,
                         completedDate = null,
                         fidyaAmount = null,

@@ -304,6 +304,19 @@ path also catches `CancellationException`.
   flow where the chain is a `flatMapLatest`. Each ViewModel has a test whose upstream throws.
   **Detect:** every `.stateIn(` in a `*ViewModel.kt` has `catchAndReport` or `.catch` earlier
   in the same chain.
+- [x] ~~**`launchIn(viewModelScope)` with nothing upstream to catch.** The same crash as an
+  uncaught `stateIn`, by the other door: `launchIn` is a bare `launch`, so a DataStore or Room
+  throw anywhere in the chain reached `viewModelScope`'s handler. Six had no catch — `Ask`,
+  `SearchSettings` ×2, `SurahThematic`, and `Settings` ×2 (the Qur'an settings `combine`, and the
+  preview-translation chain, whose *inner* flow was caught but whose upstream `quranTranslatorId`
+  was not).~~ **Resolved.** Each has `catchAndReport` before `launchIn` (on the inner flow as well
+  where the chain is a `flatMapLatest`), and each ViewModel has a test whose upstream throws. The
+  `observeSettings()` chains that replaced `SettingsViewModel.loadSettings()` follow the rule from
+  the start. A `.collect` inside `launchSafely` is already covered — `launchSafely` reports the
+  throw — so it needs no second catch. **Detect:** every `.launchIn(` in a `*ViewModel.kt` has
+  `catchAndReport` or `.catch` earlier in the same chain —
+  `grep -rn -B15 "launchIn(viewModelScope)" --include=*ViewModel.kt feature` and read each chain
+  (a fallback lambda can push the catch several lines up, so a fixed-context count is not enough).
 - [x] ~~**Four raw `viewModelScope.launch` left after AP-7.13** (`QaidaReader` ×3, `Search`).~~
   **Resolved:** `launchSafely` where a flag must be cleared, `launchBestEffort` where the screen
   loses nothing (a cache size, a remembered default scope).
@@ -897,6 +910,25 @@ rg -n 'Card\(|Surface\(|Box\(.*\.background\(' app/src/main/java/com/arshadshah/
     [ "$c" -eq 0 ] && echo "ORPHAN: $f"
   done
   ```
+- [x] ~~**Raw Material dividers, progress indicators and sliders outside `:core:ui`.**~~
+  **Resolved** (Dec 2026 audit, fixes 4–6). Sixteen `HorizontalDivider`/`VerticalDivider`
+  calls, seventeen `CircularProgressIndicator`/`LinearProgressIndicator` calls and the Qur'an
+  player's `Slider` now go through `NimazDivider`/`NimazVerticalDivider`,
+  `NimazLoadingState`/`NimazProgressTrack`/`NimazProgressRing`/`NimazProgressLine` and
+  `NimazSlider`. The Glance widgets in `:feature:widget` keep theirs: Glance cannot draw Compose UI.
+  ```bash
+  # Should print nothing; the second, only feature/widget (Glance).
+  grep -rnP '(?<![A-Za-z])(HorizontalDivider|VerticalDivider|Slider)\(' app/src/main feature/*/src/main
+  grep -rnP '(?<![A-Za-z])(CircularProgressIndicator|LinearProgressIndicator)\(' app/src/main feature/*/src/main
+  ```
+- [x] ~~**Component APIs whose nullable parameters only make sense together.**~~ **Resolved**
+  (fix 14). `NimazSettingsItem(checked: Boolean?, onCheckedChange: …?)` and
+  `PrayerSkyScene(locationName: String?, onBack: …?, onSettings: …?)` accepted half a pair and
+  forced the rest with `!!`. The first is now two overloads, the second one
+  `PrayerSkyNavigation?`. No `!!` remains in a `:core:ui` component.
+  ```bash
+  grep -rn '!!' core/ui/src/main --include=*.kt | grep -v '^\s*\*\|//'
+  ```
 - [ ] **Cards that need a border still bypass `tone`.** A `NimazTone` resolves container + content
   but **not** a stroke, so any bordered card falls back to an explicit
   `NimazCardDefaults.colors(container = …, border = …)`. 10 files today. Fix by teaching the tone
@@ -976,6 +1008,12 @@ those upstreams never actually stop.
   `StateCollectionGuardTest`, which also documents the one case the rule does *not* fit: a
   replay-less `SharedFlow`/`Channel` of one-shot events, which needs `repeatOnLifecycle` and an
   entry in that test's allowlist.
+- [x] ~~**The composition root was outside the guard.**~~ **Resolved** (Dec 2026 audit, fix 15).
+  `MainActivity` collected nine `SettingsRepository` flows with `collectAsState`, and `NavGraph`
+  its onboarding state — both in `:app`, which has no presentation root, so the guard scanned
+  neither. `MainActivity` now collects one `AppChromeState` from `MainViewModel` (which reads the
+  `AppChromeSettings` seam), `NavGraph` uses `collectAsStateWithLifecycle`, and the guard scans
+  both files.
 
 ---
 

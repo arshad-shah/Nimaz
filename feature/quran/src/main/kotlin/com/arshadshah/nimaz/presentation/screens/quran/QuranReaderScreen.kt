@@ -35,7 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -117,6 +116,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazVerticalDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -982,7 +982,7 @@ fun QuranReaderScreen(
                                         }
 
                                         // Spine divider
-                                        VerticalDivider(
+                                        NimazVerticalDivider(
                                             modifier = Modifier.fillMaxHeight(),
                                             thickness = 1.dp,
                                             color = MaterialTheme.colorScheme.outlineVariant

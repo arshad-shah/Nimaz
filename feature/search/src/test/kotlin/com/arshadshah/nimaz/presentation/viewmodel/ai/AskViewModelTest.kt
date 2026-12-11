@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.ai
 
+import kotlinx.coroutines.flow.flow
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.model.AiError
 import com.arshadshah.nimaz.domain.model.AnswerConfidence
@@ -121,5 +122,16 @@ class AskViewModelTest {
         assertThat(vm.uiState.value.phase).isEqualTo(AskPhase.Idle)
         assertThat(vm.uiState.value.question).isEmpty()
         assertThat(vm.uiState.value.relatedTerms).isEmpty()
+    }
+
+    @Test
+    fun `a settings read that throws is reported, not left to crash the app`() = runTest {
+        // A bare launchIn(viewModelScope) sent this to the scope's handler — a crash.
+        every { settings.aiAskEnabled } returns flow { throw java.io.IOException("corrupt") }
+        val telemetry = RecordingTelemetry()
+
+        AskViewModel(askWithProof, settings, telemetry)
+
+        assertThat(telemetry.errors.map { it.type }).contains("observe_settings")
     }
 }

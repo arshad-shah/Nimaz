@@ -43,7 +43,7 @@ class IndonesianResourcesTest {
             .plus(File(root, "app/src/main/res"))
             .filter { it.isDirectory }
         // A floor, so a mis-rooted scan fails instead of passing on nothing.
-        assertThat(resDirs.map { it.relativeTo(root).path }).contains("core/ui/src/main/res")
+        assertThat(resDirs.map { it.relativeTo(root).invariantSeparatorsPath }).contains("core/ui/src/main/res")
         assertThat(resDirs.size).isAtLeast(5)
 
         val offenders = resDirs.flatMap { res ->

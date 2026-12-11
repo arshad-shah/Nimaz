@@ -100,7 +100,7 @@ private fun ExemptionReasonChoices(
 ) {
     NimazChoiceList(items = ExemptionReason.entries, modifier = modifier) { reason ->
         NimazChoiceCard(
-            title = reason.displayName(),
+            title = stringResource(reason.labelRes()),
             selected = selected == reason,
             onClick = { onSelect(reason) },
             level = NimazCardLevel.RAISED,

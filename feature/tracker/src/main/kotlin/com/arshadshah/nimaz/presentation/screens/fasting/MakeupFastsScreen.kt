@@ -318,7 +318,7 @@ private fun MakeupPendingFastCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = makeupFast.reason,
+                        text = makeupFastReasonLabel(makeupFast.reason),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

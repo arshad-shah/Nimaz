@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @Composable
 fun LearnToPrayScreen(
@@ -382,7 +383,7 @@ private fun WhatToSayCard(
                 textAlign = TextAlign.Center,
             )
             if (main.audio != null && audioState.current == main.audio && audioState.loading) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                NimazProgressLine(modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -451,7 +452,7 @@ private fun RecitationCard(recitation: PrayerRecitation, audioState: PrayerAudio
                     style = MaterialTheme.typography.bodyMedium)
             }
             ArabicText(text = stringResource(recitation.arabic), modifier = Modifier.fillMaxWidth())
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NimazDivider()
             Text(stringResource(R.string.learn_pray_transliteration),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(stringResource(recitation.transliteration), style = MaterialTheme.typography.bodyLarge)
@@ -467,7 +468,7 @@ private fun RecitationCard(recitation: PrayerRecitation, audioState: PrayerAudio
                     leadingIcon = if (active) Icons.Default.Stop else Icons.Default.PlayArrow,
                     variant = NimazButtonVariant.QUIET, fullWidth = true,
                 )
-                if (active && audioState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (active && audioState.loading) NimazProgressLine(modifier = Modifier.fillMaxWidth())
                 if (audioState.failed) Text(stringResource(R.string.learn_pray_audio_error),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 val quran = clip == PrayerAudio.FATIHAH || clip == PrayerAudio.IKHLAS

@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressRing
 
 /**
  * Pre-computes the LazyColumn item index for each Juz header (1..30).
@@ -221,9 +221,9 @@ internal fun LazyListScope.pageGridItems(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (isKhatamActive && progress > 0f && !isComplete) {
-                                    CircularProgressIndicator(
-                                        progress = { progress },
-                                        modifier = Modifier.size(32.dp),
+                                    NimazProgressRing(
+                                        progress = progress,
+                                        size = 32.dp,
                                         color = MaterialTheme.colorScheme.tertiary,
                                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                         strokeWidth = 2.dp
@@ -287,9 +287,9 @@ internal fun LazyListScope.pageGridItems(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isKhatamActive && progress > 0f && !isComplete) {
-                                        CircularProgressIndicator(
-                                            progress = { progress },
-                                            modifier = Modifier.size(40.dp),
+                                        NimazProgressRing(
+                                            progress = progress,
+                                            size = 40.dp,
                                             color = MaterialTheme.colorScheme.tertiary,
                                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                             strokeWidth = 2.dp

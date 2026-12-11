@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.share.ContentShareManager
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.core.util.PrayerTimesPdfExporter
 import com.arshadshah.nimaz.core.common.formatClockTime
 import com.arshadshah.nimaz.core.common.formatFastLength
@@ -132,6 +133,7 @@ fun MonthlyPrayerTimesScreen(
                 locationName = pdfLocationName,
                 methodLabel = state.methodLabel,
                 rows = pdfRows,
+                hijriDayOffset = state.hijriDayOffset,
                 latitude = state.latitude,
                 longitude = state.longitude,
             )
@@ -214,7 +216,8 @@ fun MonthlyPrayerTimesScreen(
             // Pinned month-navigation header — stays put while the list scrolls.
             MonthNavigationHeader(
                 monthYear = state.currentMonth?.formatMonthYear().orEmpty(),
-                hijriLabel = state.currentMonth?.let { hijriRangeLabel(it) }.orEmpty(),
+                hijriLabel = state.currentMonth
+                    ?.let { hijriRangeLabel(it, state.hijriDayOffset) }.orEmpty(),
                 locationName = locationLabel(state),
                 isRamadan = state.ramadanHijriYear != null,
                 onPrevious = { viewModel.onEvent(MonthlyPrayerTimesEvent.PreviousMonth) },
@@ -241,6 +244,7 @@ fun MonthlyPrayerTimesScreen(
                     items(state.dayPrayerTimes, key = { it.date.toEpochDay() }) { dayTimes ->
                         DayPrayerCard(
                             dayTimes = dayTimes,
+                            hijriDayOffset = state.hijriDayOffset,
                             isToday = dayTimes.date == today,
                             isExpanded = dayTimes.date == state.expandedDay,
                             onClick = {
@@ -264,9 +268,9 @@ fun MonthlyPrayerTimesScreen(
  * The Hijri months a Gregorian month spans, by full name — "Jumada al-Thani – Rajab 1448". It
  * read "Jum – Rajab 1448", and "Jum" is both Jumadas. The same label as the calendar's header.
  */
-internal fun hijriRangeLabel(month: YearMonth): String {
-    val first = HijriDateCalculator.toHijri(month.atDay(1))
-    val last = HijriDateCalculator.toHijri(month.atEndOfMonth())
+internal fun hijriRangeLabel(month: YearMonth, hijriDayOffset: Int): String {
+    val first = UserHijriCalendar.hijriOf(month.atDay(1), hijriDayOffset)
+    val last = UserHijriCalendar.hijriOf(month.atEndOfMonth(), hijriDayOffset)
     return HijriDateCalculator.spanLabel(first.month, first.year, last.month, last.year)
 }
 
@@ -373,6 +377,7 @@ private data class PrayerTimeEntry(
 @Composable
 private fun DayPrayerCard(
     dayTimes: DayPrayerTimes,
+    hijriDayOffset: Int,
     isToday: Boolean,
     isExpanded: Boolean,
     onClick: () -> Unit
@@ -410,7 +415,7 @@ private fun DayPrayerCard(
         )
     )
 
-    val hijri = HijriDateCalculator.toHijri(dayTimes.date)
+    val hijri = UserHijriCalendar.hijriOf(dayTimes.date, hijriDayOffset)
     val event = IslamicEvents.events
         .filter { it.hijriMonth == hijri.month && it.hijriDay == hijri.day }
         .maxByOrNull { it.priority }
@@ -744,6 +749,7 @@ private fun DayPrayerCardPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleDayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = false,
             isExpanded = false,
             onClick = {}
@@ -757,6 +763,7 @@ private fun DayPrayerCardTodayPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleTodayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = true,
             isExpanded = false,
             onClick = {}
@@ -770,6 +777,7 @@ private fun DayPrayerCardExpandedPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleDayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = false,
             isExpanded = true,
             onClick = {}
@@ -783,6 +791,7 @@ private fun DayPrayerCardTodayExpandedPreview() {
     MaterialTheme {
         DayPrayerCard(
             dayTimes = sampleTodayPrayerTimes,
+            hijriDayOffset = 0,
             isToday = true,
             isExpanded = true,
             onClick = {}

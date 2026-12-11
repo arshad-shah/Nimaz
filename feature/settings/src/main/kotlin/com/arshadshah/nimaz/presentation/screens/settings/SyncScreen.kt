@@ -32,9 +32,7 @@ import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +71,9 @@ import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncMode
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncUiState
 import com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressRing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,6 +125,9 @@ fun SyncScreen(
                     RoleBadge(mode = state.mode)
                 }
 
+                // Bound once: `state.error` is a property from another module, so it does not
+                // smart-cast inside the `when`.
+                val syncError = state.error
                 when {
                     state.mode == SyncMode.NONE -> {
                         ModeSelectionContent(
@@ -168,8 +172,8 @@ fun SyncScreen(
                         )
                     }
 
-                    state.error != null -> {
-                        val error = state.error!!
+                    syncError != null -> {
+                        val error = syncError
                         NimazErrorState(
                             title = stringResource(error.message),
                             message = stringResource(R.string.sync_failed_body),
@@ -566,9 +570,9 @@ private fun ProgressContent(
 
     // Circular progress with percentage
     Box(contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            progress = { overallProgress },
-            modifier = Modifier.size(80.dp),
+        NimazProgressRing(
+            progress = overallProgress,
+            size = 80.dp,
             strokeWidth = 6.dp,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
@@ -591,11 +595,11 @@ private fun ProgressContent(
     )
 
     // Overall progress bar
-    LinearProgressIndicator(
-        progress = { overallProgress },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+    NimazProgressTrack(
+        progress = overallProgress,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        size = NimazProgressSize.THIN,
+        fillColor = MaterialTheme.colorScheme.primary,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 
@@ -645,10 +649,10 @@ private fun ProgressContent(
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 if (partnerState.total > 0) {
-                    LinearProgressIndicator(
-                        progress = { partnerState.step.toFloat() / partnerState.total },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    NimazProgressTrack(
+                        progress = partnerState.step.toFloat() / partnerState.total,
+                        size = NimazProgressSize.THIN,
+                        fillColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.2f),
                     )
                 }
@@ -685,9 +689,10 @@ private fun ProgressContent(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    LinearProgressIndicator(
-                        progress = { transferProgress },
-                        modifier = Modifier.fillMaxWidth(),
+                    NimazProgressTrack(
+                        progress = transferProgress,
+                        size = NimazProgressSize.THIN,
+                        fillColor = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                     val dataSizeText = state.dataSummary?.totalBytes?.let {

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 enum class StatsPeriod {
@@ -333,9 +334,11 @@ class PrayerTrackerViewModel @Inject constructor(
             onFailure = { _qadaState.update { it.copy(isLoading = false) } }
         ) {
             prayerUseCases.getMissedPrayersRequiringQada().collect { missedPrayers ->
+                // Grouped by YearMonth, a value — the heading is formatted at the composable in
+                // the reader's locale. It was `"${date.month.name} ${date.year}"`: "MARCH 2026",
+                // uppercase English, in every language the app ships.
                 val grouped = missedPrayers.groupBy { record ->
-                    val date = LocalDate.ofEpochDay(record.date / (24 * 60 * 60 * 1000))
-                    "${date.month.name} ${date.year}"
+                    YearMonth.from(LocalDate.ofEpochDay(record.date / (24 * 60 * 60 * 1000)))
                 }
 
                 _qadaState.update {

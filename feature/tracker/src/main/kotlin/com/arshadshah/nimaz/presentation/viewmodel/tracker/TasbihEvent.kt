@@ -26,6 +26,9 @@ sealed interface TasbihEvent {
 
     /** Put back the count the last [Reset] cleared, if nothing has been counted since. */
     data object UndoReset : TasbihEvent
+
+    /** The counter's write error has been shown; clear it so it is not shown again. */
+    data object DismissWriteError : TasbihEvent
     data object LoadPresets : TasbihEvent
     data object LoadHistory : TasbihEvent
     data object LoadStats : TasbihEvent

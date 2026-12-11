@@ -3,6 +3,7 @@ package com.arshadshah.nimaz.core.di
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.settings.AiSettings
+import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
@@ -89,4 +90,8 @@ abstract class SettingsBindingsModule {
     @Binds
     @Singleton
     abstract fun bindAppSettings(impl: PreferencesDataStore): AppSettings
+
+    @Binds
+    @Singleton
+    abstract fun bindAppChromeSettings(impl: PreferencesDataStore): AppChromeSettings
 }

@@ -27,10 +27,8 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSlider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
@@ -63,6 +62,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressLine
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
 
 /**
  * The Qur'an reader's recitation player (Q15, approved designs Nimaz-player-compact and
@@ -477,7 +479,7 @@ internal fun PlayPauseButton(
 ) {
     if (isBusy) {
         Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            NimazLoadingState(variant = NimazLoadingVariant.INLINE, spinnerSize = 24.dp)
         }
     } else {
         NimazIconButton(
@@ -610,7 +612,7 @@ internal fun SeekRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ClockText(text = formatClock((fraction * durationMs).toLong()))
-        Slider(
+        NimazSlider(
             value = fraction,
             onValueChange = { scrubbing = it },
             onValueChangeFinished = {

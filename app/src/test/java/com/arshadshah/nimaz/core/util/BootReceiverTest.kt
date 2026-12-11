@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Test
+import com.arshadshah.nimaz.presentation.theme.NimazColors
+import androidx.compose.ui.graphics.toArgb
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -297,8 +299,9 @@ class BootReceiverTest {
 
         val notification = awaitNotification("Dhuhr".hashCode())
         assertThat(notification.extras.getString(Notification.EXTRA_TITLE)).contains("Dhuhr")
-        // Each prayer has its own accent; a shared default would make the shade unreadable.
-        assertThat(notification.color).isEqualTo(0xFF2196F3.toInt())
+        // Each prayer has its own accent — the in-app prayer card's — and a shared default would
+        // make the shade unreadable.
+        assertThat(notification.color).isEqualTo(NimazColors.PrayerColors.Dhuhr.toArgb())
     }
 
     @Test
@@ -519,10 +522,10 @@ class BootReceiverTest {
 
         receive(Intent(PrayerNotificationScheduler.ACTION_DAILY_SUMMARY))
 
-        // Green for a complete day; the orange arm is what a user sees far more often, so the
-        // two must not collapse to one colour.
+        // Brand green for a complete day; the amber arm is what a user sees far more often, so
+        // the two must not collapse to one colour.
         assertThat(awaitNotification("daily_summary".hashCode()).color)
-            .isEqualTo(0xFF4CAF50.toInt())
+            .isEqualTo(NimazColors.Success.toArgb())
     }
 
     // ── Friday ──────────────────────────────────────────────────────────────────

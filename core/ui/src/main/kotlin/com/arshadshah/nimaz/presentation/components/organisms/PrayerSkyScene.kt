@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -225,21 +226,44 @@ fun SkyBackground(
 }
 
 /**
+ * The navigation a [PrayerSkyScene] draws in its glass top bar.
+ *
+ * The location and both actions travel together because the bar needs all three: they used to be
+ * three nullable parameters on the scene, any one of which left the bar off, and the scene forced
+ * them with `!!` once it had checked. One nullable value makes a half-wired bar impossible to ask
+ * for.
+ *
+ * @param locationName shown in the bar's location pill.
+ * @param onBack invoked by the bar's back pill.
+ * @param onSettings invoked by the bar's settings pill.
+ * @param onLocationClick makes the location pill a button (Prayer Times opens location settings).
+ * @param trailingAction an optional third pill, drawn just before the settings action. Prayer
+ *   Times' "Today" shortcut used to be a `NimazBadge` positioned by hand under the status bar,
+ *   with a comment about having to dodge these very actions. It belongs to the bar, so a scene
+ *   without a bar (the Home hero) cannot be handed one.
+ */
+@Stable
+class PrayerSkyNavigation(
+    val locationName: String,
+    val onBack: () -> Unit,
+    val onSettings: () -> Unit,
+    val onLocationClick: (() -> Unit)? = null,
+    val trailingAction: (@Composable () -> Unit)? = null,
+)
+
+/**
  * The [SkyBackground] with a time + status label overlaid (top-left). Used by
  * the dedicated Prayer Times screen.
  *
- * When [locationName], [onBack] and [onSettings] are all supplied, the scene also
- * renders a pill-based glass topbar — `[back] [location] [settings]` on one row — above the
- * labels, sharing this scene's single glass backdrop so every pill frosts the same sky.
+ * When [navigation] is supplied, the scene also renders a pill-based glass topbar —
+ * `[back] [location] [settings]` on one row — above the labels, sharing this scene's single glass
+ * backdrop so every pill frosts the same sky.
  * In that mode the overlay is padded below the status bar, so callers should grow
  * the scene's height by the status-bar inset to let the sky reach the very top
  * (edge-to-edge), and the time and status pills are centred in the sky *below* the bar, so
  * nothing in the bar can reach them. See [PrayerSkyTopBar].
  *
- * @param locationName when non-null (with [onBack]/[onSettings]), shown in the topbar's location pill.
- * @param onBack invoked by the topbar's back pill; enables the topbar when set.
- * @param onSettings invoked by the topbar's settings pill; enables the topbar when set.
- * @param onLocationClick makes the location pill a button (Prayer Times opens location settings).
+ * @param navigation the top bar's location and actions; `null` (the Home hero) draws no bar.
  */
 @Composable
 fun PrayerSkyScene(
@@ -252,25 +276,10 @@ fun PrayerSkyScene(
     cloudsEnabled: Boolean = true,
     sunriseFraction: Float = SUNRISE_T,
     sunsetFraction: Float = SUNSET_T,
-    locationName: String? = null,
-    onBack: (() -> Unit)? = null,
-    onSettings: (() -> Unit)? = null,
-    onLocationClick: (() -> Unit)? = null,
-    /**
-     * An optional third pill in the glass bar, drawn just before the settings action.
-     *
-     * Prayer Times' "Today" shortcut used to be a `NimazBadge` positioned by hand at
-     * `statusBarTop + 60.dp`, with a comment about having to dodge these very actions. A slot
-     * costs nothing and removes the magic offset.
-     *
-     * Belongs to the top bar, so it renders only when there *is* one — a scene without a
-     * location or navigation callbacks (the Home hero) does not grow a bar because an action was
-     * passed to it.
-     */
-    trailingAction: (@Composable () -> Unit)? = null,
+    navigation: PrayerSkyNavigation? = null,
 ) {
     val backdrop = rememberGlassBackdrop()
-    val showTopBar = locationName != null && onBack != null && onSettings != null
+    val showTopBar = navigation != null
     // Only reserve the status-bar band when the topbar is present (edge-to-edge).
     val statusBarTop = if (showTopBar) {
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -302,7 +311,7 @@ fun PrayerSkyScene(
         // centred in the sky *beneath* it. Everything used to be one top-packed Column, which
         // filled the top band with chrome — so the scene never showed the clean strip of sky
         // behind the status bar that `HomeHero` gets, and read as a header rather than a sky.
-        if (showTopBar) {
+        if (navigation != null) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -310,12 +319,12 @@ fun PrayerSkyScene(
                     .padding(16.dp),
             ) {
                 PrayerSkyTopBar(
-                    locationName = locationName!!,
-                    onBackClick = onBack!!,
-                    onSettingsClick = onSettings!!,
-                    onLocationClick = onLocationClick,
+                    locationName = navigation.locationName,
+                    onBackClick = navigation.onBack,
+                    onSettingsClick = navigation.onSettings,
+                    onLocationClick = navigation.onLocationClick,
                     backdrop = backdrop,
-                    trailingAction = trailingAction,
+                    trailingAction = navigation.trailingAction,
                     modifier = Modifier
                         .fillMaxWidth()
                         .onGloballyPositioned { barBottomInRoot = it.boundsInRoot().bottom },
@@ -1185,9 +1194,11 @@ private fun PrayerSkyScene_TopBar_Sunrise_Preview() {
             timeOfDay = 0.29f,
             timeLabel = "6:45 AM",
             statusLabel = "Sunrise · Dhuhr in 6h 30m",
-            locationName = "Manchester, UK",
-            onBack = {},
-            onSettings = {},
+            navigation = PrayerSkyNavigation(
+                locationName = "Manchester, UK",
+                onBack = {},
+                onSettings = {},
+            ),
             shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
             modifier = heroPreviewModifier(),
         )
@@ -1202,9 +1213,11 @@ private fun PrayerSkyScene_TopBar_Dhuhr_Preview() {
             timeOfDay = 0.5f,
             timeLabel = "1:15 PM",
             statusLabel = "Dhuhr · Asr in 3h 15m",
-            locationName = "Makkah",
-            onBack = {},
-            onSettings = {},
+            navigation = PrayerSkyNavigation(
+                locationName = "Makkah",
+                onBack = {},
+                onSettings = {},
+            ),
             shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
             modifier = heroPreviewModifier(),
         )
@@ -1220,9 +1233,11 @@ private fun PrayerSkyScene_TopBar_Isha_Preview() {
             timeLabel = "9:39 PM",
             statusLabel = "Isha · Fajr in 6h 04m",
             moonFraction = 0.62f,
-            locationName = "Kuala Lumpur",
-            onBack = {},
-            onSettings = {},
+            navigation = PrayerSkyNavigation(
+                locationName = "Kuala Lumpur",
+                onBack = {},
+                onSettings = {},
+            ),
             shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
             modifier = heroPreviewModifier(),
         )
@@ -1242,9 +1257,11 @@ private fun PrayerSkyScene_TopBar_LongLocation_Preview() {
             timeOfDay = 0.8f,
             timeLabel = "8:11 PM",
             statusLabel = "Maghrib · Isha in 1h 28m",
-            locationName = "Makkah al-Mukarramah, Saudi Arabia",
-            onBack = {},
-            onSettings = {},
+            navigation = PrayerSkyNavigation(
+                locationName = "Makkah al-Mukarramah, Saudi Arabia",
+                onBack = {},
+                onSettings = {},
+            ),
             shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
             modifier = heroPreviewModifier(),
         )

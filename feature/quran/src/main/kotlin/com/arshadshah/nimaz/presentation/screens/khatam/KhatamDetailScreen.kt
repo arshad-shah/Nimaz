@@ -164,12 +164,13 @@ private fun KhatamDetailContent(
 ) {
     val accent = rememberKhatamAccent()
     val insights = state.insights
-    val hasNextPosition = state.nextUnreadSurah != null && state.nextUnreadAyah != null
+    val nextAyah = state.nextUnreadAyah
+    val hasNextPosition = state.nextUnreadSurah != null && nextAyah != null
 
     val surahLabel = state.nextUnreadSurahName
         ?: state.nextUnreadSurah?.let { stringResource(R.string.surah_number_format, it) }
-    val continueText = if (hasNextPosition && surahLabel != null) {
-        stringResource(R.string.khatam_continue_at, surahLabel, state.nextUnreadAyah!!)
+    val continueText = if (nextAyah != null && hasNextPosition && surahLabel != null) {
+        stringResource(R.string.khatam_continue_at, surahLabel, nextAyah)
     } else {
         stringResource(R.string.khatam_continue_reading)
     }
