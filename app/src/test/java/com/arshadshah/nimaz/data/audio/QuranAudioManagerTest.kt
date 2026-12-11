@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -93,7 +94,7 @@ class QuranAudioManagerTest {
     private fun manager(
         downloader: AyahAudioDownloader = WritingDownloader(),
         next: NextSurahPlaylistSource = NoNextSurah,
-    ) = QuranAudioManager(context, downloader, dispatcher, next)
+    ) = QuranAudioManager(context, downloader, dispatcher, next, TestScope(dispatcher), dispatcher)
 
     private fun playlist(count: Int, surah: Int = 1): List<AyahAudioItem> =
         (1..count).map { AyahAudioItem(ayahGlobalId = it, surahNumber = surah, ayahNumber = it) }

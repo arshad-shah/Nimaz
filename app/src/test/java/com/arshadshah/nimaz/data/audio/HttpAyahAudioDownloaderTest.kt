@@ -7,6 +7,8 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,16 +30,21 @@ class HttpAyahAudioDownloaderTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private val downloader = HttpAyahAudioDownloader()
+    // A real dispatcher on purpose: this is the one test of the actual socket transfer.
+    private val downloader = HttpAyahAudioDownloader(kotlinx.coroutines.Dispatchers.IO)
 
-    /** Serves [body] once, after [delayMs], then closes. Returns the URL to fetch. */
-    private fun serveOnce(body: ByteArray, delayMs: Long = 0): Pair<String, ServerSocket> {
+    /**
+     * Serves [body] once — after [hold] is released, when one is given — then closes. Returns the
+     * URL to fetch. A latch rather than a `Thread.sleep`: the slow server waits exactly as long as
+     * the test needs it to, and not a fixed three seconds more.
+     */
+    private fun serveOnce(body: ByteArray, hold: CountDownLatch? = null): Pair<String, ServerSocket> {
         val server = ServerSocket(0)
         thread(isDaemon = true) {
             runCatching {
                 server.accept().use { socket ->
                     socket.getInputStream().bufferedReader().readLine()
-                    if (delayMs > 0) Thread.sleep(delayMs)
+                    hold?.await(10, TimeUnit.SECONDS)
                     socket.getOutputStream().apply {
                         write(
                             ("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\n\r\n")
@@ -110,12 +117,14 @@ class HttpAyahAudioDownloaderTest {
         // The defect this seam exists for: a transfer that ignores cancellation keeps writing
         // progress for a surah the reader has already left.
         val body = ByteArray(4096)
-        val (url, server) = serveOnce(body, delayMs = 3_000)
+        val hold = CountDownLatch(1)
+        val (url, server) = serveOnce(body, hold)
         val destination = File(tempFolder.root, "cancelled.mp3")
 
         val job = async(Dispatchers.IO) { downloader.download(url, destination) }
         job.cancel()
         val outcome = runCatching { job.await() }
+        hold.countDown()
         server.close()
 
         assertThat(outcome.isFailure).isTrue()

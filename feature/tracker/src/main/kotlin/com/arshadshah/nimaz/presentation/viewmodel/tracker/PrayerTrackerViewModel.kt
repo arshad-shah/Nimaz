@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
+import java.time.Clock
 
 enum class StatsPeriod {
     WEEK, MONTH, YEAR, ALL_TIME
@@ -50,7 +51,13 @@ internal fun statsWindow(period: StatsPeriod, today: LocalDate): Pair<LocalDate,
 class PrayerTrackerViewModel @Inject constructor(
     private val prayerUseCases: PrayerUseCases,
     private val todayProvider: TodayProvider,
-    private val telemetry: Telemetry
+    private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _trackerState =
@@ -220,7 +227,7 @@ class PrayerTrackerViewModel @Inject constructor(
         val date = _trackerState.value.selectedDate
         val dateEpoch = date.toUtcMidnightMillis()
         val prayedAt = if (status == PrayerStatus.PRAYED || status == PrayerStatus.LATE) {
-            System.currentTimeMillis()
+            clock.millis()
         } else null
 
         launchSafely(telemetry, DOMAIN, "update_status") {
@@ -256,7 +263,7 @@ class PrayerTrackerViewModel @Inject constructor(
                 record.date,
                 record.prayerName,
                 PrayerStatus.QADA, // Mark as QADA completed
-                System.currentTimeMillis(),
+                clock.millis(),
                 false
             )
             // The qada list and the stats are both Room-backed observers of this table;

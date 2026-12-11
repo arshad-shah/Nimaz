@@ -466,7 +466,7 @@ class QuranViewModelEventsTest {
 
     @Test
     fun `marking a verse for the khatam reaches the active one`() = runTest {
-        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true, createdAt = 0L, updatedAt = 0L)
         val vm = viewModel()
         advanceUntilIdle()
 
@@ -478,7 +478,7 @@ class QuranViewModelEventsTest {
 
     @Test
     fun `marking a whole page marks every verse on it`() = runTest {
-        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true, createdAt = 0L, updatedAt = 0L)
         val vm = viewModel()
         advanceUntilIdle()
 
@@ -539,7 +539,7 @@ class QuranViewModelEventsTest {
 
     @Test
     fun `toggling a page that is already read unmarks its verses`() = runTest {
-        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true, createdAt = 0L, updatedAt = 0L)
         readAyahIds.value = setOf(10, 11, 12)
         val vm = viewModel()
         advanceUntilIdle()
@@ -555,7 +555,7 @@ class QuranViewModelEventsTest {
 
     @Test
     fun `toggling a page that is partly read marks the rest`() = runTest {
-        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true)
+        activeKhatam.value = Khatam(id = 7, name = "Ramadan", isActive = true, createdAt = 0L, updatedAt = 0L)
         readAyahIds.value = setOf(10)
         val vm = viewModel()
         advanceUntilIdle()

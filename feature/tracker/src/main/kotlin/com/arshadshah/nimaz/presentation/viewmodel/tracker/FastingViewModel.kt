@@ -35,6 +35,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
+import java.time.Clock
 
 enum class FastingStatsPeriod {
     THIS_MONTH, THIS_YEAR, ALL_TIME
@@ -55,6 +56,12 @@ class FastingViewModel @Inject constructor(
     // the whole SettingsRepository (#436).
     private val zakatSettings: ZakatSettings,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _trackerState =
@@ -426,7 +433,7 @@ class FastingViewModel @Inject constructor(
 
     private fun completeMakeupFast(makeupFastId: Long) {
         launchSafely(telemetry, DOMAIN, "complete_makeup_fast") {
-            fastingUseCases.markMakeupFastCompleted(makeupFastId, System.currentTimeMillis())
+            fastingUseCases.markMakeupFastCompleted(makeupFastId, clock.millis())
             loadMakeupFasts()
             loadStats()
         }
@@ -578,7 +585,7 @@ class FastingViewModel @Inject constructor(
         note: String?,
     ) {
         val dateEpoch = date.toUtcMidnightMillis()
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         // The user's Hijri date, offset applied — it decides RAMADAN vs VOLUNTARY and whether a
         // make-up fast is owed, so the tabular date would misfile the first or last day.
         val hijri = UserHijriCalendar.hijriOf(date, hijriSettings.hijriDayOffset.first())

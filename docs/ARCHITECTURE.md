@@ -558,6 +558,13 @@ intents to send. That is sanctioned for a genuinely read-only surface, and it is
 file has no analytics seam: there is no event to hang one on. If such a screen later gains a
 single tappable thing, it gains an `XxxEvent` at the same time rather than a bare public method.
 
+The same rule decides what may sit **beside** `onEvent`: a public function that *changes state* is
+an event in disguise, and goes into the event type; a *read-only query* may stay a function.
+`QaidaReaderViewModel.savePosition`/`refreshCacheSize` became `QaidaReaderEvent.SavePosition` /
+`RefreshCacheSize` and `SettingsViewModel.clearAdhanPreviewError` became
+`SettingsEvent.ClearAdhanPreviewError`; `QaidaReaderViewModel.resumeCell(lessonId)` — a lookup
+that changes nothing — stays a function.
+
 Screens collect with `collectAsStateWithLifecycle()` and call `viewModel.onEvent(...)`.
 
 #### Cancellation: one handle per identity of the request
@@ -801,9 +808,12 @@ Three things stayed in `:app` for reasons worth knowing:
   (which need neither) moved to `DataBindingsModule` and `UseCaseModule`, and `AiModule` lost its
   `AiRepository` passthrough the same way: a `@Provides fun x(impl: XImpl): X = impl` in `:app` is
   rule 5 broken in the shape that looks most harmless.
-- **`TimeModule`**'s three `@Provides` are `Dispatchers.IO`, `Dispatchers.Default` and a `Clock`,
-  qualified by annotations in `:core:common` — which does not apply `nimaz.android.hilt`. Adding a
-  KSP processor to a module for three JVM values costs more build time than the tidiness is worth.
+- **`TimeModule`**'s `@Provides` are the three dispatchers (`@IoDispatcher`, `@DefaultDispatcher`,
+  `@MainDispatcher`), the `@ApplicationScope` `CoroutineScope` and a `Clock`, qualified by
+  annotations declared in `:core:domain` under the `core.common` package (they moved down from
+  `:core:common` so a use case could inject `@IoDispatcher`; `:core:common` re-exports
+  `:core:domain`, so no import changed). Adding a KSP processor to a module for five JVM values
+  costs more build time than the tidiness is worth.
 - **`ContentArtifactModule`** is new, and exists only to pass `BuildConfig.CONTENT_ARTIFACT_SHA256`
   across the boundary behind `@InstalledContentArtifact`, so `DatabaseModule` could move. The same
   inversion `IntegrityTokenProvider` uses for the Play Integrity project number.
@@ -924,6 +934,34 @@ Anything scoped to a day takes the date as a **parameter** rather than reading t
 inside itself — see `domain/usecase/calendar/`, where the grid builders take `today` — so the
 same call can be re-issued for the new day.
 
+#### "Now" comes from the injected `Clock`; a domain model never stamps itself
+
+`TodayProvider` answers *what day it is*; nothing answered *what instant it is*, so ViewModels and
+the domain read the system clock directly — 26 sites in 15 ViewModels, plus domain models that
+stamped themselves on construction (`Khatam.createdAt/updatedAt`, `ZakatCalculation.calculatedAt`,
+`CompassData.timestamp` all defaulted to `System.currentTimeMillis()`). Two models built in one
+test differed by milliseconds, and no test could assert *what* time was written.
+
+- **`java.time.Clock` is the seam.** `TimeModule` binds `Clock.systemDefaultZone()`; it is the same
+  clock `SystemTodayProvider` reads, so "today" and "now" cannot disagree. A ViewModel that stamps
+  or measures time injects it and calls `clock.millis()` / `LocalDateTime.now(clock)`. (Those
+  ViewModels declare it as a **last, defaulted** constructor parameter, so existing test
+  constructions keep compiling — Hilt always passes the bound one; a test that cares passes
+  `Clock.fixed(...)`, as `ZakatPersistenceTest` does.)
+- **A domain model has no time default.** `Khatam`, `ZakatCalculation`, `CompassData` and Sync's
+  `ActivityLogEntry` take the time as a required parameter; `ZakatCalculator.calculate` takes
+  `calculatedAt`. Whoever creates one passes the time from its `Clock`.
+- **A domain function that needs "now" or "today" takes it as a parameter.** A default of the system
+  clock is acceptable (`now: Long = System.currentTimeMillis()`, `HijriDateCalculator.today(…, today
+  = LocalDate.now())`) — it is a seam a test can use — but a caller that has a `TodayProvider` or a
+  `Clock` passes it. `HijriDateCalculator` was the one that mattered: it read `LocalDate.now()`
+  inside, so the Hijri widgets' date could disagree with the Gregorian half they drew from
+  `TodayProvider` across midnight, and `daysUntilNextRamadan` answered next year on 1 Ramadan with
+  no way to pin a test to that day.
+
+**Detect a regression:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main`
+plus every `@HiltViewModel` file — each hit must be a default parameter value.
+
 #### A persisted preference is read from the repository, never off the UI state
 
 A `UiState` field that mirrors a preference is a **cache of it, not the value**. It holds a
@@ -959,6 +997,41 @@ Hijri conversions plus a filter per day there (each month grid still does ~30). 
 injected rather than `Dispatchers.Default` directly, because a test that substitutes its own
 scheduler stays deterministic, and one that does not has nothing for `advanceUntilIdle()` to
 wait on.
+
+#### Work that outlives its caller runs on `@ApplicationScope`; no class builds a scope
+
+**`TimeModule.provideApplicationScope` is the only `CoroutineScope(...)` production code
+constructs** — `SupervisorJob() + @IoDispatcher`, a singleton. Eight classes used to build their own
+(`BootReceiver`, `AppInitializer`, `AdhanDownloadService`, `QuranAudioManager`,
+`QuranAudioService`, `WidgetSettingsWatcher`, and the two fire-and-forget widget launches), and
+`NearbyConnectionsManager` started a raw `Thread`. Nothing cancelled most of them, and none could
+be driven by a test: their tests polled real threads with `Thread.sleep` — 16 sleeps, one a flat
+half second — and were slow and flaky in proportion.
+
+The rule, by kind of class:
+
+- **A `@Singleton` or a receiver whose work just has to finish** injects
+  `@ApplicationScope scope: CoroutineScope` and launches on it (`AppInitializer`,
+  `WidgetSettingsWatcher`, `NearbyConnectionsManager`; `BootReceiver` by field injection, inside
+  its `goAsync()` window).
+- **A class that must cancel its own work** — a `Service` in `onDestroy`, the Quran player —
+  takes `applicationScope.childScope(dispatcher)` (`core.common.childScope`): a `SupervisorJob`
+  parented to the application scope, so cancelling it stops that class's coroutines and nothing
+  else. A `Service` builds it `by lazy`, because its fields are injected in `super.onCreate()`.
+- **Something Hilt cannot inject** (a Glance widget, `WidgetTickReceiver`) asks
+  `WidgetEntryPoint.applicationScope()`.
+- **A `withContext` hop** takes an injected `@IoDispatcher` / `@DefaultDispatcher` /
+  `@MainDispatcher`, never `Dispatchers.*` inline — `HttpAyahAudioDownloader`, `AdhanAudioManager`,
+  `QaidaLessonAudioStore`, `RescheduleNotificationsUseCase`. The one exception is an `object`
+  called from a composable, which has nothing to inject: `ContentShareManager.shareBranded` and
+  `TafseerPdfExporter.exportOffMain` take the dispatcher as a **parameter** whose default is
+  production's, so a test can still pass its own.
+
+In a test, hand the class a `TestScope` (and the same `StandardTestDispatcher` for its dispatcher
+parameters) and call `advanceUntilIdle()`; virtual time means a `withTimeout(9_000)` costs nothing.
+A scope injected into a class must **not** be `runTest`'s own: its job would then wait on any
+endless collection the class starts. Use `backgroundScope` or a separate `TestScope(dispatcher)`.
+`ChildScopeTest` pins the parent/child cancellation contract.
 
 #### A throwable's `message` is a diagnostic, never UI copy
 

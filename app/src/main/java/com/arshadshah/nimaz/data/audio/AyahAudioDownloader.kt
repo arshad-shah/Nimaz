@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.data.audio
 
-import kotlinx.coroutines.Dispatchers
+import com.arshadshah.nimaz.core.common.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,10 +34,12 @@ interface AyahAudioDownloader {
 }
 
 @Singleton
-class HttpAyahAudioDownloader @Inject constructor() : AyahAudioDownloader {
+class HttpAyahAudioDownloader @Inject constructor(
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) : AyahAudioDownloader {
 
     override suspend fun download(url: String, destination: File) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val connection = URL(url).openConnection()
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS

@@ -91,6 +91,8 @@ private fun KhatamProgressCardShowcase() {
                 isActive = true,
                 totalAyahsRead = 2340,
                 startedAt = System.currentTimeMillis(),
+                createdAt = 0L,
+                updatedAt = 0L,
             ),
             insights = previewCardInsights,
             completedCount = 1,

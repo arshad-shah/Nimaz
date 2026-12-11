@@ -170,7 +170,7 @@ class QaidaReaderJourneyTest {
         val vm = withoutStores()
 
         assertThat(vm.resumeCell(1)).isNull()
-        vm.savePosition(alif)
+        vm.onEvent(QaidaReaderEvent.SavePosition(alif))
         vm.onEvent(QaidaReaderEvent.CellTapped(alif))
         verify { audioManager.play(alif.audioKey) }
     }

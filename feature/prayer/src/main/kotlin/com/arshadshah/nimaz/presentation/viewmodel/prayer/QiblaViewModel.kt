@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import kotlin.math.abs
+import java.time.Clock
 
 @HiltViewModel
 class QiblaViewModel @Inject constructor(
@@ -34,6 +35,12 @@ class QiblaViewModel @Inject constructor(
     private val haptics: Haptics,
     private val locationSettings: LocationSettings,
     private val telemetry: Telemetry,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val _qiblaState = MutableStateFlow(QiblaUiState())
@@ -187,7 +194,7 @@ class QiblaViewModel @Inject constructor(
                 latitude.toFloat(),
                 longitude.toFloat(),
                 0f,
-                System.currentTimeMillis()
+                clock.millis()
             ).declination
         }.getOrDefault(0f)
 
@@ -316,7 +323,7 @@ class QiblaViewModel @Inject constructor(
             pitch = pitch,
             roll = roll,
             accuracy = _qiblaState.value.compassData.accuracy,
-            timestamp = System.currentTimeMillis()
+            timestamp = clock.millis()
         )
 
         val qiblaDirection = _qiblaState.value.qiblaDirection

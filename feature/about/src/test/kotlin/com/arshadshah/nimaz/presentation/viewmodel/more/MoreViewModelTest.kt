@@ -360,7 +360,7 @@ class MoreViewModelTest {
                 name = "Ramadan",
                 dailyTarget = 20,
                 totalAyahsRead = 400,
-                startedAt = today.minusDays(20).atStartOfDay(zone).toInstant().toEpochMilli(),
+                startedAt = today.minusDays(20).atStartOfDay(zone).toInstant().toEpochMilli(), createdAt = 0L, updatedAt = 0L,
             )
         )
         every { khatamRepository.observeActiveKhatam() } returns activeKhatam

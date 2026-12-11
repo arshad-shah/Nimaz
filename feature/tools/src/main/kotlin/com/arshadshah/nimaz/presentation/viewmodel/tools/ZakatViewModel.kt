@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import java.time.Clock
 
 @HiltViewModel
 class ZakatViewModel @Inject constructor(
@@ -34,6 +35,12 @@ class ZakatViewModel @Inject constructor(
     private val zakatSettings: ZakatSettings,
     private val telemetry: Telemetry,
     private val savedState: SavedStateHandle,
+    /**
+     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
+     * passes the bound one.
+     */
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     /**
@@ -232,7 +239,8 @@ class ZakatViewModel @Inject constructor(
                     nisabType = state.nisabType,
                     goldPricePerGram = state.goldPricePerGram,
                     silverPricePerGram = state.silverPricePerGram,
-                    currency = state.currency
+                    currency = state.currency,
+                    calculatedAt = clock.millis(),
                 )
 
                 _calculatorState.update {
@@ -356,7 +364,7 @@ class ZakatViewModel @Inject constructor(
             telemetry, DOMAIN, "mark_paid",
             onFailure = { historyWriteFailed(R.string.zakat_mark_paid_failed, it) },
         ) {
-            zakatUseCases.markAsPaid(entryId, System.currentTimeMillis())
+            zakatUseCases.markAsPaid(entryId, clock.millis())
         }
     }
 

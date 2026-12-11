@@ -7,6 +7,8 @@ import com.google.firebase.messaging.RemoteMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import com.google.common.truth.Truth.assertThat
+import kotlin.concurrent.thread
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +29,17 @@ class NimazMessagingServiceTest {
     private fun service() = NimazMessagingService().also {
         it.repository = repository
         it.mapper = AnnouncementPayloadMapper()
+    }
+
+    /**
+     * FCM calls `handleIntent` on its own executor, never the main thread — and the service now
+     * refuses the main thread in a debug build. Robolectric's test thread *is* the main looper,
+     * so a delivery is made from a worker thread, as on a device.
+     */
+    private fun NimazMessagingService.deliver(intent: Intent) {
+        var failure: Throwable? = null
+        thread { runCatching { storeDelivered(intent) }.onFailure { failure = it } }.join()
+        failure?.let { throw it }
     }
 
     private fun message(data: Map<String, String>) =
@@ -50,14 +63,14 @@ class NimazMessagingServiceTest {
 
     @Test
     fun `a valid announcement is stored for the home banner`() {
-        service().storeDelivered(delivery(valid))
+        service().deliver(delivery(valid))
 
         coVerify { repository.setAnnouncement(match<Announcement> { it.id == "ramadan-2027" && it.route == "settings/worship" }) }
     }
 
     @Test
     fun `a payload that is not an announcement is dropped`() {
-        service().storeDelivered(delivery(mapOf("id" to "x")))
+        service().deliver(delivery(mapOf("id" to "x")))
 
         coVerify(exactly = 0) { repository.setAnnouncement(any()) }
     }
@@ -66,12 +79,12 @@ class NimazMessagingServiceTest {
     fun `a store that fails is reported, not thrown into the callback`() {
         coEvery { repository.setAnnouncement(any()) } throws IllegalStateException("disk full")
 
-        service().storeDelivered(delivery(valid))
+        service().deliver(delivery(valid))
     }
 
     @Test
     fun `an intent that is not a message delivery stores nothing`() {
-        service().storeDelivered(delivery(valid, action = "com.google.firebase.messaging.NEW_TOKEN"))
+        service().deliver(delivery(valid, action = "com.google.firebase.messaging.NEW_TOKEN"))
 
         coVerify(exactly = 0) { repository.setAnnouncement(any()) }
     }
@@ -85,6 +98,16 @@ class NimazMessagingServiceTest {
     fun `the foreground callback stores nothing of its own`() {
         service().onMessageReceived(message(valid))
 
+        coVerify(exactly = 0) { repository.setAnnouncement(any()) }
+    }
+
+    /** The blocking write is safe only off the main thread; a debug build enforces it. */
+    @Test
+    fun `a delivery on the main thread fails loudly in a debug build`() {
+        org.junit.Assume.assumeTrue(com.arshadshah.nimaz.BuildConfig.DEBUG)
+        val failure = runCatching { service().storeDelivered(delivery(valid)) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(IllegalStateException::class.java)
         coVerify(exactly = 0) { repository.setAnnouncement(any()) }
     }
 

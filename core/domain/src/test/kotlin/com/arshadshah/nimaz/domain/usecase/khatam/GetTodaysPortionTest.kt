@@ -14,7 +14,7 @@ class GetTodaysPortionTest {
     private fun khatam(dailyTarget: Int = 20, read: Int = 0) = Khatam(
         name = "Ramadan",
         dailyTarget = dailyTarget,
-        totalAyahsRead = read,
+        totalAyahsRead = read, createdAt = 0L, updatedAt = 0L,
     )
 
     @Test

@@ -50,8 +50,6 @@ import com.arshadshah.nimaz.widget.core.WidgetIcon
 import com.arshadshah.nimaz.widget.core.WidgetMessageBox
 import dagger.hilt.android.EntryPointAccessors
 import java.time.LocalDate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class PrayerTrackerWidget : GlanceAppWidget() {
@@ -255,12 +253,15 @@ private fun PrayerCheckbox(
  * this is the only widget action that writes user data. Visibility only; nothing else changed.
  */
 internal fun togglePrayerStatus(context: Context, prayerName: PrayerName) {
-    CoroutineScope(Dispatchers.IO).launch {
+    val entryPoint = try {
+        EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
+    } catch (e: Exception) {
+        CrashReporter.recordException(e)
+        return
+    }
+    entryPoint.applicationScope().launch {
         try {
-            val prayerRepository = EntryPointAccessors.fromApplication(
-                context.applicationContext,
-                WidgetEntryPoint::class.java
-            ).prayerRepository()
+            val prayerRepository = entryPoint.prayerRepository()
 
             val todayEpoch = LocalDate.now().toUtcMidnightMillis()
             val current = prayerRepository.getPrayerRecord(todayEpoch, prayerName)
