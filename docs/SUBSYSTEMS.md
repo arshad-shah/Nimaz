@@ -1320,7 +1320,7 @@ still being searched) are applied in `SearchPreferences.sanitised` on every read
 **One `SettingsViewModel` per screen — so settings state must be *collected*, not snapshotted.**
 `hiltViewModel()` scopes a ViewModel to the **nav back-stack entry**, so a settings hub and every
 subscreen it opens run their own `SettingsViewModel`. A screen that snapshots DataStore once (a
-`.first()` read in `loadSettings()`) therefore keeps showing what was true when it was
+`.first()` read at construction) therefore keeps showing what was true when it was
 constructed, however many other screens have written since. That is not theoretical: the reciter
 and translation pickers wrote the new value and updated **their own** `_quranState`, and returning
 to `QuranSettingsScreen` showed the old reciter and the old translator until that screen was
@@ -1331,13 +1331,17 @@ ViewModel and let every instance see the same live value:
 
 - `observeQuranSettings()` folds all twelve Quran preferences into `quranState` (three grouped
   `combine`s, because `combine` takes at most five typed flows).
+- `observeSettings()` does the same for every other block — general (theme, language, Hijri
+  offset…), prayer (method, Asr, high-latitude rule, the six adjustments), notifications, Dua and
+  Hadith. Each block is its own `combine` → `distinctUntilChanged` → `catchAndReport` chain, so a
+  corrupt preference is reported and leaves the other blocks loading.
 - `notificationSummary` does the same for the notification rollup other screens show as subtitles — including every row of the Notifications hub (prayers, sound, worship count, weekly). The hub used to read the last three from `notificationState`, its own construction-time snapshot, so turning Jumu'ah on in the Weekly screen and going back still said it was off.
 
 The optimistic `_quranState.update` in `onEvent` stays: it paints the change on the frame of the
-tap, and the observer reconciles right behind it. **When you add a Quran/notification preference,
-add it to the observer** — `loadSettings()` no longer reads the Quran block at all. (The Dua,
-Hadith, general and prayer blocks are still one-shot; they have no cross-screen picker today, but
-the same trap applies the moment one is added.)
+tap, and the observer reconciles right behind it. **When you add a settings preference, add it to
+the observer for its block** — there is no one-shot loader any more (`loadSettings()` was removed:
+it left the Settings hub showing the theme, calculation method and notification values it read on
+opening, after a sub-screen had changed them).
 
 **Aggregate.** `val userPreferences: Flow<UserPreferences>` maps a curated subset of keys into a top-level `data class UserPreferences(...)` for one-shot reads of the common cross-cutting settings (used by `SettingsViewModel`, `LocationViewModel`, `AppInitializer`, `BootReceiver`, `WidgetsScreen`).
 
