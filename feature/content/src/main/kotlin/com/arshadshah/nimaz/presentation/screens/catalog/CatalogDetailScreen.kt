@@ -112,9 +112,9 @@ fun <T : Any> CatalogDetailScreen(
     }
 }
 
-/** Which of an item's fields the calligraphic header shows. */
+/** Which of an item's fields the calligraphic header shows. A null number draws no medallion. */
 data class CatalogDetailHeader<T>(
-    val number: (T) -> Int,
+    val number: (T) -> Int?,
     val arabicName: (T) -> String,
     val primaryLabel: (T) -> String,
     val secondaryLabel: (T) -> String,

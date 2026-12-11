@@ -1,6 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.qaida
 
-import com.arshadshah.nimaz.data.qaida.QaidaLearningSettings
+import com.arshadshah.nimaz.domain.model.QaidaLearningSettings
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPatternBackground
@@ -18,7 +18,7 @@ import androidx.compose.ui.test.*
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.viewmodel.content.*
-import com.arshadshah.nimaz.data.audio.QaidaAudioState
+import com.arshadshah.nimaz.domain.model.QaidaAudioState
 import com.arshadshah.nimaz.domain.model.*
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import io.mockk.every

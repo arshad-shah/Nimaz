@@ -2285,6 +2285,90 @@
     "typeFqn": "com.arshadshah.nimaz.domain.usecase.ZakatUseCases",
     "typeText": "ZakatUseCases",
     "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "PrayerAudioManager"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.PrayerAudioManager"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindPrayerAudio",
+    "implementation": "PrayerAudioManager",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.PrayerAudioManager",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "PrayerAudioPlayback",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
+    "typeText": "PrayerAudioPlayback",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaJourneyStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaJourney",
+    "implementation": "QaidaJourneyStore",
+    "implementationFqn": "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaJourneyRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+    "typeText": "QaidaJourneyRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaLessonAudioStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaLessonAudio",
+    "implementation": "QaidaLessonAudioStore",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaLessonAudioRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+    "typeText": "QaidaLessonAudioRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":feature:content",
+    "dependsOn": [
+     "QaidaAudioManager"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+    ],
+    "diModule": "ContentAudioModule",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/core/di/ContentAudioModule.kt",
+    "function": "bindQaidaPlayback",
+    "implementation": "QaidaAudioManager",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.QaidaAudioManager",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QaidaPlayback",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+    "typeText": "QaidaPlayback",
+    "via": "binds"
    }
   ],
   "useCaseBundles": [
@@ -4467,6 +4551,223 @@
       "com.arshadshah.nimaz.data.local.user.ProgressDao"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.DuaRepository",
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
+      "com.arshadshah.nimaz.domain.repository.DuaRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel",
+      "com.arshadshah.nimaz.domain.usecase.DuaUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/DuaCollectionViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.DuaDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "DuaDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.ProgressDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "DuaRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.DuaRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "DuaRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "DuaDisplaySettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "DuaUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaCollectionViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "DuaCollectionViewModel"
+     }
+    ],
+    "screens": [
+     "DuasCollectionScreen"
+    ],
+    "viewModel": "DuaCollectionViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.DuaDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.ProgressDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.DuaRepository",
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
+      "com.arshadshah.nimaz.domain.repository.DuaRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel",
+      "com.arshadshah.nimaz.domain.usecase.DuaUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/DuaListViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.DuaDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "DuaDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.ProgressDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "DuaRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.DuaRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "DuaRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "DuaUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaListViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "DuaListViewModel"
+     }
+    ],
+    "screens": [
+     "DuaCategoryScreen",
+     "DuaOccasionScreen"
+    ],
+    "viewModel": "DuaListViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.DuaDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.DuaRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.ProgressDao"
+     ],
+     [
       "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.TasbihDao"
      ],
@@ -4491,10 +4792,6 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
-      "com.arshadshah.nimaz.domain.time.TodayProvider",
-      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
-     ],
-     [
       "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
       "com.arshadshah.nimaz.domain.repository.DuaRepository"
      ],
@@ -4503,24 +4800,20 @@
       "com.arshadshah.nimaz.domain.repository.TasbihRepository"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
-      "com.arshadshah.nimaz.domain.time.TodayProvider"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel",
       "com.arshadshah.nimaz.domain.usecase.DuaUseCases"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel",
       "com.arshadshah.nimaz.domain.usecase.TasbihUseCases"
      ]
     ],
-    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/DuaViewModel.kt",
-    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/DuaReaderViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel",
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -4607,18 +4900,6 @@
       "name": "DuaDisplaySettings"
      },
      {
-      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
-      "kind": "impl",
-      "module": ":core:domain",
-      "name": "SystemTodayProvider"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "TodayProvider"
-     },
-     {
       "id": "com.arshadshah.nimaz.domain.usecase.DuaUseCases",
       "kind": "usecase",
       "module": ":core:domain",
@@ -4631,19 +4912,192 @@
       "name": "TasbihUseCases"
      },
      {
-      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel",
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderViewModel",
       "kind": "viewmodel",
       "module": ":feature:content",
-      "name": "DuaViewModel"
+      "name": "DuaReaderViewModel"
      }
     ],
     "screens": [
-     "DuaCategoryScreen",
-     "DuaOccasionScreen",
-     "DuaReaderScreen",
-     "DuasCollectionScreen"
+     "DuaReaderScreen"
     ],
-    "viewModel": "DuaViewModel"
+    "viewModel": "DuaReaderViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HadithDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "com.arshadshah.nimaz.domain.repository.HadithRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithChaptersViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HadithDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HadithDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HadithRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HadithRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HadithUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithChaptersViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "HadithChaptersViewModel"
+     }
+    ],
+    "screens": [
+     "HadithChaptersScreen"
+    ],
+    "viewModel": "HadithChaptersViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.HadithDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "com.arshadshah.nimaz.domain.repository.HadithRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+      "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
+     ]
+    ],
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithCollectionViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.HadithDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "HadithDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.HadithRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "HadithRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.HadithRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "HadithRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.HadithUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "HadithUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithCollectionViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:content",
+      "name": "HadithCollectionViewModel"
+     }
+    ],
+    "screens": [
+     "HadithCollectionScreen"
+    ],
+    "viewModel": "HadithCollectionViewModel"
    },
    {
     "edges": [
@@ -4676,16 +5130,16 @@
       "com.arshadshah.nimaz.domain.repository.HadithRepository"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "com.arshadshah.nimaz.domain.usecase.HadithUseCases"
      ]
     ],
-    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithViewModel.kt",
-    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+    "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/content/HadithReaderViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -4742,24 +5196,26 @@
       "name": "HadithUseCases"
      },
      {
-      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithViewModel",
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderViewModel",
       "kind": "viewmodel",
       "module": ":feature:content",
-      "name": "HadithViewModel"
+      "name": "HadithReaderViewModel"
      }
     ],
     "screens": [
-     "HadithChaptersScreen",
-     "HadithCollectionScreen",
      "HadithReaderScreen"
     ],
-    "viewModel": "HadithViewModel"
+    "viewModel": "HadithReaderViewModel"
    },
    {
     "edges": [
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
+      "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
       "com.arshadshah.nimaz.data.audio.PrayerAudioManager"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
+      "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback"
      ]
     ],
     "file": "feature/content/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/learnpray/LearnPrayViewModel.kt",
@@ -4767,9 +5223,15 @@
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.data.audio.PrayerAudioManager",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "PrayerAudioManager"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerAudioPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerAudioPlayback"
      },
      {
       "id": "com.arshadshah.nimaz.presentation.viewmodel.learnpray.LearnPrayViewModel",
@@ -4868,6 +5330,18 @@
       "com.arshadshah.nimaz.data.local.user.ProgressDao"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+      "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+      "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+      "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.QaidaRepository",
       "com.arshadshah.nimaz.data.repository.QaidaRepositoryImpl"
      ],
@@ -4877,15 +5351,15 @@
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.audio.QaidaAudioManager"
+      "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.audio.QaidaLessonAudioStore"
+      "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
-      "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore"
+      "com.arshadshah.nimaz.domain.repository.QaidaPlayback"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.content.QaidaReaderViewModel",
@@ -4897,7 +5371,7 @@
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.data.audio.QaidaAudioManager",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "QaidaAudioManager"
      },
@@ -4921,7 +5395,7 @@
      },
      {
       "id": "com.arshadshah.nimaz.data.qaida.QaidaJourneyStore",
-      "kind": "engine",
+      "kind": "impl",
       "module": ":feature:content",
       "name": "QaidaJourneyStore"
      },
@@ -4930,6 +5404,24 @@
       "kind": "impl",
       "module": ":core:data",
       "name": "QaidaRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaJourneyRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaJourneyRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaLessonAudioRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaLessonAudioRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QaidaPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QaidaPlayback"
      },
      {
       "id": "com.arshadshah.nimaz.domain.repository.QaidaRepository",
@@ -9904,8 +10396,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 134,
-   "lines": 13304,
+   "ktFiles": 137,
+   "lines": 13393,
    "manifest": {
     "components": 0,
     "present": false
@@ -10036,8 +10528,8 @@
    },
    "dir": "feature/content",
    "kind": "feature",
-   "ktFiles": 68,
-   "lines": 11389,
+   "ktFiles": 74,
+   "lines": 10985,
    "manifest": {
     "components": 0,
     "present": false

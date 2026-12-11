@@ -257,10 +257,10 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
     Partially mitigated: the read is now a one-off (`loadPreviewLocation`) rather than being repeated
     inside the preview's 1-second refresh loop, which was constructing the class and re-reading the
     DataStore file every second. The per-tick `buildWidgetPreviewData` is now pure.
-- [ ] **Audio managers expose data-layer `AudioState`.** `QuranViewModel` /
-  `QaidaReaderViewModel` surface `audioManager.state` (a `data.audio` type) to the UI. This is an
-  **accepted pattern** for playback features (see `ARCHITECTURE.md` §9). If desired, mirror the
-  fields the UI needs into a domain/UI-state type to drop the `data.audio` import — optional.
+- [ ] **Audio managers expose data-layer `AudioState`.** `QuranViewModel` surfaces
+  `audioManager.state` to the UI. This is an **accepted pattern** for playback features (see
+  `ARCHITECTURE.md` §9). `QaidaReaderViewModel` no longer does: it injects the `QaidaPlayback`
+  port, whose `QaidaAudioState` is a `:core:domain` model, and imports nothing from `data.*`.
 - [x] ~~**The managers themselves were public.** `QuranViewModel.audioManager` and
   `SettingsViewModel.adhanAudioManager` were public `val`s, so the accepted "forward the engine's
   flow" pattern had in fact handed screens `play`, `stop`, `setReciter` and `downloadAdhan` —
@@ -569,9 +569,10 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
     reader showed another ayah's highlights over the one being read. One `ayahAnnotationsJob`.
     (`TafseerViewModelAnnotationScopeTest`)
   - `DuaViewModel` — five: `loadCategory`, `loadDua`, `loadDuasByOccasion`, `search`,
-    `loadProgressForDate`. Handles are keyed by **surface**, not function: `loadCategory` and
-    `loadDuasByOccasion` both fill `_categoryState`, so they share one.
-    (`DuaViewModelLoadScopeTest`)
+    `loadProgressForDate`. Since split per destination: `search` and `loadProgressForDate` fed
+    states no screen read and are gone; `DuaListViewModel` (category *and* occasion — one
+    surface, one handle) and `DuaReaderViewModel` keep one handle each.
+    (`DuaListViewModelTest`, `DuaReaderViewModelTest`)
   - `HelpViewModel.loadTopic` / `loadGuide` — these collect `language.flatMapLatest { … }`, and
     `language` is a `StateFlow`, so the collector never completes however the inner repository
     flow behaves. First fixed with a `topicJob` / `guideJob`; since removed at the root — a topic
@@ -581,7 +582,9 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
   - `PrayerTrackerViewModel.loadHistory` — the one range loader without a handle, beside a
     `loadForDate` that has always had `dateRecordsJob`. (`PrayerTrackerViewModelHistoryScopeTest`)
   - `HadithViewModel` — `search` / `searchInBook` / `loadBook` / `loadChapter` /
-    `loadHadithById` / `filterByGrade` (fixed earlier, see above).
+    `loadHadithById` / `filterByGrade` (fixed earlier, see above). Since split per destination;
+    `HadithChaptersViewModel` and `HadithReaderViewModel` keep one handle each, and the search
+    state, which no screen read, is gone.
 - [x] ~~**`PrayerTrackerViewModel.loadStats` / `loadQadaPrayers` — the two the sweep's own
   heuristic could not see.**~~ **Resolved.** The sweep above split hits by *"takes a parameter,
   so it is re-invoked per value"* versus *"takes none, so it is a one-shot lifetime observer"*.
@@ -619,7 +622,7 @@ rg -U --multiline-dotall -n '\.collect\s*\{(?:[^}]|
   that the *capability* is. Check what the feature's data model can express first — here the
   bookmark's shape proved the capability was mandatory. Fixed with a `Route.HadithByNumber`
   carrying both parts, and one reader load path shared by all three entry points.
-  (`HadithReaderTest`)
+  (`HadithReaderViewModelTest`)
 
 Detect:
 
@@ -1044,9 +1047,10 @@ rg -n 'val filtered[A-Za-z]*:' app/src/main/java --glob '*ViewModel.kt'
 - [x] ~~**`HadithChaptersUiState.filteredChapters`.**~~ **Resolved.** Same defect, second
   feature: `loadBook`'s collector set `filteredChapters = chapters`, ignoring `searchQuery`, so
   any write to the chapters table wiped the user's search while the field kept their text.
-  (`HadithViewModelChapterFilterTest`)
+  Since removed outright: no event ever set `searchQuery`, so the filter was dead, and the
+  chapter list renders `chapters`.
 - [ ] **Audited and correct — leave alone:** `SearchUiState.filteredResults`,
-  `BookmarksUiState.filteredBookmarks`, `DuaCollectionUiState.filteredCategories`,
+  `BookmarksUiState.filteredBookmarks`,
   `QuranHomeUiState.filteredSurahs`, and the `filteredNames`/`filteredProphets` trio all pass
   the current filter inputs at every write site. They are still *stored*, so they carry the same
   latent risk; convert opportunistically when one is next touched.

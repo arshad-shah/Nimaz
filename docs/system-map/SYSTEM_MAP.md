@@ -15,13 +15,13 @@
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8532 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6573 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 8 | 1651 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 134 | 13304 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 137 | 13393 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 164 | 33522 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 804 | 0.80 | 0.80 | — |
-| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 68 | 11389 | 0.80 | 0.79 | — |
+| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 10985 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 20 | 4794 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5846 | 0.80 | 0.60 | — |
@@ -144,7 +144,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Dependency injection
 
-109 `@Binds`/`@Provides` bindings. Interface → implementation:
+113 `@Binds`/`@Provides` bindings. Interface → implementation:
 
 - `LibraryRepository` → `LibraryRepositoryImpl` (binds, `:app` `LicensesModule`)
 - `AdhanDownloader` → `ServiceAdhanDownloader` (binds, `:app` `RepositoryModule`)
@@ -197,6 +197,10 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `TasbihSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `ZakatSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `TodayProvider` → `SystemTodayProvider` (binds, `:core:domain` `TimeBindingsModule`)
+- `PrayerAudioPlayback` → `PrayerAudioManager` (binds, `:feature:content` `ContentAudioModule`)
+- `QaidaJourneyRepository` → `QaidaJourneyStore` (binds, `:feature:content` `ContentAudioModule`)
+- `QaidaLessonAudioRepository` → `QaidaLessonAudioStore` (binds, `:feature:content` `ContentAudioModule`)
+- `QaidaPlayback` → `QaidaAudioManager` (binds, `:feature:content` `ContentAudioModule`)
 
 Use-case bundles and what each is built from:
 
@@ -324,7 +328,27 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
       - `AsmaUnNabiRepositoryImpl` [impl · :core:data]
         - `AsmaUnNabiDao` [room · :core:database]
         - `BookmarkDao` [room · :core:database]
-- **`DuaViewModel`** — screens: `DuaCategoryScreen`, `DuaOccasionScreen`, `DuaReaderScreen`, `DuasCollectionScreen`
+- **`DuaCollectionViewModel`** — screens: `DuasCollectionScreen`
+  - `DuaDisplaySettings` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `DuaUseCases` [usecase · :core:domain]
+    - `DuaRepository` [port · :core:domain]
+      - `DuaRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `DuaDao` [room · :core:database]
+        - `ProgressDao` [room · :core:database]
+- **`DuaListViewModel`** — screens: `DuaCategoryScreen`, `DuaOccasionScreen`
+  - `DuaUseCases` [usecase · :core:domain]
+    - `DuaRepository` [port · :core:domain]
+      - `DuaRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `DuaDao` [room · :core:database]
+        - `ProgressDao` [room · :core:database]
+- **`DuaReaderViewModel`** — screens: `DuaReaderScreen`
   - `DuaDisplaySettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `DuaUseCases` [usecase · :core:domain]
@@ -341,9 +365,23 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `CustomPresetDao` [room · :core:database]
         - `TasbihDao` [room · :core:database]
         - `TasbihSessionDao` [room · :core:database]
-  - `TodayProvider` [port · :core:domain]
-    - `SystemTodayProvider` [impl · :core:domain]
-- **`HadithViewModel`** — screens: `HadithChaptersScreen`, `HadithCollectionScreen`, `HadithReaderScreen`
+- **`HadithChaptersViewModel`** — screens: `HadithChaptersScreen`
+  - `HadithUseCases` [usecase · :core:domain]
+    - `HadithRepository` [port · :core:domain]
+      - `HadithRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `HadithDao` [room · :core:database]
+- **`HadithCollectionViewModel`** — screens: `HadithCollectionScreen`
+  - `HadithUseCases` [usecase · :core:domain]
+    - `HadithRepository` [port · :core:domain]
+      - `HadithRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `HadithDao` [room · :core:database]
+- **`HadithReaderViewModel`** — screens: `HadithReaderScreen`
   - `HadithDisplaySettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `HadithUseCases` [usecase · :core:domain]
@@ -354,7 +392,8 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
           - `SearchIndexDao` [room · :core:database]
         - `HadithDao` [room · :core:database]
 - **`LearnPrayViewModel`** — screens: `LearnToPrayScreen`
-  - `PrayerAudioManager` [engine · :feature:content]
+  - `PrayerAudioPlayback` [port · :core:domain]
+    - `PrayerAudioManager` [impl · :feature:content]
 - **`ProphetViewModel`** — screens: `FavouritesScreen`, `NamesScreen`, `ProphetDetailScreen`
   - `ProphetUseCases` [usecase · :core:domain]
     - `ProphetRepository` [port · :core:domain]
@@ -362,10 +401,13 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `BookmarkDao` [room · :core:database]
         - `ProphetDao` [room · :core:database]
 - **`QaidaReaderViewModel`** — screens: `QaidaHomeScreen`, `QaidaLettersScreen`, `QaidaReaderScreen`, `QaidaSettingsSheet`
-  - `QaidaAudioManager` [engine · :feature:content]
+  - `QaidaJourneyRepository` [port · :core:domain]
+    - `QaidaJourneyStore` [impl · :feature:content]
+  - `QaidaLessonAudioRepository` [port · :core:domain]
     - `QaidaLessonAudioStore` [network · :feature:content]
-  - `QaidaJourneyStore` [engine · :feature:content]
-  - `QaidaLessonAudioStore` [network · :feature:content] ↑
+  - `QaidaPlayback` [port · :core:domain]
+    - `QaidaAudioManager` [impl · :feature:content]
+      - `QaidaLessonAudioStore` [network · :feature:content] ↑
   - `QaidaUseCases` [usecase · :core:domain]
     - `QaidaRepository` [port · :core:domain]
       - `QaidaRepositoryImpl` [impl · :core:data]
