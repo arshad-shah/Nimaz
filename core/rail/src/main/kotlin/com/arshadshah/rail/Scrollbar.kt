@@ -36,6 +36,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -236,6 +238,15 @@ private fun Scrollbar(
         pendingScroll = ScrollRequest(scrollFor(next))
     }
 
+    val edgeCapPx = with(density) { MAX_EDGE_EXCLUSION_DP.dp.toPx() }
+    // Only a vertical bar: the bottom edge a horizontal one sits on can never be excluded.
+    val claimsEdge = vertical && measured.canScroll && claimsBackEdge(
+        visible = touchable,
+        dragging = isDragged,
+        scrolling = adapter.isScrollInProgress,
+        alwaysVisible = style.visibility is ScrollbarVisibility.AlwaysVisible,
+    )
+
     val touch = style.touchTargetWidth
     val thumbLengthDp = with(density) { geometry().length.toDp() }
 
@@ -339,8 +350,19 @@ private fun Scrollbar(
                     if (vertical) Modifier.width(touch).height(thumbLengthDp)
                     else Modifier.height(touch).width(thumbLengthDp),
                 )
-                // Stops Android's back-swipe from stealing the thumb at the screen edge.
-                .then(if (touchable && measured.canScroll) Modifier.systemGestureExclusion() else Modifier),
+                // Shares the edge with Android's back-swipe: claims at most the system's per-edge
+                // budget, centred on the thumb, and only when [claimsBackEdge] says so.
+                .then(
+                    if (claimsEdge) {
+                        Modifier.systemGestureExclusion { coords ->
+                            val span = edgeExclusionSpan(coords.size.height.toFloat(), edgeCapPx)
+                                ?: return@systemGestureExclusion Rect.Zero
+                            Rect(0f, span.start, coords.size.width.toFloat(), span.endInclusive)
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
             contentAlignment = if (vertical) Alignment.CenterEnd else Alignment.BottomCenter,
         ) {
             val state = ThumbState(isDragged)

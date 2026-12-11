@@ -20,6 +20,12 @@ android {
     }
 }
 
+// Locked at 0.80/0.80 like every other feature. Measured on adding it: 91.7% lines, 83.5% branches.
+nimazCoverage {
+    lineFloor.set(0.80)
+    branchFloor.set(0.80)
+}
+
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:common"))

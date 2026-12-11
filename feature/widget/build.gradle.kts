@@ -94,8 +94,6 @@ nimazCoverage {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:common"))
-    implementation(project(":core:data"))
-    implementation(project(":core:datastore"))
     // For the twelve strings shared with the widget-settings previews in `:app`. Not for the
     // design system: a Glance widget draws from its own `widget_colors.xml`, not the palette.
     implementation(project(":core:ui"))

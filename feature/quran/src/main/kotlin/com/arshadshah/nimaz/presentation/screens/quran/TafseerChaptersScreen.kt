@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.foundation.background
@@ -249,8 +250,8 @@ fun TafseerChaptersScreen(
                                     note = note,
                                     surahName = nameBySurah[note.surahNumber] ?: note.surahNumber.toString(),
                                     onOpen = { onOpenNote(note) },
-                                    onEdit = { viewModel.edit(note) },
-                                    onDelete = { viewModel.delete(note) },
+                                    onEdit = { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) },
+                                    onDelete = { viewModel.onEvent(TafseerChaptersEvent.Delete(note)) },
                                 )
                             }
                         }
