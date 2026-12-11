@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.NimazDatabase
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
@@ -74,7 +76,8 @@ class SyncDataImporter @Inject constructor(
     private val duaDao: DuaDao,
     private val qaidaDao: QaidaDao,
     private val locationDao: LocationDao,
-    private val preferencesDataStore: PreferencesDataStore
+    private val preferencesDataStore: PreferencesDataStore,
+    private val customPresetDao: CustomPresetDao,
 ) {
     /**
      * Full import in one transaction (kept for backwards compatibility).
@@ -333,22 +336,27 @@ class SyncDataImporter @Inject constructor(
 
     // --- Tasbih ---
 
+    /**
+     * Only the sender's own presets travel: the shipped ones are content, and this device has
+     * them already. They go to the user database, never the content one a release deletes.
+     */
     private suspend fun importTasbihPresets(incoming: List<SyncTasbihPreset>) {
-        val existing = tasbihDao.getAllPresetsSync().associateBy { it.name }
-        for (item in incoming) {
+        val existing = customPresetDao.all().associateBy { it.name }
+        var nextId = maxOf(customPresetDao.maxId() ?: 0L, tasbihDao.maxPresetId() ?: 0L, 99_999L) + 1
+        for (item in incoming.filter { it.isCustom == 1 }) {
             val local = existing[item.name]
             if (local == null || item.updatedAt > local.updatedAt) {
-                tasbihDao.insertPreset(
-                    TasbihPresetEntity(
-                        id = local?.id ?: 0,
+                customPresetDao.upsert(
+                    CustomTasbihPresetEntity(
+                        id = local?.id ?: nextId++,
                         name = item.name,
                         arabic = item.arabic,
                         transliteration = item.transliteration,
                         translation = item.translation,
                         targetCount = item.targetCount,
-                        isCustom = item.isCustom,
                         displayOrder = item.displayOrder,
-                        updatedAt = item.updatedAt
+                        createdAt = local?.createdAt ?: item.updatedAt,
+                        updatedAt = item.updatedAt,
                     )
                 )
             }

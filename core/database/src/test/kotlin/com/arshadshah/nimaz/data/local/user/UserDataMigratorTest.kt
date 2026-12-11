@@ -163,6 +163,11 @@ class UserDataMigratorTest {
             artifact = sha256
         }
 
+        var presetsRescued = false
+        override fun customPresetsRescued(): Boolean = presetsRescued
+        override fun setCustomPresetsRescued() {
+            presetsRescued = true
+        }
         override fun legacyImportComplete(): Boolean = legacyDone
         override fun setLegacyImportComplete() {
             legacyDone = true

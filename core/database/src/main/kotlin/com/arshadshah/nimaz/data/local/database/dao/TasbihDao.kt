@@ -70,4 +70,8 @@ interface TasbihDao {
     suspend fun deleteCustomUserPresets() {
         deleteCustomPresets()
     }
+
+    /** The highest shipped id, so a user-made preset can be numbered clear of it. */
+    @Query("SELECT MAX(id) FROM tasbih_presets")
+    suspend fun maxPresetId(): Long?
 }
