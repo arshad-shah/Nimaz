@@ -85,6 +85,43 @@ class ContentArtifactInstallerTest {
         assertThat(store.installedArtifact()).isEqualTo("sha-v8")
     }
 
+    private fun addPresets(custom: Int, shipped: Int = 3) {
+        SQLiteDatabase.openOrCreateDatabase(databaseFile(), null).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS tasbih_presets (id INTEGER PRIMARY KEY, name TEXT, is_custom INTEGER)")
+            repeat(shipped) { db.execSQL("INSERT INTO tasbih_presets (name, is_custom) VALUES ('shipped $it', 0)") }
+            repeat(custom) { db.execSQL("INSERT INTO tasbih_presets (name, is_custom) VALUES ('mine $it', 1)") }
+        }
+    }
+
+    /**
+     * Builds before the Dec 2026 audit wrote presets a person made into this file. Replacing it
+     * before `UserDataMigrator` copies them out deletes them, as every content release used to.
+     */
+    @Test
+    fun `custom tasbih presets hold the replace off until they are rescued`() {
+        writeContentDatabase("v7 content")
+        addPresets(custom = 2)
+        store.setLegacyImportComplete()
+        store.setInstalledArtifact("sha-v7")
+
+        val held = installer("sha-v8").installIfChanged()
+        assertThat(held).isEqualTo(ContentArtifactInstaller.Outcome.DeferredForLegacyData("tasbih_presets"))
+        assertThat(databaseFile().exists()).isTrue()
+
+        store.setCustomPresetsRescued()
+        assertThat(installer("sha-v8").installIfChanged()).isEqualTo(ContentArtifactInstaller.Outcome.Replaced)
+    }
+
+    @Test
+    fun `shipped presets alone do not hold the replace off`() {
+        writeContentDatabase("v7 content")
+        addPresets(custom = 0)
+        store.setLegacyImportComplete()
+        store.setInstalledArtifact("sha-v7")
+
+        assertThat(installer("sha-v8").installIfChanged()).isEqualTo(ContentArtifactInstaller.Outcome.Replaced)
+    }
+
     /**
      * An install that predates schemaVersion 23 still holds the user's own rows in this file,
      * kept so `LegacyUserDataImport` can copy them out. Deleting it first would be the worst bug
@@ -278,6 +315,11 @@ class ContentArtifactInstallerTest {
             value = sha256
         }
 
+        var presetsRescued = false
+        override fun customPresetsRescued(): Boolean = presetsRescued
+        override fun setCustomPresetsRescued() {
+            presetsRescued = true
+        }
         override fun legacyImportComplete(): Boolean = legacyDone
         override fun setLegacyImportComplete() {
             legacyDone = true

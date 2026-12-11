@@ -1,15 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Auto Backup on Android 11 and lower. Include-only; see data_extraction_rules.xml for why.
+
+    This file used to hold a half-uncommented sample: a bare <include domain="sharedpref">
+    survived, which made the rules include-only for SharedPreferences alone, so the user
+    database and DataStore were never backed up on these versions.
 -->
 <full-backup-content>
-    <exclude domain="file" path="qaida_lessons/"/>
-    <exclude domain="sharedpref" path="qaida_journey_v2.xml"/>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="database" path="nimaz_user_database"/>
+    <include domain="database" path="nimaz_user_database-wal"/>
+    <include domain="database" path="nimaz_user_database-shm"/>
+    <include domain="file" path="datastore/nimaz_preferences.preferences_pb"/>
+    <include domain="file" path="datastore/nimaz_announcements.preferences_pb"/>
 </full-backup-content>

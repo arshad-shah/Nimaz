@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
+import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.data.local.database.dao.FastingDao
 import com.arshadshah.nimaz.data.local.database.dao.KhatamDao
@@ -61,6 +63,7 @@ internal object SyncFixtures {
         readingProgressDao: ReadingProgressDao,
         locationDao: LocationDao,
         preferences: PreferencesDataStore,
+        customPresetDao: CustomPresetDao? = null,
     ) {
         coEvery { bookmarkDao.all() } returns marks()
         coEvery { progressDao.all() } returns progressRows()
@@ -73,6 +76,11 @@ internal object SyncFixtures {
         coEvery { fastingDao.getAllFastRecords() } returns listOf(fastRecord())
         coEvery { fastingDao.getAllMakeupFastsSync() } returns listOf(makeupFast())
         coEvery { tasbihDao.getAllPresetsSync() } returns listOf(preset())
+        if (customPresetDao != null) {
+            // Shipped presets do not travel; the person's own do, from the user database.
+            coEvery { tasbihDao.getAllPresetsSync() } returns emptyList()
+            coEvery { customPresetDao.all() } returns listOf(customPreset())
+        }
         coEvery { sessionDao.getAllSessionsSync() } returns listOf(session())
         coEvery { khatamDao.getAllKhatamsSync() } returns listOf(khatam(1L), khatam(2L))
         coEvery { khatamDao.getKhatamAyahsSync(1L) } returns
@@ -103,6 +111,7 @@ internal object SyncFixtures {
         readingProgressDao: ReadingProgressDao,
         locationDao: LocationDao,
         preferences: PreferencesDataStore,
+        customPresetDao: CustomPresetDao? = null,
     ) {
         coEvery { bookmarkDao.all() } returns emptyList()
         coEvery { progressDao.all() } returns emptyList()
@@ -192,6 +201,12 @@ internal object SyncFixtures {
         id = 1, originalDate = 3_000L, originalHijriDate = "2/9/1446", reason = "travel",
         status = "pending", completedDate = null, fidyaAmount = 5.0, note = null,
         createdAt = 3_000L, updatedAt = 3_200L,
+    )
+
+    fun customPreset() = CustomTasbihPresetEntity(
+        id = 100_000, name = "SubhanAllah", arabic = "سبحان الله", transliteration = "SubhanAllah",
+        translation = "Glory be to God", targetCount = 33, displayOrder = 1,
+        createdAt = 4_000L, updatedAt = 4_000L,
     )
 
     fun preset() = TasbihPresetEntity(

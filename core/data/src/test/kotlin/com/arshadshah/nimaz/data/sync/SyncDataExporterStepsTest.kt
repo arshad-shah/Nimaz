@@ -41,6 +41,7 @@ class SyncDataExporterStepsTest {
         mockk(relaxed = true),
         mockk(relaxed = true),
         mockk(relaxed = true),
+        mockk(relaxed = true),
     )
 
     @Test

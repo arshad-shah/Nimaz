@@ -38,7 +38,7 @@ class PreferenceCodecTest {
     fun `the six keys the heuristic mistyped now round-trip`() {
         assertRoundTrip("tasbih_preset_seed_version", 3)
         assertRoundTrip("content_patch_version", 12)
-        assertRoundTrip("ai_consent_timestamp", 1_762_000_000_000L)
+        // ai_consent_timestamp was the sixth; it no longer travels at all (NOT_SYNCED).
         assertRoundTrip("tasbih_selected_preset", 42L)
         assertRoundTrip("current_location_id", 7L)
         assertRoundTrip("tasbih_favorites", setOf("11", "12"))
@@ -142,5 +142,13 @@ class PreferenceCodecTest {
         assertThat(key).isInstanceOf(Preferences.Key::class.java)
         assertThat(key.name).isEqualTo(keyName)
         assertThat(decodedValue).isEqualTo(value)
+    }
+
+    @Test
+    fun `AI consent and question history never import from a peer`() {
+        for (key in PreferenceCodec.NOT_SYNCED) {
+            assertThat(PreferenceCodec.decode(key, "true")).isNull()
+        }
+        assertThat(PreferenceCodec.decode("ai_consent_timestamp", "1765400000000")).isNull()
     }
 }

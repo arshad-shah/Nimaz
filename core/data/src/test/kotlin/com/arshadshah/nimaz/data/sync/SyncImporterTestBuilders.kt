@@ -39,5 +39,6 @@ internal fun importerWith(
     duaDao = mockk(relaxed = true),
     qaidaDao = mockk(relaxed = true),
     locationDao = mockk(relaxed = true),
-    preferencesDataStore = mockk(relaxed = true)
+    preferencesDataStore = mockk(relaxed = true),
+    customPresetDao = mockk(relaxed = true),
 )

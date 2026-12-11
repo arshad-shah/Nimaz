@@ -224,7 +224,7 @@ Listening QA, provider availability and usage terms remain release checks.
 | `data/audio/QuranAudioManager.kt` | `@Singleton`; one `ExoPlayer`, gapless ayah playlist, exposes `val audioState: StateFlow<AudioState>` |
 | `data/audio/QuranAudioService.kt` | `@AndroidEntryPoint` foreground `mediaPlayback` service; `MediaStyle` notification (channel `quran_audio_channel`, id 1001) over the manager's `ForwardingPlayer`. Calls `startForeground` at the top of every `onStartCommand` but `STOP` — `start()` uses `startForegroundService`, and waiting for the state observer to see active audio crashed a start whose audio had already failed |
 | `data/audio/AdhanAudioManager.kt` | **`:core:data`** as of PR 21 of #551. `@Singleton`; legacy `MediaPlayer` for in-app `preview()`, plus adhan **download** logic; exposes `isPlaying`, `currentlyPlaying`, `downloadState` flows. Its two `AdhanPlaybackService` methods — `playAdhanForNotification` and `stopNotificationAdhan` — were deleted in that PR: they were the only thing tying it to `:app`, and neither had a call site anywhere. |
-| `data/audio/AdhanPlaybackService.kt` | foreground `mediaPlayback` service; plays the adhan when a prayer fires (works app-closed) using `ExoPlayer` with `USAGE_ALARM` + wake lock + audio focus. **`startForeground` comes first** in `ACTION_PLAY`, before the file is chosen: stopping without it is a crash at prayer time. When nothing can be played it detaches the notification (it is also the prayer notification), drops the Stop action and stops |
+| `data/audio/AdhanPlaybackService.kt` | foreground `mediaPlayback` service; plays the adhan when a prayer fires (works app-closed) using `ExoPlayer` with `USAGE_ALARM` + wake lock + audio focus. **`startForeground` comes first** in `ACTION_PLAY`, before the file is chosen: stopping without it is a crash at prayer time. When nothing can be played, **when the adhan finishes, and when the user taps Stop**, it detaches the notification (it is also the prayer notification) with `STOP_FOREGROUND_DETACH`, re-posts it without the Stop action and stops — stopping a foreground service any other way removes its notification, which used to take the prayer reminder out of the shade the moment the adhan ended |
 | `data/audio/AdhanDownloadService.kt` | foreground `dataSync` service that downloads both adhan variants with a progress notification (channel `adhan_download_channel`, id 7777) |
 | `data/audio/AdhanDownloadWorker.kt` | `@HiltWorker` background fallback for the download (see §3) |
 | `data/audio/QaidaAudioManager.kt` | `@Singleton`; stripped-down `ExoPlayer` for single Qaida tokens — **no service/notification/MediaSession/CDN**; exposes `val state: StateFlow<QaidaAudioState>` and `val completions: SharedFlow<String>` |
@@ -439,7 +439,9 @@ download fallback. What is worth knowing beyond the list:
   attempts, and publish an `Error` state only when the widget has no loaded data to keep
   ([§2](#2-glance-widgets)).
 - `AdhanDownloadWorker` builds a `OneTimeWorkRequest` with a `CONNECTED` constraint,
-  `ExistingWorkPolicy.KEEP` and the unique name `adhan_download_work`, retrying up to 3 times. It
+  `ExistingWorkPolicy.KEEP` and a unique name per sound (`adhan_download_work:<SOUND>`, so a
+  queued default never swallows the user's chosen sound), retrying up to 3 times — including when
+  a variant's download returns `false` rather than throwing. It
   shares its download logic with `AdhanDownloadService` via `AdhanAudioManager`.
 
 **Foreground-service-from-background gotcha.** On Android 12+ starting a foreground service from the background throws `ForegroundServiceStartNotAllowedException`. `AdhanDownloadService.startServiceWithFallback` gates on `ActivityManager` process importance: start the foreground service only if the app is foregrounded, otherwise **degrade to `AdhanDownloadWorker`**. The two share the same `AdhanAudioManager` download logic.
@@ -1214,6 +1216,21 @@ on resume as well as read-mark emissions. `KhatamProgressCalculator.readingWeek`
 local calendar dates, including days with zero reading, for the accessible activity chart.
 
 
+### Backup and device transfer
+
+`backup_rules.xml` (Android 11 and lower) and `data_extraction_rules.xml` (cloud backup and
+device transfer on 12+) are **include-only**: the user database (`nimaz_user_database` and its
+`-wal`/`-shm`) and the two user-facing DataStore files, `nimaz_preferences` and
+`nimaz_announcements`. Nothing else — not the content database, downloaded audio, Qaida lesson
+audio and journey, widget state, or `nimaz_ai_device`, a per-device id.
+
+Include-only is deliberate. Cloud backup has a **25 MB quota, and an app over it gets nothing
+backed up at all**. The exclude-list these files used to be let the content database count
+against it, and the Android 11 file kept a half-uncommented sample `<include>` that limited
+backup to SharedPreferences, so prayer history and settings were never restored on a new phone.
+`BackupRulesTest` pins the shape: every section include-only, all three identical, the user
+database and preferences in, nothing large or re-downloadable.
+
 ## 6. Preferences (DataStore)
 
 The app has **three** Preferences DataStore files plus the per-widget Glance state stores, all
@@ -1417,8 +1434,16 @@ Three things make deleting it safe, and the third is the one that bites on a rea
 
 1. The artifact carries no user tables — `artifact.content-only` fails the data build if one
    reappears, and `DeviceStateCorpusTest` asserts each is absent.
-2. Nothing writes to this database at runtime; the `@Insert`/`DELETE FROM` methods still on its
-   DAOs are leftovers of the six retired seeders.
+2. Nothing the user makes is written to this database at runtime; the `@Insert`/`DELETE FROM`
+   methods still on its DAOs are leftovers of the six retired seeders. **Custom tasbih presets
+   were the exception until the Dec 2026 audit**: `TasbihRepositoryImpl` wrote them to
+   `tasbih_presets` here, so every content release deleted them, and `LegacyUserDataImport` never
+   copied them because it stops once the user database holds any bookmark or progress. They live
+   in the user database's `custom_tasbih_presets` now, numbered from 100,000 so an id never names
+   a shipped preset too. Presets written by older builds are copied out by
+   `LegacyUserDataImport.rescueCustomPresets` (ids kept, since sessions and the selected-preset
+   preference refer to them), and the installer defers the replace while any remain un-rescued —
+   `ContentArtifactStore.customPresetsRescued`, the same one-launch shape as the legacy gate.
 3. **A device that upgraded from schemaVersion ≤22 still physically holds the old user tables in
    this file**, kept so `LegacyUserDataImport` can copy them out. The installer refuses while any
    of them still holds rows, and reports `DeferredForLegacyData`; `UserDataMigrator` runs on every

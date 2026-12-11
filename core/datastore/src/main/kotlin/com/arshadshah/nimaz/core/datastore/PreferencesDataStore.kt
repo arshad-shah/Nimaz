@@ -29,7 +29,10 @@ import javax.inject.Singleton
 import com.arshadshah.nimaz.domain.model.MatchStrictness
 import com.arshadshah.nimaz.domain.model.SearchPreferences
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nimaz_preferences")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "nimaz_preferences",
+    corruptionHandler = resetOnCorruption("nimaz_preferences"),
+)
 
 @Singleton
 class PreferencesDataStore @Inject constructor(
@@ -898,9 +901,10 @@ class PreferencesDataStore @Inject constructor(
     // Export all preferences as key-value map for sync
     override suspend fun exportAllPreferences(): Map<String, String> {
         val preferences = dataStore.data.first()
-        return preferences.asMap().map { (key, value) ->
-            key.name to PreferenceCodec.encode(value)
-        }.toMap()
+        return preferences.asMap()
+            .filterKeys { it.name !in PreferenceCodec.NOT_SYNCED }
+            .map { (key, value) -> key.name to PreferenceCodec.encode(value) }
+            .toMap()
     }
 
     // Import preferences from sync payload
