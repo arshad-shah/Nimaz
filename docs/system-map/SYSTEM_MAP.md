@@ -21,7 +21,7 @@
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 163 | 33360 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 804 | 0.80 | 0.80 | — |
-| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 10985 | 0.80 | 0.79 | — |
+| `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 10991 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3390 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5832 | 0.80 | 0.60 | — |

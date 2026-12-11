@@ -97,7 +97,7 @@ fun QaidaLineHeading(text: String, modifier: Modifier = Modifier) {
  * One line of a lesson: its number (and a "play line" button when recordings exist), an optional
  * instruction, and its cells in equal columns, right to left. The column count follows the
  * width and the longest word on the line, so a cell is never narrower than its Arabic at the
- * current text size — three to six syllables a row on a phone, two long words.
+ * current text size, with the cells spread evenly over the rows (see [qaidaLineColumns]).
  */
 @Composable
 fun QaidaLineCard(
@@ -178,16 +178,22 @@ fun QaidaLineCard(
 private val MAX_CELL_WIDTH = 168.dp
 
 /**
- * How many cells fit across [width]: each cell needs room for its longest Arabic (about 20dp per
- * letter at the reader's size, scaled with the system text size) plus padding, and never less
- * than 72dp. Between one and six.
+ * How many columns a line's cells are laid out in. Each cell needs room for its longest Arabic
+ * (about 20dp per letter at the reader's size, scaled with the system text size) plus padding,
+ * and never less than 72dp; at most six fit a row.
+ *
+ * The rows are then **balanced**: the line takes as few rows as the width allows, and the cells
+ * are spread evenly across them. Six cells where five fit are two rows of three, not five and an
+ * orphan — the orphan read as a separate line and left a cell-sized hole beside it.
  */
 internal fun qaidaLineColumns(width: Dp, cells: List<QaidaCell>, fontScale: Float): Int {
     val letters = cells.maxOfOrNull { cell -> cell.textArabic.count { !it.isQaidaMark() } } ?: 1
     val need = ((letters * 20f + 28f) * fontScale).coerceAtLeast(72f)
     val gap = 8f
-    val fit = ((width.value + gap) / (need + gap)).toInt()
-    return fit.coerceIn(1, minOf(6, cells.size.coerceAtLeast(1)))
+    val count = cells.size.coerceAtLeast(1)
+    val fit = ((width.value + gap) / (need + gap)).toInt().coerceIn(1, minOf(6, count))
+    val rows = (count + fit - 1) / fit
+    return (count + rows - 1) / rows
 }
 
 private fun Char.isQaidaMark(): Boolean = code in 0x064B..0x065F || code == 0x0670
