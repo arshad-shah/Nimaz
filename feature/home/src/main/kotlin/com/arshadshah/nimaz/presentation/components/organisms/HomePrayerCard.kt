@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +64,7 @@ import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
 import com.arshadshah.nimaz.presentation.model.isDone
 import com.arshadshah.nimaz.presentation.model.toDisplayStatus
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 /**
  * Prayer section for the home compact layout.
@@ -85,7 +85,8 @@ fun HomePrayerCard(
 
     var expandedId by remember { mutableStateOf<PrayerType?>(null) }
 
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    // NimazDivider's alpha replaces the colour's own, so the 40% strength travels as `alpha`.
+    val dividerAlpha = 0.4f
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -128,7 +129,7 @@ fun HomePrayerCard(
                     val canExpand = prayer.type != PrayerType.SUNRISE && prayer.isPassed
 
                     if (index > 0) {
-                        HorizontalDivider(color = dividerColor)
+                        NimazDivider(alpha = dividerAlpha)
                     }
 
                     PrayerRow(
@@ -146,7 +147,7 @@ fun HomePrayerCard(
                     }
                 }
 
-                HorizontalDivider(color = dividerColor)
+                NimazDivider(alpha = dividerAlpha)
 
                 NimazButton(
                     text = stringResource(R.string.home_open_tracker),

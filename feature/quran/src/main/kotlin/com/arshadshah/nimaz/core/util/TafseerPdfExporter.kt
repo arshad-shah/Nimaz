@@ -16,18 +16,12 @@ import androidx.core.graphics.withTranslation
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.formatMediumDate
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import com.arshadshah.nimaz.presentation.theme.PdfPalette
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.TafseerHighlight
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
-
-private val TEAL = 0xFF14B8A6.toInt()
-private val TEAL_DARK = 0xFF0F766E.toInt()
-private val INK = 0xFF1C1917.toInt()
-private val MUTED = 0xFF78716C.toInt()
-private val LINE = 0xFFE7E5E4.toInt()
-private val GOLD = 0xFFEAB308.toInt()
 
 private const val PAGE_W = 595
 private const val PAGE_H = 842
@@ -83,7 +77,7 @@ object TafseerPdfExporter {
 
         // Arabic ayah — centred.
         val arabicPaint = TextPaint().apply {
-            isAntiAlias = true; color = INK; typeface = arabicFont; textSize = 22f
+            isAntiAlias = true; color = PdfPalette.Ink; typeface = arabicFont; textSize = 22f
         }
         writer.flow(
             layout(ayah.textArabic, arabicPaint, contentWidth, Layout.Alignment.ALIGN_CENTER, 6f),
@@ -97,7 +91,7 @@ object TafseerPdfExporter {
         if (!translation.isNullOrBlank()) {
             writer.label(context.getString(R.string.translation))
             val tp = TextPaint().apply {
-                isAntiAlias = true; color = INK; typeface = body; textSize = 11.5f
+                isAntiAlias = true; color = PdfPalette.Ink; typeface = body; textSize = 11.5f
             }
             writer.flow(
                 layout(translation, tp, contentWidth, Layout.Alignment.ALIGN_NORMAL, 3f),
@@ -109,7 +103,7 @@ object TafseerPdfExporter {
         // Commentary.
         writer.label(context.getString(R.string.tafseer_pdf_commentary) + "  ·  " + sourceLabel)
         val commentaryPaint = TextPaint().apply {
-            isAntiAlias = true; color = INK; typeface = body; textSize = 11.5f
+            isAntiAlias = true; color = PdfPalette.Ink; typeface = body; textSize = 11.5f
         }
         writer.flow(
             layout(tafseerText, commentaryPaint, contentWidth, Layout.Alignment.ALIGN_NORMAL, 4f),
@@ -123,11 +117,11 @@ object TafseerPdfExporter {
             writer.divider()
             writer.label(context.getString(R.string.tafseer_pdf_notes))
             val snippetPaint = TextPaint().apply {
-                isAntiAlias = true; color = MUTED
+                isAntiAlias = true; color = PdfPalette.Muted
                 typeface = Typeface.create(body, Typeface.ITALIC); textSize = 10f
             }
             val notePaint = TextPaint().apply {
-                isAntiAlias = true; color = INK; typeface = body; textSize = 11f
+                isAntiAlias = true; color = PdfPalette.Ink; typeface = body; textSize = 11f
             }
             withNotes.forEach { highlight ->
                 val s = highlight.startOffset.coerceIn(0, tafseerText.length)
@@ -192,6 +186,10 @@ private class PageWriter(
 ) {
     private var page: PdfDocument.Page? = null
     private var canvas: Canvas? = null
+
+    /** The open page's canvas. Drawing between `endDocument()` and the next page is a bug. */
+    private val currentCanvas: Canvas
+        get() = checkNotNull(canvas) { "PageWriter drew with no page open" }
     private var y = 0f
     private var pageNum = 0
 
@@ -217,18 +215,18 @@ private class PageWriter(
     fun label(text: String) {
         if (y + 20f > CONTENT_BOTTOM) newPage()
         val p = Paint().apply {
-            isAntiAlias = true; color = TEAL_DARK
+            isAntiAlias = true; color = PdfPalette.TealDark
             typeface = Typeface.create(body, Typeface.BOLD); textSize = 9.5f
         }
-        canvas!!.drawText(text, MARGIN, y + 10f, p)
+        currentCanvas.drawText(text, MARGIN, y + 10f, p)
         y += 20f
     }
 
     fun divider() {
         if (y + 12f > CONTENT_BOTTOM) newPage()
-        canvas!!.drawLine(
+        currentCanvas.drawLine(
             MARGIN, y, PAGE_W - MARGIN, y,
-            Paint().apply { color = LINE; strokeWidth = 0.8f }
+            Paint().apply { color = PdfPalette.Line; strokeWidth = 0.8f }
         )
         y += 12f
     }
@@ -264,7 +262,7 @@ private class PageWriter(
             val sliceTop = block.getLineTop(line)
             val sliceBottom = block.getLineBottom(end - 1)
             val height = (sliceBottom - sliceTop).toFloat()
-            val c = canvas!!
+            val c = currentCanvas
 
             if (accentColor != null) {
                 c.drawRect(
@@ -292,7 +290,7 @@ private class PageWriter(
             Paint().apply {
                 isAntiAlias = true
                 shader = LinearGradient(
-                    0f, 0f, PAGE_W.toFloat(), 0f, TEAL, TEAL_DARK, Shader.TileMode.CLAMP
+                    0f, 0f, PAGE_W.toFloat(), 0f, PdfPalette.Teal, PdfPalette.TealDark, Shader.TileMode.CLAMP
                 )
             }
         )
@@ -336,11 +334,11 @@ private class PageWriter(
     private fun drawFooter(c: Canvas) {
         c.drawLine(
             MARGIN, FOOTER_Y, PAGE_W - MARGIN, FOOTER_Y,
-            Paint().apply { color = TEAL; strokeWidth = 1.2f }
+            Paint().apply { color = PdfPalette.Teal; strokeWidth = 1.2f }
         )
         val date = LocalDate.now().formatMediumDate()
         val ft = Paint().apply {
-            isAntiAlias = true; color = MUTED; typeface = body; textSize = 9f
+            isAntiAlias = true; color = PdfPalette.Muted; typeface = body; textSize = 9f
         }
         c.drawText(
             context.getString(R.string.tafseer_pdf_footer) + "  ·  " + date,
@@ -375,6 +373,6 @@ private fun parseHex(hex: String): Int = runCatching {
     when (clean.length) {
         6 -> (0xFF000000.toInt()) or clean.toLong(16).toInt()
         8 -> clean.toLong(16).toInt()
-        else -> GOLD
+        else -> PdfPalette.Gold
     }
-}.getOrDefault(GOLD)
+}.getOrDefault(PdfPalette.Gold)

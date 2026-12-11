@@ -14,6 +14,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -22,6 +23,7 @@ import com.arshadshah.nimaz.R
 import com.arshadshah.nimaz.core.ui.R as CoreUiR
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
+import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
@@ -384,9 +386,9 @@ class AdhanPlaybackService : Service() {
         }
         val message = notificationMessage.ifEmpty { getString(CoreUiR.string.notif_adhan_tap_to_stop) }
 
-        // Style the "Stop Adhan" action text in red
+        // Style the "Stop Adhan" action text in the brand's red
         val stopLabel = SpannableString(getString(CoreUiR.string.notif_adhan_stop)).apply {
-            setSpan(ForegroundColorSpan(0xFFE53935.toInt()), 0, length, 0)
+            setSpan(ForegroundColorSpan(NimazPalette.Red600.toArgb()), 0, length, 0)
         }
 
         // A soundless channel — the adhan is the sound — chosen by the vibration preference.

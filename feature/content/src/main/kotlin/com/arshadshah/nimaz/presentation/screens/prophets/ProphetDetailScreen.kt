@@ -82,17 +82,18 @@ fun ProphetDetailScreen(
             }
         }
     ) { paddingValues ->
-        if (!state.isLoading && state.item == null && (state.notFound || state.failed)) {
+        // Bound once: `state.item` is a property from another module, so it does not smart-cast.
+        val prophet = state.item
+        if (!state.isLoading && prophet == null && (state.notFound || state.failed)) {
             CatalogDetailUnavailable(
                 failed = state.failed,
                 onBack = onNavigateBack,
                 onRetry = { viewModel.onEvent(CatalogEvent.LoadDetail(prophetId)) },
                 modifier = Modifier.padding(paddingValues),
             )
-        } else if (state.isLoading || state.item == null) {
+        } else if (state.isLoading || prophet == null) {
             NimazLoadingState(modifier = Modifier.padding(paddingValues))
         } else {
-            val prophet = state.item!!
             val scrollbarState = rememberLazyListState()
             NimazScrollbarBox(
                 state = scrollbarState,

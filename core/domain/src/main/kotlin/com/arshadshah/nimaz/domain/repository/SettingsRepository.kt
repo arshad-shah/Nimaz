@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.domain.repository
 
 import com.arshadshah.nimaz.domain.model.PrayerAlertStyle
 import com.arshadshah.nimaz.domain.repository.settings.AiSettings
+import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
@@ -35,28 +36,22 @@ interface SettingsRepository :
     LocationSettings,
     LocationPickerSettings,
     MoreSettings,
-    AppSettings {
+    AppSettings,
+    AppChromeSettings {
     suspend fun clearAllData()
-    val themeMode: Flow<String>
-    suspend fun setThemeMode(mode: String)
-    val dynamicColor: Flow<Boolean>
-    val showIslamicPatterns: Flow<Boolean>
-    suspend fun setShowIslamicPatterns(enabled: Boolean)
 
-    /** The ornament style, as a [NimazPatternStyle] name; "NONE" means off. */
-    val patternStyle: Flow<String>
+    // The readers of the theme/chrome preferences below are on the AppChromeSettings seam,
+    // which MainViewModel reads; the writers stay here, because only the settings screen writes.
+    suspend fun setThemeMode(mode: String)
+    suspend fun setShowIslamicPatterns(enabled: Boolean)
     suspend fun setPatternStyle(style: String)
-    val animationsEnabled: Flow<Boolean>
     suspend fun setAnimationsEnabled(enabled: Boolean)
     val showCountdown: Flow<Boolean>
     suspend fun setShowCountdown(enabled: Boolean)
     val showQuickActions: Flow<Boolean>
     suspend fun setShowQuickActions(enabled: Boolean)
-    val hapticFeedback: Flow<Boolean>
     suspend fun setHapticFeedback(enabled: Boolean)
-    val use24HourFormat: Flow<Boolean>
     suspend fun setUse24HourFormat(enabled: Boolean)
-    val useHijriPrimary: Flow<Boolean>
     suspend fun setUseHijriPrimary(enabled: Boolean)
 
     // `hijriDayOffset` itself is on the HijriSettings seam above — three unrelated readers want

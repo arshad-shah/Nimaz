@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +76,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.content.DuaReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.content.DuaViewModel
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
+import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,10 +241,7 @@ private fun DuaPage(
                 val textTransliteration = dua.textTransliteration
                 if (state.showTransliteration && !textTransliteration.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.height(20.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                    )
+                    NimazDivider(alpha = 0.3f)
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = textTransliteration,

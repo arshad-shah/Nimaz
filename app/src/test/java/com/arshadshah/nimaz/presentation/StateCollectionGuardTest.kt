@@ -31,13 +31,25 @@ class StateCollectionGuardTest {
     /** Files exempt from the rule, each for a stated reason. */
     private val ALLOWED = emptySet<String>()
 
+    /** `:app` sources that collect state, relative to `app/`. */
+    private val APP_COMPOSITION_ROOT = listOf(
+        "src/main/java/com/arshadshah/nimaz/MainActivity.kt",
+        "src/main/java/com/arshadshah/nimaz/core/navigation",
+    )
+
     @Test
     fun `presentation sources collect state lifecycle-aware`() {
         // Scans every presentation root, not just `:app`'s — which no longer has one. The code
         // this guards moved into the feature modules with #551 and the `:feature:home`
         // extraction; a guard still pointing at `:app` would pass by scanning nothing.
         PresentationSourceRoots.assertAllExist(PresentationSourceRoots.ALL)
-        val roots = PresentationSourceRoots.ALL.map { File(it) }
+        // Plus `:app`'s composition root, which has no presentation root of its own but collects
+        // the app's chrome state (`MainActivity`) and the onboarding gate (`NavGraph`). Both
+        // used `collectAsState` until fix 15 of the audit — a guard over the feature modules
+        // alone could not have seen them.
+        val compositionRoot = APP_COMPOSITION_ROOT.map { File(it) }
+        compositionRoot.forEach { assert(it.exists()) { "Missing composition-root source: ${it.path}" } }
+        val roots = PresentationSourceRoots.ALL.map { File(it) } + compositionRoot
 
         val offenders = mutableListOf<String>()
         roots.asSequence().flatMap { it.walkTopDown() }.filter { it.isFile && it.extension == "kt" }.forEach { file ->

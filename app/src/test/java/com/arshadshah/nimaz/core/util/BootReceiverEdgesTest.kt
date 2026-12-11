@@ -28,6 +28,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Test
+import com.arshadshah.nimaz.presentation.theme.NimazPalette
+import com.arshadshah.nimaz.presentation.theme.NimazColors
+import androidx.compose.ui.graphics.toArgb
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -302,7 +305,7 @@ class BootReceiverEdgesTest {
         receive(Intent(PrayerNotificationScheduler.ACTION_DAILY_SUMMARY))
 
         assertThat(awaitNotification("daily_summary".hashCode()).color)
-            .isEqualTo(0xFFFF9800.toInt())
+            .isEqualTo(NimazColors.Warning.toArgb())
     }
 
     // ── The colour table ────────────────────────────────────────────────────────
@@ -314,7 +317,8 @@ class BootReceiverEdgesTest {
         receive(prayerIntent("SOMETHING_NEW", "Something"))
 
         val notification = awaitNotification("Something".hashCode())
-        assertThat(notification.color).isEqualTo(0xFF4CAF50.toInt())
+        // The brand teal, not Material green (fix 7 of the Dec 2026 audit).
+        assertThat(notification.color).isEqualTo(NimazPalette.Teal600.toArgb())
     }
 
     @Test

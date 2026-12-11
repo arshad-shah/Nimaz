@@ -40,11 +40,13 @@ class PrayerSkySceneActionTest {
                 timeOfDay = 0.5f,
                 timeLabel = "14:32",
                 statusLabel = "Asr in 2h 41m",
-                locationName = "Dublin",
-                onBack = {},
-                onSettings = {},
+                navigation = PrayerSkyNavigation(
+                    locationName = "Dublin",
+                    onBack = {},
+                    onSettings = {},
+                    trailingAction = { Text("Today") },
+                ),
                 cloudsEnabled = false,
-                trailingAction = { Text("Today") },
                 modifier = Modifier.fillMaxWidth().height(260.dp),
             )
         }
@@ -61,13 +63,15 @@ class PrayerSkySceneActionTest {
                 timeOfDay = 0.5f,
                 timeLabel = "14:32",
                 statusLabel = "Asr in 2h 41m",
-                locationName = "Dublin",
-                onBack = {},
-                onSettings = {},
+                navigation = PrayerSkyNavigation(
+                    locationName = "Dublin",
+                    onBack = {},
+                    onSettings = {},
+                    trailingAction = {
+                        NimazBadge(text = "Today", onClick = { taps++ })
+                    },
+                ),
                 cloudsEnabled = false,
-                trailingAction = {
-                    NimazBadge(text = "Today", onClick = { taps++ })
-                },
                 modifier = Modifier.fillMaxWidth().height(260.dp),
             )
         }
@@ -85,9 +89,11 @@ class PrayerSkySceneActionTest {
                 timeOfDay = 0.5f,
                 timeLabel = "14:32",
                 statusLabel = "Asr in 2h 41m",
-                locationName = "Dublin",
-                onBack = {},
-                onSettings = {},
+                navigation = PrayerSkyNavigation(
+                    locationName = "Dublin",
+                    onBack = {},
+                    onSettings = {},
+                ),
                 cloudsEnabled = false,
                 modifier = Modifier.fillMaxWidth().height(260.dp),
             )
@@ -99,19 +105,17 @@ class PrayerSkySceneActionTest {
     }
 
     /**
-     * The slot belongs to the top bar, so a scene without one — the Home hero, which passes no
-     * location or navigation callbacks — must not start drawing a bar just because an action was
-     * handed to it.
+     * The slot belongs to the top bar — it is a field of [PrayerSkyNavigation] — so a scene
+     * without one (the Home hero) has no way to be handed an action, and draws only its labels.
      */
     @Test
-    fun `a scene with no top bar ignores the trailing action`() {
+    fun `a scene with no navigation draws no bar and no action`() {
         composeRule.setThemedContent {
             PrayerSkyScene(
                 timeOfDay = 0.5f,
                 timeLabel = "14:32",
                 statusLabel = "Asr in 2h 41m",
                 cloudsEnabled = false,
-                trailingAction = { Text("Today") },
                 modifier = Modifier.fillMaxWidth().height(260.dp),
             )
         }

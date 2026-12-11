@@ -31,8 +31,6 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +52,10 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
+import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
 
 /** One tile in [SurahStatTiles]: an icon, a figure, and what the figure is. */
 internal data class SurahStatTile(
@@ -193,22 +195,18 @@ internal fun SurahAudioControlBar(
     ) {
         // Show download progress bar when preparing/downloading
         if (isPreparing && totalToDownload > 0) {
-            LinearProgressIndicator(
-                progress = { downloadProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.tertiary,
+            NimazProgressTrack(
+                progress = downloadProgress,
+                size = NimazProgressSize.THIN,
+                fillColor = MaterialTheme.colorScheme.tertiary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
         } else {
             // Surah progress bar
-            LinearProgressIndicator(
-                progress = { surahProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.primary,
+            NimazProgressTrack(
+                progress = surahProgress,
+                size = NimazProgressSize.THIN,
+                fillColor = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
         }
@@ -280,11 +278,7 @@ internal fun SurahAudioControlBar(
             // every language, and Stop drew a close (X) icon.
             if (isDownloading || isPreparing) {
                 Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    NimazLoadingState(variant = NimazLoadingVariant.INLINE, spinnerSize = 24.dp)
                 }
             } else {
                 NimazIconButton(

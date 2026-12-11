@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
@@ -52,6 +53,10 @@ enum class NimazLoadingVariant {
  *   description, so a screen reader announces what is loading rather than an
  *   unlabelled progress bar.
  * @param variant how much space the loader occupies; see [NimazLoadingVariant].
+ * @param spinnerSize overrides the spinner's diameter; `null` keeps the variant's own (16 dp
+ *   inline, Material's default otherwise). For a spinner standing in for a control of a fixed
+ *   size — the 24 dp glyph of a play button while the audio buffers — so the swap neither shifts
+ *   the layout nor visibly shrinks the control.
  */
 @Composable
 fun NimazLoadingState(
@@ -59,6 +64,7 @@ fun NimazLoadingState(
     variant: NimazLoadingVariant = NimazLoadingVariant.FULLSCREEN,
     message: String? = null,
     color: Color = MaterialTheme.colorScheme.primary,
+    spinnerSize: Dp? = null,
 ) {
     val semanticsModifier = if (message != null) {
         Modifier.semantics { contentDescription = message }
@@ -73,7 +79,7 @@ fun NimazLoadingState(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CircularProgressIndicator(
-                modifier = Modifier.size(INLINE_SPINNER_SIZE),
+                modifier = Modifier.size(spinnerSize ?: INLINE_SPINNER_SIZE),
                 strokeWidth = INLINE_SPINNER_STROKE,
                 color = color
             )
@@ -104,7 +110,10 @@ fun NimazLoadingState(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CircularProgressIndicator(color = color)
+                CircularProgressIndicator(
+                    color = color,
+                    modifier = if (spinnerSize != null) Modifier.size(spinnerSize) else Modifier,
+                )
                 if (message != null) {
                     Text(
                         text = message,

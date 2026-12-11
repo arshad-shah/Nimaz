@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.presentation.components.atoms.NimazSlider
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 /**
@@ -28,7 +25,8 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  *
  * This shape was written out five separate times (Quran/Dua/Hadith Arabic size, Dua/Hadith
  * translation size), each with its own copy of the `SliderDefaults.colors(…)` triple; they had
- * already drifted apart on padding. One component means a slider restyle is a one-file edit.
+ * already drifted apart on padding. The track itself is the [NimazSlider] atom, which the Qur'an
+ * player's scrubber shares, so a slider restyle is a one-file edit.
  *
  * @param valueLabel the value as the user should read it (e.g. "24 sp"), shown beside the title.
  * @param contentDescription names the slider for TalkBack. The title `Text` beside it is a
@@ -75,22 +73,13 @@ fun NimazSettingsSlider(
             )
         }
         Spacer(modifier = Modifier.height(15.dp))
-        Slider(
+        NimazSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
             steps = steps,
             enabled = enabled,
-            modifier = if (contentDescription != null) {
-                Modifier.semantics { this.contentDescription = contentDescription }
-            } else {
-                Modifier
-            },
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
+            contentDescription = contentDescription,
         )
     }
 }

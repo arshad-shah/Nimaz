@@ -62,9 +62,11 @@ class PrayerSkySunClearanceTest {
                     sunsetFraction = minutes(16, 10),
                     cloudsEnabled = false,
                     shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                    locationName = "Dublin, Ireland",
-                    onBack = {},
-                    onSettings = {},
+                    navigation = PrayerSkyNavigation(
+                        locationName = "Dublin, Ireland",
+                        onBack = {},
+                        onSettings = {},
+                    ),
                     modifier = Modifier.fillMaxWidth().height(260.dp).testTag("scene"),
                 )
             }

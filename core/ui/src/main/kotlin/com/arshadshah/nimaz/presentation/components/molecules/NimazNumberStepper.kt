@@ -412,16 +412,19 @@ private fun InlineRow(
         }
         val width = constraints.maxWidth
         val room = (width - pillPlaceable.width - gap).coerceAtLeast(0)
-        val longestWord = labelMeasurable?.minIntrinsicWidth(Constraints.Infinity) ?: 0
-        if (longestWord <= room) {
-            val labelPlaceable = labelMeasurable?.measure(Constraints(minWidth = room, maxWidth = room))
+        // Bound once: a smart cast does not survive into the `else` below, and a label-less
+        // stepper always fits (its longest word is 0), so `else` only ever runs with a label.
+        val label = labelMeasurable
+        val longestWord = label?.minIntrinsicWidth(Constraints.Infinity) ?: 0
+        if (label == null || longestWord <= room) {
+            val labelPlaceable = label?.measure(Constraints(minWidth = room, maxWidth = room))
             val height = maxOf(labelPlaceable?.height ?: 0, pillPlaceable.height)
             layout(width, height) {
                 labelPlaceable?.place(0, (height - labelPlaceable.height) / 2)
                 pillPlaceable.place(width - pillPlaceable.width, (height - pillPlaceable.height) / 2)
             }
         } else {
-            val labelPlaceable = labelMeasurable!!.measure(Constraints(minWidth = width, maxWidth = width))
+            val labelPlaceable = label.measure(Constraints(minWidth = width, maxWidth = width))
             val pillTop = labelPlaceable.height + gap / 2
             layout(width, pillTop + pillPlaceable.height) {
                 labelPlaceable.place(0, 0)

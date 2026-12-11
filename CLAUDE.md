@@ -58,7 +58,7 @@ The eighteen modules that came out of it, and what each one owns:
   `BuildConfig` cannot have it — a library's `BuildConfig` holds only its own fields — so take the
   value as a constructor parameter and pass it from a `:app` Hilt module, as `AiModule` does for
   `IntegrityTokenProvider`.
-- **`:core:ui`** (`core/ui/`) — the design system: 52 atoms, the generic `Nimaz*` molecules,
+- **`:core:ui`** (`core/ui/`) — the design system: 54 atoms, the generic `Nimaz*` molecules,
   `theme/`, `foundation/`, `presentation/model`, `core/share`, plus `strings.xml` + its five
   translations, `colors.xml` and the eight fonts. **It owns `R.string.*` now.** With
   `nonTransitiveRClass=true` a module's `R` holds only its own resources, so presentation code
