@@ -1688,7 +1688,8 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 |---|---|
 | `data/sync/NearbyConnectionsManager.kt` | `@Singleton`; transport (advertise/discover/connect/payload) |
 | `data/sync/SyncDataExporter.kt` | `@Singleton`; DB + DataStore → `SyncPayload` |
-| `data/sync/SyncDataImporter.kt` | `@Singleton`; `SyncPayload` → DB + DataStore (last-write-wins merge) |
+| `data/sync/SyncDataImporter.kt` | `@Singleton`; `SyncPayload` → DB + DataStore (last-write-wins merge, one transaction per step) |
+| `data/sync/UserDatabaseTransaction.kt` | the importer's transaction seam over `NimazUserDatabase.withTransaction` |
 | `data/sync/SyncData.kt` | `SyncPayload` + per-table DTOs + `categories()` |
 | `data/sync/SyncSignal.kt` | control-message protocol |
 | `presentation/viewmodel/SyncViewModel.kt` | orchestrator (`@HiltViewModel`, proper UDF) |
@@ -1700,6 +1701,8 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 **Every transport is inflated, and none is unbounded.** The FILE holds the gzip stream itself (no `0x1F` prefix — it starts with the full `1F 8B` header), and the receiver used to hand it to `SyncViewModel` still compressed, so **every sync too large for a BYTES payload failed to decode**. The FILE and STREAM paths now sniff the gzip header and inflate (`decodeIncoming`); `NearbyConnectionsManagerTest` round-trips `sendData` output back through the receive path on both sides of the 31 KB line. The input comes from another phone, so every read — the BYTES inflate, the FILE read, the STREAM read — goes through `readCapped` at `MAX_INCOMING_BYTES` (16 MB): a 16 KB gzip of zeros used to inflate into memory unchecked, and now ends as `ConnectionState.Error("Received data is too large")`. An empty BYTES payload is ignored (a log line read `bytes[0]` and crashed the callback), and the manager logs sizes, never payload content — it ships to release logcat. The sender closes its FILE `Payload` before deleting the temp file, and the receiver closes the incoming one after reading: both used to leak the descriptor.
 
 **Conflict handling.** `SyncDataImporter` does a per-table **last-write-wins** merge on `updatedAt`. `Json { ignoreUnknownKeys = true }` tolerates app-version skew.
+
+**Each import step is one transaction on the user database.** The importer's KDoc used to promise "full import in one transaction" while it injected the *content* `NimazDatabase`, never used it, and wrote row by row — so a step that failed half way (a khatam inserted, its ayahs not) stayed half written. It now takes `UserDatabaseTransaction`, a one-method seam over `NimazUserDatabase.withTransaction`, and every `importXxxData` step except preferences runs inside it. Steps still commit separately, which is what lets `SyncViewModel` report progress between them; the preferences step writes DataStore, outside any transaction. `SyncDataImporterTransactionTest` reads, at the moment of each DAO write, whether it is inside the transaction.
 
 **Merge keys are natural, never the row id.** Every table below has an `autoGenerate` primary key, so two phones that have both been used each hold a row with id 1 — a collision is the ordinary case, not an edge case. Seven importers merged on that id, which silently **overwrote** an unrelated local record when the incoming one was newer, and silently **dropped** the incoming one when it was older. Each now matches on what actually identifies the record across devices, and anything genuinely new is inserted with `id = 0` so Room assigns a fresh local id rather than the sender's:
 
@@ -1733,7 +1736,7 @@ same way — `SyncNameBookmark` has no `updatedAt` at all, so a union is the onl
 available. All of this is pinned by `SyncDataImporterBookmarkMergeTest` and
 `SyncDataImporterIdentityTest`.
 
-**Wiring.** No DI module — all three classes are `@Singleton @Inject constructor`; the Nearby client is `by lazy { Nearby.getConnectionsClient(context) }`. Reached from `SyncScreen.kt`.
+**Wiring.** No DI module — the three classes are `@Singleton @Inject constructor` (and `UserDatabaseTransaction` a plain `@Inject constructor` over the `NimazUserDatabase` that `DatabaseModule` provides); the Nearby client is `by lazy { Nearby.getConnectionsClient(context) }`. Reached from `SyncScreen.kt`.
 
 **Gotchas.**
 - Runtime permissions required (`AndroidManifest.xml`): `ACCESS_FINE_LOCATION`, the `BLUETOOTH_*` set, `ACCESS_WIFI_STATE`, `NEARBY_WIFI_DEVICES` — without them advertising/discovery fails as `ConnectionState.Error`.
