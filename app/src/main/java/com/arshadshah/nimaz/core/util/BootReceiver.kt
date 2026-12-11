@@ -24,6 +24,7 @@ import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.repository.KhatamRepository
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
+import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.color
@@ -62,6 +63,10 @@ class BootReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var adhanAudioManager: AdhanAudioManager
+
+    /** Told when the zone or the clock changes, so `todayChanges` collectors re-read the date. */
+    @Inject
+    lateinit var todayProvider: TodayProvider
 
     /**
      * Where [onReceive] runs its work. The application scope (fix 10 of the audit) rather than a
@@ -133,6 +138,9 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 AppAnalytics.logNotificationReschedule(trigger = "time_change")
+                // The date may have moved with the zone: wake every `todayChanges` collector now
+                // rather than at the midnight of the zone it last computed in (#696).
+                todayProvider.recheck()
                 reschedulePrayerNotifications()
                 WidgetUpdateScheduler.ensureScheduled(context)
             }

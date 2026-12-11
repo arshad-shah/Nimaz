@@ -72,6 +72,7 @@ class BootReceiverTest {
     private lateinit var prayerRepository: PrayerRepository
     private lateinit var khatamRepository: KhatamRepository
     private lateinit var adhanAudioManager: AdhanAudioManager
+    private val todayProvider: com.arshadshah.nimaz.domain.time.TodayProvider = mockk(relaxed = true)
     private lateinit var rescheduler: PrayerRescheduler
     private lateinit var scheduler: PrayerNotificationScheduler
 
@@ -154,6 +155,7 @@ class BootReceiverTest {
             receiver.prayerRescheduler = rescheduler
             receiver.khatamRepository = khatamRepository
             receiver.adhanAudioManager = adhanAudioManager
+            receiver.todayProvider = todayProvider
             receiver.applicationScope = testScope
         }
     }
@@ -243,6 +245,8 @@ class BootReceiverTest {
         ).forEach { receive(Intent(it)) }
 
         coVerify(timeout = 2_000, exactly = 3) { rescheduler.rescheduleToday() }
+        // #696: the date can move with the zone, so whatever is scoped to today re-reads it now.
+        io.mockk.verify(exactly = 3) { todayProvider.recheck() }
     }
 
     /**

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
 
 @HiltViewModel
@@ -41,11 +42,11 @@ class DuaViewModel @Inject constructor(
     private val todayProvider: TodayProvider,
     private val telemetry: Telemetry,
     /**
-     * The wall clock, injected (`TimeModule` binds `Clock.systemDefaultZone()`) so a test can fix
+     * The wall clock, injected (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes) so a test can fix
      * "now". Defaulted only so the existing constructor calls in tests keep compiling; Hilt always
      * passes the bound one.
      */
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = SystemZoneClock,
 ) : ViewModel() {
 
     private val _collectionState = MutableStateFlow(DuaCollectionUiState())
