@@ -360,8 +360,8 @@ path also catches `CancellationException`.
   `grep -rn "CoroutineScope(" --include=*.kt app core feature | grep /src/main/ | grep -v rememberCoroutineScope`
   — only `TimeModule` (and KDoc); `grep -rn "Dispatchers\.\(IO\|Default\|Main\)" --include=*.kt app core feature | grep /src/main/`
   — only `TimeModule`, the two composable-facing default parameters, comments, and
-  `LibraryRepositoryImpl`; `grep -rn "Thread.sleep" --include=*.kt app/src/test core/*/src/test feature/*/src/test`
-  — empty.
+  `LibraryRepositoryImpl`; `grep -rn "Thread.sleep" --include=*.kt app/src/test core/*/src/test feature/*/src/test | grep -v "\*"`
+  — empty (four KDoc lines mention the sleeps they replaced).
 
 ### AP-7.19 · Reading the system clock where a `Clock` should be injected
 
