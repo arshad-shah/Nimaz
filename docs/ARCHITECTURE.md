@@ -468,6 +468,15 @@ Rules:
   **may** expose more than one `StateFlow` when a feature has genuinely distinct
   sub-screens (e.g. a list state and a detail state) — that is the established house
   style. Keep each one an immutable `data class`.
+  **But not for separate destinations:** each destination gets its own ViewModel instance anyway,
+  so one class serving three of them only makes every instance run all three pipelines. Help
+  was that shape — a topic screen also ran the topic-list query and the search pipeline — and is
+  now `HelpViewModel` (home) plus `HelpTopicViewModel` / `HelpGuideViewModel`.
+- A destination whose content is named by a **route argument** reads it from the
+  `SavedStateHandle` (keyed by the route's property name, e.g. `Route.HelpGuide::guideId.name`)
+  and starts loading with the ViewModel, rather than the screen dispatching `LoadX(id)` from a
+  `LaunchedEffect`. One instance then only ever holds one request, so no `Job` bookkeeping is
+  needed for it (`HelpDocumentViewModel`).
 - Mutate with `_state.update { it.copy(...) }`.
 - All UI intents flow through a single `fun onEvent(event: XxxEvent)` that `when`-dispatches
   to private functions. `XxxEvent` is a `sealed interface`.

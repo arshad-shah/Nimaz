@@ -50,9 +50,9 @@ import org.robolectric.annotation.Config
  * About over a layout designed to show it beside the menu; failing to navigate on a phone makes
  * the row do nothing.
  *
- * Everything else on the screen is shared between the two branches — the same `shareApp` and
- * `rateApp` lambdas are handed to both — so the pane behaviour is the whole of what is worth
- * testing twice.
+ * Everything else on the screen is shared between the two branches — both render the same
+ * `MoreMenuScreen`, and only the About and Help routes are intercepted on a tablet — so the pane
+ * behaviour is the whole of what is worth testing twice.
  *
  * The screens inside resolve their ViewModels through `hiltViewModel()`, which is why this was
  * left uncovered in `:feature:quran` (#598). It does not actually need Hilt: `hiltViewModel()`
@@ -178,6 +178,18 @@ class AdaptiveMoreScreenTest {
 
     @Test
     @Config(qualifiers = "w1000dp-h2400dp")
+    fun `on a tablet Tafseer opens the chapter list, as it does on a phone`() {
+        // The tablet branch built its own copy of every menu lambda, and its Tafseer row had
+        // drifted to `Tafseer(1, 1)` — Al-Fatiha's first ayah — instead of the chapter list.
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.tafseer)).performClick()
+
+        assertThat(navigated).containsExactly(Route.TafseerChapters)
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h2400dp")
     fun `on a tablet the empty detail pane says what goes there`() {
         // U12: the right half used to open blank.
         setContent()
@@ -226,9 +238,8 @@ class AdaptiveMoreScreenTest {
     @Test
     @Config(qualifiers = "w1000dp-h2400dp")
     fun `the About pane's own links work from inside the scaffold`() {
-        // The pane rebuilds About's lambdas rather than reusing the graph's, so each one is a
-        // second implementation that can drift from the phone's. Privacy and Terms are external
-        // pages, and contacting support is a mail intent — none of them a route.
+        // Privacy and Terms are external pages, and contacting support is a mail intent — none of
+        // them a route, so none of them may navigate from inside the scaffold.
         setContent()
         composeRule.onNodeWithText(string(R.string.about_nimaz)).performClick()
         composeRule.waitForIdle()
