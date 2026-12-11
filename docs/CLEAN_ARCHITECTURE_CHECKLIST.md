@@ -376,6 +376,18 @@ path also catches `CancellationException`.
   **Detect:** `grep -rnE "System.currentTimeMillis\(\)|(LocalDate|LocalDateTime|LocalTime|Instant)\.now\(\)" core/domain/src/main $(grep -rl @HiltViewModel feature --include=*.kt)`
   — every hit is a default parameter value (or KDoc).
 
+### AP-7.20 · `runBlocking` in production code
+
+- [x] ~~**Blocking on DataStore from production code.** `PrayerNotificationScheduler` read the
+  khatam and worship-reminder preferences with `runBlocking`, safe only because a comment said its
+  callers were off the main thread; `NimazMessagingService` blocked in the FCM callback.~~
+  **Resolved** (audit PR C, fix 13): `PrayerAlarmScheduler.scheduleTodaysPrayerNotifications` is a
+  `suspend fun` and the reads suspend. The messaging service's write **stays blocking by design**
+  (it must land before the SDK posts the tray notification — see `SUBSYSTEMS.md` §12) and a debug
+  build now fails on a main-thread call. **Detect:**
+  `grep -rn "runBlocking" --include=*.kt app/src/main core/*/src/main feature/*/src/main` — only
+  `NimazMessagingService` (and KDoc).
+
 ### AP-7.15 · `@ApplicationContext` in a ViewModel
 
 A ViewModel holding the application `Context` can reach the entire platform — system services,

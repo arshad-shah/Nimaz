@@ -9,6 +9,8 @@ import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
@@ -109,7 +111,7 @@ class RescheduleNotificationsUseCaseTest {
         useCase().invoke()
 
         val enabled = slot<Boolean>()
-        verify {
+        coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
                 any(), any(), capture(enabled), any(), any(), any(), any(), any(), any(),
                 any(), any(),
@@ -159,7 +161,7 @@ class RescheduleNotificationsUseCaseTest {
         val adjustments = slot<Map<PrayerType, Int>>()
         val fridayOn = slot<Boolean>()
         val fridayMinutes = slot<Int>()
-        verify {
+        coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
                 capture(latitude), capture(longitude), capture(enabled), capture(prayers),
                 capture(preReminders), capture(method), capture(asr), any(),
@@ -185,7 +187,7 @@ class RescheduleNotificationsUseCaseTest {
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "alarm-io") }
         val dispatcher = executor.asCoroutineDispatcher()
         var thread: String? = null
-        every {
+        coEvery {
             scheduler.scheduleTodaysPrayerNotifications(
                 any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
@@ -202,7 +204,7 @@ class RescheduleNotificationsUseCaseTest {
 
     private fun scheduledPrayers(): Set<PrayerType> {
         val captured = slot<Set<PrayerType>>()
-        verify {
+        coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
                 any(), any(), any(), capture(captured), any(), any(), any(), any(), any(),
                 any(), any(),
@@ -213,7 +215,7 @@ class RescheduleNotificationsUseCaseTest {
 
     private fun capturedRule(): HighLatitudeRule? {
         val captured = mutableListOf<HighLatitudeRule?>()
-        verify {
+        coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
                 any(), any(), any(), any(), any(), any(), any(), captureNullable(captured), any(),
                 any(), any(),

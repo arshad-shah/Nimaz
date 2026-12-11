@@ -169,7 +169,7 @@ class AppInitializerTest {
         testScope.advanceUntilIdle()
 
         coVerify { preferences.migratePrayerNotificationPreferences() }
-        verify(exactly = 0) {
+        coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(), longitude = any(), notificationsEnabled = any(),
                 enabledPrayers = any(), preReminders = any(), calculationMethod = any(),
@@ -275,7 +275,7 @@ class AppInitializerTest {
 
         initializer().initializeAndWait()
 
-        verify(timeout = 5_000) {
+        coVerify(timeout = 5_000) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 51.5074,
                 longitude = -0.1278,
@@ -318,7 +318,7 @@ class AppInitializerTest {
 
         initializer().initializeAndWait()
 
-        verify(timeout = 5_000) {
+        coVerify(timeout = 5_000) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 51.5074,
                 longitude = -0.1278,
@@ -348,7 +348,7 @@ class AppInitializerTest {
 
         initializer().initializeAndWait()
 
-        verify(exactly = 0) {
+        coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = any(),
                 longitude = any(),

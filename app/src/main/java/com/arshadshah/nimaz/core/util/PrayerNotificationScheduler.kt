@@ -35,7 +35,6 @@ import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 /**
  * Scheduler for prayer time notifications.
@@ -288,7 +287,7 @@ class PrayerNotificationScheduler internal constructor(
      * @param preReminders Lead time in minutes per prayer. A prayer absent from the map gets
      *   no pre-reminder — that is how "off" is expressed, rather than a zero lead time.
      */
-    override fun scheduleTodaysPrayerNotifications(
+    override suspend fun scheduleTodaysPrayerNotifications(
         latitude: Double,
         longitude: Double,
         notificationsEnabled: Boolean,
@@ -525,15 +524,14 @@ class PrayerNotificationScheduler internal constructor(
      * The preference is read here rather than passed in so callers of
      * [scheduleTodaysPrayerNotifications] don't all have to learn about khatam.
      */
-    private fun scheduleKhatamReminder() {
+    private suspend fun scheduleKhatamReminder() {
         cancelKhatamReminder()
 
-        // Blocking read: scheduling is already an off-main-thread, fire-and-forget step,
-        // and the alarm must be armed before this method returns.
-        val (enabled, timeString) = runBlocking {
-            settingsRepository.khatamReminderEnabled.first() to
-                    settingsRepository.khatamReminderTime.first()
-        }
+        // Suspending read: this used to be a `runBlocking` justified by a comment saying it ran
+        // off the main thread, which nothing enforced. The whole entry point suspends now, and
+        // its one caller (`RescheduleNotificationsUseCase`) runs it on `@IoDispatcher`.
+        val enabled = settingsRepository.khatamReminderEnabled.first()
+        val timeString = settingsRepository.khatamReminderTime.first()
         if (!enabled) return
 
         // Fall back to the default rather than dropping the reminder if the stored
@@ -583,7 +581,7 @@ class PrayerNotificationScheduler internal constructor(
      * are read here (blocking, off-main-thread) so callers of [scheduleTodaysPrayerNotifications]
      * don't need to know about worship reminders — mirrors [scheduleKhatamReminder].
      */
-    private fun scheduleWorshipReminders(
+    private suspend fun scheduleWorshipReminders(
         latitude: Double,
         longitude: Double,
         calculationMethod: CalculationMethod,
@@ -594,23 +592,17 @@ class PrayerNotificationScheduler internal constructor(
         WorshipReminderType.entries.forEach { cancelWorshipReminder(it) }
         if (!isLocationSet(latitude, longitude)) return
 
-        // One blocking read of all worship prefs + the Hijri offset.
-        val hijriOffset: Int
-        val enabledMap: Map<WorshipReminderType, Boolean>
-        val offsetMap: Map<WorshipReminderType, Int>
-        val witrBeforeFajr: Boolean
-        runBlocking {
-            hijriOffset = settingsRepository.hijriDayOffset.first()
-            enabledMap = WorshipReminderType.entries.associateWith {
-                settingsRepository.worshipReminderEnabled(it.key).first()
-            }
-            offsetMap = WorshipReminderType.entries.associateWith {
-                settingsRepository.worshipReminderOffset(it.key, it.defaultOffsetMinutes).first()
-            }
-            witrBeforeFajr = settingsRepository.worshipReminderMode(
-                WorshipReminderType.WITR.key, WorshipReminderCalculator.WITR_MODE_AFTER_ISHA
-            ).first() == WorshipReminderCalculator.WITR_MODE_BEFORE_FAJR
+        // Every worship pref + the Hijri offset, read suspending (was `runBlocking`).
+        val hijriOffset = settingsRepository.hijriDayOffset.first()
+        val enabledMap = WorshipReminderType.entries.associateWith {
+            settingsRepository.worshipReminderEnabled(it.key).first()
         }
+        val offsetMap = WorshipReminderType.entries.associateWith {
+            settingsRepository.worshipReminderOffset(it.key, it.defaultOffsetMinutes).first()
+        }
+        val witrBeforeFajr = settingsRepository.worshipReminderMode(
+            WorshipReminderType.WITR.key, WorshipReminderCalculator.WITR_MODE_AFTER_ISHA
+        ).first() == WorshipReminderCalculator.WITR_MODE_BEFORE_FAJR
         if (enabledMap.values.none { it }) return
 
         val zone = ZoneId.systemDefault()

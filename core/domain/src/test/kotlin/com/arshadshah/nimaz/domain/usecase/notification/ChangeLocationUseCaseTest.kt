@@ -5,6 +5,7 @@ import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import io.mockk.every
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
@@ -69,7 +70,7 @@ class ChangeLocationUseCaseTest {
     fun `picking Istanbul re-arms once, with Istanbul's coordinates`() = runTest {
         useCase(latitude = 41.0082, longitude = 28.9784, name = "Istanbul, Türkiye")
 
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 41.0082,
                 longitude = 28.9784,
@@ -85,7 +86,7 @@ class ChangeLocationUseCaseTest {
             )
         }
         // And nothing for London.
-        verify(exactly = 0) {
+        coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
                 latitude = 51.5074,
                 longitude = any(),
