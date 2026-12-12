@@ -8,7 +8,10 @@ import com.arshadshah.nimaz.domain.model.KhatamStats
 import com.arshadshah.nimaz.domain.model.KhatamStatus
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings
 import com.arshadshah.nimaz.domain.usecase.khatam.GetTodaysPortion
+import com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -54,6 +57,25 @@ class KhatamViewModelFormTest {
 
     private val stored = MutableStateFlow<Khatam?>(null)
 
+    /** The global reminder preference, as Settings › Notifications › Weekly stores it. */
+    private class FakeReminderSettings : KhatamReminderSettings {
+        override val khatamReminderEnabled = MutableStateFlow(false)
+        override suspend fun setKhatamReminderEnabled(enabled: Boolean) {
+            khatamReminderEnabled.value = enabled
+        }
+        override val khatamReminderTime = MutableStateFlow("06:00")
+        override suspend fun setKhatamReminderTime(time: String) {
+            khatamReminderTime.value = time
+        }
+    }
+
+    private val reminderSettings = FakeReminderSettings()
+    private val reschedule: RescheduleNotificationsUseCase = mockk(relaxed = true)
+
+    // The real use case over a fake store, so these tests see what the alarm would be armed
+    // from — not merely that a mock was called.
+    private val khatamReminder = KhatamReminderUseCases(reminderSettings, reschedule)
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -78,6 +100,7 @@ class KhatamViewModelFormTest {
         khatamUseCases = khatamUseCases,
         quranUseCases = quranUseCases,
         getTodaysPortion = getTodaysPortion,
+        khatamReminder = khatamReminder,
         strings = FakeStringProvider(),
         telemetry = telemetry,
     )
@@ -312,6 +335,86 @@ class KhatamViewModelFormTest {
         advanceUntilIdle()
 
         coVerify(exactly = 0) { khatamUseCases.createKhatam(any()) }
+    }
+
+    // ---- The reminder (#700) ----
+    //
+    // The form's Reminder row used to be saved onto the khatam row, which nothing schedules
+    // from: the alarm is armed from the global preference. These pin that the row now *is* that
+    // preference.
+
+    @Test
+    fun `a new form shows the reminder the alarm is armed from`() = runTest {
+        reminderSettings.khatamReminderEnabled.value = true
+        reminderSettings.khatamReminderTime.value = "21:00"
+        val vm = viewModel()
+
+        vm.onEvent(KhatamEvent.StartCreate())
+        advanceUntilIdle()
+
+        assertThat(vm.formState.value.reminderEnabled).isTrue()
+        assertThat(vm.formState.value.reminderTime).isEqualTo("21:00")
+    }
+
+    @Test
+    fun `an edit form shows the global reminder, not the row's unused columns`() = runTest {
+        stored.value = existing().copy(reminderEnabled = false, reminderTime = null)
+        reminderSettings.khatamReminderEnabled.value = true
+        reminderSettings.khatamReminderTime.value = "21:00"
+        val vm = viewModel()
+
+        vm.onEvent(KhatamEvent.StartEdit(7))
+        advanceUntilIdle()
+
+        assertThat(vm.formState.value.reminderEnabled).isTrue()
+        assertThat(vm.formState.value.reminderTime).isEqualTo("21:00")
+    }
+
+    @Test
+    fun `switching the reminder on in the form arms the alarm`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(KhatamEvent.StartCreate())
+        advanceUntilIdle()
+
+        vm.onEvent(KhatamEvent.UpdateName("Ramadan"))
+        vm.onEvent(KhatamEvent.UpdateReminderEnabled(true))
+        vm.onEvent(KhatamEvent.UpdateReminderTime("21:00"))
+        vm.onEvent(KhatamEvent.SaveKhatam)
+        advanceUntilIdle()
+
+        assertThat(reminderSettings.khatamReminderEnabled.value).isTrue()
+        assertThat(reminderSettings.khatamReminderTime.value).isEqualTo("21:00")
+        coVerify(exactly = 1) { reschedule() }
+        assertThat(vm.formState.value.saveComplete).isTrue()
+    }
+
+    @Test
+    fun `a save that leaves the reminder alone does not touch it`() = runTest {
+        reminderSettings.khatamReminderEnabled.value = true
+        reminderSettings.khatamReminderTime.value = "21:00"
+        val vm = viewModel()
+
+        // Saved before the seed has had a chance to run: the form still holds the blank "off".
+        vm.onEvent(KhatamEvent.StartCreate())
+        vm.onEvent(KhatamEvent.UpdateName("Ramadan"))
+        vm.onEvent(KhatamEvent.SaveKhatam)
+        advanceUntilIdle()
+
+        assertThat(reminderSettings.khatamReminderEnabled.value).isTrue()
+        assertThat(reminderSettings.khatamReminderTime.value).isEqualTo("21:00")
+        coVerify(exactly = 0) { reschedule() }
+    }
+
+    @Test
+    fun `a reminder the reader set before the seed landed is not overwritten by it`() = runTest {
+        reminderSettings.khatamReminderEnabled.value = false
+        val vm = viewModel()
+
+        vm.onEvent(KhatamEvent.StartCreate())
+        vm.onEvent(KhatamEvent.UpdateReminderEnabled(true))
+        advanceUntilIdle()
+
+        assertThat(vm.formState.value.reminderEnabled).isTrue()
     }
 
     // ---- The list's actions ----

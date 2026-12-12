@@ -9,13 +9,13 @@
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6711 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6730 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2120 | 0.80 | 0.80 | 0 |
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 44 | 8562 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6582 | 0.80 | 0.80 | — |
-| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1612 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 138 | 13429 | 0.80 | 0.80 | — |
+| `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1617 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 139 | 13488 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 163 | 33360 | 0.80 | 0.80 | — |
@@ -25,7 +25,7 @@
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3390 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5832 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 87 | 24100 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 87 | 24133 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2309 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13239 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2092 | 0.80 | 0.75 | — |
@@ -143,7 +143,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Dependency injection
 
-113 `@Binds`/`@Provides` bindings. Interface → implementation:
+114 `@Binds`/`@Provides` bindings. Interface → implementation:
 
 - `LibraryRepository` → `LibraryRepositoryImpl` (binds, `:app` `LicensesModule`)
 - `AdhanDownloader` → `ServiceAdhanDownloader` (binds, `:app` `RepositoryModule`)
@@ -187,6 +187,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `DuaDisplaySettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `HadithDisplaySettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `HijriSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
+- `KhatamReminderSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `LocationPickerSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `LocationSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
 - `MoreSettings` → `PreferencesDataStore` (binds, `:core:datastore` `SettingsBindingsModule`)
@@ -221,6 +222,7 @@ Use-case bundles and what each is built from:
 - `TasbihUseCases` ← `TasbihRepository` — `UseCaseModule.provideTasbihUseCases`
 - `ZakatUseCases` ← `ZakatRepository` — `UseCaseModule.provideZakatUseCases`
 - `CalendarUseCases` ← nothing — `UseCaseModule.provideCalendarUseCases`
+- `KhatamReminderUseCases` ← `KhatamReminderSettings`, `RescheduleNotificationsUseCase` — `@Inject constructor`
 - `LicensesUseCases` ← `LibraryRepository` — `LicensesModule.provideLicensesUseCases`
 
 ## Data flows
@@ -554,6 +556,16 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `ReadingProgressDao` [room · :core:database]
 - **`KhatamViewModel`** — screens: `KhatamDetailScreen`, `KhatamFormScreen`, `KhatamListScreen`, `KhatamReadingDayEffect`
   - `GetTodaysPortion` [engine · :core:domain]
+  - `KhatamReminderUseCases` [usecase · :core:domain]
+    - `KhatamReminderSettings` [port · :core:domain]
+      - `PreferencesDataStore` [datastore · :core:datastore]
+    - `RescheduleNotificationsUseCase` [usecase · :core:domain]
+      - `PrayerAlarmScheduler` [port · :core:domain]
+        - `PrayerNotificationScheduler` [impl · :app]
+          - `PrayerTimeCalculator` [engine · :core:domain]
+          - `SettingsRepository` [port · :core:domain]
+            - `PreferencesDataStore` [datastore · :core:datastore] ↑
+      - `SettingsRepository` [port · :core:domain] ↑
   - `KhatamUseCases` [usecase · :core:domain]
     - `KhatamRepository` [port · :core:domain]
       - `KhatamRepositoryImpl` [impl · :core:data]

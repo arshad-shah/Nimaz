@@ -49,6 +49,23 @@ interface QuranPreferences {
     suspend fun setTajweedUnderline(enabled: Boolean)
 }
 
+/**
+ * The one daily khatam reminder: whether it is on, and when it fires.
+ *
+ * Its own seam because two screens edit it — Settings › Notifications › Weekly and the khatam
+ * form — and the form must not reach for all of `SettingsRepository` to do so. The khatam row
+ * in Room also carries `reminderEnabled` / `reminderTime` columns, but nothing schedules from
+ * them: this preference is the reminder's single source of truth (#700).
+ */
+interface KhatamReminderSettings {
+    val khatamReminderEnabled: Flow<Boolean>
+    suspend fun setKhatamReminderEnabled(enabled: Boolean)
+
+    /** Time of day for the khatam reminder, stored as "HH:mm". */
+    val khatamReminderTime: Flow<String>
+    suspend fun setKhatamReminderTime(time: String)
+}
+
 /** Reader display preferences for Hadith. */
 interface HadithDisplaySettings {
     val hadithArabicFont: Flow<String>

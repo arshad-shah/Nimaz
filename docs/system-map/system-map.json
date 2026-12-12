@@ -1695,6 +1695,27 @@
     ],
     "diModule": "SettingsBindingsModule",
     "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/di/SettingsBindingsModule.kt",
+    "function": "bindKhatamReminderSettings",
+    "implementation": "PreferencesDataStore",
+    "implementationFqn": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "KhatamReminderSettings",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings",
+    "typeText": "KhatamReminderSettings",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:datastore",
+    "dependsOn": [
+     "PreferencesDataStore"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+    ],
+    "diModule": "SettingsBindingsModule",
+    "file": "core/datastore/src/main/kotlin/com/arshadshah/nimaz/core/di/SettingsBindingsModule.kt",
     "function": "bindLocationPickerSettings",
     "implementation": "PreferencesDataStore",
     "implementationFqn": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -2539,6 +2560,16 @@
     "module": ":core:domain",
     "name": "CalendarUseCases",
     "providedBy": "UseCaseModule.provideCalendarUseCases"
+   },
+   {
+    "builtFrom": [
+     "KhatamReminderSettings",
+     "RescheduleNotificationsUseCase"
+    ],
+    "fqn": "com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases",
+    "module": ":core:domain",
+    "name": "KhatamReminderUseCases",
+    "providedBy": "@Inject constructor"
    },
    {
     "builtFrom": [
@@ -6719,6 +6750,14 @@
    {
     "edges": [
      [
+      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
+      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+     ],
+     [
+      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
       "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
       "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
      ],
@@ -6751,8 +6790,20 @@
       "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler",
+      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
@@ -6761,6 +6812,22 @@
      [
       "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases",
+      "com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases",
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.quran.KhatamViewModel",
@@ -6773,11 +6840,27 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.quran.KhatamViewModel",
       "com.arshadshah.nimaz.domain.usecase.khatam.GetTodaysPortion"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.KhatamViewModel",
+      "com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases"
      ]
     ],
     "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/KhatamViewModel.kt",
     "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.KhatamViewModel",
     "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
+      "kind": "impl",
+      "module": ":app",
+      "name": "PrayerNotificationScheduler"
+     },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
       "kind": "room",
@@ -6827,16 +6910,40 @@
       "name": "QuranRepositoryImpl"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator",
+      "kind": "engine",
+      "module": ":core:domain",
+      "name": "PrayerTimeCalculator"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.KhatamRepository",
       "kind": "port",
       "module": ":core:domain",
       "name": "KhatamRepository"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerAlarmScheduler"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "kind": "port",
       "module": ":core:domain",
       "name": "QuranRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.SettingsRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "SettingsRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "KhatamReminderSettings"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
@@ -6855,6 +6962,18 @@
       "kind": "engine",
       "module": ":core:domain",
       "name": "GetTodaysPortion"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "KhatamReminderUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "RescheduleNotificationsUseCase"
      },
      {
       "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.KhatamViewModel",
@@ -10313,7 +10432,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6711,
+   "lines": 6730,
    "manifest": {
     "components": 8,
     "present": true
@@ -10427,7 +10546,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 7,
-   "lines": 1612,
+   "lines": 1617,
    "manifest": {
     "components": 0,
     "present": false
@@ -10449,8 +10568,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 138,
-   "lines": 13429,
+   "ktFiles": 139,
+   "lines": 13488,
    "manifest": {
     "components": 0,
     "present": false
@@ -10667,7 +10786,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 87,
-   "lines": 24100,
+   "lines": 24133,
    "manifest": {
     "components": 0,
     "present": false
