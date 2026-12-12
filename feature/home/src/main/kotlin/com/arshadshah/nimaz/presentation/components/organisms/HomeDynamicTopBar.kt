@@ -46,6 +46,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.rememberCountdownTo
 import com.arshadshah.nimaz.presentation.components.atoms.rememberGlassBackdrop
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
 import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
+import com.arshadshah.nimaz.presentation.theme.LightStatusBarIcons
 import com.arshadshah.nimaz.presentation.theme.MiscArtColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import kotlin.time.Clock
@@ -80,6 +81,15 @@ fun HomeDynamicTopBar(
     modifier: Modifier = Modifier,
 ) {
     val progress = transitionProgress.coerceIn(0f, 1f)
+    // Three staged curves, not one shared progress. With one, the location pill (1 - p) and the
+    // prayer summary (p) were both half-visible mid-scroll, over a half-transparent bar with the
+    // hero's clock sliding up behind it — three labels in one band. Now the bar goes solid in the
+    // first half (covering the clock), the pill is gone by 40%, and the summary arrives in the
+    // second half onto a solid bar, so no two of them are ever on screen together.
+    val (solid, pillAlpha, titleAlpha) = topBarCurves(progress)
+    // The sky is dark at every hour, so the status-bar icons are light over it and go back to the
+    // theme's once the solid bar is behind them.
+    LightStatusBarIcons(enabled = solid < 0.5f)
     val surfaceColor = MaterialTheme.colorScheme.surface
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
 
@@ -88,27 +98,27 @@ fun HomeDynamicTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(surfaceColor.copy(alpha = progress))
+            .background(surfaceColor.copy(alpha = solid))
             .drawBehind {
                 // At-rest scrim keeps the status-bar icons + pill legible over a
                 // bright sky; fades out as the bar solidifies.
-                if (progress < 1f) {
+                if (solid < 1f) {
                     drawRect(
                         brush = Brush.verticalGradient(
                             0f to Color.Black.copy(alpha = 0.22f),
                             1f to Color.Transparent,
                         ),
-                        alpha = 1f - progress,
+                        alpha = 1f - solid,
                     )
                 }
                 // Hairline divider once the bar is solid.
-                if (progress > 0f) {
+                if (solid > 0f) {
                     drawLine(
                         color = dividerColor,
                         start = Offset(0f, size.height),
                         end = Offset(size.width, size.height),
                         strokeWidth = 1f,
-                        alpha = progress,
+                        alpha = solid,
                     )
                 }
             },
@@ -125,8 +135,8 @@ fun HomeDynamicTopBar(
             Box(modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
-                        .alpha(1f - progress)
-                        .graphicsLayer { translationY = -SLIDE_DISTANCE_DP.toPx() * progress }
+                        .alpha(pillAlpha)
+                        .graphicsLayer { translationY = -SLIDE_DISTANCE_DP.toPx() * (1f - pillAlpha) }
                 ) {
                     GlassPill(
                         text = locationName.ifEmpty { stringResource(R.string.location_set_prompt) },
@@ -140,8 +150,8 @@ fun HomeDynamicTopBar(
                 }
                 Box(
                     modifier = Modifier
-                        .alpha(progress)
-                        .graphicsLayer { translationY = SLIDE_DISTANCE_DP.toPx() * (1f - progress) }
+                        .alpha(titleAlpha)
+                        .graphicsLayer { translationY = SLIDE_DISTANCE_DP.toPx() * (1f - titleAlpha) }
                 ) {
                     CompactPrayerTitle(
                         nextPrayer = nextPrayer,
@@ -150,12 +160,29 @@ fun HomeDynamicTopBar(
                 }
             }
 
-            SettingsButton(progress = progress, onClick = onSettingsClick)
+            SettingsButton(progress = solid, onClick = onSettingsClick)
         }
     }
 }
 
 private val SLIDE_DISTANCE_DP = 12.dp
+
+/** How solid the bar is, and how visible the location pill and the prayer summary are. */
+internal data class TopBarCurves(val solid: Float, val pillAlpha: Float, val titleAlpha: Float)
+
+/** The bar's three staged curves for a clamped scroll [progress]; see [HomeDynamicTopBar]. */
+internal fun topBarCurves(progress: Float): TopBarCurves {
+    val p = progress.coerceIn(0f, 1f)
+    return TopBarCurves(
+        solid = stage(p, 0f, 0.5f),
+        pillAlpha = 1f - stage(p, 0f, 0.4f),
+        titleAlpha = stage(p, 0.5f, 1f),
+    )
+}
+
+/** [progress] remapped so it runs 0..1 across [from]..[to] and holds outside it. */
+private fun stage(progress: Float, from: Float, to: Float): Float =
+    ((progress - from) / (to - from)).coerceIn(0f, 1f)
 
 
 @Composable

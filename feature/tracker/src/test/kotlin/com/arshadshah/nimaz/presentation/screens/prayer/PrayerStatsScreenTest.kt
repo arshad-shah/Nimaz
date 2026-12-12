@@ -2,11 +2,11 @@ package com.arshadshah.nimaz.presentation.screens.prayer
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStats
@@ -25,8 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Instant
-import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * The statistics screen, and the three insights it derives.
@@ -72,6 +71,7 @@ class PrayerStatsScreenTest {
         ),
         perfectDays: Int = 12,
         startDate: Long = 1_710_000_000_000L,
+        endDate: Long = startDate + 1,
     ) = PrayerStats(
         totalPrayed = prayed,
         totalMissed = missed,
@@ -82,7 +82,7 @@ class PrayerStatsScreenTest {
         longestStreak = 9,
         perfectDays = perfectDays,
         startDate = startDate,
-        endDate = startDate + 1,
+        endDate = endDate,
     )
 
     private val statsState = MutableStateFlow(PrayerStatsUiState(isLoading = false))
@@ -150,16 +150,43 @@ class PrayerStatsScreenTest {
         composeRule.onNodeWithText("9").assertExists()
     }
 
+    /**
+     * The subtitle names the days counted. It used to be the window's *start* formatted as a
+     * month, so a rolling month read "November 2026" in December and All Time read "December
+     * 2016" — ten years before anything was recorded. The bounds are UTC midnights (prayer rows
+     * are keyed that way) and the end is exclusive: 13 Nov to 13 Dec covers 13 Nov – 12 Dec.
+     */
     @Test
-    fun `the donut is subtitled with the month the statistics start in`() {
-        val startDate = 1_710_000_000_000L
-        statsState.value = statsState.value.copy(stats = stats(startDate = startDate))
+    fun `the donut is subtitled with the days it counts, not the month it starts in`() {
+        statsState.value = statsState.value.copy(
+            period = StatsPeriod.MONTH,
+            stats = stats(startDate = utcMidnight(2026, 11, 13), endDate = utcMidnight(2026, 12, 13)),
+        )
         setContent()
 
-        val expected = Instant.ofEpochMilli(startDate).atZone(ZoneId.systemDefault())
-            .toLocalDate().formatMonthYear()
-        composeRule.onNodeWithText(expected).assertExists()
+        composeRule.onNodeWithText("Nov 13", substring = true).assertExists()
+        composeRule.onNodeWithText("Dec 12", substring = true).assertExists()
+        composeRule.onNodeWithText("November 2026").assertDoesNotExist()
+        composeRule.onNodeWithText("Dec 13", substring = true).assertDoesNotExist()
     }
+
+    @Test
+    fun `all time is subtitled as all time, not with its ten-year floor`() {
+        statsState.value = statsState.value.copy(
+            period = StatsPeriod.ALL_TIME,
+            stats = stats(startDate = utcMidnight(2016, 12, 13), endDate = utcMidnight(2026, 12, 13)),
+        )
+        setContent()
+
+        composeRule.onNodeWithText("December 2016").assertDoesNotExist()
+        // The chip says All Time too, so the subtitle is the second node with that text.
+        assertThat(
+            composeRule.onAllNodesWithText(string(R.string.all_time)).fetchSemanticsNodes()
+        ).hasSize(2)
+    }
+
+    private fun utcMidnight(year: Int, month: Int, day: Int): Long =
+        java.time.LocalDate.of(year, month, day).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
     @Test
     fun `a prayer below ninety percent is flagged for attention`() {

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import java.text.NumberFormat
 import androidx.compose.foundation.background
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
@@ -664,7 +665,7 @@ private fun KhatamWidgetPreview(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = pluralStringResource(R.plurals.khatam_ayahs_remaining, 3617, 3617),
+                    text = pluralStringResource(R.plurals.khatam_ayahs_remaining, 3617, NumberFormat.getIntegerInstance().format(3617)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )

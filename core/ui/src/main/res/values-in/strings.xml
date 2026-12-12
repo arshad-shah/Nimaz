@@ -1472,8 +1472,6 @@
     <string name="fasting_event_mid_shaban_name">Nisfu Sya\'ban</string>
     <string name="fasting_event_mid_shaban_description">15 Sya\'ban - puasa yang dianjurkan</string>
     <string name="monthly_fast_length_format">puasa %1$s</string>
-    <string name="stats_this_month">Bulan Ini</string>
-    <string name="stats_this_year">Tahun Ini</string>
     <string name="location_detecting_location">Mendeteksi Lokasi…</string>
     <string name="location_use_current_location">Gunakan Lokasi Saat Ini</string>
     <string name="version_unknown">Tidak diketahui</string>
@@ -1940,7 +1938,7 @@
     <string name="widget_prayer_short_maghrib">Mgrb</string>
     <string name="widget_prayer_short_isha">Isha</string>
     <plurals name="khatam_ayahs_remaining">
-        <item quantity="other">%1$d ayat tersisa</item>
+        <item quantity="other">%1$s ayat tersisa</item>
     </plurals>
     <plurals name="khatam_widget_streak">
         <item quantity="other">%1$d hari beruntun</item>

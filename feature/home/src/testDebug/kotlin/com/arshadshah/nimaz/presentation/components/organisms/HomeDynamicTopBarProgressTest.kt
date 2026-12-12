@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import com.google.common.truth.Truth.assertWithMessage
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -61,6 +62,21 @@ class HomeDynamicTopBarProgressTest {
         render(progress = 0.5f)
 
         composeRule.onNodeWithText("London").assertExists()
+    }
+
+    /**
+     * The location and the prayer summary share one slot, so at no point may both be visible.
+     * With one shared progress they were (pill at 1 - p, summary at p), and on a device a slow
+     * scroll showed both labels half-faded over the hero's clock. The bar must also be solid
+     * before the summary starts to appear, or the clock shows through behind it.
+     */
+    @Test
+    fun `the location and the prayer summary are never visible together`() {
+        (0..100).map { it / 100f }.forEach { p ->
+            val (solid, pill, title) = topBarCurves(p)
+            assertWithMessage("p=$p").that(pill > 0f && title > 0f).isFalse()
+            if (title > 0f) assertWithMessage("p=$p").that(solid).isEqualTo(1f)
+        }
     }
 
     @Test

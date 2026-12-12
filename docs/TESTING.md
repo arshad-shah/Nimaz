@@ -972,6 +972,7 @@ number.
 |---|---|---|
 | Every More row opens its own destination | `MoreMenuScreenTest` | seventeen rows, each naming a `Route`, tapped in order and asserted as a sequence. A row wired to its neighbour's route still opens *something*, so only the order shows it up; `FeatureNavigationTest` on the emulator taps a row and checks a tag, which cannot see a swap between two rows whose screens both exist. Share opens the invite sheet in place and Rate stays on the menu — neither is a route |
 | What a More subtitle claims | same | the row renders the figure from the field that belongs to it. `MoreSubtitlesTest` pins what each mapper returns; a row passing `khatamJuz` where `qaidaLesson` belongs still resolves to a well-formed string |
+| Out of how many prayers | `MoreViewModelTest` | the tracker row is out of the **five prayers**, not the records that exist: a prayer nobody has recorded has no row, so counting the map's keys made one logged Fajr read "All of today logged" on a device with four untouched; an empty day is "0 of 5", not a missing row |
 | The loading contract | same | a figure that has not arrived renders as *absent* — never a dash, a zero or a spinner. `MoreUiState`'s defaults are all null, which is the state the screen opens in |
 | The pin row | same | a pill opens the same route its menu row does (`PinnedShortcut.route()`, an exhaustive `when`), an empty row says so, and every member of the enum has a pill — asserted at tablet width, because a `LazyRow` composes about four pills at phone width |
 | Coming back to More | same | `LifecycleResumeEffect` dispatches `Refresh`. The worship countdown is a snapshot over a dozen settings, so without it the row reports an hour-old "in 5h 12m" and nothing looks wrong |
@@ -1256,8 +1257,10 @@ stopped paging to another month leaving the banner counting days it had no recor
 prayer prayed early. `PrayerTrackerNavigationTest` (9) takes the day stepper: back one day at a
 time, forward only as far as today.
 
-`PrayerStatsScreenTest` (11) takes the three insights, which are derived in the screen and
-nowhere else: the weakest prayer is named only below 90%, a prayer with **no** record counts as
+`PrayerStatsScreenTest` (12) takes the donut's subtitle — the **days counted** ("Nov 13 – Dec 12,
+2026" for the rolling month, from UTC-midnight bounds with an exclusive end), and "All time" rather
+than the ten-year floor ("December 2016") the old start-month label printed — and the three
+insights, which are derived in the screen and nowhere else: the weakest prayer is named only below 90%, a prayer with **no** record counts as
 100% rather than 0% (or it would be reported as the user's weakest every time), and a fresh
 install with everything at zero is offered no insight at all instead of opening on "Overall
 completion: 0%". `PrayerRadialChartTest` (4) draws the radar chart into a software canvas and

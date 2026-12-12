@@ -1531,8 +1531,6 @@
     <string name="fasting_event_mid_shaban_name">Mi-Cha\'ban</string>
     <string name="fasting_event_mid_shaban_description">15 Cha\'ban – jeûne recommandé</string>
     <string name="monthly_fast_length_format">jeûne de %1$s</string>
-    <string name="stats_this_month">Ce mois-ci</string>
-    <string name="stats_this_year">Cette année</string>
     <string name="location_detecting_location">Détection de la position…</string>
     <string name="location_use_current_location">Utiliser la position actuelle</string>
     <string name="version_unknown">Inconnue</string>
@@ -2012,9 +2010,9 @@
     <string name="widget_prayer_short_maghrib">Mgrb</string>
     <string name="widget_prayer_short_isha">Isha</string>
     <plurals name="khatam_ayahs_remaining">
-        <item quantity="one">%1$d verset restant</item>
-        <item quantity="many">%1$d versets restants</item>
-        <item quantity="other">%1$d versets restants</item>
+        <item quantity="one">%1$s verset restant</item>
+        <item quantity="many">%1$s versets restants</item>
+        <item quantity="other">%1$s versets restants</item>
     </plurals>
     <plurals name="khatam_widget_streak">
         <item quantity="one">%1$d jour d\'affilée</item>

@@ -67,6 +67,9 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.foundation.time.NimazTime
+import com.arshadshah.nimaz.core.common.formatClockTime
+import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
+import java.text.NumberFormat
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTimePickerDialog
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.foundation.tokens.KhatamProgressRing
@@ -397,7 +400,8 @@ private fun KhatamFormContent(
                                 text = pluralStringResource(
                                     R.plurals.khatam_ayahs_remaining,
                                     state.remainingAyahs,
-                                    state.remainingAyahs,
+                                    // "6,236", as every other count in the app is grouped.
+                                    NumberFormat.getIntegerInstance().format(state.remainingAyahs),
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -452,8 +456,11 @@ private fun KhatamFormContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
+                        // Stored as "HH:mm"; shown in the app's clock, so a 12-hour reader sees
+                        // "6:00 AM" here as on every other time, not "06:00".
+                        val reminder = NimazTime.parse(state.reminderTime ?: DEFAULT_REMINDER_TIME)
                         NimazButton(
-                            text = state.reminderTime ?: DEFAULT_REMINDER_TIME,
+                            text = formatClockTime(reminder.hour, reminder.minute, LocalUse24HourFormat.current),
                             onClick = { showTimePicker = true },
                             variant = NimazButtonVariant.TEXT,
                             enabled = state.reminderEnabled,

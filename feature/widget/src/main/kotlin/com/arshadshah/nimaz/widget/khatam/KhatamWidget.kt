@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.widget.khatam
 
+import java.text.NumberFormat
 import com.arshadshah.nimaz.widget.core.launchAppComponent
 
 import com.arshadshah.nimaz.core.ui.R as UiR
@@ -193,7 +194,7 @@ private fun KhatamProgressContent(
                         text = context.resources.getQuantityString(
                             UiR.plurals.khatam_ayahs_remaining,
                             data.remainingAyahs,
-                            data.remainingAyahs,
+                            NumberFormat.getIntegerInstance().format(data.remainingAyahs),
                         ),
                         style = TextStyle(
                             color = textColor,
