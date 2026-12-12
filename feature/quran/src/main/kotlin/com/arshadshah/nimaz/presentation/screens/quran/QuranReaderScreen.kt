@@ -151,18 +151,22 @@ fun QuranReaderScreen(
     val coroutineScope = rememberCoroutineScope()
     var usePageView by rememberSaveable { mutableStateOf(false) }
     var showTajweedLegend by remember { mutableStateOf(false) }
+    // Each sheet's verse is held as its global id in rememberSaveable — not the Ayah itself in
+    // plain remember, which was dropped by a rotation and closed the sheet, taking a half-written
+    // note with it (#741). The id is resolved back to an Ayah below, once the lists exist.
+    //
     // The verse the ayah sheet is acting on, or null when it is closed. State, not navigation:
     // the sheet is raised over the reader and must leave the reading position exactly as it is.
-    var sheetAyah by remember { mutableStateOf<Ayah?>(null) }
+    var sheetAyahId by rememberSaveable { mutableStateOf<Int?>(null) }
     // The verse whose translation sheet is open — reached from the verse sheet in Mushaf view,
     // where the translation is not already on the page.
-    var translationAyah by remember { mutableStateOf<Ayah?>(null) }
+    var translationAyahId by rememberSaveable { mutableStateOf<Int?>(null) }
     // The verse list's popup: the same five actions the Mushaf page offers, anchored at the
     // verse tapped. Its own state rather than a page's, since the list has no pages.
     val listPopup = rememberMushafAyahActionsState()
     val listPopupHost = rememberMushafPopupHost(listPopup)
     // The verse whose note is being written, or null when the editor is closed.
-    var noteAyah by remember { mutableStateOf<Ayah?>(null) }
+    var noteAyahId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showRecitationSheet by remember { mutableStateOf(false) }
     var showGoToSheet by remember { mutableStateOf(false) }
     val copiedMessage = stringResource(R.string.ayah_copied_to_clipboard)
@@ -315,6 +319,14 @@ fun QuranReaderScreen(
     val ayahById = remember(state.pageCache) {
         state.pageCache.values.flatten().associateBy { it.id }
     }
+
+    // The open sheets' verses, re-read from the lists on screen: the verse list first, so a
+    // sheet shows a bookmark toggled a moment before, then the Mushaf page cache.
+    fun ayahFor(id: Int?): Ayah? =
+        id?.let { ayahId -> displayAyahs.firstOrNull { it.id == ayahId } ?: ayahById[ayahId] }
+    val sheetAyah = ayahFor(sheetAyahId)
+    val translationAyah = ayahFor(translationAyahId)
+    val noteAyah = ayahFor(noteAyahId)
 
     val headerTitle = when (state.readingMode) {
         ReadingMode.SURAH -> state.surahWithAyahs?.surah?.nameEnglish ?: ""
@@ -970,7 +982,7 @@ fun QuranReaderScreen(
                                                 state = state,
                                                 highlightedAyahId = highlightedAyahId,
                                                 followHighlight = followHighlight,
-                                                onMoreClick = { sheetAyah = it },
+                                                onMoreClick = { sheetAyahId = it.id },
                                                 ayahById = ayahById,
                                                 onEvent = viewModel::onEvent,
                                                 onNavigateToTafseer = onNavigateToTafseer,
@@ -996,7 +1008,7 @@ fun QuranReaderScreen(
                                             state = state,
                                             highlightedAyahId = highlightedAyahId,
                                             followHighlight = followHighlight,
-                                            onMoreClick = { sheetAyah = it },
+                                            onMoreClick = { sheetAyahId = it.id },
                                             ayahById = ayahById,
                                             onEvent = viewModel::onEvent,
                                             onNavigateToTafseer = onNavigateToTafseer,
@@ -1022,7 +1034,7 @@ fun QuranReaderScreen(
                                         state = state,
                                         highlightedAyahId = highlightedAyahId,
                                         followHighlight = followHighlight,
-                                        onMoreClick = { sheetAyah = it },
+                                        onMoreClick = { sheetAyahId = it.id },
                                         ayahById = ayahById,
                                         onEvent = viewModel::onEvent,
                                         onNavigateToTafseer = onNavigateToTafseer,
@@ -1164,7 +1176,7 @@ fun QuranReaderScreen(
                                     // A tap opens the quick popup at the verse; a long press
                                     // still goes straight to the full sheet.
                                     onQuickActions = { tap -> listPopupHost.show(ayah, tap) },
-                                    onOpenActions = { sheetAyah = ayah },
+                                    onOpenActions = { sheetAyahId = ayah.id },
                                     onKhatamToggle = {
                                         viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
                                     },
@@ -1193,7 +1205,7 @@ fun QuranReaderScreen(
                                 onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                             },
                             onMoreClick = { ayah ->
-                                sheetAyah = displayAyahs.firstOrNull { it.id == ayah.id } ?: ayah
+                                sheetAyahId = ayah.id
                             },
                         )
                     }
@@ -1247,7 +1259,7 @@ fun QuranReaderScreen(
                 surahName = surahByNumber[ayah.surahNumber]?.nameEnglish,
             ).format(),
             initialNote = state.ayahNotes[ayah.id],
-            onDismiss = { noteAyah = null },
+            onDismiss = { noteAyahId = null },
             onSave = { note ->
                 viewModel.onEvent(
                     QuranEvent.SetAyahNote(
@@ -1257,7 +1269,7 @@ fun QuranReaderScreen(
                         note = note,
                     )
                 )
-                noteAyah = null
+                noteAyahId = null
             },
         )
     }
@@ -1316,7 +1328,7 @@ fun QuranReaderScreen(
 
     // Everything you can do to one verse, on request — the pill that used to sit on every ayah.
     sheetAyah?.let { ayah ->
-        val close = { sheetAyah = null }
+        val close = { sheetAyahId = null }
         AyahActionSheet(
             reference = AyahReference(
                 surahNumber = ayah.surahNumber,
@@ -1365,7 +1377,7 @@ fun QuranReaderScreen(
                 // to write a note about a verse at all.
                 onNote = {
                     close()
-                    noteAyah = ayah
+                    noteAyahId = ayah.id
                 },
                 onTafseer = {
                     close()
@@ -1395,7 +1407,7 @@ fun QuranReaderScreen(
                 // verse list prints it under every verse.
                 onTranslation = {
                     close()
-                    translationAyah = ayah
+                    translationAyahId = ayah.id
                 }.takeIf {
                     isInPageMode && showsTranslationButton(
                         ayah = ayah,
@@ -1414,7 +1426,7 @@ fun QuranReaderScreen(
             surahName = surahByNumber[ayah.surahNumber]?.nameEnglish,
             showTranslation = state.showTranslation,
             showTransliteration = state.showTransliteration,
-            onDismissRequest = { translationAyah = null },
+            onDismissRequest = { translationAyahId = null },
         )
     }
 }

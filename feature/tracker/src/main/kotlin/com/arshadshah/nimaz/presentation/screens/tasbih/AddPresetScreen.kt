@@ -23,9 +23,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -36,7 +33,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihCategory
-import com.arshadshah.nimaz.domain.model.TasbihPreset
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
@@ -49,8 +45,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepperVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazTextField
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetEvent
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 
 /**
@@ -61,72 +57,29 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
  * delete which have had UI since they shipped. A typo in a dhikr's name or a target of 33
  * that should have been 100 meant deleting it and typing it again.
  *
- * The fields are seeded from the loaded preset the first time it arrives rather than on every
- * recomposition: the presets flow re-emits on any write to the table, and re-seeding would
- * throw away whatever the user had typed since.
+ * The fields live in [AddPresetViewModel], not in the composable: plain `remember` lost them on
+ * rotation, and in edit mode re-seeded them over the user's edits (#705). The screen leaves only
+ * once the write has committed — popping first cleared the ViewModel, and with it the scope the
+ * insert was running in.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPresetScreen(
     onNavigateBack: () -> Unit,
     presetId: Long? = null,
-    viewModel: TasbihViewModel = hiltViewModel()
+    viewModel: AddPresetViewModel = hiltViewModel()
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val presetsState by viewModel.presetsState.collectAsStateWithLifecycle()
-    val editing = presetId?.let { id ->
-        presetsState.customPresets.firstOrNull { it.id == id }
-    }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var name by remember { mutableStateOf("") }
-    var arabicText by remember { mutableStateOf("") }
-    var transliteration by remember { mutableStateOf("") }
-    var translation by remember { mutableStateOf("") }
-    var targetCount by remember { mutableStateOf("33") }
-    var selectedCategory by remember { mutableStateOf(TasbihCategory.CUSTOM) }
-    var nameError by remember { mutableStateOf(false) }
-    var seeded by remember(presetId) { mutableStateOf(false) }
+    LaunchedEffect(presetId) { viewModel.onEvent(AddPresetEvent.Open(presetId)) }
 
-    LaunchedEffect(editing?.id) {
-        val preset = editing ?: return@LaunchedEffect
-        if (seeded) return@LaunchedEffect
-        name = preset.name
-        arabicText = preset.arabicText.orEmpty()
-        transliteration = preset.transliteration.orEmpty()
-        translation = preset.translation.orEmpty()
-        targetCount = preset.targetCount.toString()
-        selectedCategory = preset.category ?: TasbihCategory.CUSTOM
-        seeded = true
-    }
-
-    fun submit() {
-        if (name.isBlank()) {
-            nameError = true
-            return
+    // Navigate only once the write has actually committed.
+    LaunchedEffect(state.saveComplete) {
+        if (state.saveComplete) {
+            viewModel.onEvent(AddPresetEvent.ConsumeSaveComplete)
+            onNavigateBack()
         }
-        val now = System.currentTimeMillis()
-        val preset = TasbihPreset(
-            id = editing?.id ?: 0,
-            name = name.trim(),
-            arabicText = arabicText.ifBlank { null },
-            transliteration = transliteration.ifBlank { null },
-            translation = translation.ifBlank { null },
-            targetCount = targetCount.toIntOrNull() ?: 33,
-            category = selectedCategory,
-            reference = editing?.reference,
-            isDefault = false,
-            displayOrder = editing?.displayOrder ?: 0,
-            createdAt = editing?.createdAt ?: now,
-            updatedAt = now
-        )
-        viewModel.onEvent(
-            if (editing != null) {
-                TasbihEvent.UpdateCustomPreset(preset)
-            } else {
-                TasbihEvent.CreateCustomPreset(preset)
-            }
-        )
-        onNavigateBack()
     }
 
     NimazScreenScaffold(
@@ -134,7 +87,7 @@ fun AddPresetScreen(
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(
-                    if (editing != null) R.string.edit_tasbih else R.string.new_tasbih
+                    if (state.isEdit) R.string.edit_tasbih else R.string.new_tasbih
                 ),
                 onBackClick = onNavigateBack,
                 scrollBehavior = scrollBehavior
@@ -164,21 +117,18 @@ fun AddPresetScreen(
                 // wiring all used to be set here, per field; they are the shell's and the
                 // variant's job now.
                 NimazTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        nameError = false
-                    },
+                    value = state.name,
+                    onValueChange = { viewModel.onEvent(AddPresetEvent.UpdateName(it)) },
                     label = stringResource(R.string.field_name),
                     required = true,
                     placeholder = stringResource(R.string.preset_name_placeholder),
-                    error = if (nameError) stringResource(R.string.name_required_error) else null,
+                    error = if (state.nameError) stringResource(R.string.name_required_error) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 NimazTextField(
-                    value = arabicText,
-                    onValueChange = { arabicText = it },
+                    value = state.arabicText,
+                    onValueChange = { viewModel.onEvent(AddPresetEvent.UpdateArabicText(it)) },
                     label = stringResource(R.string.arabic_text),
                     variant = NimazFieldVariant.ARABIC,
                     placeholder = stringResource(R.string.arabic_placeholder),
@@ -186,16 +136,16 @@ fun AddPresetScreen(
                 )
 
                 NimazTextField(
-                    value = transliteration,
-                    onValueChange = { transliteration = it },
+                    value = state.transliteration,
+                    onValueChange = { viewModel.onEvent(AddPresetEvent.UpdateTransliteration(it)) },
                     label = stringResource(R.string.transliteration),
                     placeholder = stringResource(R.string.transliteration_placeholder),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 NimazTextField(
-                    value = translation,
-                    onValueChange = { translation = it },
+                    value = state.translation,
+                    onValueChange = { viewModel.onEvent(AddPresetEvent.UpdateTranslation(it)) },
                     label = stringResource(R.string.translation),
                     placeholder = stringResource(R.string.translation_placeholder),
                     modifier = Modifier.fillMaxWidth(),
@@ -204,8 +154,8 @@ fun AddPresetScreen(
                 // Target Count stepper
                 SectionLabel(stringResource(R.string.target_count))
                 NimazNumberStepper(
-                    value = targetCount.toIntOrNull() ?: 0,
-                    onValueChange = { targetCount = it.coerceAtLeast(1).toString() },
+                    value = state.targetCount,
+                    onValueChange = { viewModel.onEvent(AddPresetEvent.UpdateTargetCount(it)) },
                     variant = NimazNumberStepperVariant.SPREAD,
                     size = NimazNumberStepperSize.LARGE,
                     type = NimazNumberStepperType.ACCENT,
@@ -226,8 +176,8 @@ fun AddPresetScreen(
                     TasbihCategory.entries.forEach { category ->
                         CategoryPill(
                             label = categoryLabel(category),
-                            selected = selectedCategory == category,
-                            onClick = { selectedCategory = category }
+                            selected = state.category == category,
+                            onClick = { viewModel.onEvent(AddPresetEvent.SelectCategory(category)) }
                         )
                     }
                 }
@@ -237,9 +187,10 @@ fun AddPresetScreen(
                 // Create button (primary CTA)
                 NimazButton(
                     text = stringResource(
-                        if (editing != null) R.string.save_tasbih else R.string.create_tasbih
+                        if (state.isEdit) R.string.save_tasbih else R.string.create_tasbih
                     ),
-                    onClick = { submit() },
+                    onClick = { viewModel.onEvent(AddPresetEvent.Save) },
+                    enabled = !state.isSaving,
                     variant = NimazButtonVariant.FILLED,
                     size = NimazButtonSize.LARGE,
                     fullWidth = true

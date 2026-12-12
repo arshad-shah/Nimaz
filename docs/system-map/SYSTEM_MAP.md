@@ -25,11 +25,11 @@
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3390 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5832 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 87 | 24041 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 87 | 24077 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2309 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13239 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2092 | 0.80 | 0.75 | — |
-| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 34 | 10160 | 0.80 | 0.80 | — |
+| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10307 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 39 | 3749 | 0.80 | 0.80 | 7 |
 
 ## Module dependencies
@@ -880,6 +880,13 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
 
 ### `:feature:tracker`
 
+- **`AddPresetViewModel`** — screens: `AddPresetScreen`
+  - `TasbihUseCases` [usecase · :core:domain]
+    - `TasbihRepository` [port · :core:domain]
+      - `TasbihRepositoryImpl` [impl · :core:data]
+        - `CustomPresetDao` [room · :core:database]
+        - `TasbihDao` [room · :core:database]
+        - `TasbihSessionDao` [room · :core:database]
 - **`FastingViewModel`** — screens: `FastTrackerScreen`, `MakeupFastsScreen`
   - `CountUnloggedRamadanDaysUseCase` [usecase · :core:domain]
     - `TodayProvider` [port · :core:domain]
@@ -916,7 +923,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
           - `PreferencesDataStore` [datastore · :core:datastore]
   - `TodayProvider` [port · :core:domain]
     - `SystemTodayProvider` [impl · :core:domain]
-- **`TasbihViewModel`** — screens: `AddPresetScreen`, `ChooseDhikrScreen`, `TasbihHistoryScreen`, `TasbihScreen`
+- **`TasbihViewModel`** — screens: `ChooseDhikrScreen`, `TasbihHistoryScreen`, `TasbihScreen`
   - `CounterFeedback` [port · :core:domain]
     - `AndroidCounterFeedback` [impl · :core:data]
   - `TasbihSettings` [port · :core:domain]

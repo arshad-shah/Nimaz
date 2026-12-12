@@ -12,15 +12,16 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihEvent
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihPresetsUiState
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
+import androidx.lifecycle.SavedStateHandle
+import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.usecase.TasbihUseCases
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,11 +31,9 @@ import org.robolectric.annotation.Config
 /**
  * The custom-dhikr form, in both of the modes one composable serves.
  *
- * The edit mode is the interesting one, and its seeding rule is the reason this file exists.
- * `LaunchedEffect` copies the loaded preset into the fields **once** — the presets flow re-emits
- * on every write to that table, so a form that re-seeded on each emission would silently discard
- * whatever the user had typed the moment anything else touched the presets. That is a data-loss
- * bug with no error message, and the `seeded` flag guarding it is checkable only from here.
+ * Driven through a real [AddPresetViewModel] over mocked use cases, so "leaves" here means the
+ * write committed and the screen saw `saveComplete` — not merely that an event was sent. The
+ * seeding and restore rules are pinned in `AddPresetViewModelTest`.
  *
  * The rest are the ordinary ways a form goes wrong and stays plausible: creating when it should
  * update (which leaves a duplicate rather than an edit), a blank name accepted, and a target of
@@ -64,16 +63,26 @@ class AddPresetScreenTest {
         updatedAt = 2_000L,
     )
 
-    private val presetsState = MutableStateFlow(
-        TasbihPresetsUiState(customPresets = listOf(existing), isLoading = false)
-    )
-    private val events = mutableListOf<TasbihEvent>()
+    /** What the store holds, by id; `getPresetById` reads it. */
+    private var stored = mapOf(existing.id to existing)
+    private val inserted = mutableListOf<TasbihPreset>()
+    private val updated = mutableListOf<TasbihPreset>()
     private var backs = 0
 
-    private val viewModel: TasbihViewModel = mockk(relaxed = true) {
-        every { this@mockk.presetsState } returns this@AddPresetScreenTest.presetsState
-        every { onEvent(any()) } answers { events += firstArg<TasbihEvent>() }
+    private val useCases: TasbihUseCases = mockk(relaxed = true) {
+        every { getPresetById } returns mockk {
+            coEvery { this@mockk.invoke(any()) } answers { stored[firstArg()] }
+        }
+        every { insertPreset } returns mockk {
+            coEvery { this@mockk.invoke(any()) } answers { inserted += firstArg<TasbihPreset>(); 1L }
+        }
+        every { updatePreset } returns mockk {
+            coEvery { this@mockk.invoke(any()) } answers { updated += firstArg<TasbihPreset>() }
+        }
     }
+
+    private val viewModel by lazy { AddPresetViewModel(SavedStateHandle(), useCases, RecordingTelemetry()) }
+    private val events get() = inserted + updated
 
     private fun setContent(presetId: Long? = null) {
         composeRule.setThemedContent {
@@ -101,11 +110,17 @@ class AddPresetScreenTest {
 
     private fun nameField() = field(0)
 
-    private fun createdPreset(): TasbihPreset =
-        (events.single() as TasbihEvent.CreateCustomPreset).preset
+    private fun createdPreset(): TasbihPreset {
+        composeRule.waitForIdle()
+        assertThat(updated).isEmpty()
+        return inserted.single()
+    }
 
-    private fun updatedPreset(): TasbihPreset =
-        (events.single() as TasbihEvent.UpdateCustomPreset).preset
+    private fun updatedPreset(): TasbihPreset {
+        composeRule.waitForIdle()
+        assertThat(inserted).isEmpty()
+        return updated.single()
+    }
 
     @Test
     fun `a filled-in form creates the dhikr it describes and leaves`() {
@@ -214,7 +229,7 @@ class AddPresetScreenTest {
             translation = null,
             category = null,
         )
-        presetsState.value = presetsState.value.copy(customPresets = listOf(bare))
+        stored = mapOf(bare.id to bare)
         setContent(presetId = bare.id)
         composeRule.waitForIdle()
 
@@ -245,24 +260,25 @@ class AddPresetScreenTest {
     }
 
     @Test
-    fun `a re-emission of the presets flow does not overwrite what has been typed`() {
-        setContent(presetId = existing.id)
+    fun `the form does not leave until the write has committed`() {
+        // Was: Save dispatched the insert and popped at once, clearing the ViewModel whose scope
+        // the insert ran in — a preset could vanish on a slow disk.
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        every { useCases.insertPreset } returns mockk {
+            coEvery { this@mockk.invoke(any()) } coAnswers { gate.await(); inserted += firstArg<TasbihPreset>(); 1L }
+        }
+        setContent()
+
+        nameField().performTextInput("Slow disk")
+        composeRule.onNodeWithText(string(R.string.create_tasbih)).performClick()
+        composeRule.waitForIdle()
+        assertThat(backs).isEqualTo(0)
+
+        gate.complete(Unit)
         composeRule.waitForIdle()
 
-        nameField().performTextReplacement("Renamed by hand")
-
-        // Anything writing to the presets table re-emits this flow — creating another dhikr,
-        // toggling a favourite, the seeder running. Re-seeding on that emission would throw the
-        // user's edit away mid-sentence, with nothing on screen to explain it.
-        presetsState.value = presetsState.value.copy(
-            customPresets = listOf(existing),
-            defaultPresets = presetsState.value.defaultPresets + existing.copy(id = 99L),
-        )
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText(string(R.string.save_tasbih)).performClick()
-
-        assertThat(updatedPreset().name).isEqualTo("Renamed by hand")
+        assertThat(inserted.single().name).isEqualTo("Slow disk")
+        assertThat(backs).isEqualTo(1)
     }
 
     @Test

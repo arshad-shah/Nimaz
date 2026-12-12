@@ -160,16 +160,6 @@ class TasbihViewModel @Inject constructor(
 
             TasbihEvent.ClearPreset -> clearPreset()
             is TasbihEvent.SetTargetCount -> setTargetCount(event.count)
-            is TasbihEvent.CreateCustomPreset -> {
-                telemetry.featureUsed(DOMAIN, "preset_created")
-                createCustomPreset(event.preset)
-            }
-
-            is TasbihEvent.UpdateCustomPreset -> {
-                telemetry.featureUsed(DOMAIN, "preset_updated")
-                updateCustomPreset(event.preset)
-            }
-
             is TasbihEvent.DeleteCustomPreset -> {
                 telemetry.featureUsed(DOMAIN, "preset_deleted")
                 deleteCustomPreset(event.presetId)
@@ -405,18 +395,6 @@ class TasbihViewModel @Inject constructor(
                     preset.id
                 )
             }
-        }
-    }
-
-    private fun createCustomPreset(preset: TasbihPreset) {
-        launchSafely(telemetry, DOMAIN, "create_custom_preset") {
-            tasbihUseCases.insertPreset(preset)
-        }
-    }
-
-    private fun updateCustomPreset(preset: TasbihPreset) {
-        launchSafely(telemetry, DOMAIN, "update_custom_preset") {
-            tasbihUseCases.updatePreset(preset)
         }
     }
 

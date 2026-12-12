@@ -102,6 +102,16 @@ class KhatamViewModel @Inject constructor(
 
     private val detailKhatamId = MutableStateFlow<Long?>(null)
 
+    /**
+     * Which form this ViewModel has already opened. `KhatamFormScreen` fires StartCreate /
+     * StartEdit from a `LaunchedEffect`, and that effect runs again on every new composition
+     * (rotation, a theme change, a split-screen resize) while this ViewModel lives on. Without
+     * this, each repeat blanked a new form or reloaded an edit from the stored row, throwing
+     * away whatever the reader had typed (#704). A repeat of the same form is a no-op; a
+     * different one still starts fresh.
+     */
+    private var openedForm: KhatamFormMode? = null
+
     init {
         observeKhatams()
         observeDetail()
@@ -116,8 +126,12 @@ class KhatamViewModel @Inject constructor(
             is KhatamEvent.AbandonKhatam -> launchAction { khatamUseCases.abandonKhatam(event.khatamId) }
             is KhatamEvent.ReactivateKhatam -> launchAction { khatamUseCases.reactivateKhatam(event.khatamId) }
             is KhatamEvent.LoadKhatamDetail -> detailKhatamId.value = event.khatamId
-            is KhatamEvent.StartCreate -> _formState.value = KhatamFormUiState()
-            is KhatamEvent.StartEdit -> startEdit(event.khatamId)
+            is KhatamEvent.StartCreate -> openForm(KhatamFormMode.Create) {
+                _formState.value = KhatamFormUiState()
+            }
+            is KhatamEvent.StartEdit -> openForm(KhatamFormMode.Edit(event.khatamId)) {
+                startEdit(event.khatamId)
+            }
             is KhatamEvent.UpdateName ->
                 _formState.update { it.copy(name = event.name, errorRes = null) }
 
@@ -316,6 +330,12 @@ class KhatamViewModel @Inject constructor(
                 it.copy(isActiveKhatam = true)
             } else it
         }
+    }
+
+    private inline fun openForm(mode: KhatamFormMode, start: () -> Unit) {
+        if (openedForm == mode) return
+        openedForm = mode
+        start()
     }
 
     private fun startEdit(khatamId: Long) {
