@@ -7,6 +7,7 @@ import com.arshadshah.nimaz.data.local.database.dao.PrayerDao
 import com.arshadshah.nimaz.data.local.user.TafseerUserDao
 import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
 import com.arshadshah.nimaz.data.local.user.BookmarkDao
+import com.arshadshah.nimaz.data.local.user.ProgressDao
 import io.mockk.mockk
 
 /**
@@ -46,6 +47,7 @@ internal fun importerWith(
     prayerDao: PrayerDao = mockk(relaxed = true),
     fastingDao: FastingDao = mockk(relaxed = true),
     preferencesDataStore: PreferencesDataStore = mockk(relaxed = true),
+    progressDao: ProgressDao = mockk(relaxed = true),
     transaction: UserDatabaseTransaction = RecordingTransaction(),
 ) = SyncDataImporter(
     transaction = transaction,
@@ -63,7 +65,7 @@ internal fun importerWith(
     prophetDao = mockk(relaxed = true),
     hadithDao = mockk(relaxed = true),
     bookmarkDao = bookmarkDao,
-    progressDao = mockk(relaxed = true),
+    progressDao = progressDao,
     readingProgressDao = mockk(relaxed = true),
     duaDao = mockk(relaxed = true),
     qaidaDao = mockk(relaxed = true),

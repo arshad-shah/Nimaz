@@ -306,7 +306,8 @@ class SyncDataExporter @Inject constructor(
                 it.completed,
                 it.total ?: 0,
                 it.isCompleted,
-                it.createdAt
+                it.createdAt,
+                it.updatedAt,
             )
         }
 

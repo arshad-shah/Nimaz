@@ -43,7 +43,8 @@ class PreferenceCodecTest {
         assertThat(PreferenceCodec.typeOf("ai_consent_timestamp")).isEqualTo(PrefType.LONG)
         assertThat(PreferenceCodec.typeOf("tasbih_selected_preset")).isEqualTo(PrefType.LONG)
         assertThat(PreferenceCodec.typeOf("current_location_id")).isEqualTo(PrefType.LONG)
-        assertRoundTrip("tasbih_favorites", setOf("11", "12"))
+        // Typed right even though it never syncs (#709): the type is what the exporter reads.
+        assertThat(PreferenceCodec.typeOf("tasbih_favorites")).isEqualTo(PrefType.STRING_SET)
     }
 
     @Test
@@ -74,6 +75,9 @@ class PreferenceCodecTest {
         assertThat(PreferenceCodec.decode("tasbih_preset_seed_version", "3")).isNull()
         assertThat(PreferenceCodec.decode("content_patch_version", "12")).isNull()
         assertThat(PreferenceCodec.decode("tasbih_selected_preset", "100004")).isNull()
+        // #709: preset row ids too — a custom preset is re-keyed on import, so the sender's
+        // ids star the wrong dhikr here, and the whole set replaced the receiver's own.
+        assertThat(PreferenceCodec.decode("tasbih_favorites", "100000\u001F7")).isNull()
     }
 
     @Test
@@ -85,7 +89,20 @@ class PreferenceCodecTest {
 
     @Test
     fun `an empty string set round-trips as an empty set, not a set holding one blank`() {
-        assertRoundTrip("tasbih_favorites", emptySet<String>())
+        // Through the set codec itself: since #709 no synced key is a STRING_SET, but the next
+        // one must not come back holding a blank.
+        assertThat(PreferenceCodec.decodeSet(PreferenceCodec.encode(emptySet<String>()))).isEmpty()
+        assertThat(PreferenceCodec.decodeSet(PreferenceCodec.encode(setOf("11", "12"))))
+            .containsExactly("11", "12")
+    }
+
+    @Test
+    fun `a set in the legacy toString form from an older build still decodes`() {
+        assertThat(PreferenceCodec.decodeSet("[11, 12]")).containsExactly("11", "12")
+        assertThat(PreferenceCodec.decodeSet("[]")).isEmpty()
+        // Bracketed on one side only is not the legacy form: split on the separator as usual.
+        assertThat(PreferenceCodec.decodeSet("[11")).containsExactly("[11")
+        assertThat(PreferenceCodec.decodeSet("11]")).containsExactly("11]")
     }
 
     @Test
