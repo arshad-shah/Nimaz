@@ -289,6 +289,26 @@ class ScratchRepo(unittest.TestCase):
             code = g.main(["--root", str(self.root), *args])
         return code, out.getvalue()
 
+    def drop_violations(self):
+        """Remove the fixture's two forbidden edges, so `--check` has only staleness to judge."""
+        build = self.root / "feature" / "beta" / "build.gradle.kts"
+        text = build.read_text(encoding="utf-8")
+        for line in ('    implementation(project(":core:database"))\n',
+                     '    implementation(project(":feature:alpha"))\n'):
+            self.assertIn(line, text)
+            text = text.replace(line, "")
+        build.write_text(text, encoding="utf-8", newline="\n")
+
+    def test_check_fails_on_a_fresh_map_that_records_a_violation(self):
+        # #707: a regenerated map listing "Violations (2)" used to pass --check, because --check
+        # only compared files. The rule is the same one moduleBoundary enforces in Gradle.
+        self.assertEqual(self.run_main()[0], 0)
+        code, out = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertNotIn("stale", out)
+        self.assertIn(":feature:beta -> :core:database (implementation)", out)
+        self.assertIn(":feature:beta -> :feature:alpha (implementation)", out)
+
     def test_generation_is_deterministic(self):
         first = g.render_all(self.root)
         second = g.render_all(self.root)
@@ -297,6 +317,7 @@ class ScratchRepo(unittest.TestCase):
             self.assertNotIn(str(self.root), text)  # no absolute paths
 
     def test_check_passes_when_fresh_and_names_the_stale_output(self):
+        self.drop_violations()
         self.assertEqual(self.run_main()[0], 0)
         self.assertEqual(self.run_main("--check")[0], 0)
         build = self.root / "feature" / "alpha" / "build.gradle.kts"
@@ -317,6 +338,7 @@ class ScratchRepo(unittest.TestCase):
         self.assertNotIn("system-map.json", out)
 
     def test_crlf_checkout_is_not_stale(self):
+        self.drop_violations()
         self.run_main()
         p = self.root / "docs" / "system-map" / "SYSTEM_MAP.md"
         p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
