@@ -122,6 +122,25 @@ internal val ArabicRun = Regex(
         "(?:[ \\t\\u00A0،؛؟.:!()\\uFD3E\\uFD3F\\u06DD]+\\p{IsArabic}[\\p{IsArabic}\\p{M}\\u0640\\u200C\\u200D]*)*"
 )
 
+/**
+ * Whether a line of tafseer is a heading. The text arrives as plain text — the upstream HTML was
+ * stripped before import, so which lines were headings is no longer recorded and has to be read
+ * from the line itself: short, Latin, and not ending as a sentence does.
+ *
+ * That alone bolded 2,963 lines of body text across both tafseers (#776): a sentence the import
+ * broke at an inline Arabic quotation (`said, "The meaning of`), so the heading above appeared
+ * to run into the body; ayah glosses in parentheses; and lines ending in ";". A heading never
+ * opens a quotation it does not close, never starts with "(", and never ends in ";".
+ */
+internal fun isTafseerHeading(line: String): Boolean {
+    val text = line.trimEnd()
+    return text.isNotBlank() && text.length <= 100 &&
+        text.none { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC } &&
+        !text.endsWith('.') && !text.endsWith(',') && !text.endsWith(';') &&
+        !text.startsWith('-') && !text.startsWith('(') &&
+        text.count { it == '"' } % 2 == 0
+}
+
 /** Styles only: preserve every character so stored ranges remain valid. */
 internal fun styledTafseerText(
     text: String, highlights: List<TafseerHighlight>, size: Float,
@@ -148,10 +167,9 @@ internal fun styledTafseerText(
             // Wrapped Arabic lines need room for stacked marks at the actual Arabic size.
             addStyle(arabicStyle.toParagraphStyle(), offset, offset + line.length)
         }
-        if (line.isNotBlank() && line.length <= 100 &&
-            line.none { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC } &&
-            !line.endsWith('.') && !line.endsWith(',') && !line.startsWith('-')
-        ) addStyle(SpanStyle(fontWeight = FontWeight.Bold), offset, offset + line.length)
+        if (isTafseerHeading(line)) {
+            addStyle(SpanStyle(fontWeight = FontWeight.Bold), offset, offset + line.length)
+        }
         offset += line.length + 1
     }
     highlights.forEach { highlight ->

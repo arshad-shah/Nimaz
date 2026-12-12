@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.domain.model.TafseerHighlight
@@ -83,6 +84,31 @@ class TafseerHighlightableTextTest {
         val styled = styledTafseerText("قَالَ", emptyList(), 16f)
         val run = styled.spanStyles.single { it.item.fontFamily == AmiriFontFamily }
         assertThat(run.item.letterSpacing.value).isEqualTo(0f)
+    }
+
+    private fun boldLines(text: String): List<String> {
+        val styled = styledTafseerText(text, emptyList(), 16f)
+        return styled.spanStyles
+            .filter { it.item.fontWeight == FontWeight.Bold }
+            .map { text.substring(it.start, it.end) }
+    }
+
+    /**
+     * Ibn Kathir on 1:2 (#776). The heading is bold; the next line is a sentence the import broke
+     * at an inline Arabic quotation, and it was bolded too, so the heading ran into the body.
+     * Measured over both tafseers, the old rule bolded 2,963 lines of body text: open quotations,
+     * glosses in parentheses and lines ending in ";".
+     */
+    @Test fun `only heading lines are bold, not a sentence broken by a quotation`() {
+        val text = "The Meaning of Al-Hamd\n" +
+            "Abu Ja`far bin Jarir said, \"The meaning of\n" +
+            "الْحَمْدُ للَّهِ\n" +
+            "(Al-Hamdu Lillah) (all praise and thanks be to Allah) is: all thanks are due.\n" +
+            "(or who will then be their defender)\n" +
+            "Allah says;\n" +
+            "The Virtue of Al-Fatihah"
+
+        assertThat(boldLines(text)).containsExactly("The Meaning of Al-Hamd", "The Virtue of Al-Fatihah")
     }
 
     @Test fun `invalid highlight colour has a safe fallback`() {
