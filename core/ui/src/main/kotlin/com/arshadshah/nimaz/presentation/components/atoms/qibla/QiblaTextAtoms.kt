@@ -23,8 +23,8 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Small text atoms shared by the Qibla screens. [QiblaLocationLabel] is used in
- * the top bar; [CalibrationStep] inside the calibration dialog.
+ * Small text atoms shared by the Qibla screens: [formatCoordinates], and [CalibrationStep]
+ * inside the calibration dialog.
  */
 
 /** Formats a coordinate pair like "51.5074°N, 0.1278°W". */
@@ -38,39 +38,6 @@ fun formatCoordinates(latitude: Double, longitude: Double): String {
     val lat = String.format(locale, "%.4f", abs(latitude))
     val lon = String.format(locale, "%.4f", abs(longitude))
     return "$lat°$ns, $lon°$ew"
-}
-
-/**
- * Location name + coordinates, stacked. Shown in the Qibla top bar.
- * Falls back to [fallbackTitle] when no location is available yet.
- */
-@Composable
-fun QiblaLocationLabel(
-    locationName: String?,
-    latitude: Double?,
-    longitude: Double?,
-    fallbackTitle: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = locationName?.takeIf { it.isNotBlank() } ?: fallbackTitle,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (latitude != null && longitude != null) {
-            Text(
-                text = formatCoordinates(latitude, longitude),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
 }
 
 /** A numbered step row used in the calibration instructions. */
@@ -108,34 +75,6 @@ fun CalibrationStep(
 }
 
 // Previews
-
-@Preview(showBackground = true, widthDp = 260, name = "Location Label")
-@Composable
-private fun QiblaLocationLabelPreview() {
-    NimazTheme {
-        QiblaLocationLabel(
-            locationName = "London, UK",
-            latitude = 51.5074,
-            longitude = -0.1278,
-            fallbackTitle = "Qibla",
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 260, name = "Location Label - Fallback")
-@Composable
-private fun QiblaLocationLabelFallbackPreview() {
-    NimazTheme {
-        QiblaLocationLabel(
-            locationName = null,
-            latitude = null,
-            longitude = null,
-            fallbackTitle = "Qibla",
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
 
 @Preview(showBackground = true, widthDp = 360, name = "Calibration Step")
 @Composable

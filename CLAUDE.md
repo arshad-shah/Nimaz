@@ -112,7 +112,8 @@ The eighteen modules that came out of it, and what each one owns:
   `:feature:prayer` edge in the very next PR. **"Where a file sounds like it belongs" is not
   "where its consumers are"** — the same trap as the components rule below, one layer down.
   `PrayerTimeCard` and `PrayerSkyScene` went to `:core:ui`, not here, because `HomeScreen` and
-  `HomeHero` read them too. This is the only module with a camera dependency (`ArQiblaView`).
+  `HomeHero` read them at the time; Home has since stopped using both, and `PrayerTimeCard`, left
+  with no caller, was deleted. This is the only module with a camera dependency (`ArQiblaView`).
 - **`:feature:settings`** (`feature/settings/`) — the last feature module: 24 screens, the
   1,400-line `SettingsViewModel`, plus location and sync. **Five screens arrive here from other
   features' directories** (`DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`,

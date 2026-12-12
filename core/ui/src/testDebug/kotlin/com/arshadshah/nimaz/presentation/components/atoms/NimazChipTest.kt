@@ -172,18 +172,4 @@ class NimazChipTest {
         composeRule.onNodeWithText("Suggest icon").performClick()
         assertThat(clicked).isTrue()
     }
-
-    // ── RevelationTypeChip ──────────────────────────────────────────────────
-
-    @Test
-    fun `revelation type chip renders meccan and medinan`() {
-        composeRule.setThemedContent {
-            androidx.compose.foundation.layout.Row {
-                RevelationTypeChip(isMeccan = true)
-                RevelationTypeChip(isMeccan = false)
-            }
-        }
-        composeRule.onNodeWithText("Meccan").assertExists()
-        composeRule.onNodeWithText("Medinan").assertExists()
-    }
 }

@@ -567,9 +567,6 @@
     <string name="fasting_ramadan_starts_in">RAMAZAN\'A KALAN</string>
     <string name="fasting_day">gün</string>
     <string name="fasting_days">gün</string>
-    <string name="fasting_unlogged_day">Kaydedilmemiş Gün</string>
-    <string name="fasting_unlogged_days">Kaydedilmemiş Günler</string>
-    <string name="fasting_log_calendar_hint">Oruçlarınızı kaydetmek için takvim tarihlerine dokunun</string>
     <string name="fasting_today">Bugün</string>
     <string name="fasting_suhoor_ends">Sahur bitiş</string>
     <string name="fasting_iftar">İftar</string>
@@ -761,7 +758,6 @@
     <string name="cd_bookmark">Yer işareti</string>
     <string name="cd_back">Geri</string>
     <string name="cd_tafseer">Tefsir</string>
-    <string name="cd_stop">Durdur</string>
     <string name="cd_settings">Ayarlar</string>
     <string name="cd_previous_month">Önceki ay</string>
     <string name="cd_next_month">Sonraki ay</string>
@@ -1084,8 +1080,6 @@
         <item quantity="other">%1$d gün</item>
     </plurals>
     <string name="quran_juz_label">Cüz</string>
-    <string name="quran_meccan">Mekki</string>
-    <string name="quran_medinan">Medeni</string>
     <string name="juz_page_dot_format">Cüz %1$d • Sayfa %2$d</string>
     <string name="page_range_format">Sayfa %1$d–%2$d</string>
     <string name="page_single_format">Sayfa %1$d</string>
@@ -1288,9 +1282,6 @@
     <string name="calc_region_qatar">Katar\'da kullanılır</string>
     <string name="calc_region_singapore">Singapur, Malezya, Endonezya\'da kullanılır</string>
     <string name="calc_region_turkey">Türkiye ve Orta Asya\'da kullanılır</string>
-    <string name="audio_preparing">Ses Hazırlanıyor</string>
-    <string name="audio_downloading_format">%2$d ayetten %1$d indiriliyor</string>
-    <string name="audio_ayah_progress_format">Ayet %1$d / %2$d</string>
     <string name="audio_position_ayah_format">Ayet %1$d / %2$d</string>
     <string name="audio_position_page_format">s. %1$d</string>
     <string name="audio_position_juz_format">Cüz %1$d</string>
@@ -1490,9 +1481,6 @@
     <string name="hizb_half_format">½ Hizb %1$d</string>
     <string name="hizb_three_quarter_format">¾ Hizb %1$d</string>
     <string name="ruku_format">Ruku %1$d</string>
-    <string name="audio_percent_complete_format">%%%1$d tamamlandı</string>
-    <string name="audio_now_playing">Şimdi Çalıyor</string>
-    <string name="audio_paused">Duraklatıldı</string>
     <string name="calendar_a11y_day_format">%1$s, %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s, %2$d %3$s %4$d, bugün</string>
     <string name="quran_copy_reference_format">- Sure %1$d, Ayet %2$d</string>

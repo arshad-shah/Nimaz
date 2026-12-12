@@ -204,70 +204,6 @@ fun RamadanCountdownCard(
     }
 }
 
-/**
- * A nudge about days of Ramadan that have gone by with nothing recorded against them.
- *
- * Renders nothing when there are none, so a caller can place it unconditionally.
- *
- * @param unloggedDays from `CountUnloggedRamadanDaysUseCase`.
- */
-@Composable
-fun RamadanMissedFastsTracker(
-    unloggedDays: Int,
-    modifier: Modifier = Modifier,
-) {
-    if (unloggedDays <= 0) return
-
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.OUTLINED,
-        shape = RoundedCornerShape(14.dp),
-        colors = NimazCardDefaults.colors(
-            container = NimazColors.PrayerColors.Maghrib.copy(alpha = 0.1f),
-            border = NimazColors.PrayerColors.Maghrib.copy(alpha = 0.3f),
-            borderWidth = 1.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(15.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(NimazColors.PrayerColors.Maghrib.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$unloggedDays",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = NimazColors.PrayerColors.Maghrib
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (unloggedDays == 1) {
-                        stringResource(R.string.fasting_unlogged_day)
-                    } else {
-                        stringResource(R.string.fasting_unlogged_days)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.fasting_log_calendar_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun RamadanBannerPreview() {
@@ -282,13 +218,5 @@ private fun RamadanCountdownCardPreview() {
     NimazTheme {
         // A fixed date, because a preview that reads the clock renders differently every day.
         RamadanCountdownCard(daysAway = 42, startsOn = LocalDate.of(2027, 2, 8))
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun RamadanMissedFastsTrackerPreview() {
-    NimazTheme {
-        RamadanMissedFastsTracker(unloggedDays = 3)
     }
 }

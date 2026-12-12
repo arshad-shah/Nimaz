@@ -130,8 +130,7 @@ private const val HALF_FOV = 30f
  * pointing at the real-world Qibla, topped by the shared Kaaba glyph (gold while
  * seeking, green when facing). When the Qibla is outside the camera's view the
  * beam is replaced by an arc that sweeps toward a Kaaba glyph at the edge, with a
- * bold "turn this way" instruction. The shared [QiblaStatusCapsule] and
- * [QiblaAccuracyPill] sit at the bottom; a green border frames the view on lock.
+ * bold "turn this way" instruction. A green border frames the view on lock.
  *
  * There is no heading ruler — the beam shows direction and the capsule the turn,
  * so nothing is duplicated.

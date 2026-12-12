@@ -33,66 +33,6 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BookmarkListItem(
-    bookmark: QuranBookmark,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NimazCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        tone = NimazTone.NEUTRAL,
-        elevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NimazIcon(
-                imageVector = Icons.Default.Bookmark,
-                contentDescription = null,
-                variant = NimazIconVariant.PRIMARY,
-                size = NimazIconSize.LARGE
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = bookmark.surahName ?: stringResource(
-                        R.string.quran_home_surah_fallback,
-                        bookmark.surahNumber
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.quran_home_verse_format, bookmark.ayahNumber),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val ayahText = bookmark.ayahText
-                if (!ayahText.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = ayahText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 internal fun BookmarkCard(
     bookmark: QuranBookmark,
     onClick: () -> Unit,
@@ -137,28 +77,6 @@ internal fun BookmarkCard(
                 )
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BookmarkListItemPreview() {
-    NimazTheme {
-        BookmarkListItem(
-            bookmark = QuranBookmark(
-                id = 1,
-                ayahId = 1,
-                surahNumber = 1,
-                ayahNumber = 1,
-                surahName = "Al-Fatihah",
-                ayahText = "In the name of Allah, the Most Gracious, the Most Merciful.",
-                note = null,
-                color = null,
-                createdAt = 0,
-                updatedAt = 0
-            ),
-            onClick = {}
-        )
     }
 }
 

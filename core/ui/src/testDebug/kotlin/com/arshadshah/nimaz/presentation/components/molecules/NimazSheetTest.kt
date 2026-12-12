@@ -49,23 +49,6 @@ class NimazSheetTest {
     }
 
     @Test
-    fun `action row renders each action and fires its click`() {
-        var played = 0
-        composeRule.setThemedContent {
-            NimazSheetActionRow(
-                actions = listOf(
-                    NimazSheetAction(Icons.Default.PlayArrow, "Play", { played++ }),
-                    NimazSheetAction(Icons.Default.Share, "Share", {})
-                )
-            )
-        }
-        composeRule.onNodeWithText("Play").assertExists()
-        composeRule.onNodeWithText("Share").assertExists()
-        composeRule.onNodeWithContentDescription("Play").assertHasClickAction().performClick()
-        assertEquals(1, played)
-    }
-
-    @Test
     fun `footer primary button fires its click`() {
         var confirmed = false
         composeRule.setThemedContent {

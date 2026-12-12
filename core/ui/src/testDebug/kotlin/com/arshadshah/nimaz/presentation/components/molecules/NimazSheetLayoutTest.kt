@@ -38,9 +38,6 @@ import org.robolectric.annotation.Config
  * flushes again at the end. Get the flush order wrong and a wide action jumps above the one that
  * was declared before it — the actions reorder themselves, which on a delete/share sheet is how
  * somebody taps the wrong thing.
- *
- * `NimazSheetActionRow` has a smaller version of the same decision: past five actions it becomes
- * horizontally scrollable, because `SpaceEvenly` on six pills squeezes them to unreadable.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -179,38 +176,6 @@ class NimazSheetLayoutTest {
         listOf("Selected", "Tinted", "Both", "Plain").forEach {
             composeRule.onNodeWithText(it).assertExists()
         }
-    }
-
-    @Test
-    fun `an action row spreads a few pills and scrolls many`() {
-        // Five is the boundary: at five or fewer the pills are spread evenly, past it the row
-        // scrolls rather than squeezing them. Both arms are composed, and the pill's label is its
-        // own content description so it is addressable either way.
-        composeRule.setThemedContent {
-            Column {
-                NimazSheetActionRow(
-                    actions = listOf(action("One"), action("Two"), action("Three")),
-                )
-                NimazSheetActionRow(
-                    actions = (1..6).map { action("Pill $it") },
-                )
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("One").assertExists()
-        composeRule.onNodeWithContentDescription("Pill 6").assertExists()
-    }
-
-    @Test
-    fun `a selected pill renders differently without losing its label`() {
-        composeRule.setThemedContent {
-            NimazSheetActionRow(
-                actions = listOf(action("Bookmarked", selected = true), action("Plain")),
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Bookmarked").assertExists()
-        composeRule.onNodeWithContentDescription("Plain").assertExists()
     }
 
     @Test

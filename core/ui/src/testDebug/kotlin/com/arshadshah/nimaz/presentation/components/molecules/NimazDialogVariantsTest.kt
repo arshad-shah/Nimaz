@@ -1,14 +1,11 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
-import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
-import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -37,7 +34,6 @@ class NimazDialogVariantsTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
 
-    private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
     fun `a dialog renders its title, subtitle, content and actions`() {
@@ -137,37 +133,5 @@ class NimazDialogVariantsTest {
         composeRule.onNodeWithText("Keep it").assertExists()
         composeRule.onNodeWithText("Delete it").performClick()
         assertThat(confirmed).isEqualTo(1)
-    }
-
-    @Test
-    fun `an info dialog dismisses on its single button`() {
-        var dismissed = 0
-        composeRule.setThemedContent {
-            NimazInfoDialog(
-                title = "About nisab",
-                message = "The threshold above which zakat is due.",
-                onDismiss = { dismissed++ },
-            )
-        }
-
-        composeRule.onNodeWithText("The threshold above which zakat is due.").assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.got_it)).performClick()
-        assertThat(dismissed).isEqualTo(1)
-    }
-
-    @Test
-    fun `an info dialog takes its own label, icon and accent`() {
-        composeRule.setThemedContent {
-            NimazInfoDialog(
-                title = "About nisab",
-                message = "Explained.",
-                onDismiss = {},
-                dismissText = "Understood",
-                titleIcon = null,
-                accentColor = Color.Magenta,
-            )
-        }
-
-        composeRule.onNodeWithText("Understood").assertExists()
     }
 }

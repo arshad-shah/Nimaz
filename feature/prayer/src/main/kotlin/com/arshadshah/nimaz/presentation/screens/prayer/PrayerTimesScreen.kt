@@ -176,8 +176,8 @@ private fun skyStatusLabel(
  * The Prayer Times screen: a day of prayer times, and nothing else.
  *
  * **It answers *when*.** The prayer tracker answers what the reader did about it, and this screen
- * writes nothing — see `PrayerTimesEvent`. That is why the rows are [NimazPrayerRow] rather than
- * the tracking `PrayerTimeCard` the Home screen uses.
+ * writes nothing — see `PrayerTimesEvent`. That is why the rows are [NimazPrayerRow], which has
+ * no tap target and no tracking checkbox.
  *
  * One `LazyColumn`, as every redesigned screen in the app is: the living sky is its first item and
  * scrolls, rather than pinning above a nested scroller. Swipe ← → to change day; the rail reaches

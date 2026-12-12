@@ -31,8 +31,8 @@ import org.robolectric.annotation.Config
  * fix applied to one and not the other is how tajweed-coloured verses would start rendering
  * left-to-right while plain ones stayed correct.
  *
- * Each wrapper above it — `QuranVerseText`, `HadithArabicText`, `DuaArabicText`, `BismillahText`,
- * `AyahDisplay` — carries its own size, colour and font-size overrides, and those overrides are
+ * Each wrapper above it — `QuranVerseText`, `HadithArabicText`, `DuaArabicText` —
+ * carries its own size, colour and font-size overrides, and those overrides are
  * where the reader's typography settings land. A parameter that stops being threaded through is a
  * setting that silently does nothing.
  */
@@ -154,72 +154,6 @@ class ArabicTextVariantsTest {
         listOf("hadith-default", "hadith-sized", "dua-default", "dua-sized").forEach {
             composeRule.onNodeWithText(it).assertExists()
         }
-    }
-
-    @Test
-    fun `the bismillah renders in the accent it is given`() {
-        composeRule.setThemedContent {
-            Column {
-                BismillahText()
-                BismillahText(color = Color.Magenta)
-            }
-        }
-
-        composeRule.onAllNodesWithText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
-            .assertCountEquals(2)
-    }
-
-    @Test
-    fun `an ayah shows its transliteration only when both the text and the flag are present`() {
-        // Two conditions on one line. Showing it with the flag off leaks a setting the reader
-        // turned off; showing it with no text renders an empty gap between Arabic and translation.
-        composeRule.setThemedContent {
-            Column {
-                AyahDisplay(
-                    arabicText = verse,
-                    translation = "translation-a",
-                    verseNumber = 1,
-                    transliteration = "bismillah",
-                    showTransliteration = true,
-                )
-                AyahDisplay(
-                    arabicText = verse,
-                    translation = "translation-b",
-                    verseNumber = 2,
-                    transliteration = "hidden",
-                    showTransliteration = false,
-                )
-                AyahDisplay(
-                    arabicText = verse,
-                    translation = "translation-c",
-                    verseNumber = 3,
-                    showTransliteration = true,
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("bismillah").assertExists()
-        composeRule.onNodeWithText("hidden").assertDoesNotExist()
-        composeRule.onNodeWithText("translation-c").assertExists()
-    }
-
-    @Test
-    fun `an ayah takes the caller's sizes and inks`() {
-        composeRule.setThemedContent {
-            AyahDisplay(
-                arabicText = verse,
-                translation = "coloured",
-                verseNumber = 4,
-                transliteration = "t",
-                showTransliteration = true,
-                arabicSize = ArabicTextSize.LARGE,
-                arabicColor = Color.Magenta,
-                translationColor = Color.Blue,
-                transliterationColor = Color.Green,
-            )
-        }
-
-        composeRule.onNodeWithText("coloured").assertExists()
     }
 
     @Test

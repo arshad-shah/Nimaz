@@ -2,15 +2,12 @@ package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -232,74 +229,6 @@ fun DuaArabicText(
 }
 
 /**
- * Bismillah text component.
- */
-@Composable
-fun BismillahText(
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary
-) {
-    ArabicText(
-        text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-        modifier = modifier.fillMaxWidth(),
-        size = ArabicTextSize.LARGE,
-        color = color,
-        textAlign = TextAlign.Center,
-        style = ArabicTextStyles.bismillah
-    )
-}
-
-/**
- * Ayah display with Arabic, translation, and optional transliteration.
- */
-@Composable
-fun AyahDisplay(
-    arabicText: String,
-    translation: String,
-    verseNumber: Int,
-    modifier: Modifier = Modifier,
-    transliteration: String? = null,
-    showTransliteration: Boolean = false,
-    arabicSize: ArabicTextSize = ArabicTextSize.QURAN,
-    arabicColor: Color = MaterialTheme.colorScheme.onSurface,
-    translationColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    transliterationColor: Color = MaterialTheme.colorScheme.tertiary
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        QuranVerseText(
-            arabicText = arabicText,
-            verseNumber = verseNumber,
-            size = arabicSize,
-            color = arabicColor
-        )
-
-        if (showTransliteration && transliteration != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = transliteration,
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = transliterationColor,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = translation,
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = translationColor,
-            textAlign = TextAlign.Start
-        )
-    }
-}
-
-/**
  * Converts a number to Arabic-Indic numerals used in Quran.
  */
 fun toArabicNumber(number: Int): String {
@@ -323,16 +252,6 @@ private fun ArabicTextSizesPreview() {
             ArabicText(text = "بسم الله", size = ArabicTextSize.MEDIUM)
             ArabicText(text = "بسم الله", size = ArabicTextSize.LARGE)
             ArabicText(text = "بسم الله", size = ArabicTextSize.EXTRA_LARGE)
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Bismillah Text")
-@Composable
-private fun BismillahTextPreview() {
-    NimazTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
-            BismillahText()
         }
     }
 }
@@ -373,20 +292,3 @@ private fun DuaArabicTextPreview() {
         }
     }
 }
-
-@Preview(showBackground = true, name = "Ayah Display")
-@Composable
-private fun AyahDisplayPreview() {
-    NimazTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
-            AyahDisplay(
-                arabicText = "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
-                translation = "All praise is due to Allah, Lord of the worlds.",
-                verseNumber = 2,
-                transliteration = "Alhamdu lillahi rabbi al-'alamin",
-                showTransliteration = true
-            )
-        }
-    }
-}
-

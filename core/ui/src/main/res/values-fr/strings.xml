@@ -580,9 +580,6 @@
     <string name="fasting_ramadan_starts_in">LE RAMADAN COMMENCE DANS</string>
     <string name="fasting_day">jour</string>
     <string name="fasting_days">jours</string>
-    <string name="fasting_unlogged_day">Jour non enregistré</string>
-    <string name="fasting_unlogged_days">Jours non enregistrés</string>
-    <string name="fasting_log_calendar_hint">Appuyez sur les dates du calendrier pour enregistrer vos jeûnes</string>
     <string name="fasting_today">Aujourd\'hui</string>
     <string name="fasting_suhoor_ends">Fin du Suhoor</string>
     <string name="fasting_iftar">Iftar</string>
@@ -776,7 +773,6 @@
     <string name="cd_bookmark">Signet</string>
     <string name="cd_back">Retour</string>
     <string name="cd_tafseer">Tafseer</string>
-    <string name="cd_stop">Arrêter</string>
     <string name="cd_settings">Paramètres</string>
     <string name="cd_previous_month">Mois précédent</string>
     <string name="cd_next_month">Mois suivant</string>
@@ -1099,8 +1095,6 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <string name="quran_juz_label">Juz</string>
-    <string name="quran_meccan">Meccan</string>
-    <string name="quran_medinan">Medinan</string>
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
     <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
@@ -1307,9 +1301,6 @@
     <string name="calc_region_qatar">Utilisée au Qatar</string>
     <string name="calc_region_singapore">Utilisée à Singapour, en Malaisie, en Indonésie</string>
     <string name="calc_region_turkey">Utilisée en Turquie et en Asie centrale</string>
-    <string name="audio_preparing">Préparation de l\'audio</string>
-    <string name="audio_downloading_format">Téléchargement de %1$d sur %2$d versets</string>
-    <string name="audio_ayah_progress_format">Ayah %1$d sur %2$d</string>
     <string name="audio_position_ayah_format">Ayah %1$d / %2$d</string>
     <string name="audio_position_page_format">p. %1$d</string>
     <string name="audio_position_juz_format">Juz %1$d</string>
@@ -1515,9 +1506,6 @@
     <string name="hizb_half_format">½ Hizb %1$d</string>
     <string name="hizb_three_quarter_format">¾ Hizb %1$d</string>
     <string name="ruku_format">Ruku %1$d</string>
-    <string name="audio_percent_complete_format">%1$d%% terminé</string>
-    <string name="audio_now_playing">Lecture en cours</string>
-    <string name="audio_paused">En pause</string>
     <string name="calendar_a11y_day_format">%1$s %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s %2$d %3$s %4$d, aujourd\'hui</string>
     <string name="quran_copy_reference_format">- Surah %1$d, Ayah %2$d</string>
