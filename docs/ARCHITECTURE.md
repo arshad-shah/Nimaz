@@ -1307,6 +1307,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   `NimazTheme` resets icon contrast in one on every recomposition, and a remembered effect runs
   before side effects in the same pass — a one-off override loses as soon as the theme
   recomposes (switching theme with the screen open), and the icons go dark on a dark surface.
+  **A screen whose dark art only sometimes sits under the bar passes `enabled`**, which follows the
+  scroll and hands back the theme's contrast (read from `colorScheme.surface`) once the art has
+  gone: Home's sky through `HomeDynamicTopBar` (light until the bar is half solid), Prayer Times'
+  sky while its first list item still reaches the bar. Every `SkyColors` zenith is navy or black,
+  so in light mode both used to draw dark icons on a dark sky.
+- **Home's top bar stages its cross-fade** (`topBarCurves` in `HomeDynamicTopBar.kt`): the bar is
+  solid by half-way, the location pill is gone by 40%, and the next-prayer summary arrives only in
+  the second half. One shared progress put the pill, the summary and the hero's clock in one band
+  at once mid-scroll; `HomeDynamicTopBarProgressTest` holds that the pill and summary never show
+  together and the summary never appears over a bar that is not yet solid.
 - **The keyboard is the screen's to make room for — the window never moves.** `MainActivity` is
   edge-to-edge and `android:windowSoftInputMode="adjustResize"`. Without that line the mode is
   *unspecified*, and a Compose window (whose one view is not a "scroll container") resolves it to

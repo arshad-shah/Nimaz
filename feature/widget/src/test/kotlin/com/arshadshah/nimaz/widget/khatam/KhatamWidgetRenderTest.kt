@@ -37,7 +37,8 @@ class KhatamWidgetRenderTest {
         assertThat(rendered.hasText("Ramadan Khatam")).isTrue()
         assertThat(rendered.hasText("13")).isTrue()
         assertThat(rendered.hasText("43%")).isTrue()
-        assertThat(rendered.containsText("3540")).isTrue()
+        // Grouped, as the form and every other count in the app is: "3,540", not "3540".
+        assertThat(rendered.containsText("3,540")).isTrue()
     }
 
     @Test

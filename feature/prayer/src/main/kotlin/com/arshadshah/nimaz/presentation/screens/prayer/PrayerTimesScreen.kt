@@ -31,7 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import com.arshadshah.nimaz.presentation.theme.LightStatusBarIcons
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -213,6 +216,17 @@ fun PrayerTimesScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { paddingValues ->
         val scrollbarState = rememberLazyListState()
+        // The sky is the first item and dark at every hour, so the status-bar icons are light while
+        // any of it is still under the bar, and the theme's once it has scrolled away. Before the
+        // first layout there is nothing measured, and the screen always opens on the sky.
+        val statusBarPx = WindowInsets.statusBars.getTop(LocalDensity.current)
+        val skyUnderStatusBar by remember(statusBarPx) {
+            derivedStateOf {
+                val first = scrollbarState.layoutInfo.visibleItemsInfo.firstOrNull()
+                first == null || (first.index == 0 && first.offset + first.size > statusBarPx)
+            }
+        }
+        LightStatusBarIcons(enabled = skyUnderStatusBar)
         NimazScrollbarBox(
             state = scrollbarState,
             modifier = Modifier

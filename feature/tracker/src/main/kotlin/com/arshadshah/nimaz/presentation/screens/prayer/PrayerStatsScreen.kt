@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
+import android.text.format.DateUtils
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
@@ -34,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
-import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
@@ -52,8 +54,8 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.PrayerTrackerEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.PrayerTrackerViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.StatsPeriod
-import java.time.Instant
-import java.time.ZoneId
+import java.util.Formatter
+import java.util.Locale
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 
@@ -113,21 +115,26 @@ fun PrayerStatsScreen(
                 // Donut Chart — replaces OverviewCard + StreakCard
                 item {
                     state.stats?.let { stats ->
-                        val weekLabel = stringResource(R.string.this_week)
-                        val monthLabel = stringResource(R.string.stats_this_month)
-                        val yearLabel = stringResource(R.string.stats_this_year)
                         val allTimeLabel = stringResource(R.string.all_time)
-                        val periodLabel = try {
-                            val startDate = Instant.ofEpochMilli(stats.startDate)
-                                .atZone(ZoneId.systemDefault())
-                                .toLocalDate()
-                            startDate.formatMonthYear()
-                        } catch (_: Exception) {
-                            when (state.period) {
-                                StatsPeriod.WEEK -> weekLabel
-                                StatsPeriod.MONTH -> monthLabel
-                                StatsPeriod.YEAR -> yearLabel
-                                StatsPeriod.ALL_TIME -> allTimeLabel
+                        val context = LocalContext.current
+                        // The days counted, e.g. "Nov 13 – Dec 12, 2026" for the rolling month.
+                        // It used to be the window's *start* as a month, so Month read "November"
+                        // in December and All Time read "December 2016". All Time has no real start
+                        // (ten years is a floor), so it says so. The bounds are UTC midnights with
+                        // an exclusive end, which formatDateRange reads as inclusive of the day before.
+                        val periodLabel = remember(state.period, stats.startDate, stats.endDate, allTimeLabel) {
+                            if (state.period == StatsPeriod.ALL_TIME) {
+                                allTimeLabel
+                            } else {
+                                DateUtils.formatDateRange(
+                                    context,
+                                    Formatter(StringBuilder(), Locale.getDefault()),
+                                    stats.startDate,
+                                    stats.endDate,
+                                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or
+                                        DateUtils.FORMAT_ABBREV_MONTH,
+                                    "UTC",
+                                ).toString()
                             }
                         }
 

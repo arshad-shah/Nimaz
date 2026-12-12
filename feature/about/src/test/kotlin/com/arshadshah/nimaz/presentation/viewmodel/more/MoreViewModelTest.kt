@@ -116,6 +116,25 @@ class MoreViewModelTest {
     }
 
     @Test
+    fun `the day is out of five prayers even when only some have a record`() {
+        // A prayer nobody has recorded has no row at all, so the map holds only what was logged.
+        // Counting its keys made one logged Fajr read "1 of 1" — "All of today logged" — on a
+        // device where four prayers were untouched.
+        val vm = viewModel(prayerRecords = flowOf(mapOf(PrayerName.FAJR to PrayerStatus.LATE)))
+
+        assertThat(vm.state.value.prayersLogged).isEqualTo(1)
+        assertThat(vm.state.value.prayersTrackable).isEqualTo(5)
+    }
+
+    @Test
+    fun `a day with no records yet is nothing logged of five, not an empty row`() {
+        val vm = viewModel(prayerRecords = flowOf(emptyMap()))
+
+        assertThat(vm.state.value.prayersLogged).isEqualTo(0)
+        assertThat(vm.state.value.prayersTrackable).isEqualTo(5)
+    }
+
+    @Test
     fun `a missed prayer counts as logged, a pending one does not`() {
         // MISSED is a deliberate record, not an absence — someone answered. Only PENDING and
         // NOT_PRAYED mean nothing has been said.

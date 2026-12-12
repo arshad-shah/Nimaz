@@ -1901,8 +1901,6 @@
     <string name="cd_collapse">Collapse</string>
     <string name="cd_expand">Expand</string>
     <string name="monthly_fast_length_format">%1$s fast</string>
-    <string name="stats_this_month">This Month</string>
-    <string name="stats_this_year">This Year</string>
     <string name="location_detecting_location">Detecting location…</string>
     <string name="location_use_current_location">Use current location</string>
     <string name="version_unknown">Unknown</string>
@@ -2179,8 +2177,8 @@
     <string name="widget_prayer_short_maghrib">Mgrb</string>
     <string name="widget_prayer_short_isha">Isha</string>
     <plurals name="khatam_ayahs_remaining">
-        <item quantity="one">%1$d ayah remaining</item>
-        <item quantity="other">%1$d ayahs remaining</item>
+        <item quantity="one">%1$s ayah remaining</item>
+        <item quantity="other">%1$s ayahs remaining</item>
     </plurals>
     <plurals name="khatam_widget_streak">
         <item quantity="one">%1$d-day streak</item>

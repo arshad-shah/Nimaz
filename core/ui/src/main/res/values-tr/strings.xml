@@ -1506,8 +1506,6 @@
     <string name="fasting_event_mid_shaban_name">Şaban\'ın Ortası</string>
     <string name="fasting_event_mid_shaban_description">15 Şaban - tavsiye edilen oruç</string>
     <string name="monthly_fast_length_format">%1$s orucu</string>
-    <string name="stats_this_month">Bu Ay</string>
-    <string name="stats_this_year">Bu Yıl</string>
     <string name="location_detecting_location">Konum Algılanıyor…</string>
     <string name="location_use_current_location">Mevcut Konumu Kullan</string>
     <string name="version_unknown">Bilinmiyor</string>
@@ -1981,8 +1979,8 @@
     <string name="widget_prayer_short_maghrib">Akşam</string>
     <string name="widget_prayer_short_isha">Yatsı</string>
     <plurals name="khatam_ayahs_remaining">
-        <item quantity="one">%1$d ayet kaldı</item>
-        <item quantity="other">%1$d ayet kaldı</item>
+        <item quantity="one">%1$s ayet kaldı</item>
+        <item quantity="other">%1$s ayet kaldı</item>
     </plurals>
     <plurals name="khatam_widget_streak">
         <item quantity="one">%1$d günlük seri</item>

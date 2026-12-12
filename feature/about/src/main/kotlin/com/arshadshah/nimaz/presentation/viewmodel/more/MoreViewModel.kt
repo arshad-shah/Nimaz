@@ -144,9 +144,10 @@ class MoreViewModel @Inject constructor(
 
     private fun apply(reported: Reported) {
         val hijri = useCases.hijriToday(reported.today, reported.tools.hijriOffset)
-        // Sunrise is in the record map and is not a prayer anyone logs, so it must not inflate the
-        // denominator — "4 of 6 logged today" would be wrong every single day.
-        val trackable = reported.practice.prayers.keys.count { it != PrayerName.SUNRISE }
+        // The day is out of the five prayers, whatever rows exist: a prayer nobody has recorded has
+        // no row, so counting the map's keys made one logged Fajr read "1 of 1 — All of today
+        // logged". Sunrise is a time, not a prayer anyone logs, so it is not one of them.
+        val trackable = PrayerName.entries.count { it != PrayerName.SUNRISE }
         val logged = reported.practice.prayers
             .filterKeys { it != PrayerName.SUNRISE }
             .count { (_, status) -> status.isLogged() }

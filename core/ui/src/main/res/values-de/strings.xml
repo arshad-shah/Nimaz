@@ -1500,8 +1500,6 @@
     <string name="fasting_event_mid_shaban_name">Mitte Sha\'ban</string>
     <string name="fasting_event_mid_shaban_description">15. Sha\'ban – empfohlenes Fasten</string>
     <string name="monthly_fast_length_format">%1$s-Fasten</string>
-    <string name="stats_this_month">Diesen Monat</string>
-    <string name="stats_this_year">Dieses Jahr</string>
     <string name="location_detecting_location">Standort wird erkannt…</string>
     <string name="location_use_current_location">Aktuellen Standort verwenden</string>
     <string name="version_unknown">Unbekannt</string>
@@ -1975,8 +1973,8 @@
     <string name="widget_prayer_short_maghrib">Mgrb</string>
     <string name="widget_prayer_short_isha">Isha</string>
     <plurals name="khatam_ayahs_remaining">
-        <item quantity="one">Noch %1$d Ayah</item>
-        <item quantity="other">Noch %1$d Ayahs</item>
+        <item quantity="one">Noch %1$s Ayah</item>
+        <item quantity="other">Noch %1$s Ayahs</item>
     </plurals>
     <plurals name="khatam_widget_streak">
         <item quantity="one">%1$d Tag in Folge</item>
