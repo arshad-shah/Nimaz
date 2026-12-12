@@ -303,11 +303,13 @@ class PrayerNotificationScheduler internal constructor(
         if (!notificationsEnabled) {
             cancelAllPrayerNotifications()
             AppAnalytics.logNotificationsCancelled(reason = "notifications_disabled")
+            armRemindersWithoutPrayers()
             return
         }
 
         if (!isLocationSet(latitude, longitude)) {
             AppAnalytics.logNotificationsCancelled(reason = "no_location")
+            armRemindersWithoutPrayers()
             return // No location set
         }
 
@@ -517,14 +519,30 @@ class PrayerNotificationScheduler internal constructor(
     }
 
     /**
+     * The reminders that need neither the prayer master switch nor a location — today only the
+     * khatam reminder. Both early returns above used to skip it, and the first also cancelled it,
+     * so a reader who takes adhan from another app (or never set a location) could switch the
+     * khatam reminder on in Settings and never hear it (#712). The midnight re-arm is what makes
+     * that one-shot recur, so it is armed too — but only when there is something to re-arm, so
+     * a device with every notification off still wakes for nothing.
+     *
+     * Worship reminders are deliberately not here: they are computed from prayer times, so they
+     * need a location, and they ride the prayer switch the way their settings screen presents
+     * them.
+     */
+    private suspend fun armRemindersWithoutPrayers() {
+        if (scheduleKhatamReminder()) scheduleMidnightReschedule()
+    }
+
+    /**
      * Schedule the daily khatam reading reminder at the user's chosen time, or cancel it
-     * when the preference is off. Re-armed on every reschedule (midnight chain / settings
+     * when the preference is off; returns whether it armed one. Re-armed on every reschedule (midnight chain / settings
      * change / boot), which is what keeps this one-shot alarm recurring.
      *
      * The preference is read here rather than passed in so callers of
      * [scheduleTodaysPrayerNotifications] don't all have to learn about khatam.
      */
-    private suspend fun scheduleKhatamReminder() {
+    private suspend fun scheduleKhatamReminder(): Boolean {
         cancelKhatamReminder()
 
         // Suspending read: this used to be a `runBlocking` justified by a comment saying it ran
@@ -532,7 +550,7 @@ class PrayerNotificationScheduler internal constructor(
         // its one caller (`RescheduleNotificationsUseCase`) runs it on `@IoDispatcher`.
         val enabled = settingsRepository.khatamReminderEnabled.first()
         val timeString = settingsRepository.khatamReminderTime.first()
-        if (!enabled) return
+        if (!enabled) return false
 
         // Fall back to the default rather than dropping the reminder if the stored
         // value is ever malformed.
@@ -557,6 +575,7 @@ class PrayerNotificationScheduler internal constructor(
         val triggerMillis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
         armAlarm(triggerMillis, pendingIntent)
+        return true
     }
 
     private fun cancelKhatamReminder() {

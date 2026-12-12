@@ -111,6 +111,7 @@ class KhatamDetailPortionTest {
             khatamUseCases = khatamUseCases,
             quranUseCases = quranUseCases,
             getTodaysPortion = getTodaysPortion,
+            khatamReminder = io.mockk.mockk(relaxed = true),
             strings = FakeStringProvider(),
             telemetry = telemetry,
         )
@@ -238,7 +239,7 @@ class KhatamDetailPortionTest {
             assertThat(viewModel.detailState.value.notFound).isFalse()
         }
     private fun realPortionViewModel() = KhatamViewModel(
-        khatamUseCases, quranUseCases, GetTodaysPortion(), FakeStringProvider(), telemetry,
+        khatamUseCases, quranUseCases, GetTodaysPortion(), io.mockk.mockk(relaxed = true), FakeStringProvider(), telemetry,
     )
 
     @Test

@@ -69,6 +69,11 @@ data class KhatamFormUiState(
     val deadline: Long? = null,
     val reminderEnabled: Boolean = false,
     val reminderTime: String? = null,
+    /**
+     * Whether the reader changed the Reminder row. Only then does a save write the global
+     * reminder; otherwise the seed from it may not have landed yet (#700).
+     */
+    val reminderTouched: Boolean = false,
     /** Ayahs already read — shown on edit so the reader can see progress is untouched. */
     val totalAyahsRead: Int = 0,
     /** Drives whether the overflow menu offers "set as active". */

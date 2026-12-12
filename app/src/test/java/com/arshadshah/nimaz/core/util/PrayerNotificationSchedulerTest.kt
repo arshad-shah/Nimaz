@@ -252,6 +252,46 @@ class PrayerNotificationSchedulerTest {
         assertThat(scheduledAlarms()).isEmpty()
     }
 
+    // ── The khatam reminder outlives both refusals (#712) ─────────────────────────
+
+    private fun khatamAtSevenFifteen(): LocalDateTime = LocalDate.now(clock).atTime(7, 15)
+    private fun midnightRearm(): LocalDateTime = LocalDate.now(clock).plusDays(1).atTime(0, 1)
+
+    @Test
+    fun `with prayer notifications off, the khatam reminder and its midnight re-arm are still armed`() {
+        // A reader who takes adhan from another app turns Nimaz's prayer notifications off and
+        // keeps the khatam reminder on. The early return used to cancel it with everything else.
+        khatamEnabled.value = true
+        khatamTime.value = "07:15"
+
+        schedule(notificationsEnabled = false)
+
+        assertThat(scheduledTriggers()).containsAtLeast(khatamAtSevenFifteen(), midnightRearm())
+    }
+
+    @Test
+    fun `with no location, the khatam reminder and its midnight re-arm are still armed`() {
+        // The khatam reminder is a time of day; it needs no prayer times and so no location.
+        khatamEnabled.value = true
+        khatamTime.value = "07:15"
+
+        schedule(latitude = 0.0, longitude = 0.0)
+
+        assertThat(scheduledTriggers()).containsExactly(khatamAtSevenFifteen(), midnightRearm())
+    }
+
+    @Test
+    fun `with prayer notifications off and the khatam reminder off, no midnight re-arm is kept`() {
+        // Nothing would be re-armed, so nothing should wake the device at 00:01 to do it.
+        val target = scheduler()
+        schedule(target = target)
+        assertThat(scheduledTriggers()).contains(midnightRearm())
+
+        schedule(target = target, notificationsEnabled = false)
+
+        assertThat(scheduledTriggers()).doesNotContain(midnightRearm())
+    }
+
     // ── Exact alarms not allowed (S5) ───────────────────────────────────────────
 
     /**
