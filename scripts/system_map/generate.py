@@ -1327,8 +1327,8 @@ def render_markdown(model: dict) -> str:
     return "\n".join(L).rstrip("\n") + "\n"
 
 
-def render_all(root: Path) -> dict[str, str]:
-    model = build_model(root)
+def render_all(root: Path, model: dict | None = None) -> dict[str, str]:
+    model = model if model is not None else build_model(root)
     return {
         "system-map.json": render_json(model),
         "SYSTEM_MAP.md": render_markdown(model),
@@ -1353,7 +1353,8 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(errors="replace")
     root = args.root.resolve()
     out_dir = root / OUTPUT_DIR
-    rendered = render_all(root)
+    model = build_model(root)
+    rendered = render_all(root, model)
     if args.check:
         stale = []
         for name, text in rendered.items():
@@ -1365,6 +1366,17 @@ def main(argv: list[str] | None = None) -> int:
             for s in stale:
                 print(f"  - {s}")
             print("-> run `python3 scripts/system_map/generate.py` and commit the result.")
+            return 1
+        # The same rule moduleBoundary enforces in Gradle (#707). Checked here too because this
+        # step needs no toolchain, so a forbidden edge fails the docs lane in seconds, and because
+        # an up-to-date map that *records* a violation is the one case staleness cannot catch.
+        violations = model["health"]["violations"]
+        if violations:
+            print("System map is up to date, but it records module-boundary violations:")
+            for v in violations:
+                print(f"  - {v['from']} -> {v['to']} ({v['configuration']})")
+            print("-> :core:* never depends on :feature:* or :app, and no :feature:* depends on")
+            print("   another :feature:* or on the data layer. See docs/ARCHITECTURE.md section 2.")
             return 1
         print(f"System map is up to date ({len(rendered)} outputs).")
         return 0

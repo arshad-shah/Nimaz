@@ -346,8 +346,15 @@ database or a DataStore file:
 
 ```bash
 python3 scripts/system_map/generate.py          # rewrite docs/system-map/
-python3 scripts/system_map/generate.py --check  # what CI runs: exit 1 naming each stale output
+python3 scripts/system_map/generate.py --check  # what CI runs: exit 1 naming each stale output,
+                                                # or each boundary violation an up-to-date map records
 ```
+
+`--check` fails on two things. A **stale** output is the obvious one. The other is a map that is
+current but lists **violations** — the Python mirror of the `moduleBoundary` rule (§11) found a
+forbidden edge. Regenerating does not clear that; removing the edge does. It is there because
+staleness alone could not catch it: an author who follows the instructions and regenerates
+produces a fresh map, and a fresh map passed (#707).
 
 After a rebase onto a `dev` that changed wiring, the fix for a red `--check` is that one command
 and a commit. The outputs carry no SHA and no timestamp, so regenerating an unchanged tree is a
@@ -2684,6 +2691,13 @@ remove. **A feature also never depends on the data layer** — `:core:data`, `:c
 real edge, `:feature:settings → :core:data` (§9), is named in `DATA_LAYER_EXCEPTIONS`. Before the
 rule, three such edges sat in build files with no source using them. The task reads *declared*
 project dependencies across every configuration and fails on one that points the wrong way.
+
+**Both guards run on every PR, not only under `check`.** They are wired into `check`, but no CI
+lane runs `check` — the fastlane `test` lane runs `testDebugUnitTest`, `coverageFloor` and
+`lintDebug` — so until #707 neither guard ran in CI at all, and a forbidden edge merged green.
+The lane now runs `moduleBoundary androidFreeClasspath` first, unqualified so a module added later
+is covered without editing the lane; they compile nothing and fail in seconds. The docs lane's
+`generate.py --check` enforces the same direction rule without a toolchain (§2.2).
 
 **Shared test fakes cross the boundary through `testFixtures`,** not by duplication.
 `:core:domain` publishes `src/testFixtures` — `FakeTodayProvider`, `FakeSearchSettings`,

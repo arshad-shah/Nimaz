@@ -15,6 +15,13 @@ platform :android do
       # tasks only run when asked for by name — so a broken convention plugin would otherwise
       # only surface as a build failure somewhere downstream.
       gradle(task: ":build-logic:convention:test")
+      # The two architecture guards. Both are wired into `check`, and no CI lane runs `check`, so
+      # until #707 neither ran on a PR: a `:feature:* -> :feature:*` edge, or an `androidx`
+      # artifact on `:core:domain`'s classpath, merged green. Unqualified for the same reason as
+      # `testDebugUnitTest` below — `moduleBoundary` resolves in every Android library and
+      # `androidFreeClasspath` in every pure JVM module, including ones added later. First, not
+      # last: they resolve dependencies and compile nothing, so a forbidden edge fails in seconds.
+      gradle(tasks: ["moduleBoundary", "androidFreeClasspath"])
       # `testDebugUnitTest` and `lintDebug` across *every* module, not just `:app`.
       #
       # Until PR 22 of #551 this lane ran `:app:testDebugUnitTest` and `:app:lintDebug`, which was
