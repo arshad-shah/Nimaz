@@ -38,7 +38,12 @@ class HttpAyahAudioDownloaderTest {
      * URL to fetch. A latch rather than a `Thread.sleep`: the slow server waits exactly as long as
      * the test needs it to, and not a fixed three seconds more.
      */
-    private fun serveOnce(body: ByteArray, hold: CountDownLatch? = null): Pair<String, ServerSocket> {
+    private fun serveOnce(
+        body: ByteArray,
+        hold: CountDownLatch? = null,
+        /** The length the headers claim; a server that dies mid-body claims more than it sends. */
+        declaredLength: Int = body.size,
+    ): Pair<String, ServerSocket> {
         val server = ServerSocket(0)
         thread(isDaemon = true) {
             runCatching {
@@ -47,7 +52,7 @@ class HttpAyahAudioDownloaderTest {
                     hold?.await(10, TimeUnit.SECONDS)
                     socket.getOutputStream().apply {
                         write(
-                            ("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\n\r\n")
+                            ("HTTP/1.1 200 OK\r\nContent-Length: $declaredLength\r\n\r\n")
                                 .toByteArray()
                         )
                         write(body)
@@ -83,6 +88,19 @@ class HttpAyahAudioDownloaderTest {
         server.close()
 
         assertThat(destination.length()).isEqualTo(40_000L)
+    }
+
+    @Test
+    fun `a body cut short of its Content-Length is a failure, not a short file`() {
+        // The connection dropping mid-ayah reads as an ordinary end of stream. Was: the loop took
+        // that for the end of the file, and a cut-off verse was cached as if it were whole (#701).
+        val (url, server) = serveOnce(ByteArray(1_000), declaredLength = 4_096)
+        val destination = File(tempFolder.root, "short.mp3")
+
+        val failure = runCatching { runBlocking { downloader.download(url, destination) } }.exceptionOrNull()
+        server.close()
+
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
     }
 
     @Test

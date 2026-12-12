@@ -25,6 +25,7 @@ import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -141,6 +142,35 @@ class QuranReaderPositionTest {
                 verses.map { if (it.ayahNumber == 40) it.copy(isBookmarked = true) else it },
             ),
         )
+        composeRule.waitForIdle()
+
+        assertThat(lastPosition().ayah).isEqualTo(40)
+    }
+
+    // ---- #702 ----
+
+    @Test
+    fun `a recreation keeps the verse list where the reader left it`() {
+        // Coming back from Tafseer or Settings, or rotating, rebuilds the reader. Was: the
+        // page-view effect ran on that first composition as though Mushaf view had just been
+        // left, and "restored" a list position that had never been saved — the top of the surah.
+        readerState.value = QuranReaderUiState(
+            isLoading = false,
+            readingMode = ReadingMode.SURAH,
+            surahWithAyahs = SurahWithAyahs(baqarah, verses),
+        )
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            androidx.compose.material3.MaterialTheme {
+                QuranReaderScreen(surahNumber = 2, onNavigateBack = {}, viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+        list().performScrollToIndex(40) // banner + 39 verses: verse 40 at the top
+        composeRule.waitForIdle()
+        assertThat(lastPosition().ayah).isEqualTo(40)
+
+        restoration.emulateSavedInstanceStateRestore()
         composeRule.waitForIdle()
 
         assertThat(lastPosition().ayah).isEqualTo(40)

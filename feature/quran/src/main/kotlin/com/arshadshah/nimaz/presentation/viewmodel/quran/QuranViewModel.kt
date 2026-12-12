@@ -198,12 +198,14 @@ class QuranViewModel @Inject constructor(
     fun onEvent(event: QuranEvent) {
         when (event) {
             is QuranEvent.LoadSurah -> {
+                if (isLiveTarget(ReaderTarget.Surah(event.surahNumber))) return
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_surah")
                 loadSurah(event.surahNumber)
             }
             // Only `LoadSurah` was logged, so the reader's usage read as "everyone browses by
             // surah" — which is what you see when the other two ways in are not counted.
             is QuranEvent.LoadJuz -> {
+                if (isLiveTarget(ReaderTarget.Juz(event.juzNumber))) return
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_juz")
                 loadJuz(event.juzNumber)
             }
@@ -790,6 +792,19 @@ class QuranViewModel @Inject constructor(
                 }
         }
     }
+
+    /**
+     * Whether [target] is already what the reader shows, with its collector still running.
+     *
+     * The reader screen dispatches its load from a `LaunchedEffect`, which runs again on every
+     * new composition — back from Tafseer or Settings, a rotation — while this ViewModel lives
+     * on. Reloading then threw the surah away, swapped the list for a spinner and lost the
+     * scroll position (#702). Only the *event* is guarded: a settings change re-issues the load
+     * through [loadSurah]/[loadJuz] directly, and must. A page view that took over the reader
+     * changed the target and cancelled the collector, so leaving it still reloads.
+     */
+    private fun isLiveTarget(target: ReaderTarget): Boolean =
+        readerTarget == target && contentJob?.isActive == true
 
     private fun loadSurah(surahNumber: Int) {
         readerTarget = ReaderTarget.Surah(surahNumber)

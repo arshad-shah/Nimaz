@@ -232,8 +232,16 @@ fun QuranReaderScreen(
         }
     }
 
-    // Save position when entering page view, restore data when leaving
+    // Save position when entering page view, restore data when leaving.
+    //
+    // Only on a real toggle. A LaunchedEffect also runs on every new composition — back from
+    // Tafseer or Settings, a rotation — and usePageView is restored as false there, so this used
+    // to take each of those for "just left Mushaf view": it reloaded the surah and then
+    // "restored" a list position never saved, throwing the reader to the top (#702).
+    var lastPageView by rememberSaveable { mutableStateOf(usePageView) }
     LaunchedEffect(usePageView) {
+        if (usePageView == lastPageView) return@LaunchedEffect
+        lastPageView = usePageView
         if (usePageView) {
             savedListIndex = listState.firstVisibleItemIndex
             savedListOffset = listState.firstVisibleItemScrollOffset

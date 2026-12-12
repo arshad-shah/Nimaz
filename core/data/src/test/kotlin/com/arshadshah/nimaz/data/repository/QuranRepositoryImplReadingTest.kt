@@ -64,7 +64,7 @@ class QuranRepositoryImplReadingTest {
         readingProgressDao = mockk(relaxed = true)
         searchIndex = mockk(relaxed = true)
         coEvery { searchIndex.isAvailable() } returns false
-        coEvery { bookmarkDao.bookmarkedIds(BookmarkKind.AYAH) } returns emptyList()
+        every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns flowOf(emptyList())
         every { quranDao.getAllSurahs() } returns flowOf(listOf(surahEntity()))
         repository = QuranRepositoryImpl(quranDao, bookmarkDao, readingProgressDao, searchIndex)
     }
@@ -257,7 +257,7 @@ class QuranRepositoryImplReadingTest {
     fun `a bookmarked verse is marked bookmarked when read through a juz`() = runTest {
         every { quranDao.getAyahsWithTextByJuz(1) } returns
             flowOf(listOf(ayah(id = 1), ayah(id = 2)))
-        coEvery { bookmarkDao.bookmarkedIds(BookmarkKind.AYAH) } returns listOf(2)
+        every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns flowOf(listOf(2))
 
         val verses = repository.getAyahsByJuz(1, translatorId = null).first()
 
@@ -380,7 +380,7 @@ class QuranRepositoryImplReadingTest {
         every {
             quranDao.getTranslationsForAyahs(listOf(1, 2), QuranTranslation.DEFAULT.id)
         } returns flowOf(listOf(translationRow(1, "In the name of God")))
-        coEvery { bookmarkDao.bookmarkedIds(BookmarkKind.AYAH) } returns listOf(2)
+        every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns flowOf(listOf(2))
 
         val opened = repository.getSurahWithAyahs(1, QuranTranslation.DEFAULT.id).first()!!
 

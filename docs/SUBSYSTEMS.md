@@ -285,6 +285,16 @@ Both details are load-bearing and both replaced something broken:
 - The old shape was `chunked(5)` followed by `jobs.forEach { it.join() }`, a barrier that
   waited for the slowest file in each group of five before starting the next, so one slow
   connection idled four others. The semaphore keeps five in flight throughout.
+- **A cached ayah file exists only when it is whole** (#701). The transfer writes to
+  `ayah_N.mp3.part` and `downloadFileSilent` renames it into place after the last byte; a
+  `finally` deletes the `.part` on every exit, cancellation included. Writing straight into
+  `ayah_N.mp3` meant cancelling — the normal path: changing surah, pressing stop — left a
+  cut-off file that the "already cached" check (`exists() && length() > 0`) accepted for good,
+  so that verse played truncated until the app's data was cleared. A body cut short of its
+  `Content-Length` is already an `IOException` from `HttpURLConnection`
+  (`HttpAyahAudioDownloaderTest` pins it), so the rename is reached only by a complete file.
+  Files truncated by older builds cannot be told apart from whole ones offline and are not
+  repaired.
 
 **Position tracking.** `startPositionTracking` republishes position every
 `POSITION_TICK_MS` (400 ms) and **only while `_audioState` has collectors**. It previously

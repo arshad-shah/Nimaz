@@ -108,6 +108,25 @@ class BookmarkDaoTest {
     }
 
     @Test
+    fun `the observed bookmarked ids follow writes, and a favourite alone is not one`() = runTest {
+        // The verse flows combine with this (#703), so it has to be the same set the one-shot
+        // query gives — bookmarked rows of the kind, not every row the verse has.
+        assertThat(dao.observeBookmarkedIds(BookmarkKind.AYAH).first()).isEmpty()
+
+        dao.upsertAll(
+            listOf(
+                bookmark(targetId = 1),
+                bookmark(targetId = 2, bookmarked = false, favourite = true),
+                bookmark(kind = BookmarkKind.HADITH, targetId = 3),
+            )
+        )
+        assertThat(dao.observeBookmarkedIds(BookmarkKind.AYAH).first()).containsExactly(1)
+
+        dao.delete(BookmarkKind.AYAH, 1)
+        assertThat(dao.observeBookmarkedIds(BookmarkKind.AYAH).first()).isEmpty()
+    }
+
+    @Test
     fun `deleting one kind's mark leaves the other kind's alone`() = runTest {
         dao.upsertAll(
             listOf(

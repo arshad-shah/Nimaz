@@ -227,4 +227,82 @@ class QuranViewModelPageLoadTest {
             assertThat(state.mushafScript).isEqualTo(MushafScript.INDOPAK_16)
             assertThat(state.pageCache.keys).containsExactly(expected)
         }
+
+    // ---- #702: the reader re-issuing its load on every composition ----
+
+    private var surahLoads = 0
+    private var juzLoads = 0
+
+    /** Never-completing, like the Room flows they stand in for: a live collector stays live. */
+    private fun countLoads() {
+        every { useCases.getSurahWithAyahs(any(), any()) } answers {
+            surahLoads++
+            MutableStateFlow(io.mockk.mockk<com.arshadshah.nimaz.domain.model.SurahWithAyahs>(relaxed = true))
+        }
+        every { useCases.getAyahsByJuz(any(), any()) } answers {
+            juzLoads++
+            MutableStateFlow(listOf(ayahOnPage(1)))
+        }
+    }
+
+    @Test
+    fun `a repeated LoadSurah for the surah already loaded does not reload it`() = runTest(dispatcher) {
+        countLoads()
+        val viewModel = viewModel()
+        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        advanceUntilIdle()
+
+        // The reader coming back from Tafseer, or rotating, dispatches this again. Was: the
+        // loaded surah was thrown away, the spinner replaced the list, and it loaded afresh.
+        viewModel.onEvent(QuranEvent.LoadSurah(2))
+
+        assertThat(viewModel.readerState.value.isLoading).isFalse()
+        assertThat(viewModel.readerState.value.surahWithAyahs).isNotNull()
+        advanceUntilIdle()
+        assertThat(surahLoads).isEqualTo(1)
+    }
+
+    @Test
+    fun `a repeated LoadJuz for the juz already loaded does not reload it`() = runTest(dispatcher) {
+        countLoads()
+        val viewModel = viewModel()
+        viewModel.onEvent(QuranEvent.LoadJuz(3))
+        advanceUntilIdle()
+
+        viewModel.onEvent(QuranEvent.LoadJuz(3))
+        advanceUntilIdle()
+
+        assertThat(juzLoads).isEqualTo(1)
+    }
+
+    @Test
+    fun `LoadSurah after Mushaf pages took over the reader loads the surah again`() = runTest(dispatcher) {
+        countLoads()
+        val viewModel = viewModel()
+        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        advanceUntilIdle()
+
+        // Page view makes a page the reader's target and stops the surah's collector, so
+        // leaving it needs the reload this guard must not swallow.
+        viewModel.onEvent(QuranEvent.LoadPage(4))
+        advanceUntilIdle()
+        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        advanceUntilIdle()
+
+        assertThat(surahLoads).isEqualTo(2)
+        assertThat(viewModel.readerState.value.readingMode).isEqualTo(ReadingMode.SURAH)
+    }
+
+    @Test
+    fun `a different surah still loads`() = runTest(dispatcher) {
+        countLoads()
+        val viewModel = viewModel()
+        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        advanceUntilIdle()
+
+        viewModel.onEvent(QuranEvent.LoadSurah(3))
+        advanceUntilIdle()
+
+        assertThat(surahLoads).isEqualTo(2)
+    }
 }

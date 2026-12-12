@@ -86,6 +86,14 @@ class QuranAudioManagerDownloadTest {
         }
     }
 
+    /** Writes the first bytes of the file, then stalls until cancelled — a cut-off transfer. */
+    private class TruncatingDownloader : AyahAudioDownloader {
+        override suspend fun download(url: String, destination: File) {
+            destination.writeBytes(ByteArray(4))
+            CompletableDeferred<Unit>().await()
+        }
+    }
+
     /** Nothing follows the surah under test — the download path never reaches the advance. */
     private object NoNextSurah : NextSurahPlaylistSource {
         override suspend fun playlistFor(surahNumber: Int): NextSurahPlaylistSource.SurahPlaylist? =
@@ -171,5 +179,27 @@ class QuranAudioManagerDownloadTest {
         assertThat(downloader.completed.get()).isEqualTo(3)
         assertThat(manager.audioState.value.isDownloading).isFalse()
         assertThat(manager.audioState.value.downloadProgress).isEqualTo(1f)
+    }
+
+    @Test
+    fun `a download cancelled mid-file is not cached as a whole ayah`() = runTest(dispatcher) {
+        // Cancelling is the normal path — changing surah, pressing stop. Was: the transfer wrote
+        // straight into the cache file and the cancel left the stub there, which every later
+        // pass took for a finished download, so that verse played cut off for good (#701).
+        val stalled = QuranAudioManager(context, TruncatingDownloader(), dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
+        val job = launch { stalled.downloadAllAyahs(playlist(1)) }
+        advanceTimeBy(100)
+        job.cancel()
+        advanceUntilIdle()
+
+        val downloader = SlowDownloader(millis = 10)
+        val manager = QuranAudioManager(context, downloader, dispatcher, NoNextSurah, TestScope(dispatcher), dispatcher)
+        val files = manager.downloadAllAyahs(playlist(1))
+        advanceUntilIdle()
+
+        assertThat(downloader.completed.get()).isEqualTo(1)
+        assertThat(files.single().length()).isEqualTo(16L)
+        // And the partial transfer left nothing beside it.
+        assertThat(files.single().parentFile!!.listFiles()!!.map { it.name }).containsExactly(files.single().name)
     }
 }
