@@ -62,7 +62,7 @@ class KhatamEditFormTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = KhatamViewModel(useCases, quranUseCases, GetTodaysPortion(), FakeStringProvider(), RecordingTelemetry())
+    private fun viewModel() = KhatamViewModel(useCases, quranUseCases, GetTodaysPortion(), io.mockk.mockk(relaxed = true), FakeStringProvider(), RecordingTelemetry())
 
     @Test
     fun `typing during the load survives it`() = runTest {

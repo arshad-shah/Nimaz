@@ -53,6 +53,7 @@ class KhatamViewModelTest {
             khatamUseCases = khatamUseCases,
             quranUseCases = quranUseCases,
             getTodaysPortion = getTodaysPortion,
+            khatamReminder = io.mockk.mockk(relaxed = true),
             strings = strings,
             telemetry = telemetry,
         )

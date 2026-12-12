@@ -17,6 +17,10 @@ data class Khatam(
     val isActive: Boolean = false,
     val dailyTarget: Int = 20,
     val deadline: Long? = null,
+    /**
+     * Stored and synced, but **not** what schedules anything. The reminder is one global
+     * preference, `KhatamReminderSettings`, which fires for whichever khatam is active (#700).
+     */
     val reminderEnabled: Boolean = false,
     val reminderTime: String? = null,
     val totalAyahsRead: Int = 0,
@@ -36,6 +40,9 @@ data class Khatam(
         const val TOTAL_JUZ = 30
     }
 }
+
+/** The daily khatam reminder: on or off, and its time of day as "HH:mm". */
+data class KhatamReminder(val enabled: Boolean, val time: String)
 
 enum class KhatamStatus {
     ACTIVE, COMPLETED, ABANDONED;

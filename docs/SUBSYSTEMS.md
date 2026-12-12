@@ -631,6 +631,24 @@ time, **returns without posting when no khatam is active**, and derives the day'
 alarm firing in a cold process would otherwise resolve strings in the *system* language. Settings
 live in Notification settings (toggle + 24-hour time picker).
 
+**One reminder, edited from two screens (#700).** The two preferences are their own seam,
+`KhatamReminderSettings`, and the khatam create/edit form's Reminder row edits the *same* pair
+through `KhatamReminderUseCases` — `current()` seeds the row, and `set()` stores a changed
+reminder and re-arms through `RescheduleNotificationsUseCase`, as the settings switch does. The
+form used to save its switch and time onto the khatam row (`Khatam.reminderEnabled` /
+`reminderTime`), which nothing scheduled from, so a reminder switched on there never fired. Those
+columns are still stored and synced but **read by nothing**; the reminder fires for whichever
+khatam is active. The form writes the preference only when the reader touched the row
+(`KhatamFormUiState.reminderTouched`), so a save that lands before the seed cannot switch off a
+reminder set in Settings.
+
+**It does not need prayer notifications or a location (#712).** Both of
+`scheduleTodaysPrayerNotifications`'s early returns — the master switch off, and no location —
+used to skip the khatam reminder, and the first cancelled it, so a reader who takes adhan from
+another app could switch it on and never hear it. Both now end in `armRemindersWithoutPrayers()`,
+which arms the khatam reminder and, **only if it armed one**, the midnight re-arm that makes it
+recur. Worship reminders stay behind both returns: they are computed from prayer times.
+
 **App Bundle language splits are disabled** (`android { bundle { language { enableSplit = false } } }`
 in `app/build.gradle.kts`). Settings lets the user pick an app language independently of the device
 locale (`core/common/LocaleHelper.kt`, in `:core:common`), but Play's default language splitting only delivers the

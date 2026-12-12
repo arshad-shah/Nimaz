@@ -6,6 +6,7 @@ import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
+import com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationPickerSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
 import com.arshadshah.nimaz.domain.repository.settings.MoreSettings
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface SettingsRepository :
     QuranPreferences,
+    KhatamReminderSettings,
     HadithDisplaySettings,
     DuaDisplaySettings,
     TasbihSettings,
@@ -128,12 +130,7 @@ interface SettingsRepository :
     suspend fun setFridayReminderEnabled(enabled: Boolean)
     val fridayReminderMinutes: Flow<Int>
     suspend fun setFridayReminderMinutes(minutes: Int)
-    val khatamReminderEnabled: Flow<Boolean>
-    suspend fun setKhatamReminderEnabled(enabled: Boolean)
-
-    /** Time of day for the khatam reminder, stored as "HH:mm". */
-    val khatamReminderTime: Flow<String>
-    suspend fun setKhatamReminderTime(time: String)
+    // The khatam reminder's two preferences are declared on [KhatamReminderSettings] (#700).
 
     // Extended worship reminders (Tahajjud, Witr, Suhoor, Iftar, …), keyed by
     // WorshipReminderType.key. One uniform surface for all 11 reminders. Default off.

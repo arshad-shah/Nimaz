@@ -15,6 +15,8 @@ import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.arshadshah.nimaz.domain.usecase.khatam.GetTodaysPortion
 import com.arshadshah.nimaz.domain.usecase.khatam.KhatamPortion
+import com.arshadshah.nimaz.domain.usecase.khatam.KhatamReminderUseCases
+import com.arshadshah.nimaz.domain.model.KhatamReminder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +76,8 @@ class KhatamViewModel @Inject constructor(
     // back into "Al-Kahf 18:1 → An-Nur 24:12".
     private val quranUseCases: QuranUseCases,
     private val getTodaysPortion: GetTodaysPortion,
+    /** The one global khatam reminder the form's Reminder row edits (#700). */
+    private val khatamReminder: KhatamReminderUseCases,
     private val strings: StringProvider,
     private val telemetry: Telemetry,
     /**
@@ -128,6 +132,7 @@ class KhatamViewModel @Inject constructor(
             is KhatamEvent.LoadKhatamDetail -> detailKhatamId.value = event.khatamId
             is KhatamEvent.StartCreate -> openForm(KhatamFormMode.Create) {
                 _formState.value = KhatamFormUiState()
+                seedReminder(KhatamFormMode.Create)
             }
             is KhatamEvent.StartEdit -> openForm(KhatamFormMode.Edit(event.khatamId)) {
                 startEdit(event.khatamId)
@@ -149,11 +154,13 @@ class KhatamViewModel @Inject constructor(
 
             is KhatamEvent.UpdateNotes -> _formState.update { it.copy(notes = event.notes) }
             is KhatamEvent.UpdateDeadline -> _formState.update { it.copy(deadline = event.deadline) }
-            is KhatamEvent.UpdateReminderEnabled ->
-                _formState.update { it.copy(reminderEnabled = event.enabled) }
+            is KhatamEvent.UpdateReminderEnabled -> _formState.update {
+                it.copy(reminderEnabled = event.enabled, reminderTouched = true)
+            }
 
-            is KhatamEvent.UpdateReminderTime ->
-                _formState.update { it.copy(reminderTime = event.time) }
+            is KhatamEvent.UpdateReminderTime -> _formState.update {
+                it.copy(reminderTime = event.time, reminderTouched = true)
+            }
 
             KhatamEvent.SaveKhatam -> saveKhatam()
             KhatamEvent.ConsumeSaveComplete ->
@@ -343,13 +350,14 @@ class KhatamViewModel @Inject constructor(
             mode = KhatamFormMode.Edit(khatamId),
             isLoading = true
         )
+        seedReminder(KhatamFormMode.Edit(khatamId))
         launchSafely(
             telemetry, AppAnalytics.Feature.KHATAM, "start_edit",
             // Without this, a failed read left the edit form on its spinner for good: the
             // only `isLoading = false` was inside the block, past the throw.
             onFailure = { _formState.update { it.copy(isLoading = false) } },
         ) {
-            val khatam = runCatching {
+            val khatam = runCatchingCancellable {
                 khatamUseCases.observeKhatamById(khatamId).filterNotNull().first()
             }.getOrNull()
             if (khatam == null) {
@@ -384,20 +392,29 @@ class KhatamViewModel @Inject constructor(
                     } else {
                         form.deadline
                     },
-                    reminderEnabled = if (form.reminderEnabled == blank.reminderEnabled) {
-                        khatam.reminderEnabled
-                    } else {
-                        form.reminderEnabled
-                    },
-                    reminderTime = if (form.reminderTime == blank.reminderTime) {
-                        khatam.reminderTime
-                    } else {
-                        form.reminderTime
-                    },
+                    // The reminder is not the row's: seedReminder fills it from the global
+                    // preference, which is what the alarm is armed from (#700).
                     totalAyahsRead = khatam.totalAyahsRead,
                     isActiveKhatam = khatam.isActive,
                     isLoading = false
                 )
+            }
+        }
+    }
+
+    /**
+     * Fills the form's Reminder row from the global khatam reminder — the one the alarm is armed
+     * from, and the one Settings › Notifications › Weekly shows. The khatam row's own
+     * `reminderEnabled` / `reminderTime` are never read: the form showed and saved those, so a
+     * reminder switched on here never fired (#700). A reader who has already touched the row
+     * keeps what they chose, and a form reopened as something else meanwhile is left alone.
+     */
+    private fun seedReminder(mode: KhatamFormMode) {
+        launchSafely(telemetry, AppAnalytics.Feature.KHATAM, "load_reminder") {
+            val reminder = khatamReminder.current()
+            _formState.update { form ->
+                if (form.mode != mode || form.reminderTouched) form
+                else form.copy(reminderEnabled = reminder.enabled, reminderTime = reminder.time)
             }
         }
     }
@@ -416,7 +433,7 @@ class KhatamViewModel @Inject constructor(
         _formState.update { it.copy(isSaving = true, errorRes = null) }
 
         launchSafely(telemetry, AppAnalytics.Feature.KHATAM, "save_khatam") {
-            runCatching {
+            runCatchingCancellable {
                 when (val mode = state.mode) {
                     is KhatamFormMode.Create -> {
                         val now = clock.millis()
@@ -454,6 +471,17 @@ class KhatamViewModel @Inject constructor(
                             )
                         )
                     }
+                }
+                // Only a reminder the reader changed is written. A form saved before the seed
+                // landed still holds the blank default (off), and writing that would switch off
+                // a reminder they had set in Settings.
+                if (state.reminderTouched) {
+                    khatamReminder.set(
+                        KhatamReminder(
+                            enabled = state.reminderEnabled,
+                            time = state.reminderTime ?: khatamReminder.current().time,
+                        )
+                    )
                 }
             }.onSuccess {
                 _formState.update { it.copy(isSaving = false, saveComplete = true) }

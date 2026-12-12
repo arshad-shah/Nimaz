@@ -7,6 +7,7 @@ import com.arshadshah.nimaz.domain.repository.settings.AppChromeSettings
 import com.arshadshah.nimaz.domain.repository.settings.AppSettings
 import com.arshadshah.nimaz.domain.repository.settings.DuaDisplaySettings
 import com.arshadshah.nimaz.domain.repository.settings.HadithDisplaySettings
+import com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings
 import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationPickerSettings
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
@@ -48,6 +49,10 @@ abstract class SettingsBindingsModule {
     @Binds
     @Singleton
     abstract fun bindQuranPreferences(impl: PreferencesDataStore): QuranPreferences
+
+    @Binds
+    @Singleton
+    abstract fun bindKhatamReminderSettings(impl: PreferencesDataStore): KhatamReminderSettings
 
     @Binds
     @Singleton
