@@ -10382,7 +10382,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8539,
+   "lines": 8559,
    "manifest": {
     "components": 0,
     "present": true
@@ -10427,7 +10427,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 7,
-   "lines": 1608,
+   "lines": 1612,
    "manifest": {
     "components": 0,
     "present": false

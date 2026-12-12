@@ -190,6 +190,9 @@ internal object PreferenceCodec {
      *    is a Room row id, which names a different place (or none) on another device.
      *  - **Other local row ids.** `tasbih_selected_preset` is a preset's id; a custom preset is
      *    re-keyed when it is imported, so the sender's id selects the wrong dhikr here.
+     *    `tasbih_favorites` is a set of the same ids (#709): imported, it starred the receiver's
+     *    unrelated preset that happened to hold the sender's id, and replaced the receiver's
+     *    own favourites outright.
      *  - **Per-install bookkeeping.** `notification_prefs_migration_version` records that this
      *    install ran its one-shot notification migration: a value from an older peer re-runs it
      *    over settings the person has since chosen. `tasbih_preset_seed_version` records which
@@ -208,6 +211,7 @@ internal object PreferenceCodec {
         "location_name",
         "current_location_id",
         "tasbih_selected_preset",
+        "tasbih_favorites",
         "notification_prefs_migration_version",
         "tasbih_preset_seed_version",
         "content_patch_version",
@@ -253,7 +257,7 @@ internal object PreferenceCodec {
      * the sender had. Also accepts the legacy `[a, b]` that `Set.toString()` produced before
      * [encode] existed, so a payload from an older build still lands.
      */
-    private fun decodeSet(value: String): Set<String> = when {
+    internal fun decodeSet(value: String): Set<String> = when {
         value.isEmpty() -> emptySet()
         value.startsWith("[") && value.endsWith("]") ->
             value.substring(1, value.length - 1)

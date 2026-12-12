@@ -136,6 +136,10 @@ class SyncDataImporter @Inject constructor(
         val khatamIds = importKhatams(payload.khatams)
         importKhatamAyahs(payload.khatamAyahs, khatamIds)
         importKhatamDailyLogs(payload.khatamDailyLogs, khatamIds)
+        // The stored total is what the progress card, insights and today's portion read. The
+        // ayahs are a union of both devices', so neither side's total is right any more (#698):
+        // recount every khatam this payload touched, inside the same transaction.
+        khatamIds.values.toSet().forEach { khatamDao.recalculateTotalAyahsRead(it) }
     }
 
     suspend fun importTafseerData(payload: SyncPayload) = transaction.run {
@@ -449,8 +453,15 @@ class SyncDataImporter @Inject constructor(
     private suspend fun importKhatams(incoming: List<SyncKhatam>): Map<Long, Long> {
         val existing = khatamDao.getAllKhatamsSync().associateBy { it.createdAt }
         val localIdBySenderId = mutableMapOf<Long, Long>()
+        // At most one khatam is active (#698) — the invariant `setActiveKhatam` keeps, and the
+        // one every `is_active = 1 LIMIT 1` reader assumes. Which one is the receiver's choice:
+        // a khatam already here keeps its own flag, and the sender's active khatam is taken
+        // only when nothing here is active, and only the first one.
+        var hasActive = existing.values.any { it.isActive }
         for (item in incoming) {
             val local = existing[item.createdAt]
+            val activate = item.isActive && !hasActive
+            if (activate) hasActive = true
             val entity = KhatamEntity(
                 // 0 lets Room assign; never reuse the sender's id, which may already belong
                 // to a different khatam here.
@@ -458,7 +469,7 @@ class SyncDataImporter @Inject constructor(
                 name = item.name,
                 notes = item.notes,
                 status = item.status,
-                isActive = item.isActive,
+                isActive = (local?.isActive ?: false) || activate,
                 dailyTarget = item.dailyTarget,
                 deadline = item.deadline,
                 reminderEnabled = item.reminderEnabled,
@@ -710,7 +721,8 @@ class SyncDataImporter @Inject constructor(
             .associateBy { it.targetId to it.date }
         for (item in incoming) {
             val local = existing[item.duaId to item.date]
-            if (local == null || item.createdAt > local.updatedAt) {
+            // Last count wins (#697). `createdAt` is the day's first count and never moves.
+            if (local == null || item.updatedAt > local.updatedAt) {
                 progressDao.upsert(
                     ProgressEntity(
                         kind = ProgressKind.DUA,
@@ -720,7 +732,7 @@ class SyncDataImporter @Inject constructor(
                         total = item.targetCount,
                         isCompleted = item.isCompleted,
                         createdAt = item.createdAt,
-                        updatedAt = item.createdAt
+                        updatedAt = item.updatedAt
                     )
                 )
             }

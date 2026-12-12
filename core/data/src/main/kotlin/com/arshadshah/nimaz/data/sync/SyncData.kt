@@ -87,7 +87,14 @@ data class SyncDuaProgress(
     val completedCount: Int,
     val targetCount: Int,
     val isCompleted: Boolean,
-    val createdAt: Long
+    /** The first count of that dua on that day. Never moves after the row is created. */
+    val createdAt: Long,
+    /**
+     * The last count (#697). The merge is gated on this: [createdAt] never moves, so a dua
+     * counted again after the first sync never re-synced. Defaulted so a payload from a build
+     * that did not send it still decodes, treating the row as last touched when it was created.
+     */
+    val updatedAt: Long = createdAt,
 )
 
 // --- Qaida (Arabic letter learning progress) ---
