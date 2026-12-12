@@ -10524,7 +10524,7 @@
    "dir": "core/database",
    "kind": "core",
    "ktFiles": 47,
-   "lines": 6582,
+   "lines": 6590,
    "manifest": {
     "components": 0,
     "present": false
@@ -10569,7 +10569,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 139,
-   "lines": 13488,
+   "lines": 13497,
    "manifest": {
     "components": 0,
     "present": false
@@ -10894,7 +10894,7 @@
    "dir": "feature/widget",
    "kind": "feature",
    "ktFiles": 39,
-   "lines": 3749,
+   "lines": 3752,
    "manifest": {
     "components": 7,
     "present": true

@@ -265,8 +265,10 @@ internal fun togglePrayerStatus(context: Context, prayerName: PrayerName) {
 
             val todayEpoch = LocalDate.now().toUtcMidnightMillis()
             val current = prayerRepository.getPrayerRecord(todayEpoch, prayerName)
+            // A ticked prayer unticks, whether it was logged on time or late: a Late Fajr shows
+            // ticked (#699), so a tap on it must clear it, not quietly rewrite it as on time.
             val newStatus =
-                if (current?.status == PrayerStatus.PRAYED) PrayerStatus.NOT_PRAYED
+                if (current?.status?.countsAsPrayed == true) PrayerStatus.NOT_PRAYED
                 else PrayerStatus.PRAYED
             val prayedAt =
                 if (newStatus == PrayerStatus.PRAYED) System.currentTimeMillis() else null

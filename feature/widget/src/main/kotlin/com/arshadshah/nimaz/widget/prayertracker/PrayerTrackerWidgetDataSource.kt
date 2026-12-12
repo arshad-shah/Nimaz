@@ -48,7 +48,7 @@ class PrayerTrackerWidgetDataSource @Inject constructor(
 
         // One source for both the per-prayer flags and the count. Deriving the count from the
         // same list is what stops "3 of 5" disagreeing with the five ticks beside it.
-        val prayed = PRAYER_KEYS.associateWith { statuses[it] == PrayerStatus.PRAYED }
+        val prayed = PRAYER_KEYS.associateWith { statuses[it]?.countsAsPrayed == true }
 
         return PrayerTrackerData(
             // The locale's own short weekday ("Mo." in German), not the enum name cut to three
@@ -78,8 +78,9 @@ class PrayerTrackerWidgetDataSource @Inject constructor(
          * includes `SUNRISE`, which is a time rather than a prayer and would make the widget read
          * "3 of 6".
          *
-         * Anything other than [PrayerStatus.PRAYED] — missed, qada, pending, late — counts as not
-         * prayed, which is why the comparison is equality rather than its negation.
+         * A prayer is ticked when its status [PrayerStatus.countsAsPrayed] (on time or late), the
+         * one rule the stats and the nightly summary use too; missed, qada, pending and no row at
+         * all are unticked (#699).
          */
         val PRAYER_KEYS = listOf(FAJR, DHUHR, ASR, MAGHRIB, ISHA)
     }
