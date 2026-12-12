@@ -284,7 +284,10 @@ private fun KhatamFormContent(
                 top = contentPadding.calculateTopPadding() + NimazSpacing.Small,
                 bottom = NimazSpacing.ExtraLarge,
             ),
-            verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
+            // A field's label belongs to the field below it, so the gap *between* fields has to
+            // be wider than the 8dp label-to-field gap inside one. At 8dp each label sat as close
+            // to the field above as to its own, and the intro ran into "Khatam Name" (#781).
+            verticalArrangement = Arrangement.spacedBy(NimazSpacing.ExtraLarge),
         ) {
             if (!state.isEdit) {
                 item(key = "introduction") {

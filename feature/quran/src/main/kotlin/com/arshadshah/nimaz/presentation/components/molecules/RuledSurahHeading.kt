@@ -31,7 +31,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
  * a scalloped shamsa medallion and a bud finial. That ornament is a manuscript object and it is
  * beautiful, but it is a *card* sitting on a page that is trying to be paper: it pins the brand
  * ramps regardless of theme, so on a cream ground it lands as a dark plaque with the surah's
- * English name and a "Meccan" badge — chrome, in the middle of the text block.
+ * English name and a "Makkah" badge — chrome, in the middle of the text block.
  *
  * A printed mushaf does none of that. It rules the heading, sets the surah's name in Arabic
  * between the rules, and prints the Basmala on its own line beneath. Everything here is drawn

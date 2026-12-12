@@ -225,9 +225,43 @@ class PrayerTrackerScreenTest {
         composeRule.onNodeWithText(bannerText(5)).assertExists()
     }
 
+    /**
+     * A fresh install has no records at all, and the week before it is not the user's to account
+     * for — the app did not exist on the device. It opened on "35 prayers from the past week have
+     * no record" minutes after onboarding (#766).
+     */
+    @Test
+    fun `a user who has never recorded a prayer is offered no review`() {
+        historyState.value = historyState.value.copy(records = emptyList())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `the review reaches back only as far as the first recorded prayer`() {
+        // Tracking began three days ago with a Fajr; nothing since. The days before it are
+        // not unrecorded, they predate tracking: 4 that day + 5 + 5 = 14, not 34.
+        val firstDay = today.minusDays(3)
+        historyState.value = historyState.value.copy(
+            records = listOf(record(firstDay, PrayerName.FAJR, PrayerStatus.PRAYED)),
+        )
+        setContent()
+
+        composeRule.onNodeWithText(bannerText(14)).assertExists()
+        composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
+        assertThat(events).contains(
+            PrayerTrackerEvent.ConfirmUnrecordedAsMissed(from = firstDay, to = today.minusDays(1))
+        )
+    }
+
     @Test
     fun `confirming the review asks for the seven days behind today, not today itself`() {
-        historyState.value = historyState.value.copy(records = emptyList())
+        // Tracking began before the window, so the whole week is the user's to review.
+        historyState.value = historyState.value.copy(
+            records = listOf(record(today.minusDays(8), PrayerName.FAJR, PrayerStatus.PRAYED)),
+        )
         setContent()
 
         composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
@@ -240,6 +274,33 @@ class PrayerTrackerScreenTest {
                 to = today.minusDays(1),
             )
         )
+    }
+
+    /**
+     * Once Isha's time has gone, "Day complete" read as *you finished the day* — under "1 of 5
+     * recorded" (#767). The times having passed and the day being done are different claims.
+     */
+    @Test
+    fun `a day whose times have passed is complete only when all five are recorded`() {
+        trackerState.value = trackerState.value.copy(prayerTimes = times(today))
+        historyState.value = historyState.value.copy(
+            records = fullyLoggedWeek() + record(today, PrayerName.FAJR, PrayerStatus.LATE),
+        )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_day_times_passed)).assertExists()
+        composeRule.onNodeWithText(string(R.string.prayer_day_complete)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a day with all five recorded is complete`() {
+        trackerState.value = trackerState.value.copy(prayerTimes = times(today))
+        historyState.value = historyState.value.copy(
+            records = fullyLoggedWeek() + wholeDay(today, PrayerStatus.PRAYED),
+        )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_day_complete)).assertExists()
     }
 
     @Test

@@ -8,8 +8,8 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_location_granted">Location Access Granted</string>
-    <string name="onboarding_notification_granted">Notifications Enabled</string>
-    <string name="onboarding_battery_granted">Battery Optimization Disabled</string>
+    <string name="onboarding_notification_granted">Prayer reminders can reach you</string>
+    <string name="onboarding_battery_granted">Alarms won’t be delayed</string>
 
     <!-- Common / Shared -->
     <string name="all">All</string>
@@ -44,6 +44,7 @@
     <!-- Home Screen -->
     <string name="next_prayer">NEXT PRAYER</string>
     <string name="at_time">at %s</string>
+    <string name="at_time_tomorrow">tomorrow at %s</string>
     <string name="todays_progress">Today\'s Progress</string>
     <string name="prayers_count_format" tools:ignore="PluralsCandidate">%1$d of %2$d prayers</string>
     <string name="fasting">Fasting</string>
@@ -187,6 +188,7 @@
     <string name="update_downloaded">Ready to install</string>
     <string name="update_up_to_date">You\'re up to date</string>
     <string name="update_check_failed">Check failed</string>
+    <string name="update_not_from_play">Not installed from Google Play</string>
     <string name="update_tap_to_check">Tap to check</string>
     <string name="developer_name">Arshad Shah</string>
     <string name="developer_role">Software Engineer at HMH, Dublin</string>
@@ -229,6 +231,7 @@
     <string name="turn_right_format">Turn right %d°</string>
     <string name="turn_left_format">Turn left %d°</string>
     <string name="compass_accuracy">Compass Accuracy</string>
+    <string name="compass_accuracy_short">Compass: %s</string>
     <string name="calibrate">Calibrate</string>
     <string name="calibrate_compass">Calibrate Compass</string>
     <string name="calibration_step_1">Hold your phone away from metal objects and magnets</string>
@@ -265,7 +268,8 @@
     <string name="names_more_subtitle">Allah, the Prophet ﷺ, and the Prophets</string>
     <string name="names_search_hint">Search all names…</string>
     <string name="names_tab_allah">Allah</string>
-    <string name="names_tab_prophet">Prophet ﷺ</string>
+    <!-- By name, not "Prophet ﷺ": beside "Prophets" the two tabs differed by a glyph (#786). -->
+    <string name="names_tab_prophet">Muhammad ﷺ</string>
     <string name="names_tab_prophets">Prophets</string>
     <string name="cd_open_favourites">Open favourites</string>
     <string name="favourites_empty_message">Tap the heart on a name to keep it here.</string>
@@ -1325,8 +1329,8 @@
     <string name="surah_subjects_browse_all_subtitle">Browse the whole index, across all 114 surahs</string>
 
     <!-- Quran topics -->
-    <string name="quran_home_browse_subjects">Subjects in the Qur\'an</string>
-    <string name="quran_home_browse_subjects_subtitle">2,512 subjects, indexed by hand</string>
+    <string name="quran_home_browse_subjects">Topics in the Qur\'an</string>
+    <string name="quran_home_browse_subjects_subtitle">2,512 topics, indexed by hand</string>
     <string name="quran_topics_title">Topics</string>
     <string name="quran_topics_subtitle">What the Qur\'an speaks about</string>
     <string name="quran_topics_search_hint">Search subjects…</string>
@@ -1384,6 +1388,7 @@
     <string name="prayer_insight_overall_desc" tools:ignore="PluralsCandidate">You\'ve completed %1$d out of %2$d prayers. Keep going!</string>
     <string name="prayer_insight_best">Best prayer: %1$s</string>
     <string name="prayer_insight_best_desc">You consistently complete %1$s at %2$d%%.</string>
+    <string name="prayer_completion_of_recorded">of recorded</string>
 
     <!-- Qada Prayers Screen -->
     <string name="qada_prayers">Qada Prayers</string>
@@ -1412,6 +1417,7 @@
     <string name="prayer_legend_not_recorded">Not recorded</string>
     <string name="prayer_next_in">%1$s in %2$s</string>
     <string name="prayer_day_complete">Day complete</string>
+    <string name="prayer_day_times_passed">All of today’s prayer times have passed</string>
     <string name="prayer_day_summary_past" tools:ignore="PluralsCandidate">Day complete · %1$d of %2$d prayed</string>
     <string name="prayer_day_upcoming">Upcoming day</string>
     <string name="prayer_day_no_schedule">Prayer times unavailable</string>

@@ -25,6 +25,7 @@
     <string name="loading">Chargement…</string>
     <string name="next_prayer">PROCHAINE PRIÈRE</string>
     <string name="at_time">à %s</string>
+    <string name="at_time_tomorrow">demain à %s</string>
     <string name="todays_progress">Progrès du jour</string>
     <string name="prayers_count_format">%1$d sur %2$d prières</string>
     <string name="fasting">Jeûne</string>
@@ -114,6 +115,7 @@
     <string name="update_downloaded">Prêt à installer</string>
     <string name="update_up_to_date">Vous êtes à jour</string>
     <string name="update_check_failed">Échec de la vérification</string>
+    <string name="update_not_from_play">Non installée depuis Google Play</string>
     <string name="update_tap_to_check">Appuyez pour vérifier</string>
     <string name="developer_name">Arshad Shah</string>
     <string name="developer_role">Ingénieur logiciel chez HMH, Dublin</string>
@@ -139,6 +141,7 @@
     <string name="turn_right_format">Tournez à droite de %d°</string>
     <string name="turn_left_format">Tournez à gauche de %d°</string>
     <string name="compass_accuracy">Précision de la boussole</string>
+    <string name="compass_accuracy_short">Boussole : %s</string>
     <string name="calibrate">Calibrer</string>
     <string name="calibrate_compass">Calibrer la boussole</string>
     <string name="calibration_step_1">Tenez votre téléphone loin des objets métalliques et des aimants</string>
@@ -167,7 +170,7 @@
     <string name="names_more_subtitle">Allah, le Prophète ﷺ et les prophètes</string>
     <string name="names_search_hint">Rechercher dans tous les noms…</string>
     <string name="names_tab_allah">Allah</string>
-    <string name="names_tab_prophet">Prophète ﷺ</string>
+    <string name="names_tab_prophet">Muhammad ﷺ</string>
     <string name="names_tab_prophets">Prophètes</string>
     <string name="cd_open_favourites">Ouvrir les favoris</string>
     <string name="favourites_empty_message">Touchez le cœur sur un nom pour le conserver ici.</string>
@@ -341,6 +344,7 @@
     <string name="prayer_legend_not_recorded">Non enregistrée</string>
     <string name="prayer_next_in">%1$s dans %2$s</string>
     <string name="prayer_day_complete">Journée terminée</string>
+    <string name="prayer_day_times_passed">Toutes les heures de prière d’aujourd’hui sont passées</string>
     <string name="prayer_day_summary_past">Journée terminée · %1$d sur %2$d effectuées</string>
     <string name="prayer_day_upcoming">Journée à venir</string>
     <string name="prayer_day_no_schedule">Horaires de prière indisponibles</string>
@@ -689,8 +693,8 @@
     <string name="onboarding_skip">Passer</string>
     <string name="onboarding_back">Retour</string>
     <string name="onboarding_location_granted">Accès à la localisation accordé</string>
-    <string name="onboarding_notification_granted">Notifications activées</string>
-    <string name="onboarding_battery_granted">Optimisation de la batterie désactivée</string>
+    <string name="onboarding_notification_granted">Les rappels de prière peuvent vous parvenir</string>
+    <string name="onboarding_battery_granted">Les alarmes ne seront pas retardées</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Téléchargements d\'Adhan</string>
@@ -997,8 +1001,8 @@
     <string name="surah_subjects_browse_all_subtitle">Parcourir tout l\'index, sur les 114 sourates</string>
 
     <!-- Thèmes du Coran -->
-    <string name="quran_home_browse_subjects">Sujets du Coran</string>
-    <string name="quran_home_browse_subjects_subtitle">2 512 sujets, indexés à la main</string>
+    <string name="quran_home_browse_subjects">Thèmes du Coran</string>
+    <string name="quran_home_browse_subjects_subtitle">2 512 thèmes, indexés à la main</string>
     <string name="quran_topics_title">Thèmes</string>
     <string name="quran_topics_subtitle">Ce dont parle le Coran</string>
     <string name="quran_topics_search_hint">Rechercher un sujet…</string>
@@ -1048,6 +1052,7 @@
     <string name="prayer_insight_overall_desc">Vous avez accompli %1$d prières sur %2$d. Continuez ainsi !</string>
     <string name="prayer_insight_best">Meilleure prière : %1$s</string>
     <string name="prayer_insight_best_desc">Vous accomplissez régulièrement %1$s à %2$d%%.</string>
+    <string name="prayer_completion_of_recorded">des enregistrées</string>
     <string name="qada_prayers">Prières Qada</string>
     <string name="qada_mark_made_up">Marquer comme rattrapée</string>
     <string name="qada_summary_subtitle">Prières manquées en attente d\'être rattrapées</string>

@@ -68,6 +68,24 @@ class HomeHeroTest {
         composeRule.onNodeWithText("at 6:12 PM").assertExists()
     }
 
+    /**
+     * After Isha the next prayer is tomorrow's Fajr, and the card sat above today's list showing
+     * today's Fajr a minute apart — "at 6:22 AM" over "Fajr 6:21 AM" read as a contradiction (#771).
+     */
+    @Test
+    fun `a next prayer after midnight says tomorrow`() {
+        composeRule.setThemedContent {
+            HomeHero(
+                hijriDate = "7 Rajab 1446",
+                gregorianDate = "Friday, January 31, 2026",
+                nextPrayer = PrayerType.FAJR,
+                nextPrayerAt = testInstant(6, 22, daysAhead = 1),
+            )
+        }
+
+        composeRule.onNodeWithText("tomorrow at 6:22 AM").assertExists()
+    }
+
     @Test
     fun `renders the countdown`() {
         composeRule.setThemedContent {
@@ -106,8 +124,8 @@ class HomeHeroTest {
 }
 
 /** A fixed wall-clock instant today, so tests read like a real day. */
-private fun testInstant(hour: Int, minute: Int): kotlin.time.Instant =
+private fun testInstant(hour: Int, minute: Int, daysAhead: Long = 0): kotlin.time.Instant =
     kotlin.time.Instant.fromEpochMilliseconds(
-        java.time.LocalDate.now().atTime(hour, minute)
+        java.time.LocalDate.now().plusDays(daysAhead).atTime(hour, minute)
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     )

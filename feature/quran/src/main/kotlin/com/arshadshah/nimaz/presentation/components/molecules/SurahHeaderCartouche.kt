@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.arshadshah.nimaz.core.ui.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -96,7 +98,7 @@ fun SurahHeaderCartouche(
 /**
  * Decorative surah header with explicit parameters.
  *
- * @param revelationType free-text label rendered in the gold badge (e.g. "Meccan")
+ * @param revelationType free-text label rendered in the gold badge (e.g. "Makkah")
  */
 @Composable
 fun SurahHeaderCartouche(
@@ -261,10 +263,18 @@ private fun BismillahRow(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-private fun RevelationType.displayLabel(): String = when (this) {
-    RevelationType.MECCAN -> "Meccan"
-    RevelationType.MEDINAN -> "Medinan"
-}
+/**
+ * The same words the surah list and Browse use ("Makkah" / "Madinah"), from resources: this was
+ * an English literal, so the reader said "Meccan" beside a list that said "Makkah", in every
+ * language (#777).
+ */
+@Composable
+private fun RevelationType.displayLabel(): String = stringResource(
+    when (this) {
+        RevelationType.MECCAN -> R.string.quran_home_makkah
+        RevelationType.MEDINAN -> R.string.quran_home_madinah
+    }
+)
 
 /* ------------------------------------------------------------------
  * Geometry lives in atoms/QuranOrnamentGeometry.kt (shared with
@@ -289,19 +299,19 @@ private fun SurahHeaderCartouchePreview() {
                 number = 1,
                 englishName = "Al-Fatiha",
                 arabicName = "الفاتحة",
-                revelationType = "Meccan",
+                revelationType = "Makkah",
             )
             SurahHeaderCartouche(
                 number = 2,
                 englishName = "Al-Baqarah",
                 arabicName = "البقرة",
-                revelationType = "Medinan",
+                revelationType = "Madinah",
             )
             SurahHeaderCartouche(
                 number = 114,
                 englishName = "An-Nas",
                 arabicName = "الناس",
-                revelationType = "Meccan",
+                revelationType = "Makkah",
                 useArabicIndicNumerals = true,
             )
         }
@@ -336,7 +346,7 @@ private fun SurahHeaderCartoucheBismillahPreview() {
             number = 2,
             englishName = "Al-Baqarah",
             arabicName = "البقرة",
-            revelationType = "Medinan",
+            revelationType = "Madinah",
             showBismillah = true,
         )
     }

@@ -25,6 +25,7 @@
     <string name="loading">Wird geladen…</string>
     <string name="next_prayer">NÄCHSTES GEBET</string>
     <string name="at_time">um %s</string>
+    <string name="at_time_tomorrow">morgen um %s</string>
     <string name="todays_progress">Heutiger Fortschritt</string>
     <string name="prayers_count_format">%1$d von %2$d Gebeten</string>
     <string name="fasting">Fasten</string>
@@ -114,6 +115,7 @@
     <string name="update_downloaded">Bereit zur Installation</string>
     <string name="update_up_to_date">Sie sind auf dem neuesten Stand</string>
     <string name="update_check_failed">Überprüfung fehlgeschlagen</string>
+    <string name="update_not_from_play">Nicht über Google Play installiert</string>
     <string name="update_tap_to_check">Tippen zum Überprüfen</string>
     <string name="developer_name">Arshad Shah</string>
     <string name="developer_role">Software Engineer bei HMH, Dublin</string>
@@ -139,6 +141,7 @@
     <string name="turn_right_format">%d° nach rechts drehen</string>
     <string name="turn_left_format">%d° nach links drehen</string>
     <string name="compass_accuracy">Kompassgenauigkeit</string>
+    <string name="compass_accuracy_short">Kompass: %s</string>
     <string name="calibrate">Kalibrieren</string>
     <string name="calibrate_compass">Kompass kalibrieren</string>
     <string name="calibration_step_1">Halten Sie Ihr Telefon fern von Metallgegenständen und Magneten</string>
@@ -167,7 +170,7 @@
     <string name="names_more_subtitle">Allah, der Prophet ﷺ und die Propheten</string>
     <string name="names_search_hint">Alle Namen durchsuchen…</string>
     <string name="names_tab_allah">Allah</string>
-    <string name="names_tab_prophet">Prophet ﷺ</string>
+    <string name="names_tab_prophet">Muhammad ﷺ</string>
     <string name="names_tab_prophets">Propheten</string>
     <string name="cd_open_favourites">Favoriten öffnen</string>
     <string name="favourites_empty_message">Tippe auf das Herz bei einem Namen, um ihn hier zu behalten.</string>
@@ -332,6 +335,7 @@
     <string name="prayer_legend_not_recorded">Nicht erfasst</string>
     <string name="prayer_next_in">%1$s in %2$s</string>
     <string name="prayer_day_complete">Tag abgeschlossen</string>
+    <string name="prayer_day_times_passed">Alle heutigen Gebetszeiten sind vorbei</string>
     <string name="prayer_day_summary_past">Tag abgeschlossen · %1$d von %2$d gebetet</string>
     <string name="prayer_day_upcoming">Bevorstehender Tag</string>
     <string name="prayer_day_no_schedule">Gebetszeiten nicht verfügbar</string>
@@ -671,8 +675,8 @@
     <string name="onboarding_skip">Überspringen</string>
     <string name="onboarding_back">Zurück</string>
     <string name="onboarding_location_granted">Standortzugriff gewährt</string>
-    <string name="onboarding_notification_granted">Benachrichtigungen aktiviert</string>
-    <string name="onboarding_battery_granted">Akkuoptimierung deaktiviert</string>
+    <string name="onboarding_notification_granted">Gebetserinnerungen können dich erreichen</string>
+    <string name="onboarding_battery_granted">Alarme werden nicht verzögert</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Adhan-Downloads</string>
@@ -1028,6 +1032,7 @@
     <string name="prayer_insight_overall_desc">Sie haben %1$d von %2$d Gebeten abgeschlossen. Weiter so!</string>
     <string name="prayer_insight_best">Bestes Gebet: %1$s</string>
     <string name="prayer_insight_best_desc">Sie schließen %1$s konstant zu %2$d%% ab.</string>
+    <string name="prayer_completion_of_recorded">der erfassten</string>
     <string name="qada_prayers">Qada-Gebete</string>
     <string name="qada_mark_made_up">Als nachgeholt markieren</string>
     <string name="qada_summary_subtitle">Versäumte Gebete, die nachgeholt werden müssen</string>

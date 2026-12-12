@@ -681,9 +681,10 @@ private fun DrawScope.drawNight(nf: Float) {
     stars.forEach { (fx, fy, r) ->
         drawCircle(Color.White.copy(alpha = 0.8f * nf), radius = r, center = Offset(w * fx, h * fy))
     }
-    // one sparkle
-    val sx = w * 0.42f
-    val sy = h * 0.62f
+    // One sparkle, in the clear sky left of the centre column. At (0.42, 0.62) it sat on the
+    // edge of Home's clock pill and read as a stray "+" glyph (#773).
+    val sx = w * 0.24f
+    val sy = h * 0.40f
     val sr = size.minDimension * 0.018f
     val sc = Color.White.copy(alpha = 0.85f * nf)
     drawLine(sc, Offset(sx - sr, sy), Offset(sx + sr, sy), strokeWidth = 1f)

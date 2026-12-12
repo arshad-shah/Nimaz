@@ -226,6 +226,13 @@ fun MonthlyPrayerTimesScreen(
 
             val today = LocalDate.now()
             val scrollbarState = rememberLazyListState()
+            // Today opens expanded, but the list opened at the 1st: on the 12th today's times were
+            // eleven rows below the fold, and the screen read as a list of dates with no times
+            // (#788). Bring today into view whenever the month on screen contains it.
+            val todayIndex = state.dayPrayerTimes.indexOfFirst { it.date == today }
+            LaunchedEffect(state.currentMonth, todayIndex) {
+                if (todayIndex >= 0) scrollbarState.scrollToItem(todayIndex)
+            }
             NimazScrollbarBox(
                 state = scrollbarState,
                 modifier = Modifier

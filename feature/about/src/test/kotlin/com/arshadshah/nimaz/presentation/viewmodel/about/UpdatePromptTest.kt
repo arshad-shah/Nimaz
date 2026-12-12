@@ -24,6 +24,16 @@ class UpdatePromptTest {
         assertThat(prompt.isBusy).isFalse()
     }
 
+    /** A sideloaded copy read "Check failed" in red on About for its whole life (#790). */
+    @Test
+    fun `an install from outside Play says so and is not an error`() {
+        val prompt = updatePrompt(UpdateState.NotFromPlay)
+
+        assertThat(prompt.label).isEqualTo(R.string.update_not_from_play)
+        assertThat(prompt.isError).isFalse()
+        assertThat(prompt.isActionable).isFalse()
+    }
+
     @Test
     fun `work in flight is not tappable`() {
         assertThat(updatePrompt(UpdateState.Checking).isBusy).isTrue()

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.viewmodel.about
 
+import androidx.compose.material.icons.filled.Info
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -52,6 +53,7 @@ fun updatePrompt(state: UpdateState): UpdatePrompt {
             is UpdateState.Downloaded -> R.string.update_downloaded
             is UpdateState.NoUpdateAvailable -> R.string.update_up_to_date
             is UpdateState.Error -> R.string.update_check_failed
+            is UpdateState.NotFromPlay -> R.string.update_not_from_play
             else -> R.string.update_tap_to_check
         },
         icon = when (state) {
@@ -59,6 +61,7 @@ fun updatePrompt(state: UpdateState): UpdatePrompt {
             is UpdateState.Downloaded -> Icons.Default.InstallMobile
             is UpdateState.NoUpdateAvailable -> Icons.Default.CheckCircle
             is UpdateState.Error -> Icons.Default.ErrorOutline
+            is UpdateState.NotFromPlay -> Icons.Default.Info
             else -> Icons.Default.Refresh
         },
         isBusy = state is UpdateState.Checking ||

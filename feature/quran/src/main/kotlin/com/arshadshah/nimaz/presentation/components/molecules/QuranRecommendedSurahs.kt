@@ -49,9 +49,11 @@ private data class SurahRecommendation(
     @StringRes val reasonRes: Int
 )
 
-/** Surahs with well-known virtues. Al-Kahf is surfaced first on Fridays. */
+/**
+ * Surahs with well-known virtues, in their everyday order. Al-Kahf is last because its card says
+ * "Friday Sunnah": [recommendedSurahOrder] brings it to the front on Fridays only.
+ */
 private val RECOMMENDATIONS = listOf(
-    SurahRecommendation(18, R.string.quran_home_reason_friday),           // Al-Kahf
     SurahRecommendation(67, R.string.quran_home_reason_before_sleep),     // Al-Mulk
     SurahRecommendation(36, R.string.quran_home_reason_heart),            // Ya-Sin
     SurahRecommendation(55, R.string.quran_home_reason_mercy),            // Ar-Rahman
@@ -59,8 +61,16 @@ private val RECOMMENDATIONS = listOf(
     SurahRecommendation(1, R.string.quran_home_reason_greatest),          // Al-Fatihah
     SurahRecommendation(112, R.string.quran_home_reason_third),           // Al-Ikhlas
     SurahRecommendation(113, R.string.quran_home_reason_refuge_evil),     // Al-Falaq
-    SurahRecommendation(114, R.string.quran_home_reason_refuge_whispers)  // An-Nas
+    SurahRecommendation(114, R.string.quran_home_reason_refuge_whispers), // An-Nas
+    SurahRecommendation(18, R.string.quran_home_reason_friday),           // Al-Kahf
 )
+
+private fun orderedRecommendations(isFriday: Boolean): List<SurahRecommendation> =
+    if (isFriday) RECOMMENDATIONS.sortedByDescending { it.surahNumber == 18 } else RECOMMENDATIONS
+
+/** The surah numbers [QuranRecommendedSurahs] shows, in order — Al-Kahf first only on Fridays. */
+internal fun recommendedSurahOrder(isFriday: Boolean): List<Int> =
+    orderedRecommendations(isFriday).map { it.surahNumber }
 
 /**
  * Horizontally scrolling row of recommended surahs with their virtue. On Fridays the
@@ -79,13 +89,7 @@ internal fun QuranRecommendedSurahs(
      */
     pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT),
 ) {
-    val ordered = remember(isFriday) {
-        if (isFriday) {
-            RECOMMENDATIONS.sortedByDescending { it.surahNumber == 18 }
-        } else {
-            RECOMMENDATIONS
-        }
-    }
+    val ordered = remember(isFriday) { orderedRecommendations(isFriday) }
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),

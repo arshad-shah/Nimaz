@@ -199,6 +199,9 @@ fun PrayerStatsScreen(
 
 // --- Insights ---
 
+/** Records a prayer needs in the period before an insight may call it the best or the weakest. */
+internal const val MIN_INSIGHT_SAMPLE = 7
+
 @Composable
 private fun InsightsSection(
     stats: com.arshadshah.nimaz.domain.model.PrayerStats,
@@ -213,21 +216,16 @@ private fun InsightsSection(
         PrayerName.ISHA to stringResource(R.string.prayer_isha)
     )
 
-    // Find weakest prayer
-    val weakest = prayerNames.minByOrNull { (prayer, _) ->
-        val prayed = stats.prayedByPrayer[prayer] ?: 0
-        val missed = stats.missedByPrayer[prayer] ?: 0
-        val total = prayed + missed
-        if (total > 0) prayed.toFloat() / total else 1f
-    }
+    fun recorded(prayer: PrayerName) =
+        (stats.prayedByPrayer[prayer] ?: 0) + (stats.missedByPrayer[prayer] ?: 0)
+    fun rate(prayer: PrayerName) = (stats.prayedByPrayer[prayer] ?: 0).toFloat() / recorded(prayer)
 
-    // Find strongest prayer
-    val strongest = prayerNames.maxByOrNull { (prayer, _) ->
-        val prayed = stats.prayedByPrayer[prayer] ?: 0
-        val missed = stats.missedByPrayer[prayer] ?: 0
-        val total = prayed + missed
-        if (total > 0) prayed.toFloat() / total else 0f
-    }
+    // Only a prayer with a week of records can be the best or the weakest. One logged Fajr made
+    // "You consistently complete Fajr at 100%" (#769) — and a prayer with no record was called
+    // the weakest at 0% before that.
+    val judged = prayerNames.filter { (prayer, _) -> recorded(prayer) >= MIN_INSIGHT_SAMPLE }
+    val weakest = judged.minByOrNull { (prayer, _) -> rate(prayer) }
+    val strongest = judged.maxByOrNull { (prayer, _) -> rate(prayer) }
 
     val totalPrayers = stats.totalPrayed + stats.totalMissed
 

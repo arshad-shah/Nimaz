@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.domain.usecase
 
+import com.arshadshah.nimaz.domain.model.VerseOfTheDayPool
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.JuzRange
 import com.arshadshah.nimaz.domain.model.QuranStructureFixture
@@ -281,6 +282,15 @@ class QuranUseCasesTest {
 
         assertThat(verseOfTheDay()(epochDay = 20_000)?.id)
             .isNotEqualTo(verseOfTheDay()(epochDay = 20_001)?.id)
+    }
+
+    @Test
+    fun `every day's verse comes from the standalone pool`() = runTest {
+        coEvery { repository.getAyahById(any()) } answers { ayah(firstArg()) }
+
+        (0L until 400L).forEach { day ->
+            assertThat(VerseOfTheDayPool.ayahIds).contains(verseOfTheDay()(epochDay = day)?.id)
+        }
     }
 
     @Test

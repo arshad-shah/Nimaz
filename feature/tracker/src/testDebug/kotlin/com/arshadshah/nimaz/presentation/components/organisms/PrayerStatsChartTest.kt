@@ -82,10 +82,10 @@ class PrayerStatsChartTest {
             )
         }
 
-        // Legend renders "$label: $value" and donut center renders "Completed"
+        // Legend renders "$label: $value"; the donut centre says what it measures — "of recorded" (#768)
         composeRule.onNodeWithText("Prayed: 120").assertExists()
         composeRule.onNodeWithText("Missed: 30").assertExists()
-        composeRule.onNodeWithText("Completed").assertExists()
+        composeRule.onNodeWithText("of recorded").assertExists()
     }
 
     @Test

@@ -35,6 +35,13 @@ sealed interface UpdateState {
     data object Downloading : UpdateState
     data class Downloaded(val completeUpdate: () -> Unit) : UpdateState
     data object NoUpdateAvailable : UpdateState
+
+    /**
+     * This copy was not installed from Google Play (a sideload, a debug build, another store), so
+     * Play cannot update it. Not a failure — it was reported as one, and About's row read
+     * "Check failed" permanently on every such install.
+     */
+    data object NotFromPlay : UpdateState
     data class Error(val message: String) : UpdateState
 }
 

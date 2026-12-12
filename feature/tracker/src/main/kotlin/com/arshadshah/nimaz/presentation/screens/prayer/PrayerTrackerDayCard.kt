@@ -234,7 +234,10 @@ private fun DayLede(
                 times?.timeFor(prayer)?.takeIf { it.isAfter(now) }?.let { prayer to it }
             }
             if (next == null) {
-                stringResource(R.string.prayer_day_complete)
+                // Every time has passed, which is not the same as the day being done: "Day
+                // complete" under "1 of 5 recorded" read as praise for a day mostly unlogged.
+                if (doneCount >= TRACKED_PRAYERS.size) stringResource(R.string.prayer_day_complete)
+                else stringResource(R.string.prayer_day_times_passed)
             } else {
                 val (prayer, at) = next
                 val duration = countdownText(

@@ -13,10 +13,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.arshadshah.nimaz.core.common.CountdownParts
 import com.arshadshah.nimaz.core.common.EventProximity
+import com.arshadshah.nimaz.core.common.countdownOf
 import com.arshadshah.nimaz.core.common.countdownTo
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Instant
@@ -172,16 +174,19 @@ fun rememberCountdownTo(
     target: Instant,
     fineGrainedWithin: Duration = EventProximity.IMMINENT_THRESHOLD,
 ): State<CountdownParts> {
-    // Coarse read first — on its own this invalidates only once a minute.
-    val coarse by rememberNow(TickResolution.MINUTES)
-    val needsSeconds = (target - coarse) <= fineGrainedWithin
-    val nowState = rememberNow(
-        if (needsSeconds) TickResolution.SECONDS else TickResolution.MINUTES
-    )
-    // Keyed on `nowState` as well as `target`: flipping resolution hands back a
-    // different State instance, and the derivation must follow it.
-    return remember(target, nowState) {
-        derivedStateOf { countdownTo(target, nowState.value) }
+    // Read at seconds, published at minutes. The remaining whole minutes change on the *target's*
+    // seconds, not on the wall clock's :00 — and a minute ticker also truncated *now* down to :00,
+    // which made the remaining time up to 59 s too long. Home's bar said "in 10 h 48 m" over a
+    // card reading "10 h 47 m 4 s" for the same prayer. Deriving from the seconds source and
+    // flooring the *remaining* time is exact, and `derivedStateOf` still only publishes when the
+    // value changes: once a minute far out, every second within [fineGrainedWithin].
+    val nowState = rememberNow(TickResolution.SECONDS)
+    return remember(target, nowState, fineGrainedWithin) {
+        derivedStateOf {
+            val remaining = target - nowState.value
+            if (remaining <= fineGrainedWithin) countdownTo(target, nowState.value)
+            else countdownOf(remaining.inWholeMinutes.minutes)
+        }
     }
 }
 

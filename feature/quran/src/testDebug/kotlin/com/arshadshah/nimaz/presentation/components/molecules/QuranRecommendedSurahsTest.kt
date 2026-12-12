@@ -68,4 +68,19 @@ class QuranRecommendedSurahsTest {
         composeRule.onNodeWithContentDescription("Al-Kahf, surah 18, Friday Sunnah").performClick()
         assertThat(clicked).isEqualTo(18)
     }
+
+    /**
+     * Al-Kahf's virtue is for Friday, and the card says so. It was already first in the list, so
+     * "move it to the front on Fridays" was a no-op and every day of the week opened on
+     * "Friday Sunnah" (#775).
+     */
+    @Test
+    fun `Al-Kahf leads on Friday and not on any other day`() {
+        assertThat(recommendedSurahOrder(isFriday = true).first()).isEqualTo(18)
+        assertThat(recommendedSurahOrder(isFriday = false).first()).isNotEqualTo(18)
+        // Moved, not dropped: it is still worth reading on a Saturday.
+        assertThat(recommendedSurahOrder(isFriday = false)).contains(18)
+        assertThat(recommendedSurahOrder(isFriday = false))
+            .containsExactlyElementsIn(recommendedSurahOrder(isFriday = true))
+    }
 }
