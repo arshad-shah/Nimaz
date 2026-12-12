@@ -139,43 +139,4 @@ class QuranPageGridTest {
         assertThat(page1.ayahCount).isGreaterThan(7)
     }
 
-    @Test
-    fun `computeJuzHeaderIndices places juz 1 at index 0 with no surah map`() {
-        val indices = computeJuzHeaderIndices(emptyMap())
-
-        assertThat(indices[1]).isEqualTo(0)
-        // 30 juz headers are computed.
-        assertThat(indices).hasSize(30)
-        // Indices are strictly increasing across juz.
-        assertThat(indices[2]!!).isGreaterThan(indices[1]!!)
-        assertThat(indices[30]!!).isGreaterThan(indices[2]!!)
-    }
-
-    @Test
-    fun `computeJuzHeaderIndices follows the active edition's juz spans`() {
-        val pagination = paginationOf(300)
-        // Every page badged, so each page is its own item and the indices track page counts.
-        val allBadged = (1..300).associateWith { listOf("S$it") }
-
-        val indices = computeJuzHeaderIndices(allBadged, pagination)
-
-        assertThat(indices).hasSize(30)
-        assertThat(indices[1]).isEqualTo(0)
-        // Juz 2's header sits after juz 1's header plus one item per page of juz 1.
-        assertThat(indices[2]).isEqualTo(1 + pagination.juzPages(1).count())
-        // The whole list is 30 headers plus one item per page of the edition.
-        val lastJuzItems = pagination.juzPages(30).count()
-        assertThat(indices[30]!! + 1 + lastJuzItems).isEqualTo(30 + 300)
-    }
-
-    @Test
-    fun `computeJuzHeaderIndices shifts later headers when pages carry badges`() {
-        val withBadges = computeJuzHeaderIndices(mapOf(1 to listOf("Al-Fatihah")))
-        val withoutBadges = computeJuzHeaderIndices(emptyMap())
-
-        assertThat(withBadges[1]).isEqualTo(0)
-        // A badged page in Juz 1 splits a compact grid into extra items,
-        // pushing Juz 2's header to a higher index than the no-badge case.
-        assertThat(withBadges[2]!!).isAtLeast(withoutBadges[2]!!)
-    }
 }

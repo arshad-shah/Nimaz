@@ -197,7 +197,8 @@ design-token / illustration files (see below).
   palette usages map to `NimazColors.PrayerColors.*`.
 - [ ] **Accepted (not scattered screen literals) — leave unless a redesign touches them:**
   `tasbih/BeadDesign.kt` and `tasbih/TasbihBeads.kt` (bespoke bead-style gradient palettes — this
-  *is* their design-token file) and `onboarding/OnboardingArt.kt` (illustration art). If you do
+  *is* their design-token file). (`onboarding/OnboardingArt.kt` was on this list until it was
+  deleted, unused, in #801's clean-up.) If you do
   tokenize them, add a `NimazColors.TasbihBeadStyles` group under visual review.
 
 - [x] ~~**Ad-hoc `MaterialTheme.colorScheme.*` container colours passed per card.**~~ **Resolved.**

@@ -21,28 +21,3 @@ internal enum class OnboardingIllustration(@DrawableRes val resource: Int) {
     PROGRESS(R.drawable.onboarding_progress),
     PERMISSIONS(R.drawable.onboarding_permissions),
 }
-
-@Composable
-internal fun IllustratedOnboardingBackground(
-    illustration: OnboardingIllustration,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier) {
-        Image(
-            painter = painterResource(illustration.resource),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to NimazColors.OnboardingBgTop.copy(alpha = 0.75f),
-                    0.3f to NimazColors.OnboardingBgTop.copy(alpha = 0.15f),
-                    0.65f to NimazColors.OnboardingBgTop.copy(alpha = 0.05f),
-                    1f to NimazColors.OnboardingBgTop.copy(alpha = 0.95f),
-                )
-            )
-        )
-    }
-}

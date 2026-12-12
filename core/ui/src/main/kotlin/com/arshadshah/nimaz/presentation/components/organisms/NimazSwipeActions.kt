@@ -110,6 +110,12 @@ object NimazSwipeActionsDefaults {
 
     /** How far past the tray a swipe has to travel before letting go runs the destructive action. */
     val FullSwipeThreshold = 24.dp
+
+    /**
+     * The least row height that fits a tray button with its label under it (6dp + a 48dp circle
+     * + 6dp + a label line + 6dp). Below it the tray drops the labels rather than clip them.
+     */
+    val LabelledTrayHeight = 84.dp
 }
 
 /**
@@ -230,7 +236,11 @@ private fun SwipeTray(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    Box(modifier = modifier, contentAlignment = Alignment.CenterEnd) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.CenterEnd) {
+        // A row shorter than a labelled button (a two-line dhikr is ~70dp) would cut the labels
+        // in half, so there the tray shows its circles alone. The label stays the button's
+        // spoken name, and every action is a custom action on the row besides.
+        val compact = maxHeight < NimazSwipeActionsDefaults.LabelledTrayHeight
         if (expandDestructive) {
             // Past the tray: the destructive action takes the whole reveal, its icon riding just
             // behind the content's edge, so letting go now visibly means "delete".
@@ -263,7 +273,7 @@ private fun SwipeTray(
                 modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                actions.forEach { action -> TrayButton(action, onAction) }
+                actions.forEach { action -> TrayButton(action, compact, onAction) }
             }
         }
     }
@@ -275,7 +285,7 @@ private fun SwipeTray(
  * aiming at "Share" would find.
  */
 @Composable
-private fun TrayButton(action: NimazMenuAction, onAction: (NimazMenuAction) -> Unit) {
+private fun TrayButton(action: NimazMenuAction, compact: Boolean, onAction: (NimazMenuAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = if (action.destructive) {
         colors.errorContainer to colors.onErrorContainer
@@ -303,9 +313,14 @@ private fun TrayButton(action: NimazMenuAction, onAction: (NimazMenuAction) -> U
                     .background(container),
                 contentAlignment = Alignment.Center,
             ) {
-                NimazIcon(action.icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+                NimazIcon(
+                    action.icon,
+                    contentDescription = if (compact) action.text else null,
+                    tint = content,
+                    modifier = Modifier.size(22.dp),
+                )
             }
-            Text(
+            if (!compact) Text(
                 text = action.text,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,

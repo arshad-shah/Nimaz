@@ -1,8 +1,17 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.contextmenu.builder.item
 import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -75,9 +84,30 @@ fun TafseerHighlightableText(
             range = TextRange.Zero
         }
     }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val focusManager = LocalFocusManager.current
+    val currentHighlights by rememberUpdatedState(highlights)
+    val highlightTapped by rememberUpdatedState(onHighlightTapped)
+    // Back with words selected lets go of the selection, not of the whole tafseer (#800).
+    BackHandler(enabled = !range.collapsed) {
+        range = TextRange.Zero
+        focusManager.clearFocus()
+    }
     BasicTextField(
         value = TextFieldValue(styled, selection = range),
-        onValueChange = { range = it.selection },
+        onValueChange = { value ->
+            val selection = value.selection
+            if (selection.collapsed) {
+                // A cursor in a read-only field is one nobody can type at, and its focus is what
+                // kept a lone "Select all" bubble alive after a save (#800). Let go of both.
+                // (A tap on a highlight is caught below, not here: an unfocused field's first tap
+                // only takes focus and never reports a cursor.)
+                range = TextRange.Zero
+                focusManager.clearFocus()
+            } else {
+                range = selection
+            }
+        },
         readOnly = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = MaterialTheme.colorScheme.onSurface,
@@ -87,7 +117,28 @@ fun TafseerHighlightableText(
             lineHeight = (textSize * 1.7f).sp,
             textDirection = TextDirection.Content,
         ),
+        onTextLayout = { layout = it },
         modifier = modifier
+            // A tap on a highlight opens it (#799); before, only a long-press and a hunt through
+            // the menu got back to one. Watched on the Initial pass and never consumed, so the
+            // field's own long-press selection is untouched.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                    val quick = up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis
+                    val still = (up.position - down.position).getDistance() < viewConfiguration.touchSlop
+                    if (quick && still && range.collapsed) {
+                        val offset = layout?.getOffsetForPosition(up.position) ?: return@awaitEachGesture
+                        tappedHighlight(currentHighlights, offset)?.let(highlightTapped)
+                    }
+                }
+            }
+            // Nothing selected, nothing to offer. A long-press that lands between words leaves a
+            // bare cursor, and the field then raised a menu holding only "Select all" — the
+            // stray bubble of #800. Filtering every item out while the range is collapsed
+            // means there is no menu to show.
+            .filterTextContextMenuComponents { !range.collapsed }
             .appendTextContextMenuComponents {
                 if (!range.collapsed) {
                     item(key = "tafseer-highlight", label = label) {
@@ -106,6 +157,13 @@ fun TafseerHighlightableText(
             },
     )
 }
+
+/**
+ * The highlight a tap at [offset] lands on. Both ends count: a tap on the right half of a
+ * highlight's last letter puts the cursor *after* it, at `endOffset`.
+ */
+internal fun tappedHighlight(highlights: List<TafseerHighlight>, offset: Int): TafseerHighlight? =
+    highlights.firstOrNull { offset >= it.startOffset && offset <= it.endOffset && it.startOffset < it.endOffset }
 
 /**
  * One stretch of Arabic text, words and the gaps between them included.

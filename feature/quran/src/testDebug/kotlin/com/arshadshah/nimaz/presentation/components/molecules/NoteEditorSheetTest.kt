@@ -41,13 +41,14 @@ class NoteEditorSheetTest {
     private var dismissed = 0
     private val saved = mutableListOf<String?>()
 
-    private fun render(subject: String = "2:255", initialNote: String? = null) {
+    private fun render(subject: String = "2:255", initialNote: String? = null, fullScreen: Boolean = false) {
         composeRule.setThemedContent {
             NoteEditorSheet(
                 subject = subject,
                 initialNote = initialNote,
                 onDismiss = { dismissed++ },
                 onSave = { saved += it },
+                fullScreen = fullScreen,
             )
         }
     }
@@ -61,6 +62,26 @@ class NoteEditorSheetTest {
         render(subject = "Al-Baqarah 2:255")
 
         composeRule.onNodeWithText("Al-Baqarah 2:255").assertIsDisplayed()
+    }
+
+    /**
+     * The tafseer's full-screen editor said "Edit note" on a note that did not exist yet, and
+     * the field's label said it again (#797).
+     */
+    @Test
+    fun `a new note is added, not edited`() {
+        render(fullScreen = true)
+
+        composeRule.onNodeWithText(str(R.string.tafseer_note_add)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.edit_note)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a written note is edited`() {
+        render(initialNote = "the verse of the throne", fullScreen = true)
+
+        composeRule.onNodeWithText(str(R.string.edit_note)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.tafseer_note_add)).assertDoesNotExist()
     }
 
     @Test

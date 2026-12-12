@@ -26,16 +26,6 @@ const val BISMILLAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ
 private const val AYAH_END_OPEN = "﴿" // ﴿
 private const val AYAH_END_CLOSE = "﴾" // ﴾
 
-/** Wraps an ayah number in the ornamental end-of-ayah brackets, e.g. ﴿٢﴾. */
-fun formatAyahEndMarker(ayahNumber: Int): String {
-    return "$AYAH_END_OPEN${toArabicNumber(ayahNumber)}$AYAH_END_CLOSE"
-}
-
-/** Appends the ornamental ayah end-marker to the supplied Arabic text. */
-fun formatAyahWithEndMarker(arabicText: String, ayahNumber: Int): String {
-    return "$arabicText ${formatAyahEndMarker(ayahNumber)}"
-}
-
 /**
  * Appends the ornamental end-marker with the brackets and the number tinted
  * separately — gold brackets + a teal number, matching the Quran ornament
@@ -74,16 +64,6 @@ fun AnnotatedString.Builder.appendAyahEndMarker(
             AYAH_END_CLOSE
         )
     }
-}
-
-/** The coloured end-marker as a standalone [AnnotatedString]. */
-fun annotatedAyahEndMarker(
-    ayahNumber: Int,
-    bracketColor: Color,
-    numberColor: Color,
-    markerFontFamily: FontFamily = AmiriFontFamily,
-): AnnotatedString = buildAnnotatedString {
-    appendAyahEndMarker(ayahNumber, bracketColor, numberColor, markerFontFamily)
 }
 
 /**

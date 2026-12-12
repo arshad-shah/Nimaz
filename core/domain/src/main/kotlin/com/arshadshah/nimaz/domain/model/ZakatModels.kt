@@ -107,11 +107,6 @@ enum class NisabType {
     }
 }
 
-enum class MetalType {
-    GOLD,
-    SILVER
-}
-
 data class ZakatHistory(
     val calculations: List<ZakatCalculation>,
     val totalZakatPaid: Double,

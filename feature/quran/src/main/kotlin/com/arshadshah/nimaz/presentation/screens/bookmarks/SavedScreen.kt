@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.bookmarks
 
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.IconButtonDefaults
@@ -74,7 +76,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NoteEditorSheet
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSearchBar
-import com.arshadshah.nimaz.presentation.components.organisms.SwipeableSavedCard
+import com.arshadshah.nimaz.presentation.components.organisms.SavedItemBadge
+import com.arshadshah.nimaz.presentation.components.organisms.SavedItemCard
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.viewmodel.quran.BookmarkSortOrder
@@ -487,19 +490,23 @@ private fun BookmarkSavedCard(
     modifier: Modifier = Modifier
 ) {
     val typeLabel = bookmark.type.label()
-    SwipeableSavedCard(
+    SavedItemCard(
         title = bookmark.title,
         timestamp = bookmark.createdAt,
-        // Source / subtitle — only when it adds information beyond the badge.
-        subtitle = bookmark.subtitle.takeIf {
-            it.isNotBlank() && !it.equals(typeLabel, ignoreCase = true)
-        },
+        onClick = onClick,
+        // A verse can be bookmarked *and* favourited *and* annotated — the store keeps two
+        // flags and a note on one row — so the card carries every kind it has: the first as its
+        // tile, the second as the tile's corner mark.
+        badges = bookmark.kinds.sortedBy { it.ordinal }.map { it.badge() },
+        // The corpus, and the source when it says more than the corpus does, as quiet meta.
+        meta = listOfNotNull(
+            typeLabel,
+            bookmark.subtitle.takeIf { it.isNotBlank() && !it.equals(typeLabel, ignoreCase = true) },
+        ),
         arabicText = bookmark.arabicText,
         note = bookmark.note,
-        onClick = onClick,
-        onDelete = onDelete,
-        enableSwipeToDelete = false,
-        menuActions = listOf(
+        // A long swipe deletes: the screen backs it with the Undo snackbar.
+        actions = listOf(
             NimazMenuAction(
                 text = stringResource(R.string.edit_note),
                 icon = Icons.Default.Edit,
@@ -518,25 +525,20 @@ private fun BookmarkSavedCard(
             ),
         ),
         modifier = modifier,
-        // A verse can be bookmarked *and* favourited *and* annotated — the store keeps two
-        // flags and a note on one row — so the card names every kind it carries and takes its
-        // spine from the first.
-        accent = bookmark.kinds.minByOrNull { it.ordinal }?.accent(),
-        kindLabel = bookmark.kinds
-            .sortedBy { it.ordinal }
-            .map { stringResource(it.labelRes()) }
-            .joinToString(" · ") { it.uppercase() },
-        // The corpus rides along as quiet meta rather than a filled badge — you filter by it,
-        // you do not scan for it.
-        leading = {
-            Text(
-                text = typeLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     )
 }
+
+/** A kind as the card's tile: its icon, its colour, its name. */
+@Composable
+private fun SavedKind.badge(): SavedItemBadge = SavedItemBadge(
+    icon = when (this) {
+        SavedKind.BOOKMARK -> Icons.Default.Bookmark
+        SavedKind.FAVOURITE -> Icons.Default.Favorite
+        SavedKind.NOTE -> Icons.Default.EditNote
+    },
+    tint = accent(),
+    label = stringResource(labelRes()),
+)
 
 /** The colour a kind is marked with — the same three the ayah action sheet uses. */
 @Composable

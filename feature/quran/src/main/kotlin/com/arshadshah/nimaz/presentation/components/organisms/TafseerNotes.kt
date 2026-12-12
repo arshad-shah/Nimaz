@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import com.arshadshah.nimaz.presentation.theme.NimazPalette
+import androidx.compose.ui.graphics.Color
 import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -21,7 +23,14 @@ import com.arshadshah.nimaz.presentation.components.molecules.*
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.quran.TafseerChaptersViewModel
 
-/** The same saved card and action menu used by Bookmarks and Favourites. */
+/**
+ * A tafseer note as the same saved card Bookmarks uses: a reflection, or a highlight carrying
+ * its quoted passage. The actions sit in the card's swipe tray; a long swipe deletes, which
+ * every screen showing this card backs with Undo (`TafseerNotesFeedback`).
+ *
+ * @param showSource off where the surrounding sheet already names the tafseer, so it is not
+ *   said twice (#800).
+ */
 @Composable
 fun TafseerSavedNoteCard(
     note: TafseerNoteItem,
@@ -29,20 +38,24 @@ fun TafseerSavedNoteCard(
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    showSource: Boolean = true,
 ) {
     val context = LocalContext.current
-    SwipeableSavedCard(
+    SavedItemCard(
         title = stringResource(R.string.tafseer_note_location, surahName, note.ayahNumber),
         timestamp = note.createdAt,
+        onClick = onOpen,
+        badges = listOf(
+            if (note.reflection != null) {
+                SavedItemBadge(Icons.Default.EditNote, NimazPalette.Violet500, stringResource(R.string.tafseer_reflection))
+            } else {
+                SavedItemBadge(Icons.Default.BorderColor, highlightInk(note.color), stringResource(R.string.tafseer_highlight_note))
+            },
+        ),
+        meta = if (showSource) listOf(note.sourceLabel) else emptyList(),
         quote = note.quote,
         note = note.note,
-        onClick = onOpen,
-        onDelete = onDelete,
-        enableSwipeToDelete = false,
-        accent = if (note.reflection != null) NimazColors.Purple else parseColor(note.color),
-        kindLabel = stringResource(if (note.reflection != null) R.string.tafseer_reflection else R.string.tafseer_highlight_note),
-        leading = { Text(note.sourceLabel, style = MaterialTheme.typography.labelSmall) },
-        menuActions = listOf(
+        actions = listOf(
             NimazMenuAction(stringResource(R.string.tafseer_open_passage), Icons.Default.MenuBook, onOpen),
             NimazMenuAction(stringResource(R.string.edit_note), Icons.Default.Edit, onEdit),
             NimazMenuAction(stringResource(R.string.share), Icons.Default.Share, {
@@ -51,6 +64,20 @@ fun TafseerSavedNoteCard(
             NimazMenuAction(stringResource(R.string.delete), Icons.Default.Delete, onDelete, destructive = true),
         ),
     )
+}
+
+/**
+ * The ink for a highlight's kind tile. The highlight colours are pastels made to sit *behind*
+ * text, so as an icon tint on a 14% wash of themselves they all but vanish; each gets the deep
+ * shade of its own hue instead.
+ */
+internal fun highlightInk(hex: String): Color = when (hex.uppercase()) {
+    "#FDE68A" -> NimazPalette.Amber600
+    "#BBF7D0" -> NimazPalette.Green600
+    "#BFDBFE" -> NimazPalette.Blue600
+    "#FBCFE8" -> NimazPalette.Pink600
+    "#FED7AA" -> NimazPalette.Orange600
+    else -> NimazPalette.Amber600
 }
 
 /** All note-write feedback and editor state live here, shared by the index and reader. */
@@ -149,6 +176,7 @@ fun TafseerNotesSheet(
                     onOpen = { onOpen(note); onDismiss() },
                     onEdit = { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) },
                     onDelete = { viewModel.onEvent(TafseerChaptersEvent.Delete(note)) },
+                    showSource = false,
                 )
                 Spacer(Modifier.height(12.dp))
             }

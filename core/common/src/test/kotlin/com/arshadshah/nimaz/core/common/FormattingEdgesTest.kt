@@ -223,7 +223,6 @@ class FormattingEdgesTest {
         assertThat(date.formatMonthYear(Locale.UK)).isNotEmpty()
         assertThat(date.formatDayMonth(Locale.UK)).isNotEmpty()
         assertThat(date.formatWeekdayDayMonth(Locale.UK)).isNotEmpty()
-        assertThat(date.formatWeekday(Locale.UK)).isNotEmpty()
         assertThat(YearMonth.of(2026, 3).formatMonthYear(Locale.UK)).isNotEmpty()
     }
 
@@ -237,7 +236,6 @@ class FormattingEdgesTest {
         assertThat(date.formatMonthYear()).isNotEmpty()
         assertThat(date.formatDayMonth()).isNotEmpty()
         assertThat(date.formatWeekdayDayMonth()).isNotEmpty()
-        assertThat(date.formatWeekday()).isNotEmpty()
         assertThat(YearMonth.of(2026, 3).formatMonthYear()).isNotEmpty()
     }
 
@@ -257,12 +255,6 @@ class FormattingEdgesTest {
         assertThat(date.formatDayMonth(Locale.UK)).doesNotContain("2026")
         assertThat(date.formatDayMonth(Locale.US)).doesNotContain("2026")
         assertThat(date.formatDayMonth(Locale.forLanguageTag("es"))).doesNotContain("2026")
-    }
-
-    @Test
-    fun `a weekday shape carries no digits at all`() {
-        assertThat(LocalDate.of(2026, 3, 20).formatWeekday(Locale.UK).any { it.isDigit() })
-            .isFalse()
     }
 
     @Test

@@ -38,7 +38,7 @@ import java.time.ZoneId
  *
  * Pixels, not semantics: a card's container colour is not in the semantics tree, so the screen is
  * drawn for real (`GraphicsMode.NATIVE`, the real `NimazTheme`) and read back off a bitmap, the
- * way `OnboardingArtTest` does it.
+ * way `OnboardingIllustrationTest` does it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

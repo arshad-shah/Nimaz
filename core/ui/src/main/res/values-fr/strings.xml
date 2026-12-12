@@ -1149,6 +1149,7 @@
     <string name="tafseer_commentary_range_single">Commentaire sur %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Commentaire sur %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Surligner</string>
+    <string name="tafseer_edit_highlight">Modifier le surlignage</string>
     <string name="tafseer_no_notes">Aucune note pour le moment. Appuyez longuement sur le commentaire pour le surligner et ajouter une note.</string>
     <string name="tafseer_read_in_format">Lire en %1$s</string>
     <string name="tafseer_no_commentary_format">Aucun commentaire %1$s pour ce verset</string>

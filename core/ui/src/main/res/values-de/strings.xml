@@ -1127,6 +1127,7 @@
     <string name="tafseer_commentary_range_single">Kommentar zu %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Kommentar zu %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Hervorheben</string>
+    <string name="tafseer_edit_highlight">Markierung bearbeiten</string>
     <string name="tafseer_no_notes">Noch keine Notizen. Tippen und halten Sie den Kommentar, um ihn hervorzuheben und eine Notiz hinzuzufügen.</string>
     <string name="tafseer_read_in_format">Lesen in %1$s</string>
     <string name="tafseer_no_commentary_format">Kein %1$s-Kommentar für diese Ayah</string>

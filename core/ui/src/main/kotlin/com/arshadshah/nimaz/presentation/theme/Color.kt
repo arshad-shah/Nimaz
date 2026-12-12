@@ -67,7 +67,6 @@ object NimazColors {
 
     // Onboarding illustration background (dark teal gradient).
     val OnboardingBgTop = P.OnboardingBgTop
-    val OnboardingBgBottom = P.OnboardingBgBottom
     val OnSecondary = P.Black
     val OnSecondaryContainer = P.BrownDeep
 

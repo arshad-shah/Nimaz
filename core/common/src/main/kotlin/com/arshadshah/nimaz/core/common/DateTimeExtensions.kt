@@ -6,7 +6,6 @@ import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
-import java.time.format.TextStyle
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -72,10 +71,6 @@ fun LocalDate.formatDayMonth(locale: Locale = Locale.getDefault()): String =
 /** Weekday, day and month without the year, e.g. "Monday, January 5" / "5. Januar Montag". */
 fun LocalDate.formatWeekdayDayMonth(locale: Locale = Locale.getDefault()): String =
     format(cached(CacheKey("weekdayDayMonth", locale)) { without(pattern(FormatStyle.FULL, it), 'y') })
-
-/** The weekday on its own, e.g. "Monday" / "Montag". */
-fun LocalDate.formatWeekday(locale: Locale = Locale.getDefault()): String =
-    dayOfWeek.getDisplayName(TextStyle.FULL, locale)
 
 // ── Pattern derivation ──────────────────────────────────────────────────────────────────────
 

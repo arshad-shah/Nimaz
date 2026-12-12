@@ -43,40 +43,6 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressRing
 
 /**
- * Pre-computes the LazyColumn item index for each Juz header (1..30).
- * Must mirror the same grouping logic used in [pageGridItems].
- */
-internal fun computeJuzHeaderIndices(
-    surahStartPageMap: Map<Int, List<String>>,
-    pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT)
-): Map<Int, Int> {
-    val indices = mutableMapOf<Int, Int>()
-    var itemIndex = 0
-    for (juz in 1..30) {
-        indices[juz] = itemIndex
-        itemIndex++ // juz header item
-
-        val pages = pagination.juzPages(juz).toList()
-        var i = 0
-        while (i < pages.size) {
-            if (surahStartPageMap[pages[i]] != null) {
-                itemIndex++ // individual full-width item
-                i++
-            } else {
-                // consecutive no-badge pages → one grid item
-                var j = i + 1
-                while (j < pages.size && surahStartPageMap[pages[j]] == null) {
-                    j++
-                }
-                itemIndex++
-                i = j
-            }
-        }
-    }
-    return indices
-}
-
-/**
  * The shared card colours for a Quran page/juz tile: a quiet inactive surface with
  * a hairline outline, switching to the primary container plus a 2.dp primary border
  * once the tile is selected or its khatam progress is complete. Content colour is

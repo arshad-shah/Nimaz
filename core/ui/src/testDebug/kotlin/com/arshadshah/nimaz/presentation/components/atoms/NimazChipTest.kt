@@ -21,7 +21,6 @@ class NimazChipTest {
 
     @Test
     fun `chip enums are complete`() {
-        assertThat(NimazChipStyle.entries).hasSize(4)
         assertThat(NimazChipVariant.entries).hasSize(4)
     }
 

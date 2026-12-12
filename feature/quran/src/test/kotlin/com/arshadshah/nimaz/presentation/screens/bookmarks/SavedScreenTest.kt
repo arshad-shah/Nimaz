@@ -157,7 +157,8 @@ class SavedScreenTest {
         render()
 
         composeRule.onNodeWithText("Al-Baqarah 2:255").assertIsDisplayed()
-        composeRule.onNodeWithText("Ayat al-Kursi").assertIsDisplayed()
+        // The source rides in the card's one meta line, beside the corpus and the age.
+        composeRule.onNodeWithText("Ayat al-Kursi", substring = true).assertIsDisplayed()
     }
 
     @Test

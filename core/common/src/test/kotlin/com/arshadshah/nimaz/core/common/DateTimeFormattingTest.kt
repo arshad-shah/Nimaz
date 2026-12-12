@@ -102,7 +102,7 @@ class DateTimeFormattingTest {
             assertThat(text).contains("2026")
             assertThat(text).contains("5")
             // The weekday belongs to formatFullDate.
-            assertThat(text).doesNotContain(date.formatWeekday(locale))
+            assertThat(text).doesNotContain(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale))
         }
     }
 
@@ -136,7 +136,7 @@ class DateTimeFormattingTest {
         SHIPPED_LOCALES.forEach { locale ->
             val text = date.formatWeekdayDayMonth(locale)
             assertThat(text).doesNotContain("2026")
-            assertThat(text).contains(date.formatWeekday(locale))
+            assertThat(text).contains(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale))
             assertNoDanglingSeparator(text)
         }
     }
