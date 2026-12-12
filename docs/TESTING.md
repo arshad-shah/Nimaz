@@ -885,6 +885,7 @@ numbers; the file is counted in full against both floors.
 | Area | Covered by | What it pins |
 |---|---|---|
 | The month header against the month's rows | `MonthlyPrayerTimesScreenTest` | header and grid are two renderings of one fact drawn from different places — `currentMonth` and each row's own date. `:feature:calendar` shipped exactly this bug; a header naming the wrong month over a correct timetable reads as the prayer times being wrong |
+| Opening on today | `MonthlyPrayerTimesScreenTest` | the current month scrolls to today, whose card is already open, on a phone-height screen (`h640dp`, because the class's `h2200dp` shows the 12th unscrolled and passed on the old code). It opened at the 1st, so on the 12th today's times were eleven rows below the fold (#788) |
 | One row per day, and the right day expanded | same | a row dispatches **its own** date, and only the expanded row draws the six times — a card ignoring `expandedDay` opens every row at once |
 | What the header calls the place | same | `isUsingFallbackLocation` wins over any name still in state, and a blank name reads as "Not set". `FallbackLocation` exists so a surface can say it is using a stand-in rather than caption a timetable with a city the reader has never been to |
 | The export chooser | same | offered only once there is a month to export, counts the days it would produce, and offers the Ramadan row only in Ramadan |

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
+import androidx.compose.ui.test.onFirst
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
@@ -114,6 +115,32 @@ class MonthlyPrayerTimesScreenTest {
             ramadanHijriYear = ramadanHijriYear,
             isLoading = false,
         )
+    }
+
+    /**
+     * Today opens expanded, but the list opened at the 1st: on the 12th today's times were eleven
+     * rows below the fold, and the screen read as a list of dates with no times at all (#788).
+     * The screen reads the real date, so this month is the real one; late in a month it is the
+     * scroll that puts today on screen.
+     */
+    @Test
+    // A phone's height: Robolectric's default screen is tall enough to show the 12th unscrolled.
+    @Config(qualifiers = "w411dp-h640dp")
+    fun `the current month opens on today, with today's times showing`() {
+        val thisMonth = YearMonth.now()
+        val today = LocalDate.now()
+        state.value = MonthlyPrayerTimesUiState(
+            currentMonth = thisMonth,
+            dayPrayerTimes = (1..thisMonth.lengthOfMonth()).map { day(thisMonth.atDay(it)) },
+            expandedDay = today,
+            locationName = "Dublin, Ireland",
+            methodLabel = "MWL · Standard",
+            isLoading = false,
+        )
+        render()
+
+        composeRule.onNodeWithText(str(R.string.today) + " · ", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("5:45 AM").onFirst().assertIsDisplayed()
     }
 
     @Test
