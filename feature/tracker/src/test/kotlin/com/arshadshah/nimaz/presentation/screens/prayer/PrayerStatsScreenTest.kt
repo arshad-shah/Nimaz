@@ -266,6 +266,35 @@ class PrayerStatsScreenTest {
         ).assertDoesNotExist()
     }
 
+    /** One logged Fajr produced "You consistently complete Fajr at 100%" (#769). */
+    @Test
+    fun `a single record is not called consistent`() {
+        statsState.value = statsState.value.copy(
+            stats = stats(
+                prayed = 1,
+                missed = 0,
+                prayedByPrayer = mapOf(PrayerName.FAJR to 1),
+                missedByPrayer = emptyMap(),
+                perfectDays = 0,
+            )
+        )
+        setContent()
+
+        composeRule.onNodeWithText(
+            string(R.string.prayer_insight_best, string(R.string.prayer_fajr))
+        ).assertDoesNotExist()
+        // The plain count is still true and still offered.
+        composeRule.onNodeWithText(string(R.string.prayer_insight_overall_desc, 1, 1)).assertExists()
+    }
+
+    @Test
+    fun `the ring says it measures recorded prayers`() {
+        statsState.value = statsState.value.copy(stats = stats())
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_completion_of_recorded)).assertExists()
+    }
+
     @Test
     fun `with nothing recorded at all, no insight is offered`() {
         statsState.value = statsState.value.copy(

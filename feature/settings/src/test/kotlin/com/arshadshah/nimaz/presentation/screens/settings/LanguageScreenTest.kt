@@ -91,12 +91,17 @@ class LanguageScreenTest {
     }
 
     @Test
-    fun `each language shows its country code badge`() {
+    fun `each language is badged with its language code, not a country's`() {
         setContent()
 
         AppLanguage.entries.forEach {
-            composeRule.onNodeWithText(it.flag, useUnmergedTree = true).assertExists()
+            composeRule.onNodeWithText(it.badge, useUnmergedTree = true).assertExists()
         }
+        // English and Malay were "GB" and "MY" — countries, not languages (#792).
+        composeRule.onNodeWithText("EN", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("MS", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("GB", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText("MY", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

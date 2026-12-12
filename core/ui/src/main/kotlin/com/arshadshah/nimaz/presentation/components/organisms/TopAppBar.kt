@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -130,7 +131,17 @@ fun NimazTopAppBar(
 
         actions?.let { acts ->
             FrostedPill(
-                modifier = Modifier.heightIn(min = PillHeight).testTag(NimazTopAppBarActionsTag),
+                modifier = Modifier
+                    // An actions lambda that draws nothing (a menu hidden while there is nothing
+                    // to act on) still made a pill: a 4dp sliver at the bar's end that read as a
+                    // scrollbar thumb (#778). Narrower than one button, it holds no action.
+                    .layout { measurable, constraints ->
+                        val pill = measurable.measure(constraints)
+                        if (pill.width < PillHeight.roundToPx()) layout(0, 0) {}
+                        else layout(pill.width, pill.height) { pill.place(0, 0) }
+                    }
+                    .heightIn(min = PillHeight)
+                    .testTag(NimazTopAppBarActionsTag),
                 shape = PillShape,
             ) {
                 Row(

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.core.common.MILLIS_PER_DAY
 import com.arshadshah.nimaz.core.common.formatFullDate
 import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
 import com.arshadshah.nimaz.domain.model.PrayerName
@@ -129,11 +130,19 @@ fun PrayerTrackerScreen(
         now = now,
     )
 
-    val unrecordedCount = remember(recordsByDate, now) {
-        (1..REVIEW_WINDOW_DAYS).sumOf { back ->
-            statusesOn(today.minusDays(back))
-                .values.count { it == PrayerDisplayStatus.NOT_RECORDED }
-        }
+    // The review starts where tracking did. A day before the first record the user ever made is
+    // not unrecorded — on a fresh install the app was not on the device — so a week reaching
+    // back past it fabricated a debt of 35 minutes after onboarding (#766).
+    val reviewFrom = remember(recordsByDate, today) {
+        reviewWindowStart(today, recordsByDate.keys.minOrNull()?.let { LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY)) })
+    }
+    val unrecordedCount = remember(recordsByDate, now, reviewFrom) {
+        if (reviewFrom == null) 0
+        else generateSequence(reviewFrom) { it.plusDays(1) }
+            .takeWhile { it.isBefore(today) }
+            .sumOf { day ->
+                statusesOn(day).values.count { it == PrayerDisplayStatus.NOT_RECORDED }
+            }
     }
 
     NimazScreenScaffold(
@@ -213,7 +222,7 @@ fun PrayerTrackerScreen(
                             onAction = {
                                 viewModel.onEvent(
                                     PrayerTrackerEvent.ConfirmUnrecordedAsMissed(
-                                        from = today.minusDays(REVIEW_WINDOW_DAYS),
+                                        from = reviewFrom ?: today,
                                         to = today.minusDays(1),
                                     )
                                 )
@@ -468,3 +477,14 @@ private fun monthLegend(): List<CalendarLegendItem> = listOf(
         indicatorStyle = NimazStatusDotStyle.OUTLINED,
     ),
 )
+
+/**
+ * The first day the unrecorded-prayer review looks at: a week behind [today], or the day of the
+ * user's [firstRecord] if tracking began more recently. Null when nothing has ever been recorded
+ * in the loaded history — there is nothing to review against.
+ */
+internal fun reviewWindowStart(today: LocalDate, firstRecord: LocalDate?): LocalDate? {
+    if (firstRecord == null) return null
+    val weekBack = today.minusDays(REVIEW_WINDOW_DAYS)
+    return if (firstRecord.isAfter(weekBack)) firstRecord else weekBack
+}

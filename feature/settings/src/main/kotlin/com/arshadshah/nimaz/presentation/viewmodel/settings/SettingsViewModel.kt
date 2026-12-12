@@ -74,14 +74,20 @@ enum class AppLanguage(
     val code: String,
     val displayName: String,
     val nativeName: String,
-    val flag: String
 ) {
-    ENGLISH("en", "English", "English", "GB"),
-    TURKISH("tr", "Turkish", "Türkçe", "TR"),
-    INDONESIAN("id", "Indonesian", "Bahasa Indonesia", "ID"),
-    MALAY("ms", "Malay", "Bahasa Melayu", "MY"),
-    FRENCH("fr", "French", "Français", "FR"),
-    GERMAN("de", "German", "Deutsch", "DE")
+    ENGLISH("en", "English", "English"),
+    TURKISH("tr", "Turkish", "Türkçe"),
+    INDONESIAN("id", "Indonesian", "Bahasa Indonesia"),
+    MALAY("ms", "Malay", "Bahasa Melayu"),
+    FRENCH("fr", "French", "Français"),
+    GERMAN("de", "German", "Deutsch");
+
+    /**
+     * The badge beside the name: the *language's* code. It was a country's — "GB" for English,
+     * "MY" for Malay — and a language is not a country: Malay is read in Brunei and Singapore
+     * too, English almost everywhere (#792).
+     */
+    val badge: String get() = code.uppercase()
 }
 
 /**

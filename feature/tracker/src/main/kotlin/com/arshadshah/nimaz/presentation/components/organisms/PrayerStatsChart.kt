@@ -207,7 +207,10 @@ private fun DonutChart(
                 color = NimazColors.StatusColors.Prayed
             )
             Text(
-                text = stringResource(R.string.completed),
+                // The ratio is prayed out of *recorded*: a prayer nobody logged is in neither
+                // count. "100% Completed" over one logged prayer and four blanks claimed the
+                // day was done (#768); "of recorded" says what was measured.
+                text = stringResource(R.string.prayer_completion_of_recorded),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

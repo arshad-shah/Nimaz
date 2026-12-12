@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.core.util
 
+import com.google.android.play.core.install.model.InstallErrorCode
+import com.google.android.play.core.install.InstallException
 import android.app.Activity
 import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
@@ -86,6 +88,12 @@ class InAppUpdateManager(private val activity: Activity) : AppUpdateController {
                 _updateState.value = UpdateState.NoUpdateAvailable
             }
         }.addOnFailureListener { e ->
+            // Off Play (a sideload, a debug build) there is nothing to update from, and that is
+            // not an error worth a crash report or a red "Check failed" row (#790).
+            if (e is InstallException && e.errorCode in NOT_FROM_PLAY_CODES) {
+                _updateState.value = UpdateState.NotFromPlay
+                return@addOnFailureListener
+            }
             Log.e(TAG, "Update check failed", e)
             CrashReporter.recordException(e)
             AppAnalytics.logError("in_app_update", e.javaClass.simpleName, e.message)
@@ -168,3 +176,10 @@ class InAppUpdateManager(private val activity: Activity) : AppUpdateController {
         private const val TAG = "InAppUpdateManager"
     }
 }
+
+/** Play's answers for "this install did not come from Play, or there is no Play to ask". */
+private val NOT_FROM_PLAY_CODES = setOf(
+    InstallErrorCode.ERROR_APP_NOT_OWNED,
+    InstallErrorCode.ERROR_API_NOT_AVAILABLE,
+    InstallErrorCode.ERROR_PLAY_STORE_NOT_FOUND,
+)

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.learnpray
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -185,6 +187,15 @@ internal fun LearnToPrayContent(
                             }
                         }
                     }
+                }
+                // The page runs on under the lesson controls; fading the last lines into the bar
+                // says "more below" where a sentence cut flat at its edge did not (#785).
+                if (scrollbarScrollState.canScrollForward) {
+                    val background = MaterialTheme.colorScheme.background
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp)
+                            .background(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background))),
+                    )
                 }
             }
         }

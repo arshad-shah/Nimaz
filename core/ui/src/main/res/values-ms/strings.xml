@@ -25,6 +25,7 @@
     <string name="loading">Memuatkan\u2026</string>
     <string name="next_prayer">SOLAT SETERUSNYA</string>
     <string name="at_time">pada %s</string>
+    <string name="at_time_tomorrow">esok pada %s</string>
     <string name="todays_progress">Kemajuan Hari Ini</string>
     <string name="prayers_count_format">%1$d daripada %2$d solat</string>
     <string name="fasting">Puasa</string>
@@ -114,6 +115,7 @@
     <string name="update_downloaded">Sedia untuk dipasang</string>
     <string name="update_up_to_date">Anda sudah dikemas kini</string>
     <string name="update_check_failed">Semakan gagal</string>
+    <string name="update_not_from_play">Tidak dipasang daripada Google Play</string>
     <string name="update_tap_to_check">Ketik untuk semak</string>
     <string name="developer_name">Arshad Shah</string>
     <string name="developer_role">Jurutera Perisian di HMH, Dublin</string>
@@ -139,6 +141,7 @@
     <string name="turn_right_format">Pusing kanan %d\u00B0</string>
     <string name="turn_left_format">Pusing kiri %d\u00B0</string>
     <string name="compass_accuracy">Ketepatan Kompas</string>
+    <string name="compass_accuracy_short">Kompas: %s</string>
     <string name="calibrate">Tentukur</string>
     <string name="calibrate_compass">Tentukur Kompas</string>
     <string name="calibration_step_1">Pegang telefon anda jauh dari objek logam dan magnet</string>
@@ -167,7 +170,7 @@
     <string name="names_more_subtitle">Allah, Nabi ﷺ dan para nabi</string>
     <string name="names_search_hint">Cari semua nama…</string>
     <string name="names_tab_allah">Allah</string>
-    <string name="names_tab_prophet">Nabi ﷺ</string>
+    <string name="names_tab_prophet">Muhammad ﷺ</string>
     <string name="names_tab_prophets">Para Nabi</string>
     <string name="cd_open_favourites">Buka kegemaran</string>
     <string name="favourites_empty_message">Ketik ikon hati pada sesuatu nama untuk menyimpannya di sini.</string>
@@ -323,6 +326,7 @@
     <string name="prayer_legend_not_recorded">Belum direkodkan</string>
     <string name="prayer_next_in">%1$s dalam %2$s</string>
     <string name="prayer_day_complete">Hari selesai</string>
+    <string name="prayer_day_times_passed">Semua waktu solat hari ini telah berlalu</string>
     <string name="prayer_day_summary_past">Hari selesai · %1$d daripada %2$d ditunaikan</string>
     <string name="prayer_day_upcoming">Hari akan datang</string>
     <string name="prayer_day_no_schedule">Waktu solat tidak tersedia</string>
@@ -655,8 +659,8 @@
     <string name="onboarding_skip">Langkau</string>
     <string name="onboarding_back">Kembali</string>
     <string name="onboarding_location_granted">Akses Lokasi Dibenarkan</string>
-    <string name="onboarding_notification_granted">Pemberitahuan Diaktifkan</string>
-    <string name="onboarding_battery_granted">Pengoptimuman Bateri Dinyahaktifkan</string>
+    <string name="onboarding_notification_granted">Peringatan solat boleh sampai kepada anda</string>
+    <string name="onboarding_battery_granted">Penggera tidak akan ditangguhkan</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Muat Turun Azan</string>
@@ -1012,6 +1016,7 @@
     <string name="prayer_insight_overall_desc">Anda telah menyempurnakan %1$d daripada %2$d solat. Teruskan!</string>
     <string name="prayer_insight_best">Solat terbaik: %1$s</string>
     <string name="prayer_insight_best_desc">Anda konsisten menyempurnakan %1$s pada %2$d%%.</string>
+    <string name="prayer_completion_of_recorded">daripada yang direkod</string>
     <string name="qada_prayers">Solat Qada</string>
     <string name="qada_mark_made_up">Tandakan sebagai diqadakan</string>
     <string name="qada_summary_subtitle">Solat tertinggal menunggu untuk diqadakan</string>

@@ -73,7 +73,9 @@ import com.arshadshah.nimaz.core.common.formatWidgetTime
 import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortName
 import java.time.LocalDate
 import kotlin.time.Clock
+import com.arshadshah.nimaz.domain.model.PrayerType
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -988,14 +990,19 @@ private fun buildWidgetPreviewData(
         val nextPrayer = prayerTimes.getOrNull(nextPrayerIndex)
         val nextPrayerName = nextPrayer?.type?.displayName?.let { context.prayerShortName(it) }
             ?: context.getString(R.string.prayer_fajr)
-        val nextPrayerLocalTime = nextPrayer?.time?.toLocalDateTime(timeZone)
+        // After Isha nothing today is still ahead, and the previews read "Fajr —" / "in —" (#791).
+        // The next prayer is tomorrow's Fajr, about a day after today's: within a minute of the
+        // real time, which is enough for a preview — the widgets themselves use real data.
+        val nextPrayerAt = nextPrayer?.time
+            ?: prayerTimes.firstOrNull { it.type == PrayerType.FAJR }?.time?.plus(1.days)
+        val nextPrayerLocalTime = nextPrayerAt?.toLocalDateTime(timeZone)
         val nextPrayerTimeStr = nextPrayerLocalTime?.let {
             formatWidgetTime(it.hour, it.minute)
         } ?: "—"
 
         // Calculate countdown
-        val countdown = if (nextPrayer != null) {
-            val diff: Duration = nextPrayer.time - currentTime
+        val countdown = if (nextPrayerAt != null) {
+            val diff: Duration = nextPrayerAt - currentTime
             val totalSeconds = diff.inWholeSeconds
             val hours = totalSeconds / 3600
             val minutes = (totalSeconds % 3600) / 60

@@ -487,6 +487,8 @@ JVM module, no Android SDK, no Robolectric, the whole suite in about a minute.
 | Subject catalogue | `model/TopicCatalogTest` (`:core:domain`) | a branch reporting its whole subtree in **distinct** verses — a verse under two siblings counted once — and a cycle or dangling parent in regenerated content costing a wrong number rather than a hung browser |
 | Prayer and location use cases | `usecase/PrayerUseCasesTest` | each delegation reaching its own repository call; a saved location composed here, with `id = 0`, rather than by the caller |
 | Qur'an use cases | `usecase/QuranUseCasesTest` | the same, plus the verse of the day surviving a negative `epochDay`, and a bulk translation read short-circuiting an empty `IN ()` |
+| The verse of the day | `model/VerseOfTheDayPoolTest`, `usecase/QuranUseCasesTest` | a day picks from `VerseOfTheDayPool` — verses that stand on their own — not from all 6,236 in order, which offered 17:63 (words to Iblis) as a day's verse (#774); every pooled reference exists, none repeats, and the surah table sums to 6,236 |
+| The Zakat calculator's starting currency | `model/ZakatDefaultsTest` | the region's own currency when the calculator lists it (`en-IE` → EUR), else `USD`, including for a language-only locale, for which `Currency.getInstance` throws (#789) |
 | Browse's juz index | `model/QuranJuzSectionsTest`, `usecase/QuranUseCasesTest` (`GetJuzHeadingsUseCase`) | each juz's rows covering exactly its `juzs` verses with no gap or overlap; 114 full rows, 21 continued ones, 135 in all; every row's pages from its first verse's page to its last; opening words without the ۞ or pause marks; an empty `juzs` table falling back to the shipped ranges |
 | The day's dua, and notes on a commentary | `usecase/DailySelectionAndNotesTest` | the hour→category bands; an empty category yielding nothing rather than dividing by zero; a note whose verse cannot be read dropped rather than shown blank |
 | The Hijri month grid | `usecase/calendar/BuildHijriMonthUseCaseTest` | a grid as long as the month actually is — 29 or 30, decided per month per year |
@@ -1246,18 +1248,23 @@ would still be green.
 
 #### The prayer tracker
 
-`PrayerTrackerScreenTest` (25) composes the tracker against a mocked ViewModel and pins the
-review banner in both directions: **no banner over a complete week**, a count that is the count of
+`PrayerTrackerScreenTest` (29) composes the tracker against a mocked ViewModel and pins the
+review banner in both directions: **no banner over a complete week**, **no banner for a user who
+has never recorded a prayer** and a window that reaches back only to the first record (a fresh
+install opened on "35 prayers from the past week have no record", #766), a count that is the count of
 actually-unrecorded prayers, a `MISSED` row excluded because it is already an assertion, a
 `NOT_PRAYED` row *included* because clearing a status must read back as "nobody has said", and a
 confirmation that asks for the seven days **behind** today rather than today itself. It also pins
 the load window — the displayed month **and** the trailing review window, always, which is what
 stopped paging to another month leaving the banner counting days it had no records for — and that
 `QADA` is offered only once a prayer's time has passed, which used to be reachable by marking a
-prayer prayed early. `PrayerTrackerNavigationTest` (9) takes the day stepper: back one day at a
+prayer prayed early. Once today's times have all passed the card says so, and says "Day complete"
+only with all five recorded — it said it under "1 of 5 recorded" (#767). `PrayerTrackerNavigationTest` (9) takes the day stepper: back one day at a
 time, forward only as far as today.
 
-`PrayerStatsScreenTest` (12) takes the donut's subtitle — the **days counted** ("Nov 13 – Dec 12,
+`PrayerStatsScreenTest` (14) takes the donut's subtitle, its "of recorded" caption (a ratio over
+recorded prayers read "100% Completed" over one logged prayer, #768), the week of records a prayer
+needs before an insight calls it the best or the weakest (#769), and the subtitle — the **days counted** ("Nov 13 – Dec 12,
 2026" for the rolling month, from UTC-midnight bounds with an exclusive end), and "All time" rather
 than the ten-year floor ("December 2016") the old start-month label printed — and the three
 insights, which are derived in the screen and nowhere else: the weakest prayer is named only below 90%, a prayer with **no** record counts as

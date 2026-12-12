@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.domain.usecase
 
+import com.arshadshah.nimaz.domain.model.VerseOfTheDayPool
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.JuzHeading
 import com.arshadshah.nimaz.domain.model.Khatam
@@ -359,15 +360,14 @@ class GetVerseOfTheDayUseCase @Inject constructor(
     private val getAyahTranslation: GetAyahTranslationUseCase
 ) {
     suspend operator fun invoke(epochDay: Long, translatorId: String? = null): Ayah? {
-        // Map the day onto a stable ayah id in 1..TOTAL_AYAHS (handles negative epochDay).
-        val ayahId = (((epochDay % TOTAL_AYAHS) + TOTAL_AYAHS) % TOTAL_AYAHS).toInt() + 1
+        // A day picks from verses that stand on their own (`VerseOfTheDayPool`), not from all
+        // 6,236 in order — that offered 17:63, words to Iblis, as a day's verse (#774). The
+        // double modulo keeps a negative epochDay (a device with a wrong clock) in range.
+        val pool = VerseOfTheDayPool.ayahIds
+        val ayahId = pool[(((epochDay % pool.size) + pool.size) % pool.size).toInt()]
         val ayah = repository.getAyahById(ayahId) ?: return null
         val translation = translatorId?.let { getAyahTranslation(ayahId, it) }
         return if (translation != null) ayah.copy(translation = translation) else ayah
-    }
-
-    private companion object {
-        const val TOTAL_AYAHS = 6236
     }
 }
 

@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.domain.model
 
+import java.util.Currency
+import java.util.Locale
+
 /**
  * Starting values for the Zakat calculator's metal prices.
  *
@@ -34,4 +37,18 @@ object ZakatDefaults {
         "PKR", "INR", "BDT", "IDR", "MYR", "TRY", "NGN", "ZAR",
         "MAD", "DZD", "TND", "LKR", "SGD", "SEK", "NOK", "DKK",
     )
+
+    /**
+     * The starting currency for a reader in [locale]: their region's own, when [CURRENCIES]
+     * offers it, else [CURRENCY]. A literal "USD" opened the calculator on dollars in Dublin.
+     * Only a default — the user's saved choice always wins.
+     */
+    fun currencyFor(locale: Locale): String {
+        val code = try {
+            Currency.getInstance(locale)?.currencyCode
+        } catch (_: IllegalArgumentException) {
+            null // a language-only locale has no region, so no currency
+        }
+        return code?.takeIf { it in CURRENCIES } ?: CURRENCY
+    }
 }

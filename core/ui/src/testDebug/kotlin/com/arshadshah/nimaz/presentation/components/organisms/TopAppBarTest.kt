@@ -1,5 +1,11 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -109,5 +115,34 @@ class TopAppBarTest {
         }
 
         composeRule.onNodeWithText("Customize your experience").assertExists()
+    }
+
+    /**
+     * A screen passes an actions lambda whose menu is hidden while there is nothing to act on
+     * (Saved with no bookmarks). The pill still drew: a 4dp sliver, 48dp tall, at the bar's end,
+     * which read on a device as a scrollbar thumb beside the title (#778).
+     */
+    @Test
+    fun `an actions slot that draws nothing leaves no pill behind`() {
+        composeRule.setThemedContent {
+            NimazBackTopAppBar(title = "Saved", onBackClick = {}, actions = {})
+        }
+
+        composeRule.onAllNodesWithTag(NimazTopAppBarActionsTag, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .forEach { assertThat(it.layoutInfo.isPlaced && it.size.width > 0).isFalse() }
+    }
+
+    @Test
+    fun `an actions slot with a button keeps its pill`() {
+        composeRule.setThemedContent {
+            NimazBackTopAppBar(
+                title = "Saved",
+                onBackClick = {},
+                actions = { Text("Edit", modifier = Modifier.size(48.dp)) },
+            )
+        }
+
+        composeRule.onNodeWithTag(NimazTopAppBarActionsTag, useUnmergedTree = true).assertIsDisplayed()
     }
 }

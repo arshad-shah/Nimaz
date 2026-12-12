@@ -97,7 +97,7 @@ class MushafLinePageTest {
 
         // The ruled heading prints the Arabic name only — see `RuledSurahHeading`.
         composeRule.onNodeWithText("الأنبياء").assertExists()
-        composeRule.onNodeWithText("Meccan").assertDoesNotExist()
+        composeRule.onNodeWithText("Makkah").assertDoesNotExist()
         composeRule.onNodeWithText(BISMILLAH_TEXT).assertExists()
         composeRule.onNodeWithText("ٱقْتَرَبَ").assertExists()
     }

@@ -1345,6 +1345,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   Never pass your own back arrow into `navigationIcon` — that is `NimazBackTopAppBar` written out
   by hand, and six Quran screens had done it. `TopBarConsistencyGuardTest` fails on both. The one
   exception is the Prayer Times sky hero, whose glass pills frost the live sky behind them.
+  **An actions pill narrower than one 48dp button is not placed**: a screen that hides its menu
+  while there is nothing to act on (Saved with no bookmarks) still passes a lambda, and the empty
+  pill drew a 4dp × 48dp sliver at the bar's end that read as a scrollbar thumb (#778,
+  `TopAppBarTest`).
 - **Components follow Atomic Design** (`atoms` → `molecules` → `organisms`). Reuse shared
   components (e.g. `NimazCard`, `NimazPrayerRow`, `NimazBackTopAppBar`,
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.
@@ -2527,7 +2531,10 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 >   performed the click, so none of it could be asserted — including whether a **failed** check
 >   was still tappable. That moved to `updatePrompt()`
 >   (`presentation/viewmodel/about/UpdatePrompt.kt`) and is unit-tested. Only the manager handle
->   itself is reached through the composition.
+>   itself is reached through the composition. **An install that did not come from Play is
+>   `UpdateState.NotFromPlay`, not `Error`**: Play answers a sideload or a debug build with
+>   `ERROR_APP_NOT_OWNED`, and reporting that as a failure left About reading "Check failed" in
+>   red for the install's whole life, and filed a crash report each time (#790).
 > - **Flag emoji on the Location screen** — the Location screen renders country flags as emoji,
 >   the one sanctioned exception to the "Material icons via `NimazIcon`, no emoji" rule (§7).
 >   Bounded to curated cities in `CityCatalog.kt` / `LocationScreen.kt`; do not generalise.

@@ -732,7 +732,11 @@ Ramadan.
 > `MainActivity`, inside `NimazTheme`). `rememberNow(resolution)` reads it truncated to the caller's
 > resolution, so a card counting whole minutes invalidates once a minute rather than 60×.
 > `rememberCountdownTo` escalates to seconds only within `fineGrainedWithin` (default: the final
-> quarter-hour).
+> quarter-hour). Outside it, it **reads the seconds source and floors the remaining time** to whole
+> minutes; `derivedStateOf` still publishes only when that changes, so it costs one recomposition a
+> minute. It used to read a *minute* ticker, which truncated *now* to `:00`: the remaining time came
+> out up to 59 s long, and since a prayer's remaining minutes change on the prayer's own seconds,
+> Home's bar said "in 10 h 48 m" over a card reading "10 h 47 m 4 s" (#770).
 >
 > **Tick resolution must follow the *displayed* resolution.** These are two separate knobs and
 > letting them disagree renders a digit the ticker never updates: the Home hero and `JumuahCard`
@@ -749,7 +753,8 @@ Ramadan.
 > suite that pins `mainClock.autoAdvance = false` and only ever checks the first frame.
 > `NimazClockTest` drives a substituted source and covers: a countdown advancing with no external
 > recomposition, seconds ticking hours from the target, minute-resolution readers *not* recomposing
-> within a minute, one shared instant across consumers, and the no-provider fallback. Note the
+> within a minute, a minute countdown flooring the *real* remaining time, one shared instant across
+> consumers, and the no-provider fallback. Note the
 > harness detail: under a manual clock you must `advanceTimeByFrame()` after `advanceTimeBy(…)`,
 > since the `delay` resuming and writing state does not itself draw the frame that renders it.
 >
@@ -1311,7 +1316,7 @@ Getters expose `Flow<…>` only (never `MutableStateFlow`/`LiveData`); writes ar
 **Hijri date offset.** `hijri_day_offset: Int` (range −2 to +2, default 0) allows users to adjust the displayed Hijri date relative to the system calculation. Stored in `PreferencesDataStore`, read by both Hijri widgets (`HijriDateWidgetDataSource`, `HijriCalendarWidgetDataSource`) and by the Islamic calendar screen (`CalendarViewModel`, through `HijriSettings`, which passes it as `offsetDays` to `CalendarUseCases` so the grid and its event days move with it), and passed to `HijriDateCalculator.today(offsetDays)` to compute today's Hijri date for event matching and display. Also read by the fasting tracker (`FastingViewModel`: Ramadan day/remaining, RAMADAN vs VOLUNTARY on write, and whether a missed day owes a make-up fast) and the monthly prayer table (`MonthlyPrayerTimesViewModel`: Ramadan detection, per-row Hijri dates, the Ramadan export range and the PDF), both through `UserHijriCalendar`, whose functions take the offset as a required argument. Wired via the "Adjust Hijri date" stepper in `AppearanceSettingsScreen`.
 
 **Zakat basis.** `zakat_gold_price_per_gram: Double` (default 65.0),
-`zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default `USD`) and
+`zakat_silver_price_per_gram: Double` (default 0.80), `zakat_currency: String` (default: the device region's currency via `ZakatDefaults.currencyFor`, when the calculator lists it, else `USD` — a literal `USD` opened the calculator on dollars in Dublin, #789) and
 `zakat_nisab_type: String` (a `NisabType` enum name, default `GOLD`), with the defaults themselves
 in `domain/model/ZakatDefaults` and `NisabType.DEFAULT`. Two more, `zakat_gold_price_currency` and
 `zakat_silver_price_currency` (`String`, default `""` = "same as `zakat_currency`"), record the

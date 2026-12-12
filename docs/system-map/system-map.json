@@ -10432,7 +10432,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6730,
+   "lines": 6745,
    "manifest": {
     "components": 8,
     "present": true
@@ -10546,7 +10546,7 @@
    "dir": "core/datastore",
    "kind": "core",
    "ktFiles": 7,
-   "lines": 1617,
+   "lines": 1618,
    "manifest": {
     "components": 0,
     "present": false
@@ -10568,8 +10568,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 139,
-   "lines": 13497,
+   "ktFiles": 140,
+   "lines": 13568,
    "manifest": {
     "components": 0,
     "present": false
@@ -10636,7 +10636,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 162,
-   "lines": 32803,
+   "lines": 32827,
    "manifest": {
     "components": 0,
     "present": false
@@ -10659,7 +10659,7 @@
    "dir": "feature/about",
    "kind": "feature",
    "ktFiles": 27,
-   "lines": 4357,
+   "lines": 4360,
    "manifest": {
     "components": 0,
     "present": false
@@ -10701,7 +10701,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 74,
-   "lines": 10991,
+   "lines": 11002,
    "manifest": {
     "components": 0,
     "present": false
@@ -10723,7 +10723,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 16,
-   "lines": 3417,
+   "lines": 3428,
    "manifest": {
     "components": 0,
     "present": false
@@ -10765,7 +10765,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 28,
-   "lines": 5594,
+   "lines": 5597,
    "manifest": {
     "components": 0,
     "present": false
@@ -10786,7 +10786,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 86,
-   "lines": 23912,
+   "lines": 23935,
    "manifest": {
     "components": 0,
     "present": false
@@ -10830,7 +10830,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13240,
+   "lines": 13253,
    "manifest": {
     "components": 0,
     "present": false
@@ -10873,7 +10873,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10242,
+   "lines": 10266,
    "manifest": {
     "components": 0,
     "present": false

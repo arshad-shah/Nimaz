@@ -13,7 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -98,7 +98,9 @@ fun QiblaTopBar(
                                 .background(accuracyDotColor)
                         )
                         Text(
-                            text = accuracyLabel,
+                            // "Compass: High" — a bare "High" beside the place name said nothing
+                            // about what was high (#784).
+                            text = stringResource(R.string.compass_accuracy_short, accuracyLabel),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -121,7 +123,8 @@ fun QiblaTopBar(
 
                 // Calibrate
                 NimazIconButton(
-                    icon = Icons.Default.Refresh,
+                    // A compass, not the circular arrow, which read as "reload" (#784).
+                    icon = Icons.Default.Explore,
                     contentDescription = stringResource(R.string.calibrate_compass),
                     onClick = onCalibrate,
                 )

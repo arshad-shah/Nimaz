@@ -198,8 +198,19 @@ fun HomeHero(
                         )
                     }
                     if (nextPrayerAt != null) {
+                        // After Isha the next prayer is tomorrow's Fajr, a minute off today's in
+                        // the list below; without the word the two read as a contradiction.
+                        val tomorrow = remember(nextPrayerAt, nowInstant) {
+                            val zone = ZoneId.systemDefault()
+                            fun dateOf(i: Instant) = java.time.Instant
+                                .ofEpochMilli(i.toEpochMilliseconds()).atZone(zone).toLocalDate()
+                            dateOf(nextPrayerAt).isAfter(dateOf(nowInstant))
+                        }
                         Text(
-                            text = stringResource(R.string.at_time, clockTimeText(nextPrayerAt)),
+                            text = stringResource(
+                                if (tomorrow) R.string.at_time_tomorrow else R.string.at_time,
+                                clockTimeText(nextPrayerAt),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

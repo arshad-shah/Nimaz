@@ -35,7 +35,8 @@ class SurahHeaderCartoucheTest {
         composeRule.onNodeWithText("2").assertExists()
         composeRule.onNodeWithText("Al-Baqarah").assertExists()
         composeRule.onNodeWithText("البقرة").assertExists()
-        composeRule.onNodeWithText("Medinan").assertExists()
+        // The list's word, not "Medinan" (#777).
+        composeRule.onNodeWithText("Madinah").assertExists()
         composeRule.onNodeWithText("286 Ayahs").assertDoesNotExist()
     }
 }

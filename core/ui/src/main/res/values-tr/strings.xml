@@ -25,6 +25,7 @@
     <string name="loading">Yükleniyor…</string>
     <string name="next_prayer">SONRAKİ NAMAZ</string>
     <string name="at_time">saat %s</string>
+    <string name="at_time_tomorrow">yarın saat %s</string>
     <string name="todays_progress">Bugünün İlerlemesi</string>
     <string name="prayers_count_format">%2$d namazdan %1$d</string>
     <string name="fasting">Oruç</string>
@@ -114,6 +115,7 @@
     <string name="update_downloaded">Yüklenmeye hazır</string>
     <string name="update_up_to_date">Güncelsiniz</string>
     <string name="update_check_failed">Kontrol başarısız</string>
+    <string name="update_not_from_play">Google Play\'den yüklenmedi</string>
     <string name="update_tap_to_check">Kontrol etmek için dokunun</string>
     <string name="developer_name">Arshad Shah</string>
     <string name="developer_role">HMH, Dublin\'de Yazılım Mühendisi</string>
@@ -139,6 +141,7 @@
     <string name="turn_right_format">Sağa %d° dönün</string>
     <string name="turn_left_format">Sola %d° dönün</string>
     <string name="compass_accuracy">Pusula Doğruluğu</string>
+    <string name="compass_accuracy_short">Pusula: %s</string>
     <string name="calibrate">Kalibre Et</string>
     <string name="calibrate_compass">Pusulayı Kalibre Et</string>
     <string name="calibration_step_1">Telefonunuzu metal nesnelerden ve mıknatıslardan uzak tutun</string>
@@ -167,7 +170,7 @@
     <string name="names_more_subtitle">Allah, Peygamber ﷺ ve peygamberler</string>
     <string name="names_search_hint">Tüm isimlerde ara…</string>
     <string name="names_tab_allah">Allah</string>
-    <string name="names_tab_prophet">Peygamber ﷺ</string>
+    <string name="names_tab_prophet">Muhammed ﷺ</string>
     <string name="names_tab_prophets">Peygamberler</string>
     <string name="cd_open_favourites">Favorileri aç</string>
     <string name="favourites_empty_message">Bir ismin yanındaki kalbe dokunarak burada saklayın.</string>
@@ -334,6 +337,7 @@
     <string name="prayer_legend_not_recorded">Kaydedilmedi</string>
     <string name="prayer_next_in">%2$s içinde %1$s</string>
     <string name="prayer_day_complete">Gün tamamlandı</string>
+    <string name="prayer_day_times_passed">Bugünün tüm namaz vakitleri geçti</string>
     <string name="prayer_day_summary_past">Gün tamamlandı · %2$d namazdan %1$d kılındı</string>
     <string name="prayer_day_upcoming">Yaklaşan gün</string>
     <string name="prayer_day_no_schedule">Namaz vakitleri kullanılamıyor</string>
@@ -675,8 +679,8 @@
     <string name="onboarding_skip">Atla</string>
     <string name="onboarding_back">Geri</string>
     <string name="onboarding_location_granted">Konum Erişimi Verildi</string>
-    <string name="onboarding_notification_granted">Bildirimler Etkinleştirildi</string>
-    <string name="onboarding_battery_granted">Pil Optimizasyonu Devre Dışı</string>
+    <string name="onboarding_notification_granted">Namaz hatırlatmaları size ulaşabilir</string>
+    <string name="onboarding_battery_granted">Alarmlar gecikmeyecek</string>
 
     <!-- Adhan Download Notifications -->
     <string name="adhan_download_channel_name">Ezan İndirmeleri</string>
@@ -1034,6 +1038,7 @@
     <string name="prayer_insight_overall_desc">%2$d namazdan %1$d tanesini kıldınız. Böyle devam edin!</string>
     <string name="prayer_insight_best">En iyi namaz: %1$s</string>
     <string name="prayer_insight_best_desc">%1$s namazını sürekli %%%2$d oranında kılıyorsunuz.</string>
+    <string name="prayer_completion_of_recorded">kaydedilenlerin</string>
     <string name="qada_prayers">Kaza Namazları</string>
     <string name="qada_mark_made_up">Kaza edildi olarak işaretle</string>
     <string name="qada_summary_subtitle">Kaza edilmeyi bekleyen kaçırılan namazlar</string>

@@ -110,7 +110,7 @@ fun LanguageScreen(
                             subtitle = language.displayName,
                             selected = generalState.language == language,
                             onClick = { viewModel.onEvent(SettingsEvent.SetLanguage(language)) },
-                            leading = { LanguageCode(language.flag) },
+                            leading = { LanguageCode(language.badge) },
                         )
                     }
                 }

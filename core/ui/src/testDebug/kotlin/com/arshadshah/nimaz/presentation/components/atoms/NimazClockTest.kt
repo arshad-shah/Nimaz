@@ -156,7 +156,8 @@ class NimazClockTest {
         composeRule.setThemedContent {
             ProvideNimazClock(timeSource = { fakeNow }) {
                 renders++
-                NimazCountdownText(target = epoch + 2.hours, showSeconds = false)
+                // 45 s past the hour, so 30 s of ticking stays inside one remaining minute.
+                NimazCountdownText(target = epoch + 2.hours + 45.seconds, showSeconds = false)
             }
         }
 
@@ -171,6 +172,28 @@ class NimazClockTest {
         }
         // Still the whole-minute value: 30 s of ticking cannot move a minute-granularity readout.
         composeRule.onNodeWithText("2 h 0 m").assertIsDisplayed()
+    }
+
+    /**
+     * The whole minutes left, not the minutes left at the last :00. A prayer at 6:22:37 crosses
+     * from "48 m" to "47 m" at :37, and a ticker on the wall clock's minute — which also truncated
+     * *now* to :00 — kept "in 10 h 48 m" in Home's bar under a card reading "10 h 47 m 4 s" (#770).
+     */
+    @Test
+    fun `a minute countdown floors the real remaining time, not the time at the last minute`() {
+        composeRule.mainClock.autoAdvance = false
+        val fakeNow = epoch + 40.seconds
+        // 10 h 47 m 34 s from the epoch; 10 h 46 m 54 s from 40 s past it.
+        val target = epoch + 10.hours + 47.minutes + 34.seconds
+
+        composeRule.setThemedContent {
+            ProvideNimazClock(timeSource = { fakeNow }) {
+                NimazCountdownText(target = target, showSeconds = false)
+            }
+        }
+        advance(1_000)
+
+        composeRule.onNodeWithText("10 h 46 m").assertIsDisplayed()
     }
 
     /**

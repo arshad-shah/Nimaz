@@ -106,7 +106,7 @@ class PreferencesDataStoreTest {
         Setting("quranTranslationFontSize", { store.quranTranslationFontSize }, { store.setQuranTranslationFontSize(it) }, 16f, ((16f) + 3f)),
         Setting("zakatGoldPricePerGram", { store.zakatGoldPricePerGram }, { store.setZakatGoldPricePerGram(it) }, ZakatDefaults.GOLD_PRICE_PER_GRAM, ((ZakatDefaults.GOLD_PRICE_PER_GRAM) + 3.5)),
         Setting("zakatSilverPricePerGram", { store.zakatSilverPricePerGram }, { store.setZakatSilverPricePerGram(it) }, ZakatDefaults.SILVER_PRICE_PER_GRAM, ((ZakatDefaults.SILVER_PRICE_PER_GRAM) + 3.5)),
-        Setting("zakatCurrency", { store.zakatCurrency }, { store.setZakatCurrency(it) }, ZakatDefaults.CURRENCY, "probe-value"),
+        Setting("zakatCurrency", { store.zakatCurrency }, { store.setZakatCurrency(it) }, ZakatDefaults.currencyFor(java.util.Locale.getDefault()), "probe-value"),
         Setting("zakatNisabType", { store.zakatNisabType }, { store.setZakatNisabType(it) }, NisabType.DEFAULT.name, "probe-value"),
         Setting("continuousReading", { store.continuousReading }, { store.setContinuousReading(it) }, true, !(true)),
         Setting("keepScreenOn", { store.keepScreenOn }, { store.setKeepScreenOn(it) }, true, !(true)),

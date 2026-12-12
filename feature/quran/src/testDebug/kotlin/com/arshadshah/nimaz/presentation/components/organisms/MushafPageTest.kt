@@ -92,7 +92,7 @@ class MushafPageTest {
         // The paper page prints the surah's Arabic name between rules — no English name and
         // no revelation badge, which are card furniture rather than things a mushaf prints.
         composeRule.onNodeWithText("الفاتحة").assertExists()
-        composeRule.onNodeWithText("Meccan").assertDoesNotExist()
+        composeRule.onNodeWithText("Makkah").assertDoesNotExist()
     }
 
     @Test

@@ -50,7 +50,8 @@ class QiblaTopBarTest {
                 onCalibrate = {},
             )
         }
-        composeRule.onNodeWithText("Medium").assertExists()
+        // Says what is medium: a bare "Medium" beside the place named nothing (#784).
+        composeRule.onNodeWithText("Compass: Medium").assertExists()
     }
 
     /** The label is the translated resource, not the enum's name — "High" leaked into every locale. */
@@ -66,8 +67,8 @@ class QiblaTopBarTest {
                 onCalibrate = {},
             )
         }
-        composeRule.onNodeWithText("Yüksek").assertExists()
-        composeRule.onNodeWithText("High").assertDoesNotExist()
+        composeRule.onNodeWithText("Pusula: Yüksek").assertExists()
+        composeRule.onNodeWithText("High", substring = true).assertDoesNotExist()
     }
 
     @Test

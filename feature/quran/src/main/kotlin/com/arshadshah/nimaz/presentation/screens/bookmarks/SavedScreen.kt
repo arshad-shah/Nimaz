@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.bookmarks
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.annotation.StringRes
@@ -289,16 +291,20 @@ fun SavedScreen(
                 modifier = Modifier.padding(paddingValues),
             )
 
-            state.allBookmarks.isEmpty() -> {
+            // Centred and wrapping its content, as Khatam's is. The card took `fillMaxSize`, so
+            // the message sat at the top of a white card running to the bottom of the screen.
+            state.allBookmarks.isEmpty() -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 NimazEmptyState(
                     title = stringResource(R.string.no_bookmarks_yet),
                     message = stringResource(R.string.no_bookmarks_hint),
                     icon = Icons.Default.Bookmark,
                     iconTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(20.dp)
                 )
             }
 

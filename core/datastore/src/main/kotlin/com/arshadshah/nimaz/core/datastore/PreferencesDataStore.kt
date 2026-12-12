@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.datastore
 
+import java.util.Locale
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -696,7 +697,7 @@ class PreferencesDataStore @Inject constructor(
         put(PreferencesKeys.ZAKAT_SILVER_PRICE_PER_GRAM, pricePerGram)
 
     override val zakatCurrency: Flow<String> =
-        preference(PreferencesKeys.ZAKAT_CURRENCY, ZakatDefaults.CURRENCY)
+        preference(PreferencesKeys.ZAKAT_CURRENCY, ZakatDefaults.currencyFor(Locale.getDefault()))
 
     override suspend fun setZakatCurrency(currency: String) =
         put(PreferencesKeys.ZAKAT_CURRENCY, currency)
