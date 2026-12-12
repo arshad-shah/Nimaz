@@ -1384,7 +1384,7 @@ opening, after a sub-screen had changed them).
 
 **The wire loses the type, so the type is declared.** The export flattens every value with `toString()`, so the payload is `Map<String,String>`. The import used to *guess* the type back from the shape of the value and substrings of the key name; DataStore keys are typed and reading one at the wrong type throws, so the six keys the heuristic missed — `tasbih_preset_seed_version`, `content_patch_version`, `ai_consent_timestamp`, `tasbih_selected_preset`, `current_location_id` (Long guessed as Int) and `tasbih_favorites` — did not merely import wrong, they **crashed on next read after any sync**. `tasbih_preset_seed_version` is read with `.first()` in `TasbihViewModel`'s init and `current_location_id` resolves the active location for prayer times.
 
-`core/datastore/PreferenceCodec.kt` now holds the declared type of every named key plus shape patterns for the runtime-composed ones — `worship_<type>_{enabled,offset,mode}` and the per-prayer `<prayer>_{alert_style,reminder_enabled,reminder_minutes}` ([§4](#4-prayer-time--adhan-notifications)). Sets are joined on the ASCII unit separator rather than `Set.toString()` (`[a, b]` cannot be split back safely), with the bracket form still accepted so payloads from older builds land. An unknown key from a newer sender is **dropped**: it used to be stored as a String, which becomes a `ClassCastException` the day this install upgrades to a build declaring that key as another type. `PreferenceCodec.NOT_SYNCED` lists the keys that describe the device rather than the person, filtered on export and refused again on import — AI consent and history, the prayer location (`latitude`, `longitude`, `location_name`, `current_location_id`), the local row id `tasbih_selected_preset`, the per-install bookkeeping `notification_prefs_migration_version` / `tasbih_preset_seed_version` / `content_patch_version`, and `onboarding_completed` (see §10). `PreferenceCodecTest` reads the key declarations straight out of `PreferencesDataStore.kt` and fails if the registry drifts from them, so a new preference cannot be added without registering its type.
+`core/datastore/PreferenceCodec.kt` now holds the declared type of every named key plus shape patterns for the runtime-composed ones — `worship_<type>_{enabled,offset,mode}` and the per-prayer `<prayer>_{alert_style,reminder_enabled,reminder_minutes}` ([§4](#4-prayer-time--adhan-notifications)). Sets are joined on the ASCII unit separator rather than `Set.toString()` (`[a, b]` cannot be split back safely), with the bracket form still accepted so payloads from older builds land. An unknown key from a newer sender is **dropped**: it used to be stored as a String, which becomes a `ClassCastException` the day this install upgrades to a build declaring that key as another type. `PreferenceCodec.NOT_SYNCED` lists the keys that describe the device rather than the person, filtered on export and refused again on import — AI consent and history, the prayer location (`latitude`, `longitude`, `location_name`, `current_location_id`), the local row ids `tasbih_selected_preset` and `tasbih_favorites` (a set of preset ids; custom presets are re-keyed on import, so the sender's ids starred the wrong dhikr and replaced the receiver's own favourites — #709), the per-install bookkeeping `notification_prefs_migration_version` / `tasbih_preset_seed_version` / `content_patch_version`, and `onboarding_completed` (see §10). `PreferenceCodecTest` reads the key declarations straight out of `PreferencesDataStore.kt` and fails if the registry drifts from them, so a new preference cannot be added without registering its type.
 
 **A renamed key is silent, permanent data loss**, and `PreferenceCodecTest` alone does not catch it: it asserts that two files in this repo agree with each other, and an IDE "rename symbol" updates both in lockstep. Two files agreeing is not evidence that either agrees with what is on a device. So `:core:datastore` also carries **`src/test/resources/preference-keys.golden`** — 109 `name<TAB>type` lines, a third copy that nothing automatic updates — and `PreferenceKeyGoldenTest` compares the whole list rather than checking containment, so a rename surfaces as one removal plus one addition.
 
@@ -1746,6 +1746,21 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 `importKhatamDailyLogs` take it: without the remap those children were written with the
 sender's `khatamId` verbatim, so another device's read ayahs attached to whichever local khatam
 held that id and inflated its progress. A child whose parent is not in the map is dropped.
+
+**A merged khatam stays consistent (#698).** At most one khatam is active — the invariant
+`setActiveKhatam` keeps and every `is_active = 1 LIMIT 1` reader assumes — and it is the
+**receiver's** choice: a khatam already here keeps its own `isActive`, and the sender's active
+one is taken only when nothing here is active (the first such, if several). Writing the sender's
+flag verbatim left two phones with two active khatams, and "the active khatam" became whichever
+row SQLite returned first. And because the ayahs are a **union** of both devices' reads, neither
+side's stored `total_ayahs_read` is right afterwards: `importKhatamData` calls
+`recalculateTotalAyahsRead` for every khatam the payload touched, in the same transaction, so the
+progress card agrees with the juz grid. `SyncDataImporterMergeIntegrityTest` pins both.
+
+**Dua progress merges on its last count (#697).** `SyncDuaProgress` carries `updatedAt`
+(defaulted to `createdAt`, so a payload from an older build still decodes). The importer used to
+compare the sender's `createdAt` — the day's *first* count, which never moves — against the
+receiver's `updatedAt`, so a dua counted once, synced, and counted again never re-synced.
 
 **Bookmarks and favourites are a union, not a race.** `bookmarks` holds one row per
 (kind, target) with **two** independent flags (`bookmarked`, `favourite`) and a single
