@@ -1934,6 +1934,20 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       the axis you *filter* by, the kind is the one you are looking at. There is no ornamental
       divider above the Arabic — a gold floret rule on every row turned a list into a page of
       ornament, and Arabic is already set apart by being Arabic.
+    - a **row's actions in a swipe tray** instead of a `⋮` are `NimazSwipeActions(actions,
+      allowFullSwipe = …, state = …) { NimazCard(onClick = closeOr(onClick)) { … } }`
+      (`components/organisms/NimazSwipeActions.kt`, `:core:ui`). It takes the same
+      `NimazMenuAction`s as `NimazOverflowMenu`, so a row moves between the two without rewriting
+      its actions. Swiping toward the start reveals them as round, labelled buttons (circle and
+      label one tap target); a long swipe runs the first `destructive` one with no confirmation,
+      so the caller **must** back it with Undo or pass `allowFullSwipe = false`. Every action is
+      also a TalkBack custom action, so none is reachable only by gesture; `closeOr` makes a tap on
+      the content close an open tray instead of opening the item; RTL mirrors without help. The
+      anchors are updated only when the geometry changes — calling `updateAnchors` on every
+      recomposition snaps a row home mid-swipe. `SavedItemCard` (`:feature:quran`) is the
+      redesigned saved-item card built on it — kind tile, one meta line, start-aligned Arabic
+      excerpt, the note as a tinted block — and is due to replace `SwipeableSavedCard` above; no
+      screen uses either new piece yet.
     - the **Quran "manuscript" ornaments** share one geometry and one set of atoms so the surah
       header, surah list, Juz/Page grids and mushaf page frame read as a single system. The surah
       header is `SurahHeaderCartouche(surah, showBismillah = …)`

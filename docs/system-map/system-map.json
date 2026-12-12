@@ -10635,8 +10635,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 161,
-   "lines": 32429,
+   "ktFiles": 162,
+   "lines": 32788,
    "manifest": {
     "components": 0,
     "present": false
@@ -10786,7 +10786,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 86,
-   "lines": 24090,
+   "lines": 23905,
    "manifest": {
     "components": 0,
     "present": false
