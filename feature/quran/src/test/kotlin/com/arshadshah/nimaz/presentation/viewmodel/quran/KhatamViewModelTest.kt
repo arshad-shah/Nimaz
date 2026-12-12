@@ -97,6 +97,23 @@ class KhatamViewModelTest {
     }
 
     @Test
+    fun `a repeated StartCreate keeps the draft`() = runTest {
+        // KhatamFormScreen fires StartCreate from a LaunchedEffect, which runs again on every
+        // new composition — rotation, dark mode, a split-screen resize — while this ViewModel
+        // survives. Was: each repeat blanked the form the reader was halfway through.
+        viewModel.onEvent(KhatamEvent.StartCreate())
+        viewModel.onEvent(KhatamEvent.UpdateName("Ramadan 1447"))
+        viewModel.onEvent(KhatamEvent.UpdateNotes("After Fajr"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(KhatamEvent.StartCreate())
+        advanceUntilIdle()
+
+        assertThat(viewModel.formState.value.name).isEqualTo("Ramadan 1447")
+        assertThat(viewModel.formState.value.notes).isEqualTo("After Fajr")
+    }
+
+    @Test
     fun `UpdateName event updates form name`() = runTest {
         advanceUntilIdle()
         viewModel.onEvent(KhatamEvent.UpdateName("My Khatam"))

@@ -9,14 +9,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.arshadshah.nimaz.domain.model.TasbihCategory
 import com.arshadshah.nimaz.domain.model.TasbihPreset
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihPresetsUiState
-import com.arshadshah.nimaz.presentation.viewmodel.tracker.TasbihViewModel
+import androidx.lifecycle.SavedStateHandle
+import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.usecase.TasbihUseCases
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel
 import com.arshadshah.nimaz.testing.compose.edgeToEdge
 import com.arshadshah.nimaz.testing.compose.sendInsets
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -52,11 +54,13 @@ class AddPresetKeyboardTest {
         updatedAt = 2_000L,
     )
 
-    private val viewModel: TasbihViewModel = mockk(relaxed = true) {
-        every { presetsState } returns MutableStateFlow(
-            TasbihPresetsUiState(customPresets = listOf(preset), isLoading = false)
-        )
+    private val useCases: TasbihUseCases = mockk(relaxed = true) {
+        every { getPresetById } returns mockk {
+            coEvery { this@mockk.invoke(42L) } returns preset
+        }
     }
+
+    private val viewModel by lazy { AddPresetViewModel(SavedStateHandle(), useCases, RecordingTelemetry()) }
 
     @Test
     fun `the target count being typed is above the keyboard`() {

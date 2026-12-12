@@ -719,7 +719,8 @@ rg -n -U --multiline-dotall \
   (`ToggleBreakdown`), an all-prayers pre-reminder switch and lead-time picker
   (`SetShowReminderBefore`, `SetReminderMinutes`), grade browsing from the hadith collection
   (`FilterByGrade`, via `Route.HadithByGrade`), editing a custom tasbih (`UpdateCustomPreset`,
-  via `Route.TasbihAddPreset`'s new `presetId`), and browsing duas by occasion
+  via `Route.TasbihAddPreset`'s new `presetId` — since #705 `AddPresetViewModel`'s `Save`, the
+  event having left `TasbihViewModel` with the form), and browsing duas by occasion
   (`LoadDuasByOccasion`, via `Route.DuaOccasion`).
 
   Two of them needed **more than a producer**, which the wire-or-delete framing had not

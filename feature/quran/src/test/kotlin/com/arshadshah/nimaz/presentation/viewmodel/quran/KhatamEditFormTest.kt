@@ -85,6 +85,24 @@ class KhatamEditFormTest {
     }
 
     @Test
+    fun `a repeated StartEdit for the same khatam keeps the edits`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(KhatamEvent.StartEdit(7))
+        stored.value = khatam
+        advanceUntilIdle()
+        vm.onEvent(KhatamEvent.UpdateName("Ramadan 1447"))
+        advanceUntilIdle()
+
+        // The screen's LaunchedEffect again, after a rotation. Was: the form was rebuilt from
+        // the stored row and the unsaved rename was silently discarded.
+        vm.onEvent(KhatamEvent.StartEdit(7))
+        advanceUntilIdle()
+
+        assertThat(vm.formState.value.name).isEqualTo("Ramadan 1447")
+        assertThat(vm.formState.value.isLoading).isFalse()
+    }
+
+    @Test
     fun `fields the reader did not touch take the stored values`() = runTest {
         val vm = viewModel()
         vm.onEvent(KhatamEvent.StartEdit(7))

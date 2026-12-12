@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -113,9 +114,12 @@ fun SavedScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // The bookmark whose note is being edited (null = no editor showing). The
-    // overflow menu is an anchored dropdown owned by each card.
-    var noteTarget by remember { mutableStateOf<UnifiedBookmark?>(null) }
+    // The bookmark whose note is being edited (null = no editor showing), held as its id in
+    // rememberSaveable and re-read from the list: the bookmark itself in plain remember was
+    // dropped by a rotation, closing the editor on a half-written note (#741). The overflow
+    // menu is an anchored dropdown owned by each card.
+    var noteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val noteTarget = noteTargetId?.let { id -> state.allBookmarks.firstOrNull { it.id == id } }
     var filterMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var overflowExpanded by remember { mutableStateOf(false) }
@@ -368,7 +372,7 @@ fun SavedScreen(
                                     )
                                 },
                                 onDelete = { viewModel.onEvent(BookmarksEvent.DeleteBookmark(bookmark.id)) },
-                                onEditNote = { noteTarget = bookmark },
+                                onEditNote = { noteTargetId = bookmark.id },
                                 onShare = {
                                     ContentShareManager.shareText(
                                         context,
@@ -395,10 +399,10 @@ fun SavedScreen(
         NoteEditorSheet(
             subject = target.title,
             initialNote = target.note,
-            onDismiss = { noteTarget = null },
+            onDismiss = { noteTargetId = null },
             onSave = { note ->
                 viewModel.onEvent(BookmarksEvent.EditNote(target.id, note))
-                noteTarget = null
+                noteTargetId = null
             }
         )
     }

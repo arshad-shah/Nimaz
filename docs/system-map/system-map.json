@@ -9688,6 +9688,84 @@
    {
     "edges": [
      [
+      "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.TasbihDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.CustomPresetDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.TasbihSessionDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.TasbihRepository",
+      "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.TasbihUseCases",
+      "com.arshadshah.nimaz.domain.repository.TasbihRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel",
+      "com.arshadshah.nimaz.domain.usecase.TasbihUseCases"
+     ]
+    ],
+    "file": "feature/tracker/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/tracker/AddPresetViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.TasbihDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "TasbihDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.CustomPresetDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "CustomPresetDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.TasbihSessionDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "TasbihSessionDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "TasbihRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.TasbihRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TasbihRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.TasbihUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "TasbihUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.tracker.AddPresetViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:tracker",
+      "name": "AddPresetViewModel"
+     }
+    ],
+    "screens": [
+     "AddPresetScreen"
+    ],
+    "viewModel": "AddPresetViewModel"
+   },
+   {
+    "edges": [
+     [
       "com.arshadshah.nimaz.data.repository.FastingRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.FastingDao"
      ],
@@ -10168,7 +10246,6 @@
      }
     ],
     "screens": [
-     "AddPresetScreen",
      "ChooseDhikrScreen",
      "TasbihHistoryScreen",
      "TasbihScreen"
@@ -10590,7 +10667,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 87,
-   "lines": 24041,
+   "lines": 24077,
    "manifest": {
     "components": 0,
     "present": false
@@ -10676,8 +10753,8 @@
    },
    "dir": "feature/tracker",
    "kind": "feature",
-   "ktFiles": 34,
-   "lines": 10160,
+   "ktFiles": 35,
+   "lines": 10307,
    "manifest": {
     "components": 0,
     "present": false

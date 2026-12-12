@@ -11,8 +11,8 @@ sealed interface TasbihEvent {
      */
     data class OpenPreset(val presetId: Long) : TasbihEvent
     data class SetTargetCount(val count: Int) : TasbihEvent
-    data class CreateCustomPreset(val preset: TasbihPreset) : TasbihEvent
-    data class UpdateCustomPreset(val preset: TasbihPreset) : TasbihEvent
+    // Creating and editing a custom preset is AddPresetViewModel's (#705), which waits for the
+    // write to commit before the form leaves.
     data class DeleteCustomPreset(val presetId: Long) : TasbihEvent
     data class ToggleVibration(val enabled: Boolean) : TasbihEvent
     data class ToggleSound(val enabled: Boolean) : TasbihEvent
