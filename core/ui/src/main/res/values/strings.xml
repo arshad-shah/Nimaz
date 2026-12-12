@@ -934,9 +934,6 @@
     <string name="fasting_ramadan_starts_in">RAMADAN STARTS IN</string>
     <string name="fasting_day">day</string>
     <string name="fasting_days">days</string>
-    <string name="fasting_unlogged_day">Unlogged Day</string>
-    <string name="fasting_unlogged_days">Unlogged Days</string>
-    <string name="fasting_log_calendar_hint">Tap on calendar dates to log your fasts</string>
     <string name="fasting_today">Today</string>
     <string name="fasting_suhoor_ends">Suhoor ends</string>
     <string name="fasting_iftar">Iftar</string>
@@ -1120,7 +1117,6 @@
     <string name="cd_bookmark">Bookmark</string>
     <string name="cd_back">Back</string>
     <string name="cd_tafseer">Tafseer</string>
-    <string name="cd_stop">Stop</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
@@ -1485,8 +1481,6 @@
     <string name="quran_juz_label">Juz</string>
     <string name="quran_verses_label">Verses</string>
     <string name="quran_page_label">Page</string>
-    <string name="quran_meccan">Meccan</string>
-    <string name="quran_medinan">Medinan</string>
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
     <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
@@ -1774,9 +1768,6 @@
     <string name="calc_region_turkey">Used in Turkey and Central Asia</string>
 
     <!-- Quran audio status (shared) -->
-    <string name="audio_preparing">Preparing Audio</string>
-    <string name="audio_downloading_format" tools:ignore="PluralsCandidate">Downloading %1$d of %2$d ayahs</string>
-    <string name="audio_ayah_progress_format">Ayah %1$d of %2$d</string>
     <string name="audio_position_ayah_format">Ayah %1$d / %2$d</string>
     <string name="audio_position_page_format">p. %1$d</string>
     <string name="audio_position_juz_format">Juz %1$d</string>
@@ -1876,9 +1867,6 @@
     <string name="hizb_three_quarter_format">¾ Hizb %1$d</string>
     <!-- Rukūʿ marker on the verse that opens a section, numbered within its surah. -->
     <string name="ruku_format">Ruku %1$d</string>
-    <string name="audio_percent_complete_format">%1$d%% complete</string>
-    <string name="audio_now_playing">Now Playing</string>
-    <string name="audio_paused">Paused</string>
     <string name="calendar_a11y_day_format">%1$s, %2$d %3$s %4$d</string>
     <string name="calendar_a11y_day_today_format">%1$s, %2$d %3$s %4$d, today</string>
     <string name="quran_copy_reference_format">- Surah %1$d, Ayah %2$d</string>

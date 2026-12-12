@@ -77,7 +77,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  * ```
  *
  * Building blocks for the body: [NimazSheetPreviewCard], [NimazSheetSectionLabel],
- * [NimazSheetActionRow].
+ * [NimazSheetActionGrid].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,9 +291,9 @@ fun NimazSheetSectionLabel(
 }
 
 /**
- * A single action in a [NimazSheetActionRow] or a [NimazSheetActionGrid].
+ * A single action in a [NimazSheetActionGrid].
  *
- * @param wide grid only: give this action a row of its own instead of half of one. For the odd
+ * @param wide give this action a row of its own instead of half of one. For the odd
  *   action that is longer, rarer or more consequential than its neighbours.
  */
 data class NimazSheetAction(
@@ -308,9 +308,9 @@ data class NimazSheetAction(
 /**
  * Actions as a **two-column grid** of wide pills — icon beside label, not above it.
  *
- * [NimazSheetActionRow] divides the width by the number of actions, so five across a 360dp
- * screen leaves each about 64dp for a label: "Unbookmark" ellipsises, and the labels crowd. This
- * gives each action half the width and reads the label on one line at any translation.
+ * A row that divides the width by the number of actions leaves five across a 360dp screen about
+ * 64dp each for a label: "Unbookmark" ellipsises, and the labels crowd. This gives each action
+ * half the width and reads the label on one line at any translation.
  *
  * Actions keep their given order. A [NimazSheetAction.wide] action takes a full row; the ones
  * around it pair up as normal.
@@ -404,79 +404,6 @@ private fun ActionTile(
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/**
- * Row of labelled icon-pill actions (Play / Bookmark / Share …). Up to five
- * actions space evenly across the width; six or more scroll horizontally so the
- * pills keep a comfortable touch size instead of being squeezed.
- */
-@Composable
-fun NimazSheetActionRow(
-    actions: List<NimazSheetAction>,
-    modifier: Modifier = Modifier
-) {
-    val scrolls = actions.size > 5
-    val rowModifier = modifier
-        .fillMaxWidth()
-        .then(if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-
-    Row(
-        modifier = rowModifier,
-        horizontalArrangement = if (scrolls) Arrangement.spacedBy(4.dp) else Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        actions.forEach { action ->
-            ActionPill(action = action)
-        }
-    }
-}
-
-@Composable
-private fun ActionPill(
-    action: NimazSheetAction,
-    modifier: Modifier = Modifier
-) {
-    val tint = action.tint ?: MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        onClick = action.onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = Color.Transparent,
-        modifier = modifier
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (action.selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                NimazIcon(
-                    imageVector = action.icon,
-                    contentDescription = action.label,
-                    tint = tint,
-                    size = NimazIconSize.LARGE
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = action.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -582,28 +509,6 @@ private fun NimazSheetPreviewCardPreview() {
                     )
                 }
             }
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Action row")
-@Composable
-private fun NimazSheetActionRowPreview() {
-    NimazTheme {
-        Surface {
-            NimazSheetActionRow(
-                actions = listOf(
-                    NimazSheetAction(
-                        Icons.Default.PlayArrow,
-                        "Play",
-                        {},
-                        tint = MaterialTheme.colorScheme.primary
-                    ),
-                    NimazSheetAction(Icons.Default.Share, "Share", {}),
-                    NimazSheetAction(Icons.Default.Close, "Close", {}, selected = true)
-                ),
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
         }
     }
 }

@@ -87,8 +87,7 @@
         no matter what %1$d is; a <plurals> can only inflect on one argument and
         would inflect on the wrong one:
           prayers_count_format, khatam_of_ayahs_read, notif_summary_count,
-          prayer_insight_overall_desc, prayer_settings_prayers_enabled_count,
-          audio_downloading_format
+          prayer_insight_overall_desc, prayer_settings_prayers_enabled_count
           search_answer_count_format is the same problem in a different shape -
           two independent counts, only one of which a <plurals> could select on.
 

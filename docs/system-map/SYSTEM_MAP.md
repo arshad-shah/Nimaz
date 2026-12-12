@@ -18,18 +18,18 @@
 | `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 139 | 13488 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1023 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
-| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 163 | 33360 | 0.80 | 0.80 | — |
+| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 161 | 32429 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4356 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 804 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 10991 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3390 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 7 | 1111 | 0.80 | 0.80 | — |
-| `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 30 | 5832 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 87 | 24133 | 0.80 | 0.60 | — |
+| `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5580 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 86 | 24090 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2309 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13239 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2092 | 0.80 | 0.75 | — |
-| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10307 | 0.80 | 0.80 | — |
+| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10235 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 39 | 3749 | 0.80 | 0.80 | 7 |
 
 ## Module dependencies

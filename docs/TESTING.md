@@ -486,7 +486,7 @@ JVM module, no Android SDK, no Robolectric, the whole suite in about a minute.
 | Subject catalogue | `model/TopicCatalogTest` (`:core:domain`) | a branch reporting its whole subtree in **distinct** verses — a verse under two siblings counted once — and a cycle or dangling parent in regenerated content costing a wrong number rather than a hung browser |
 | Prayer and location use cases | `usecase/PrayerUseCasesTest` | each delegation reaching its own repository call; a saved location composed here, with `id = 0`, rather than by the caller |
 | Qur'an use cases | `usecase/QuranUseCasesTest` | the same, plus the verse of the day surviving a negative `epochDay`, and a bulk translation read short-circuiting an empty `IN ()` |
-| Browse's juz index | `model/QuranJuzSectionsTest`, `usecase/QuranUseCasesTest` (`GetJuzHeadingsUseCase`) | each juz's rows covering exactly its `juzs` verses with no gap or overlap; 114 full rows, 21 continued ones, 135 in all; every row's pages from its first verse's page to its last; opening words without the ۞ or pause marks; an empty `juzs` table falling back to the shipped ranges; `QuranJuzGridTest` (`:feature:quran`) — all 30 names the juz grid shows equal the first two words of the juz's first verse in the fixture |
+| Browse's juz index | `model/QuranJuzSectionsTest`, `usecase/QuranUseCasesTest` (`GetJuzHeadingsUseCase`) | each juz's rows covering exactly its `juzs` verses with no gap or overlap; 114 full rows, 21 continued ones, 135 in all; every row's pages from its first verse's page to its last; opening words without the ۞ or pause marks; an empty `juzs` table falling back to the shipped ranges |
 | The day's dua, and notes on a commentary | `usecase/DailySelectionAndNotesTest` | the hour→category bands; an empty category yielding nothing rather than dividing by zero; a note whose verse cannot be read dropped rather than shown blank |
 | The Hijri month grid | `usecase/calendar/BuildHijriMonthUseCaseTest` | a grid as long as the month actually is — 29 or 30, decided per month per year |
 | The calculator's "today" questions | `calendar/HijriDateCalculatorTodayTest` | a Ramadan countdown inside one year, and "is it Ramadan" never disagreeing with "days remaining" |
@@ -1411,8 +1411,7 @@ share a colour, which is the most serious thing this app can get wrong. `NimazCa
 fraction a day with no scheduled prayers produces. `PrayerDisplayStatusTest` (8): that an unlogged
 prayer whose time has not come reads as *upcoming* rather than missed. `PrayerTimeDisplayTest` (8):
 which row is current at both ends of the day — the two regressions `PrayerClock`'s KDoc records.
-`ExpandableSearchBarTest` (14) and `NimazSearchBarOptionsTest` (5): the search bar's panel state
-machine and its autofocus. `NimazListPickerVariantsTest` (8): that the search corpus includes the
+`NimazSearchBarOptionsTest` (5): the search bar's autofocus. `NimazListPickerVariantsTest` (8): that the search corpus includes the
 description, because people remember a calculation method by where it is used.
 `NimazChoiceCardTest` (11): the stacked choice card — every card a radio with its selected
 state, the stack a selectable group that says how many choices it holds and where each sits, a

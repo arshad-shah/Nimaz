@@ -219,34 +219,4 @@ class NimazDialogTest {
         assertThat(confirmed).isTrue()
         assertThat(dismissed).isTrue()
     }
-
-    // ──── NimazInfoDialog ───────────────────────────────────────────────────
-
-    @Test
-    fun `info dialog renders title and message`() {
-        composeRule.setThemedContent {
-            NimazInfoDialog(
-                title = "Location updated",
-                message = "Prayer times recalculated.",
-                onDismiss = {}
-            )
-        }
-        composeRule.onNodeWithText("Location updated").assertExists()
-        composeRule.onNodeWithText("Prayer times recalculated.").assertExists()
-    }
-
-    @Test
-    fun `info dialog dismiss button triggers onDismiss`() {
-        var dismissed = false
-        composeRule.setThemedContent {
-            NimazInfoDialog(
-                title = "Synced",
-                message = "Your data is up to date.",
-                dismissText = "Got it",
-                onDismiss = { dismissed = true }
-            )
-        }
-        composeRule.onNodeWithText("Got it").performClick()
-        assertThat(dismissed).isTrue()
-    }
 }

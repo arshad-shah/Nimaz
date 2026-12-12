@@ -99,24 +99,10 @@ class ArabicTextFullOptionsTest {
                     fontFamily = QuranArabicFont.AMIRI.fontFamily,
                     color = Color.Magenta,
                 )
-                BismillahText(modifier = Modifier, color = Color.Magenta)
-                AyahDisplay(
-                    arabicText = verse,
-                    translation = "ayah-everything",
-                    verseNumber = 7,
-                    modifier = Modifier,
-                    transliteration = "bismillah",
-                    showTransliteration = true,
-                    arabicSize = ArabicTextSize.EXTRA_LARGE,
-                    arabicColor = Color.Magenta,
-                    translationColor = Color.Blue,
-                    transliterationColor = Color.Green,
-                )
             }
         }
 
         composeRule.onNodeWithText("hadith-everything").assertExists()
         composeRule.onNodeWithText("dua-everything").assertExists()
-        composeRule.onNodeWithText("ayah-everything").assertExists()
     }
 }

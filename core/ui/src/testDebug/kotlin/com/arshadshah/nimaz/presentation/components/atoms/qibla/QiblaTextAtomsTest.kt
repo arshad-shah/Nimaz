@@ -28,33 +28,6 @@ class QiblaTextAtomsTest {
     }
 
     @Test
-    fun `location label shows name and coordinates`() {
-        composeRule.setThemedContent {
-            QiblaLocationLabel(
-                locationName = "London, UK",
-                latitude = 51.5074,
-                longitude = -0.1278,
-                fallbackTitle = "Qibla",
-            )
-        }
-        composeRule.onNodeWithText("London, UK").assertExists()
-        composeRule.onNodeWithText("51.5074°N, 0.1278°W").assertExists()
-    }
-
-    @Test
-    fun `location label falls back to title when no name`() {
-        composeRule.setThemedContent {
-            QiblaLocationLabel(
-                locationName = null,
-                latitude = null,
-                longitude = null,
-                fallbackTitle = "Qibla",
-            )
-        }
-        composeRule.onNodeWithText("Qibla").assertExists()
-    }
-
-    @Test
     fun `calibration step renders number and text`() {
         composeRule.setThemedContent {
             CalibrationStep(number = "1", text = "Hold your phone away from metal")

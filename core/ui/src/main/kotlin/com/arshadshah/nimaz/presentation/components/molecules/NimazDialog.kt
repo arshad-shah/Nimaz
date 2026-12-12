@@ -73,8 +73,8 @@ import com.arshadshah.nimaz.presentation.theme.NimazTheme
  *   tone rather than drop-shadows — keeps consistent with the rest of the
  *   tonal-elevation cards in the app.
  *
- * For 90% of dialogs you want one of the higher-level wrappers below
- * ([NimazConfirmDialog], [NimazInfoDialog]). Use this primitive directly
+ * For 90% of dialogs you want the higher-level wrapper below
+ * ([NimazConfirmDialog]). Use this primitive directly
  * when you need custom content (forms, list pickers, settings groups).
  *
  * @param actions Slot for the action row. Use the pre-baked helpers
@@ -343,53 +343,7 @@ fun NimazConfirmDialog(
     )
 }
 
-/**
- * Single-action informational dialog: title, message, "Got it" button.
- * Use for one-way information (e.g. "your data was synced") where the user
- * has no choice but acknowledgement.
- */
-@Composable
-fun NimazInfoDialog(
-    title: String,
-    message: String,
-    onDismiss: () -> Unit,
-    dismissText: String = stringResource(R.string.got_it),
-    titleIcon: ImageVector? = Icons.Default.Info,
-    accentColor: Color? = null,
-) {
-    NimazDialog(
-        title = title,
-        onDismiss = onDismiss,
-        titleIcon = titleIcon,
-        accentColor = accentColor,
-        showCloseButton = false,
-        content = {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        actions = {
-            NimazDialogConfirmButton(text = dismissText, onClick = onDismiss)
-        }
-    )
-}
-
 // ──── Previews ───────────────────────────────────────────────────────────────
-
-@Preview(showBackground = true, widthDp = 412, heightDp = 320, name = "1. Info dialog")
-@Composable
-private fun NimazDialog_Info_Preview() {
-    NimazTheme {
-        NimazInfoDialog(
-            title = "Location updated",
-            message = "Prayer times have been recalculated for your new location. " +
-                    "Notifications will fire at the updated times starting from the next prayer.",
-            onDismiss = {}
-        )
-    }
-}
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 320, name = "2. Confirm — neutral")
 @Composable

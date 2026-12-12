@@ -384,33 +384,6 @@ fun NimazSuggestionChip(
     }
 }
 
-/**
- * Revelation type chip for Quran (Meccan/Medinan).
- */
-@Composable
-fun RevelationTypeChip(
-    isMeccan: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val (label, color) = if (isMeccan) {
-        stringResource(R.string.quran_meccan) to NimazColors.QuranColors.Meccan
-    } else {
-        stringResource(R.string.quran_medinan) to NimazColors.QuranColors.Medinan
-    }
-
-    FilterChip(
-        selected = true,
-        onClick = { },
-        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-        modifier = modifier,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = color.copy(alpha = 0.2f),
-            selectedLabelColor = color
-        ),
-        shape = RoundedCornerShape(4.dp)
-    )
-}
-
 // ==================== PREVIEWS ====================
 
 @Preview(showBackground = true, name = "NimazChip Variants")
@@ -491,20 +464,6 @@ private fun SuggestionChipPreview() {
             NimazSuggestionChip(onClick = {}, label = "Suggestion")
             NimazSuggestionChip(onClick = {}, label = "With Icon", icon = Icons.Default.Star)
             NimazSuggestionChip(onClick = {}, label = "Elevated", elevated = true)
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Revelation Type Chips")
-@Composable
-private fun RevelationTypeChipPreview() {
-    NimazTheme {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            RevelationTypeChip(isMeccan = true)
-            RevelationTypeChip(isMeccan = false)
         }
     }
 }

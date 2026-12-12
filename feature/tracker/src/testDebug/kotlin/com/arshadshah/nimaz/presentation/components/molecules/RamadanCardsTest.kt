@@ -16,19 +16,12 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /**
- * The three Ramadan cards, on their own.
+ * The two Ramadan cards, on their own.
  *
- * They are tested here rather than only through `FastTrackerScreen` because two of their
+ * They are tested here rather than only through `FastTrackerScreen` because their
  * failure modes are numbers, and the tracker screen has a month calendar on it — every integer
  * from 1 to 31 already appears as a day cell, so "the countdown reads 12" cannot be asserted
  * there without matching a date.
- *
- * `RamadanMissedFastsTracker` is the third card and has **no caller at all** today: the tracker
- * redesign dropped it from the screen, and it survives because the count it renders
- * (`unloggedDays`, from `CountUnloggedRamadanDaysUseCase`) is still computed and still in the
- * state. Its contract is that it draws *nothing* at zero so a caller can place it
- * unconditionally — which is exactly the behaviour a future caller will rely on without
- * checking, and exactly what nothing else here would catch.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -110,32 +103,5 @@ class RamadanCardsTest {
 
         composeRule.onNodeWithText(string(R.string.fasting_day)).assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_days)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `the unlogged-days nudge counts the days and says what to do`() {
-        composeRule.setThemedContent { RamadanMissedFastsTracker(unloggedDays = 3) }
-
-        composeRule.onNodeWithText("3").assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_unlogged_days)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_log_calendar_hint)).assertExists()
-    }
-
-    @Test
-    fun `the nudge is singular for a single day`() {
-        composeRule.setThemedContent { RamadanMissedFastsTracker(unloggedDays = 1) }
-
-        composeRule.onNodeWithText(string(R.string.fasting_unlogged_day)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_unlogged_days)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `the nudge draws nothing when nothing is unlogged`() {
-        composeRule.setThemedContent { RamadanMissedFastsTracker(unloggedDays = 0) }
-
-        // The documented contract, and the reason a caller may place it unconditionally: a card
-        // that rendered an empty shell at zero would leave a blank box on the screen instead.
-        composeRule.onNodeWithText(string(R.string.fasting_log_calendar_hint)).assertDoesNotExist()
-        composeRule.onNodeWithText("0").assertDoesNotExist()
     }
 }

@@ -124,43 +124,4 @@ class ArabicTextTest {
         }
         composeRule.onNodeWithText("ربنا").assertExists()
     }
-
-    // ── BismillahText ───────────────────────────────────────────────────────
-
-    @Test
-    fun `BismillahText renders bismillah`() {
-        composeRule.setThemedContent {
-            BismillahText()
-        }
-        composeRule.onNodeWithText("بِسْمِ", substring = true).assertExists()
-    }
-
-    // ── AyahDisplay ─────────────────────────────────────────────────────────
-
-    @Test
-    fun `AyahDisplay shows translation without transliteration`() {
-        composeRule.setThemedContent {
-            AyahDisplay(
-                arabicText = "الحمد لله",
-                translation = "All praise is due to Allah",
-                verseNumber = 2
-            )
-        }
-        composeRule.onNodeWithText("All praise is due to Allah").assertExists()
-    }
-
-    @Test
-    fun `AyahDisplay shows transliteration when enabled`() {
-        composeRule.setThemedContent {
-            AyahDisplay(
-                arabicText = "الحمد لله",
-                translation = "All praise is due to Allah",
-                verseNumber = 2,
-                transliteration = "Alhamdu lillah",
-                showTransliteration = true
-            )
-        }
-        composeRule.onNodeWithText("Alhamdu lillah").assertExists()
-        composeRule.onNodeWithText("All praise is due to Allah").assertExists()
-    }
 }

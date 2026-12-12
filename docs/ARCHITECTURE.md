@@ -295,7 +295,7 @@ com.arshadshah.nimaz/
 │   │                        #   location/ home/ onboarding/ tools/
 │   ├── components/
 │   │   ├── atoms/           # Smallest reusable UI (NimazCard, NimazBadge, ArabicText…)
-│   │   ├── molecules/       # Composed (PrayerTimeCard, NimazDialog, NimazCalendar…)
+│   │   ├── molecules/       # Composed (NimazPrayerRow, NimazDialog, NimazCalendar…)
 │   │   └── organisms/       # Complex (TopAppBar, MushafPage, HomeHero…)
 │   └── theme/               # NimazTheme, Palette.kt (NimazPalette) → Color.kt (NimazColors), Type, Shape
 │
@@ -1336,7 +1336,7 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   by hand, and six Quran screens had done it. `TopBarConsistencyGuardTest` fails on both. The one
   exception is the Prayer Times sky hero, whose glass pills frost the live sky behind them.
 - **Components follow Atomic Design** (`atoms` → `molecules` → `organisms`). Reuse shared
-  components (e.g. `NimazCard`, `PrayerTimeCard`, `NimazBackTopAppBar`,
+  components (e.g. `NimazCard`, `NimazPrayerRow`, `NimazBackTopAppBar`,
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.
   In particular:
     - a full-screen centred spinner is `NimazLoadingState(modifier = Modifier.padding(padding))`,
@@ -1409,13 +1409,11 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       bordered chevron, `primary` when enabled and dimmed to `outlineVariant` at range ends);
       `direction` is *visual* (which chevron is drawn, auto-mirrored) so RTL surfaces wire the
       left arrow to advance. Default `size` is 48dp; steppers use 44dp. (Issue #227.)
-    - a prayer in a list is **`NimazPrayerRow`** (`components/molecules/NimazPrayerRow.kt`) on a
-      reference surface, and **`PrayerTimeCard`** on Home. They are not variants of each other:
-      the card is one card *per* prayer carrying a tracking checkbox, which Home's two-column
-      layout is built around; the row has no `onClick` and no toggle at all, because Prayer Times
-      answers *when* and the prayer tracker answers what the reader did about it (§9). A row that
-      looked tappable would promise logging the screen does not perform, and a test asserts it
-      never gains one.
+    - a prayer in a list is **`NimazPrayerRow`** (`components/molecules/NimazPrayerRow.kt`). It
+      has no `onClick` and no toggle at all, because Prayer Times answers *when* and the prayer
+      tracker answers what the reader did about it (§9). A row that looked tappable would promise
+      logging the screen does not perform, and a test asserts it never gains one. (The tracking
+      `PrayerTimeCard` that once sat beside it on Home lost its last caller and was deleted.)
     - a prayer's **name on screen** is **`localizedPrayerName(type)`** / `prayerNameRes(type)`
       (`foundation/tokens/PrayerVisuals.kt`) — the translated `prayer_*` resource — and never
       `PrayerType.displayName` or `PrayerTimeDisplay.name`, which are the domain's English
@@ -2176,8 +2174,9 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   copy pushed the actions down (off the first screenful entirely on a long verse with a
   translation) to confirm what the header's reference already states. Five icon-pills to a row
   also left roughly 64dp per label, which is where "Unbookmark" started ellipsising.
-  `NimazSheetActionRow` (icon above label, up to five across) stays for the sheets that carry
-  three or four actions.
+  The row-shaped `NimazSheetActionRow` (icon above label, up to five across) that was kept for
+  three- and four-action sheets never got one, and was deleted with no caller; the grid is the
+  only sheet action layout.
 - **`NoteEditorSheet`** (molecule, `components/molecules/NoteEditorSheet.kt`) is the **one** note
   editor, shared by the Saved screen's bookmark menu and the reader's ayah sheet. The ayah sheet's
   Note action used to open **Tafseer** — the scholars' commentary, which is the neighbouring
@@ -2658,7 +2657,7 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:feature:content`** | `nimaz.android.feature` | The library — duas, hadith, qaida, the ninety-nine names, the names of the Prophet, the prophets, and the catalog shell they share. **Eight `screens/` packages in one module, because `viewmodel/content` is one package they all drive.** The concrete case behind "the module boundary follows the ViewModel axis, not the `screens/` axis". `QaidaAudioManager` came with it. |
 | **`:feature:tracker`** | `nimaz.android.feature` | What the user *did*: prayer tracking, fasting and the tasbih counter, behind one `viewmodel/tracker`. **Six of `screens/prayer`'s nine files are here** — the ones driving `viewmodel/tracker`; the other three went to `:feature:prayer`, and `PrayerGraph.kt` split accordingly. |
 | **`:feature:quran`** | `nimaz.android.feature` | The reader, khatam and bookmarks, plus the whole Mushaf rendering stack. (`TajweedParser` came here in PR 19 and went on to `:core:ui` in PR 21, when `QuranSettingsScreen` took `TajweedLegendSheet` to a second feature module.) The largest feature. **`QuranDao` stays in `:core:database`** — four repositories use it. **`QuranAudioManager` stays in `:app`**, behind the `QuranPlayback` port, because `MainActivity` holds one too. |
-| **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` too. |
+| **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` at the time (Home no longer uses either; `PrayerTimeCard` has since been deleted). |
 | **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
 | **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and ten Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
 | **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |

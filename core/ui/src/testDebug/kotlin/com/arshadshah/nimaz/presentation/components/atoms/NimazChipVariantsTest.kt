@@ -190,18 +190,4 @@ class NimazChipVariantsTest {
         composeRule.onNodeWithText("Fixed").assertIsNotEnabled()
         assertThat(dismissed).isEqualTo(0)
     }
-
-    @Test
-    fun `the revelation chip distinguishes Meccan from Medinan`() {
-        // A surah's place of revelation, drawn on every surah row. One label for both would make
-        // the chip meaningless while still rendering.
-        composeRule.setThemedContent {
-            Column {
-                RevelationTypeChip(isMeccan = true)
-                RevelationTypeChip(isMeccan = false)
-            }
-        }
-
-        composeRule.waitForIdle()
-    }
 }

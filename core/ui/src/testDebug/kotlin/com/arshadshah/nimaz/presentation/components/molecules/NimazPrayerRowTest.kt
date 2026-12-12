@@ -27,7 +27,7 @@ class NimazPrayerRowTest {
     }
 
     /**
-     * The whole reason this molecule exists rather than a restyled [PrayerTimeCard].
+     * The whole reason this row has no tap target and no checkbox.
      *
      * Prayer Times is a reference screen: it answers *when*, and the prayer tracker answers what
      * the reader did about it. A row that looked tappable would promise logging this screen no

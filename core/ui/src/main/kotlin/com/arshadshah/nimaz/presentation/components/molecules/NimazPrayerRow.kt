@@ -41,10 +41,6 @@ private const val NextWellAlpha = 0.20f
 /**
  * One prayer as a row inside a shared card — the reference form.
  *
- * Deliberately **not** [PrayerTimeCard], which is a card *per* prayer carrying a tracking
- * checkbox, and which `HomeScreen`'s two-column layout is built around. The two coexist because
- * they do different jobs; neither is a restyle of the other.
- *
  * This row has no `onClick` and no toggle **by design**. Prayer Times answers *when*; the prayer
  * tracker answers what the reader did about it. A row that looked tappable would promise logging
  * this screen no longer performs — and the logging it used to perform wrote a binary
