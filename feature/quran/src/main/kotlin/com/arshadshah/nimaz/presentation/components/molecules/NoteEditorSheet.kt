@@ -60,11 +60,12 @@ fun NoteEditorSheet(
         }
     }
     val canSave = !saving && (text.isNotBlank() || (allowEmpty && !initialNote.isNullOrBlank()))
+    // A note that does not exist yet is being added, not edited (#797).
+    val title = stringResource(if (initialNote.isNullOrBlank()) R.string.tafseer_note_add else R.string.edit_note)
     val editor: @Composable () -> Unit = {
         NimazTextField(
             value = text,
             onValueChange = { if (!saving) text = it },
-            label = stringResource(R.string.edit_note),
             variant = NimazFieldVariant.NOTE,
             placeholder = stringResource(R.string.note_hint),
             modifier = Modifier.fillMaxWidth(),
@@ -80,9 +81,13 @@ fun NoteEditorSheet(
             BackHandler(onBack = dismiss)
             NimazScreenScaffold(
                 modifier = Modifier.fillMaxSize().imePadding(),
+                // A Dialog is its own window: the scaffold's default transparent container, which
+                // lets a full screen show the app's background, here showed the dimmed tafseer
+                // through the editor instead (#797).
+                containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     NimazBackTopAppBar(
-                        title = stringResource(R.string.edit_note),
+                        title = title,
                         subtitle = subject,
                         onBackClick = dismiss,
                         actions = {
@@ -103,7 +108,7 @@ fun NoteEditorSheet(
         NimazBottomSheet(
             onDismissRequest = dismiss,
             modifier = modifier,
-            title = stringResource(R.string.edit_note),
+            title = title,
             subtitle = subject,
             icon = Icons.Default.Edit,
             onClose = dismiss,

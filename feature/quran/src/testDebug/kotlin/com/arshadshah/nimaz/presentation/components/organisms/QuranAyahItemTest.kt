@@ -6,8 +6,6 @@ import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.SajdaType
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
-import com.arshadshah.nimaz.presentation.foundation.text.formatAyahEndMarker
-import com.arshadshah.nimaz.presentation.foundation.text.formatAyahWithEndMarker
 import com.arshadshah.nimaz.presentation.foundation.text.getDisplayArabicText
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -264,15 +262,4 @@ class QuranAyahItemTest {
         assertThat(verse.getDisplayArabicText()).isEqualTo("براءة")
     }
 
-    @Test
-    fun `formatAyahWithEndMarker appends ornamental end marker`() {
-        val result = formatAyahWithEndMarker("نص", 3)
-        // "نص <U+FD3F>٣<U+FD3E>"
-        assertThat(result).isEqualTo("نص ﴿٣﴾")
-    }
-
-    @Test
-    fun `formatAyahEndMarker wraps arabic numeral in brackets`() {
-        assertThat(formatAyahEndMarker(1)).isEqualTo("﴿١﴾")
-    }
 }

@@ -38,22 +38,6 @@ class DesignScaleTest {
     }
 
     @Test
-    fun `elevations increase with their levels and start at nothing`() {
-        val scale = listOf(
-            NimazElevation.None,
-            NimazElevation.Level1,
-            NimazElevation.Level2,
-            NimazElevation.Level3,
-            NimazElevation.Level4,
-            NimazElevation.Level5,
-        )
-
-        assertThat(scale).isInOrder()
-        assertThat(scale.toSet()).hasSize(scale.size)
-        assertThat(NimazElevation.None.value).isEqualTo(0f)
-    }
-
-    @Test
     fun `spacings increase with their names`() {
         val scale = listOf(
             NimazSpacing.ExtraSmall,

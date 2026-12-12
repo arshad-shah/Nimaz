@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
@@ -107,9 +110,10 @@ class ZakatHistoryScreenTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun `on a phone, scrolled to the end, the new-calculation button covers no delete icon`() {
-        // Three cards, the last unpaid, as in the render: its delete icon sits in the card's
-        // bottom-right corner, exactly where the + button floats.
+    fun `on a phone, scrolled to the end, the new-calculation button covers no card action`() {
+        // Three cards, the last unpaid, as in the render: its Mark as paid button sits in the
+        // card's bottom-right corner, exactly where the + button floats. (Delete used to sit
+        // there too; it is in the swipe tray now.)
         state.value = ZakatHistoryUiState(
             isLoading = false,
             history = listOf(
@@ -125,7 +129,7 @@ class ZakatHistoryScreenTest {
 
         val fab = composeRule.onNodeWithContentDescription(str(R.string.cd_new_calculation))
             .fetchSemanticsNode().boundsInRoot
-        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete)).fetchSemanticsNodes().forEach {
+        composeRule.onAllNodesWithText(str(R.string.zakat_mark_as_paid)).fetchSemanticsNodes().forEach {
             assertThat(it.boundsInRoot.overlaps(fab)).isFalse()
         }
     }
@@ -320,7 +324,7 @@ class ZakatHistoryScreenTest {
 
         composeRule.onNodeWithText(str(R.string.zakat_history_calculation_history))
             .assertIsDisplayed()
-        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete)).assertCountEquals(3)
+        composeRule.onAllNodes(hasCustomAction(str(R.string.delete))).assertCountEquals(3)
     }
 
     @Test
@@ -419,10 +423,41 @@ class ZakatHistoryScreenTest {
         )
         render()
 
-        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete))[0].performClick()
-        composeRule.waitForIdle()
+        deleteRow(0)
 
         assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L))
+    }
+
+    /**
+     * The row's swipe tray holds Delete alone, so it is narrow, and an ordinary swipe used to
+     * overshoot it into a full-swipe delete. A long swipe now stops at the tray.
+     */
+    @Test
+    fun `a long swipe on an entry opens its tray and deletes nothing`() {
+        state.value = ZakatHistoryUiState(history = listOf(entry(id = 11L)), isLoading = false)
+        render()
+
+        composeRule.onAllNodes(hasCustomAction(str(R.string.delete)))[0].performTouchInput {
+            swipeLeft(startX = right - 1f, endX = left + 1f, durationMillis = 200)
+        }
+        composeRule.waitForIdle()
+
+        assertThat(events).isEmpty()
+        composeRule.onNodeWithText(str(R.string.delete)).performClick()
+        composeRule.waitForIdle()
+        assertThat(events).containsExactly(ZakatEvent.DeleteCalculation(11L))
+    }
+
+    private fun hasCustomAction(label: String) = SemanticsMatcher("has custom action $label") { node ->
+        node.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.any { it.label == label }
+    }
+
+    private fun deleteRow(index: Int) {
+        val label = str(R.string.delete)
+        val actions = composeRule.onAllNodes(hasCustomAction(label))[index].fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        composeRule.runOnIdle { actions.single { it.label == label }.action() }
+        composeRule.waitForIdle()
     }
 
     @Test
@@ -430,8 +465,7 @@ class ZakatHistoryScreenTest {
         state.value = ZakatHistoryUiState(history = listOf(entry(id = 11L)), isLoading = false)
         render()
 
-        composeRule.onAllNodesWithContentDescription(str(R.string.cd_delete))[0].performClick()
-        composeRule.waitForIdle()
+        deleteRow(0)
         composeRule.onNodeWithText(str(R.string.zakat_calculation_deleted)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.undo)).performClick()
         composeRule.waitForIdle()

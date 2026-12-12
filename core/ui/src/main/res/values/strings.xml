@@ -1548,6 +1548,7 @@
     <string name="tafseer_commentary_range_single">Commentary on %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Commentary on %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Highlight</string>
+    <string name="tafseer_edit_highlight">Edit highlight</string>
     <string name="tafseer_no_notes">No notes yet. Long-press the commentary to highlight and add a note.</string>
     <string name="tafseer_read_in_format">Read in %1$s</string>
     <string name="tafseer_no_commentary_format">No %1$s commentary for this ayah</string>

@@ -459,11 +459,11 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 | The popup's state | `components/organisms/MushafAyahActionsTest` | Play and Tafseer and Share carry the tapped verse and close it; Bookmark flips before the database answers and a reopening forgets the flip; More closes the popup and hands the verse to the host; a touch outside closes it and a touch on the pill's padding does not; scrolling the page closes it |
 | The popup in the reader | `screens/quran/QuranReaderActionsTest`, `QuranReaderPositionTest`, `components/molecules/AyahActionSheetTest` | in the verse list a tap opens the popup rather than the sheet, More opens the sheet and closes the popup, a long press still opens the sheet; the sheet offers Translation only when the host passes it (Mushaf view), so the list's sheet keeps its ten |
 | Reading the tafseer verse by verse | `components/organisms/TafseerPageContentPagingTest` | with a surah to move through, the bar reads "81 / 89"; a one-page commentary's arrows go to the neighbouring verses, a long one is paged first and its first page's Previous goes back a verse; the first verse cannot go back. Without a surah the arrows page the commentary only, as before |
-| Selecting commentary | `components/molecules/TafseerHighlightableTextGesturesTest` | a long press seeding a whole word, a tap inside a highlight reopening it, a tap outside one clearing the selection |
+| Selecting commentary | `components/molecules/TafseerHighlightableTextGesturesTest` | a long press seeding a whole word; a tap inside a highlight (either edge counting) opening it, which only became true with #799; a tap outside one leaving no cursor behind, since a read-only field's cursor is what raised a stray "Select all" bubble (#800) |
 | Which tafseer lines are headings | `components/molecules/TafseerHighlightableTextTest` | `isTafseerHeading`: the text is plain (the source HTML was stripped on import), so a heading is read from the line. A sentence the import broke at an inline Arabic quotation, an ayah gloss in parentheses and a line ending in ";" stay body text: the old rule bolded 2,963 such lines across both tafseers, and on 1:2 the heading appeared to run into the body (#776) |
-| The saved-item card | `components/organisms/SwipeableSavedCardTest` | the overflow menu closing *before* its action fires; a card opted out of swiping not deleting itself |
+| The tafseer note card and selection bar | `components/organisms/TafseerNotesCardsTest` | a note card's four actions, in order, reachable from its swipe tray as TalkBack actions; the source left off where the notes sheet already names it (#800); each pastel highlight colour mapped to a deep ink for its kind tile; the selection bar offering Highlight, or Edit highlight on an existing one (#798) |
 | The swipe tray | `components/organisms/NimazSwipeActionsTest` (`:core:ui`) | a moderate swipe opening the tray and running nothing; a long swipe running the destructive action exactly once and coming home; `allowFullSwipe = false` stopping at the tray; a tap on the content closing an open tray rather than opening the item; a tray button running and closing; every action a TalkBack custom action; the gesture mirrored in RTL |
-| The note editor | `components/molecules/NoteEditorSheetTest` | an emptied field saving `null` rather than `""`; the draft keyed on the subject so a different verse starts blank |
+| The note editor | `components/molecules/NoteEditorSheetTest` | an emptied field saving `null` rather than `""`; the draft keyed on the subject so a different verse starts blank; a new note titled "Add note" and a written one "Edit note" (#797) |
 | The highlight colours | `components/organisms/HighlightColourChoiceTest` (4) | the five colours are picture tiles (`NimazChoiceTile`): each a radio in one selectable group that says whether it is chosen, only the starting colour chosen, a tap choosing another and Save keeping it, a highlight in a colour no longer offered choosing nothing and saving its own; no colour's name cut at 360dp and 130% text in Malay (native graphics) — equal fifths had cut "Merah jambu" to "Mer…" |
 | The running head over a long document | `components/organisms/NimazScrollSpyIndexTest` | two sections with the same heading both surviving the lazy row's key; scrolling through a long section still naming it |
 
@@ -632,15 +632,13 @@ launch, for ever. The two halves of finishing — the event and the navigation �
 two different buttons on two different pages, each behind a page comparison, and no ViewModel test
 can see whether the right button is on the right page.
 
-**The art is covered by drawing it, not by declaring it uncoverable.** #605 flagged
-`OnboardingArt.kt` (226 lines of `Canvas` geometry) as possibly unreachable, and left at zero the
-module could not have passed 80% at all — 528 coverable lines out of 754 is 70% with everything
-else perfect. Composing the tree is not enough: `Canvas(modifier)` runs, its `DrawScope` lambda —
-which is the whole file — does not. `OnboardingArtTest` asks the `ComposeView` to draw itself into
-a software `android.graphics.Canvas` under `@GraphicsMode(NATIVE)`, which makes Compose's
-`RenderNodeLayer` invoke the draw block directly instead of replaying a render node, and reads the
-pixels back. `captureToImage()` is the route it does **not** take — that goes through `PixelCopy`
-on a real window and hangs under Robolectric.
+**The illustrations are covered by drawing them.** Composing the tree only proves an `Image`
+was placed; `OnboardingIllustrationTest` asks the `ComposeView` to draw itself into a software
+`android.graphics.Canvas` under `@GraphicsMode(NATIVE)`, which makes Compose's `RenderNodeLayer`
+invoke the draw block directly instead of replaying a render node, and reads the pixels back.
+`captureToImage()` is the route it does **not** take — that goes through `PixelCopy` on a real
+window and hangs under Robolectric. (The `Canvas`-geometry emblems, `OnboardingArt.kt`, were drawn
+the same way until they turned out to have no caller and were deleted.)
 
 | Area | Covered by | What it pins |
 |---|---|---|
@@ -651,10 +649,7 @@ on a real window and hangs under Robolectric.
 | The notification permission, both platforms | same | it asks the system from Tiramisu, and grants itself below it — where there is no `POST_NOTIFICATIONS` to request and a launcher would leave the card stuck |
 | The location dialog's answer | same | **coarse alone counts as granted**: an AND across the two results would tell a user who picked "approximate" that they had refused |
 | Short screens | same | both pages switch to a compact layout below 500dp of usable height, and the way forward stays on screen |
-| The four emblems | `OnboardingArtTest` | each paints something, and each paints *its own* artwork — a `when` arm that fell through, or the shield's lost `return@Canvas`, ships the wrong drawing and compiles fine |
-| The mihrab's geometry | same | letterboxed rather than stretched when its box is the wrong shape, and centred in it — the `min(w/116, h/150)` scale and the halved offsets |
-| The khatam band | same | it tiles the full measured width, and fades downwards instead of reading as a solid gold bar over the title |
-| The illuminated field | same | three gradient stops, not a flat teal fill |
+| The page illustrations | `OnboardingIllustrationTest` | every `OnboardingIllustration` drawable decodes and paints, and no two pages share one |
 | The first-run flag | `OnboardingViewModelTest` | read back at construction; a read that fails **ends the loading state** and does not guess `true`, which would skip the first run outright |
 | A completion that cannot be persisted | same | reported as a failure, and **not** counted in the funnel — a completion the user will be shown again next launch makes the first-run denominator disagree with the step funnel above it |
 | Permission results | same | each updates only the field it answered for; granting location detects a location without waiting to be asked again |
@@ -700,6 +695,7 @@ and on a viewport that tall the whole form fits and there is nothing to scroll.
 | The top bar | same | reset goes through the ViewModel; history and settings **navigate**, keeping the destination decision out of the ViewModel |
 | The wide layout | same | assets and liabilities side by side with no accordion to open, the same action bar, the same basis row, and input still reaching the right event |
 | The three history states, in order | `ZakatHistoryScreenTest` | the error branch is checked **before** the empty one: a failed read also leaves the list empty, so the other order tells someone with years of records that they have none |
+| Deleting an entry | same | Delete is in each card's swipe tray, not a trash icon, and Mark as paid is not duplicated there; a long swipe only opens the tray (a one-action tray is narrow enough that an ordinary swipe overshot it), and the screen's Undo snackbar brings a deleted entry back |
 | A saved calculation | same | renders its own stored figures and its own basis — recomputing would silently restate last year's zakat at today's gold price |
 | Paid versus unpaid | same | the badge tracks `isPaid`, "mark as paid" is **not** offered on something already paid, the paid date comes from `paidAt` rather than `calculatedAt`, and an entry with no recorded date does not invent one |
 | Which entry was acted on | same | mark-paid and delete carry the id of the row that was tapped, not of the first row |
@@ -1342,7 +1338,7 @@ without navigating; the count chip opens the target sheet, whose stepper and 33/
 picks raise `SetTargetCount`; the pill holds exactly Reset and two toggles; and the old bottom
 peek is gone. `TasbihRecentDhikrTest` (3) pins the list's Recent section — newest first, each
 dhikr once, free counts skipped. `ChooseDhikrScreenTest` (24) pins that the tab and the search box narrow **together**, that
-Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. `ChooseDhikrCardLevelTest` (2) reads drawn pixels to pin that the bottom sheet's choice cards fill RAISED (a BASE card on a sheet is the sheet's own colour, only its edge showing) while the full screen keeps BASE. `AddPresetScreenTest` (10) pins
+Recent leads only the unfiltered list, and that deleting a custom dhikr asks first and keeps it on cancel. Edit and Delete live in the row's swipe tray, which a long swipe only opens (`allowFullSwipe = false`), so the tests reach them through it or as TalkBack actions. `ChooseDhikrCardLevelTest` (2) reads drawn pixels to pin that the bottom sheet's choice cards fill RAISED (a BASE card on a sheet is the sheet's own colour, only its edge showing) while the full screen keeps BASE. `AddPresetScreenTest` (10) pins
 the edit form's seeding rule: the fields are copied from the loaded preset **once**, because the
 presets flow re-emits on any write to that table and re-seeding would discard whatever the user
 had typed. `TasbihHistoryScreenTest` (9) pins the live today total and the `%d:%02d` session
@@ -1407,7 +1403,7 @@ the rest. `captureToImage()` is *not* the route — it goes through `PixelCopy` 
 
 The second is that **a component setting `clearAndSetSemantics` is addressable only by its
 announcement**. `ZakatSummaryHeroTest` (8) asserts the plinth reads as one phrase, `KhatamVisuals`
-and `NimazTimeDisplay` the same, and `QaidaCoursePathTest` (10) addresses every lesson medallion by
+the same, and `QaidaCoursePathTest` (10) addresses every lesson medallion by
 what a learner is told — including that a **locked** medallion is not offered as a control at all.
 
 **The rest, by what they pin.** `NimazErrorStateTest` (18): the app's one failure state at three

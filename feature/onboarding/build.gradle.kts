@@ -35,14 +35,13 @@ android {
  * scales with how many composables a module has; there are eight here, and the ratio never
  * becomes the number.
  *
- * **Nothing is excluded, and nothing is left at zero.** The 226 lines of `OnboardingArt.kt` are
- * pure `Canvas` geometry, which #605 flagged as possibly uncoverable — and would be, if a test
- * only composed the tree: `Canvas(modifier)` runs, its `DrawScope` lambda does not.
- * `OnboardingArtTest` asks the `ComposeView` to draw itself into a software
- * `android.graphics.Canvas` under `@GraphicsMode(NATIVE)` and reads the pixels back, which runs
- * the draw blocks for real and makes the art assertable rather than merely covered. What remains
- * uncovered is the two `@Preview` functions in each file — private, so no test can call them —
- * and the `onComplete` lambda inside `onboardingGraph`, which only a composed `NavHost` reaches.
+ * **Nothing is excluded, and nothing is left at zero.** The onboarding pages' illustrations are
+ * drawables, and `OnboardingIllustrationTest` draws each one into a software
+ * `android.graphics.Canvas` under `@GraphicsMode(NATIVE)` and reads the pixels back. (The
+ * `Canvas`-geometry emblems this paragraph used to defend, `OnboardingArt.kt`, had no caller once
+ * the pages moved to drawables, and were deleted.) What remains uncovered is the `@Preview`
+ * functions — private, so no test can call them — and the `onComplete` lambda inside
+ * `onboardingGraph`, which only a composed `NavHost` reaches.
  */
 nimazCoverage {
     lineFloor.set(0.80)

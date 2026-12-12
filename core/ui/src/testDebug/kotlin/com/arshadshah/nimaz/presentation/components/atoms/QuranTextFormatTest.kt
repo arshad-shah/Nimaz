@@ -3,9 +3,7 @@ package com.arshadshah.nimaz.presentation.components.atoms
 import androidx.compose.ui.graphics.Color
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
-import com.arshadshah.nimaz.presentation.foundation.text.annotatedAyahEndMarker
-import com.arshadshah.nimaz.presentation.foundation.text.formatAyahEndMarker
-import com.arshadshah.nimaz.presentation.foundation.text.formatAyahWithEndMarker
+import com.arshadshah.nimaz.presentation.foundation.text.appendAyahEndMarker
 import com.arshadshah.nimaz.presentation.foundation.text.getDisplayArabicText
 import com.arshadshah.nimaz.presentation.foundation.text.hasLeadingBismillah
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
@@ -36,26 +34,13 @@ class QuranTextFormatTest {
     )
 
     @Test
-    fun `formatAyahEndMarker wraps arabic number in ornamental brackets`() {
-        assertThat(formatAyahEndMarker(2)).isEqualTo("﴿٢﴾")
-    }
-
-    @Test
-    fun `formatAyahWithEndMarker appends marker after a space`() {
-        val result = formatAyahWithEndMarker("نص", 3)
-        assertThat(result).isEqualTo("نص ﴿٣﴾")
-    }
-
-    @Test
-    fun `annotatedAyahEndMarker pins every span to Amiri so the number never inherits a font without the bracket glyphs`() {
+    fun `appendAyahEndMarker pins every span to Amiri so the number never inherits a font without the bracket glyphs`() {
         // Regression guard for the IndoPak (Nastaʿlīq) font on the Madani layout:
         // the ornamental brackets ﴿﴾ only exist in the naskh fonts, so the marker
         // must render in its own font regardless of the selected verse font.
-        val marker = annotatedAyahEndMarker(
-            ayahNumber = 5,
-            bracketColor = Color.Yellow,
-            numberColor = Color.Cyan,
-        )
+        val marker = androidx.compose.ui.text.buildAnnotatedString {
+            appendAyahEndMarker(ayahNumber = 5, bracketColor = Color.Yellow, numberColor = Color.Cyan)
+        }
         assertThat(marker.text).isEqualTo("﴿٥﴾")
         assertThat(marker.spanStyles).isNotEmpty()
         assertThat(marker.spanStyles.all { it.item.fontFamily == AmiriFontFamily }).isTrue()

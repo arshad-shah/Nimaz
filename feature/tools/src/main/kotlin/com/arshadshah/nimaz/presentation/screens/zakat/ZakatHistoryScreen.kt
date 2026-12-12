@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.zakat
 
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import com.arshadshah.nimaz.presentation.components.organisms.NimazSwipeActions
 import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
@@ -242,12 +244,27 @@ private fun HistoryEntryCard(
     val dateFormat = SimpleDateFormat("MMM d, yyyy", LocalLocale.current.platformLocale)
     val dateString = dateFormat.format(Date(entry.calculatedAt))
 
-    NimazCard(
+    // The same swipe tray as every other saved list: Delete sits under the card, and a long
+    // tap in it runs it, which the screen backs with Undo (C14). Mark as paid is *not* in the tray:
+    // it is the row's main action and already a visible button on the card, which TalkBack
+    // reaches on its own, and a second copy behind the swipe read as two different buttons.
+    val actions = listOf(
+        NimazMenuAction(stringResource(R.string.delete), Icons.Default.Delete, onDelete, destructive = true),
+    )
+    NimazSwipeActions(
+        actions = actions,
+        // With Delete alone the tray is ~84dp, so an ordinary swipe overshot it and deleted.
+        // A long swipe stops at the tray; Delete is one more tap, and still has Undo.
+        allowFullSwipe = false,
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+    NimazCard(
+        modifier = Modifier.fillMaxWidth(),
         // A history row is a card on the page background → elevated.
         tone = NimazTone.NEUTRAL,
         style = NimazCardStyle.ELEVATED,
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(14.dp),
     ) {
         Column(
             modifier = Modifier
@@ -356,23 +373,15 @@ private fun HistoryEntryCard(
                 if (!entry.isPaid) {
                     NimazButton(
                         text = stringResource(R.string.zakat_mark_as_paid),
-                        onClick = onMarkAsPaid,
+                        onClick = closeOr(onMarkAsPaid),
                         variant = NimazButtonVariant.TONAL,
                         size = NimazButtonSize.SMALL,
                         leadingIcon = Icons.Default.Check,
                     )
-
-                    Spacer(modifier = Modifier.width(8.dp))
                 }
-
-                NimazIconButton(
-                    icon = Icons.Default.Delete,
-                    onClick = onDelete,
-                    contentDescription = stringResource(R.string.cd_delete),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                )
             }
         }
+    }
     }
 }
 

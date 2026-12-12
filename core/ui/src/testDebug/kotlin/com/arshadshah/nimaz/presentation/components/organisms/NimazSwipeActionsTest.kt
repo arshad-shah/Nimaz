@@ -1,5 +1,9 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -39,6 +43,7 @@ import org.robolectric.annotation.Config
  * - a tap on the content while the tray is open **closes** it rather than opening the item;
  * - a tray button runs its action and closes the tray;
  * - every action is a TalkBack custom action too, so nothing is reachable only by gesture;
+ * - a row too short for labelled buttons gets icon-only ones, each still named;
  * - in RTL the gesture mirrors: the start is on the right.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +66,7 @@ class NimazSwipeActionsTest {
         allowFullSwipe: Boolean = true,
         initial: NimazSwipeValue = NimazSwipeValue.Closed,
         rtl: Boolean = false,
+        rowHeight: Dp = 120.dp,
     ) {
         composeRule.setThemedContent {
             CompositionLocalProvider(
@@ -73,7 +79,7 @@ class NimazSwipeActionsTest {
                     state = state,
                     modifier = Modifier.testTag(ROW),
                 ) {
-                    NimazCard(onClick = closeOr { calls += "open" }, modifier = Modifier.fillMaxWidth().testTag(CONTENT)) {
+                    NimazCard(onClick = closeOr { calls += "open" }, modifier = Modifier.fillMaxWidth().height(rowHeight).testTag(CONTENT)) {
                         Text("Al-Kahf · 10")
                     }
                 }
@@ -93,6 +99,18 @@ class NimazSwipeActionsTest {
         assertThat(state.currentValue).isEqualTo(NimazSwipeValue.Open)
         composeRule.onNodeWithText("Share").assertExists()
         assertThat(calls).isEmpty()
+    }
+
+    /** A two-line dhikr row is ~70dp; a labelled tray button needs ~84dp and was cut in half. */
+    @Test
+    fun `on a short row the tray drops its labels but keeps their names`() {
+        setRow(initial = NimazSwipeValue.Open, rowHeight = 64.dp)
+
+        composeRule.onNodeWithText("Share").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Share").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(calls).containsExactly("share")
     }
 
     @Test

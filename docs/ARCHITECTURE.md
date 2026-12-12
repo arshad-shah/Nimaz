@@ -1931,23 +1931,18 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       make that distinction. `NimazLegendItem` and `NimazCalendar`'s day indicators both draw
       through it; `CalendarDayState.indicatorStyle` / `CalendarLegendItem.indicatorStyle` carry the
       choice and default to `FILLED`.
-    - a **saved-item row** (a stored ayah/hadith/dua reference shown with a kind spine, relative
-      timestamp, Arabic preview and overflow menu) is
-      `SwipeableSavedCard(title, timestamp, menuActions, onClick, onDelete, enableSwipeToDelete = …,
-      subtitle = …, arabicText = …, note = …, accent = …, kindLabel = …) { leading }`
-      (`components/organisms/SwipeableSavedCard.kt`), **not** a hand-rolled `SwipeToDismissBox` +
-      `NimazCard` per screen. The same file owns the two pieces it is built from, reusable on their
-      own: `SwipeToDeleteBox(onDelete) { … }` (the end→start swipe gesture + error-tinted backdrop,
-      enabled only where the screen opts in) and `NimazOverflowMenu(actions = listOf(NimazMenuAction(text,
-      icon, onClick, destructive = …)))` (the `⋮` button + anchored action menu over `NimazDropdownMenu`).
-      It centralised the **Bookmarks** screen and the **Quran Favourites** tab so both render
-      identically while keeping delete in the overflow menu. `accent` draws a 3dp spine down the
-      card's left edge in the save's kind colour — gold bookmark, red favourite, violet note, the
-      same three the ayah sheet uses — and tints `kindLabel`, so a list of saves is scannable by
-      colour before it is read. It replaced a filled corpus badge leading the card: the corpus is
-      the axis you *filter* by, the kind is the one you are looking at. There is no ornamental
-      divider above the Arabic — a gold floret rule on every row turned a list into a page of
-      ornament, and Arabic is already set apart by being Arabic.
+    - a **saved-item row** (a bookmark, favourite, note, highlight or tafseer note shown in a
+      list) is `SavedItemCard(title, timestamp, actions, onClick, badges = …, meta = …,
+      arabicText = …, quote = …, note = …)` (`components/organisms/SavedItemCard.kt`,
+      `:feature:quran`), built on `NimazSwipeActions` below: a tinted **kind tile** (the second kind
+      a save carries rides as its corner mark), one quiet **meta line** (the corpus, the source and
+      the age), the Arabic as a start-aligned excerpt, and the reader's note as a tinted block.
+      **No `⋮`**: the actions live in the swipe tray. It replaced `SwipeableSavedCard` (a kind spine,
+      an upper-case kind label and an overflow menu, with swipe-to-delete switched off on every
+      screen that used it) on **Saved** and the **tafseer notes** (the reader's *My notes* sheet and
+      the notes index) in #801. Highlight colours are pastels made to sit behind text, so a
+      highlight's tile takes the deep shade of its hue (`highlightInk`). `NimazOverflowMenu` stays
+      as the `⋮` for menus that are not a list row.
     - a **row's actions in a swipe tray** instead of a `⋮` are `NimazSwipeActions(actions,
       allowFullSwipe = …, state = …) { NimazCard(onClick = closeOr(onClick)) { … } }`
       (`components/organisms/NimazSwipeActions.kt`, `:core:ui`). It takes the same
@@ -1959,9 +1954,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       the content close an open tray instead of opening the item; RTL mirrors without help. The
       anchors are updated only when the geometry changes — calling `updateAnchors` on every
       recomposition snaps a row home mid-swipe. `SavedItemCard` (`:feature:quran`) is the
-      redesigned saved-item card built on it — kind tile, one meta line, start-aligned Arabic
-      excerpt, the note as a tinted block — and is due to replace `SwipeableSavedCard` above; no
-      screen uses either new piece yet.
+      saved-item card built on it (above). **Every swipeable list row in the app uses this tray**,
+      so a swipe means the same thing everywhere: Saved, tafseer notes, custom dhikr presets
+      (`ChooseDhikrScreen`: Edit, Delete; `allowFullSwipe = false`, since Delete is confirmed rather
+      than undoable) and zakat history (`ZakatHistoryScreen`: Delete only, since Mark as paid is a button on the card;
+      `allowFullSwipe = false`, because a one-action tray is so narrow that an ordinary swipe
+      overshot it, and Delete keeps its Undo). Do not add a `SwipeToDismissBox` for a row's actions; the one
+      horizontal swipe that is not a tray is Prayer Times' day-to-day paging, which is navigation.
     - the **Quran "manuscript" ornaments** share one geometry and one set of atoms so the surah
       header, surah list, Juz/Page grids and mushaf page frame read as a single system. The surah
       header is `SurahHeaderCartouche(surah, showBismillah = …)`

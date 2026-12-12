@@ -1,5 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import android.content.Context
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
@@ -270,12 +274,11 @@ class ChooseDhikrScreenTest {
 
         // Four rows are listed and exactly one of them is the user's own. The default adhkar are
         // not theirs to change, and an edit control on one would let a typo be saved over
-        // shipped content.
-        composeRule.onAllNodesWithContentDescription(string(R.string.tasbih_edit_preset))
-            .assertCountEquals(1)
+        // shipped content. Edit lives in the row's swipe tray, which is also a TalkBack action.
+        val edit = string(R.string.tasbih_edit_preset)
+        composeRule.onAllNodes(hasCustomAction(edit)).assertCountEquals(1)
 
-        composeRule.onNodeWithContentDescription(string(R.string.tasbih_edit_preset))
-            .performClick()
+        runCustomAction(edit)
 
         assertThat(edits).containsExactly(mine.id)
     }
@@ -300,10 +303,13 @@ class ChooseDhikrScreenTest {
     }
 
     @Test
-    fun `swiping a custom dhikr asks before deleting, and cancelling keeps it`() {
+    fun `swiping a custom dhikr reveals Delete, which asks first, and cancelling keeps it`() {
         setContent()
 
         swipeAwayRowNamed(mine.name)
+        // A long swipe only opens the tray here: Delete has no Undo, so it is never one gesture.
+        composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.delete)).performClick()
 
         composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
         composeRule.onNodeWithText(string(R.string.cancel)).performClick()
@@ -321,6 +327,7 @@ class ChooseDhikrScreenTest {
 
         swipeAwayRowNamed(mine.name)
         composeRule.onNodeWithText(string(R.string.delete)).performClick()
+        composeRule.onNode(hasText(string(R.string.delete)) and hasAnyAncestor(isDialog())).performClick()
 
         assertThat(events).containsExactly(TasbihEvent.DeleteCustomPreset(mine.id))
     }
@@ -404,15 +411,20 @@ class ChooseDhikrScreenTest {
     fun `a custom dhikr offers Delete as an accessibility action`() {
         setContent()
 
-        val actions = composeRule.onNode(hasText(mine.name) and hasClickAction())
-            .fetchSemanticsNode()
-            .config.getOrElse(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { emptyList() }
-        composeRule.runOnIdle {
-            actions.single { it.label == string(R.string.delete) }.action()
-        }
-        composeRule.waitForIdle()
+        runCustomAction(string(R.string.delete))
 
         composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
+    }
+
+    private fun hasCustomAction(label: String) = SemanticsMatcher("has custom action $label") { node ->
+        node.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.any { it.label == label }
+    }
+
+    private fun runCustomAction(label: String) {
+        val actions = composeRule.onNode(hasCustomAction(label)).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        composeRule.runOnIdle { actions.single { it.label == label }.action() }
+        composeRule.waitForIdle()
     }
 
     @Test
