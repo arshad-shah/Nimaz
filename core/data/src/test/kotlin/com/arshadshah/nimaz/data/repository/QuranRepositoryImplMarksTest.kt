@@ -12,13 +12,16 @@ import com.arshadshah.nimaz.data.local.user.BookmarkDao
 import com.arshadshah.nimaz.data.local.user.BookmarkEntity
 import com.arshadshah.nimaz.data.local.user.BookmarkKind
 import com.arshadshah.nimaz.data.local.user.ReadingProgressDao
+import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranTranslation
+import app.cash.turbine.test
 import com.arshadshah.nimaz.domain.model.SearchType
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -326,6 +329,43 @@ class QuranRepositoryImplMarksTest {
         nameTransliteration = "Al-Fatihah", revelationType = "meccan", versesCount = 7,
         orderRevealed = 5, startPage = 1,
     )
+
+    // ---- #703: verse flows follow bookmark writes ----
+
+    @Test
+    fun `a page's verses re-emit when a bookmark is made`() = runTest {
+        val ids = MutableStateFlow(emptyList<Int>())
+        every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns ids
+        every { quranDao.getAyahsWithTextByPage(1) } returns MutableStateFlow(listOf(ayah(1), ayah(2)))
+
+        repository.getAyahsByPage(1, null, MushafScript.MADANI).test {
+            assertThat(awaitItem().map { it.isBookmarked }).containsExactly(false, false).inOrder()
+
+            // The bookmark write lands in the user database. Was: the page, read from the content
+            // database with the ids fetched once, never heard of it — so the Mushaf popup offered
+            // "Bookmark" again, and tapping it deleted the bookmark just made.
+            ids.value = listOf(2)
+            assertThat(awaitItem().map { it.isBookmarked }).containsExactly(false, true).inOrder()
+
+            ids.value = emptyList()
+            assertThat(awaitItem().map { it.isBookmarked }).containsExactly(false, false).inOrder()
+        }
+    }
+
+    @Test
+    fun `a juz's verses re-emit when a bookmark is removed elsewhere`() = runTest {
+        val ids = MutableStateFlow(listOf(1))
+        every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns ids
+        every { quranDao.getAyahsWithTextByJuz(1) } returns MutableStateFlow(listOf(ayah(1)))
+
+        repository.getAyahsByJuz(1, null).test {
+            assertThat(awaitItem().single().isBookmarked).isTrue()
+
+            // Deleted from Saved while the reader was open behind it.
+            ids.value = emptyList()
+            assertThat(awaitItem().single().isBookmarked).isFalse()
+        }
+    }
 
     private fun ayah(id: Int) = AyahWithText(
         ayah = AyahEntity(

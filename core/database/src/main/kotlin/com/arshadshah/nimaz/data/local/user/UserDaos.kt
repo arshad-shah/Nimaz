@@ -61,6 +61,15 @@ interface BookmarkDao {
     @Query("SELECT target_id FROM bookmarks WHERE kind = :kind AND bookmarked = 1")
     suspend fun bookmarkedIds(kind: String): List<Int>
 
+    /**
+     * [bookmarkedIds], observed. Bookmarks live in the user database and the verses in the
+     * content one, so a verse flow that read the ids once never heard about a bookmark made
+     * after it — the Mushaf popup then offered to bookmark a verse already bookmarked, and
+     * tapping it deleted the bookmark (#703).
+     */
+    @Query("SELECT target_id FROM bookmarks WHERE kind = :kind AND bookmarked = 1")
+    fun observeBookmarkedIds(kind: String): Flow<List<Int>>
+
     @Query("SELECT target_id FROM bookmarks WHERE kind = :kind AND favourite = 1")
     suspend fun favouriteIds(kind: String): List<Int>
 

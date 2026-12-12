@@ -47,6 +47,7 @@ import com.arshadshah.nimaz.domain.repository.QuranRepository
 import com.arshadshah.nimaz.domain.search.SearchMatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -164,14 +165,8 @@ class QuranRepositoryImpl @Inject constructor(
             } else {
                 emptyMap()
             }
-            // Fetch bookmark IDs to set isBookmarked correctly
-            val bookmarkedIds = bookmarkDao.bookmarkedIds(BookmarkKind.AYAH).toSet()
-            entities.map { entity ->
-                entity.toDomain(translationMap[entity.ayah.id]).copy(
-                    isBookmarked = entity.ayah.id in bookmarkedIds
-                )
-            }
-        }
+            entities.map { entity -> entity.toDomain(translationMap[entity.ayah.id]) }
+        }.withLiveBookmarks { ayahs, bookmarked -> ayahs.markBookmarked(bookmarked) }
     }
 
     override fun getAyahsByPage(
@@ -206,15 +201,29 @@ class QuranRepositoryImpl @Inject constructor(
             } else {
                 emptyMap()
             }
-            // Fetch bookmark IDs to set isBookmarked correctly
-            val bookmarkedIds = bookmarkDao.bookmarkedIds(BookmarkKind.AYAH).toSet()
-            entities.map { entity ->
-                entity.toDomain(translationMap[entity.ayah.id]).copy(
-                    isBookmarked = entity.ayah.id in bookmarkedIds
-                )
-            }
-        }
+            entities.map { entity -> entity.toDomain(translationMap[entity.ayah.id]) }
+        }.withLiveBookmarks { ayahs, bookmarked -> ayahs.markBookmarked(bookmarked) }
     }
+
+    /**
+     * Overlay the live bookmark flags on a verse flow.
+     *
+     * The verses come from the content database and the bookmarks from the user's, so a flow
+     * that read the bookmarked ids once was never told about a later bookmark. The Mushaf pages
+     * render from those flows, and their popup then offered to bookmark a verse that already
+     * was — and the toggle, which works from the database's truth, deleted it (#703). Combining
+     * here keeps the expensive part (rows, translations) to the content flow's own emissions;
+     * a bookmark write only re-runs the flag pass.
+     */
+    private fun <T> Flow<T>.withLiveBookmarks(mark: (T, Set<Int>) -> T): Flow<T> =
+        combine(
+            bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH)
+                .map { it.toSet() }
+                .distinctUntilChanged()
+        ) { content, bookmarked -> mark(content, bookmarked) }
+
+    private fun List<Ayah>.markBookmarked(bookmarked: Set<Int>): List<Ayah> =
+        map { it.copy(isBookmarked = it.id in bookmarked) }
 
     override fun getSajdaAyahs(): Flow<List<Ayah>> {
         return quranDao.getSajdaAyahsWithText().mapItems { it.toDomain() }
@@ -278,20 +287,14 @@ class QuranRepositoryImpl @Inject constructor(
                     emptyMap()
                 }
 
-                // Fetch bookmark IDs to set isBookmarked correctly
-                val bookmarkedIds = bookmarkDao.bookmarkedIds(BookmarkKind.AYAH).toSet()
-
-                // Map ayahs with translations and bookmark status
-                val ayahs = ayahEntities.map { ayah ->
-                    ayah.toDomain(translationMap[ayah.ayah.id]).copy(
-                        isBookmarked = ayah.ayah.id in bookmarkedIds
-                    )
-                }
+                val ayahs = ayahEntities.map { ayah -> ayah.toDomain(translationMap[ayah.ayah.id]) }
 
                 SurahWithAyahs(surah = surah, ayahs = ayahs)
             } else {
                 null
             }
+        }.withLiveBookmarks { surah, bookmarked ->
+            surah?.copy(ayahs = surah.ayahs.markBookmarked(bookmarked))
         }
     }
 

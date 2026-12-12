@@ -286,6 +286,9 @@ class QuranAudioManager @Inject constructor(
         /** Concurrent ayah downloads. Enough to saturate a connection, few enough to share it. */
         private const val MAX_PARALLEL_DOWNLOADS = 5
 
+        /** An ayah still being transferred; renamed to its real name only once it is whole. */
+        private const val PARTIAL_SUFFIX = ".part"
+
         // CDN identifiers and bitrates from https://api.alquran.cloud/v1/edition?format=audio&type=versebyverse
         // Pair: (cdnId, bitrate) - some reciters only have 64kbps, others have 128kbps.
         //
@@ -1023,6 +1026,13 @@ class QuranAudioManager @Inject constructor(
     /**
      * Download file without updating state (for batch downloads).
      * Includes retry logic and timeout for the wait loop.
+     *
+     * The bytes go to a `.part` file beside [destination] and are renamed into place only once
+     * the transfer has finished, so [destination] existing means the ayah is whole. Writing
+     * straight into it meant a cancel — changing surah, pressing stop, the process dying — left
+     * a cut-off file that every later pass took for a finished download, and that verse played
+     * truncated until the app's data was cleared (#701). It also makes the wait below safe: a
+     * second caller that gives up waiting sees no file rather than one still being written.
      */
     private suspend fun downloadFileSilent(url: String, destination: File) {
         // Check if already downloading this file
@@ -1037,6 +1047,7 @@ class QuranAudioManager @Inject constructor(
             return
         }
 
+        val partial = File(destination.parentFile, destination.name + PARTIAL_SUFFIX)
         try {
             withContext(ioDispatcher) {
                 var lastException: Exception? = null
@@ -1044,12 +1055,14 @@ class QuranAudioManager @Inject constructor(
                 for (attempt in 0..maxRetries) {
                     ensureActive() // Bail out if cancelled
                     try {
-                        downloader.download(url, destination)
+                        downloader.download(url, partial)
+                        if (!partial.renameTo(destination)) {
+                            throw java.io.IOException("Could not move ${partial.name} into place")
+                        }
                         return@withContext // Success
                     } catch (cancellation: CancellationException) {
                         throw cancellation
                     } catch (e: Exception) {
-                        destination.delete()
                         lastException = e
                         if (attempt < maxRetries) {
                             delay(1000L) // Wait 1s before retry
@@ -1057,12 +1070,11 @@ class QuranAudioManager @Inject constructor(
                     }
                 }
                 // All retries failed
-                lastException?.let {
-                    CrashReporter.recordException(it)
-                    destination.delete()
-                }
+                lastException?.let { CrashReporter.recordException(it) }
             }
         } finally {
+            // Runs on cancellation too, which is the case that matters.
+            partial.delete()
             downloadingFiles.remove(key)
         }
     }
