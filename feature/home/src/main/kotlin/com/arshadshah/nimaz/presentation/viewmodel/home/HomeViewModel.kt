@@ -371,7 +371,7 @@ class HomeViewModel @Inject constructor(
             val prayerName = PrayerName.valueOf(prayerType.name)
             val todayEpoch = todayProvider.today().toUtcMidnightMillis()
             val prayedAt =
-                if (status == PrayerStatus.PRAYED || status == PrayerStatus.LATE) clock.millis() else null
+                if (status.countsAsPrayed) clock.millis() else null
             prayerUseCases.updatePrayerStatus(todayEpoch, prayerName, status, prayedAt, false)
             // Recorded after the write, so a failed write is not counted.
             telemetry.prayerTracked(prayerName.name, status.name, isJamaah = false)

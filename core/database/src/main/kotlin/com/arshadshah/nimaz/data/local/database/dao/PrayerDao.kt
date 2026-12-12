@@ -8,6 +8,14 @@ import androidx.room.Update
 import com.arshadshah.nimaz.data.local.database.entity.PrayerRecordEntity
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * The statuses a count treats as **prayed**: on time or late, as SQL. Every statistics query uses
+ * it, so "prayed" cannot mean one thing in the totals and another in the perfect days (#699).
+ * `PrayerDaoTest` holds it equal to the domain's `PrayerStatus.countsAsPrayed`; change both or
+ * neither.
+ */
+const val COUNTS_AS_PRAYED_SQL = "('prayed', 'late')"
+
 @Dao
 interface PrayerDao {
     @Query("SELECT * FROM prayer_records WHERE date = :date ORDER BY scheduledTime ASC")
@@ -51,7 +59,7 @@ interface PrayerDao {
     )
 
     // Statistics queries
-    @Query("SELECT COUNT(*) FROM prayer_records WHERE status = 'prayed' AND date BETWEEN :startDate AND :endDate")
+    @Query("SELECT COUNT(*) FROM prayer_records WHERE status IN $COUNTS_AS_PRAYED_SQL AND date BETWEEN :startDate AND :endDate")
     suspend fun getPrayedCountInRange(startDate: Long, endDate: Long): Int
 
     @Query("SELECT COUNT(*) FROM prayer_records WHERE status = 'missed' AND date BETWEEN :startDate AND :endDate")
@@ -60,7 +68,7 @@ interface PrayerDao {
     @Query("SELECT COUNT(*) FROM prayer_records WHERE isJamaah = 1 AND date BETWEEN :startDate AND :endDate")
     suspend fun getJamaahCountInRange(startDate: Long, endDate: Long): Int
 
-    @Query("SELECT prayerName, COUNT(*) as count FROM prayer_records WHERE status = 'prayed' AND date BETWEEN :startDate AND :endDate GROUP BY prayerName")
+    @Query("SELECT prayerName, COUNT(*) as count FROM prayer_records WHERE status IN $COUNTS_AS_PRAYED_SQL AND date BETWEEN :startDate AND :endDate GROUP BY prayerName")
     suspend fun getPrayedCountByPrayer(startDate: Long, endDate: Long): List<PrayerStatCount>
 
     @Query("SELECT prayerName, COUNT(*) as count FROM prayer_records WHERE status = 'missed' AND date BETWEEN :startDate AND :endDate GROUP BY prayerName")
@@ -70,7 +78,7 @@ interface PrayerDao {
     @Query(
         """
         SELECT date FROM prayer_records
-        WHERE status IN ('prayed', 'late')
+        WHERE status IN $COUNTS_AS_PRAYED_SQL
         AND prayerName != 'sunrise'
         GROUP BY date
         HAVING COUNT(DISTINCT prayerName) = 5
@@ -84,7 +92,7 @@ interface PrayerDao {
         """
         SELECT COUNT(*) FROM (
             SELECT date FROM prayer_records
-            WHERE status IN ('prayed', 'late')
+            WHERE status IN $COUNTS_AS_PRAYED_SQL
             AND prayerName != 'sunrise'
             AND date BETWEEN :startDate AND :endDate
             GROUP BY date

@@ -227,7 +227,7 @@ class PrayerTrackerViewModel @Inject constructor(
     ) {
         val date = _trackerState.value.selectedDate
         val dateEpoch = date.toUtcMidnightMillis()
-        val prayedAt = if (status == PrayerStatus.PRAYED || status == PrayerStatus.LATE) {
+        val prayedAt = if (status.countsAsPrayed) {
             clock.millis()
         } else null
 

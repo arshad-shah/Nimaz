@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.data.local.database.entity.PrayerRecordEntity
 import com.arshadshah.nimaz.data.local.user.NimazUserDatabase
+import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -242,6 +243,29 @@ class PrayerDaoTest {
 
         assertThat(dao.getPerfectDays()).containsExactly(day2, day1).inOrder()
         assertThat(dao.getPerfectDaysCount(day1, day3)).isEqualTo(2)
+    }
+
+    @Test
+    fun `a late prayer counts as prayed, in the totals as in the perfect days (#699)`() = runTest {
+        // The issue's own case: every prayer logged Late. The perfect-day queries already counted
+        // it, the two "prayed" counts did not, so the same week read both "perfect" and "never
+        // prayed" — a 7-day streak over a 0% ring and five empty bars.
+        dao.insertPrayerRecords(fullDay(day1, status = "late"))
+
+        assertThat(dao.getPerfectDaysCount(day1, day3)).isEqualTo(1)
+        assertThat(dao.getPrayedCountInRange(day1, day3)).isEqualTo(5)
+        assertThat(dao.getPrayedCountByPrayer(day1, day3).map { it.prayerName to it.count })
+            .containsExactly("fajr" to 1, "dhuhr" to 1, "asr" to 1, "maghrib" to 1, "isha" to 1)
+    }
+
+    @Test
+    fun `the SQL "prayed" set is the domain's countsAsPrayed, status for status`() {
+        // Room needs a compile-time string, so the set exists twice. This is what stops a third
+        // "counts as prayed" status being added to the enum and silently left out of the stats.
+        val sql = Regex("'([a-z_]+)'").findAll(COUNTS_AS_PRAYED_SQL).map { it.groupValues[1] }.toList()
+        val domain = PrayerStatus.entries.filter { it.countsAsPrayed }.map { it.name.lowercase() }
+
+        assertThat(sql).containsExactlyElementsIn(domain)
     }
 
     @Test

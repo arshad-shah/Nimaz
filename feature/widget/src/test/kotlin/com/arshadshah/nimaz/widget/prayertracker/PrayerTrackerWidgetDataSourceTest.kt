@@ -6,6 +6,7 @@ import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -90,31 +91,26 @@ class PrayerTrackerWidgetDataSourceTest {
     }
 
     /**
-     * Only [PrayerStatus.PRAYED] counts. A qada prayer has been made up, not prayed on time, and
-     * the widget distinguishing the two is the whole point of it.
+     * A prayer is ticked exactly when its status [PrayerStatus.countsAsPrayed] — on time or late —
+     * the same rule as the stats, the perfect days and the nightly summary. The widget used to
+     * tick only `PRAYED`, so a Fajr logged Late read "3 of 5" here while the 23:00 summary said
+     * "4 of 5 prayed" for the same day (#699).
      *
-     * This now covers **all five** non-prayed statuses rather than the three the string version
-     * managed. `LATE` and `NOT_PRAYED` were missing from the old test — not by choice, but
-     * because the DAO's `status` was a `String` and nothing enumerated the values, so writing the
-     * list meant remembering them. `PrayerStatus.entries` cannot forget one, and a status added
-     * later joins this test for free.
+     * A **qada** prayer is still not ticked: it is a missed prayer made up later, not one prayed in
+     * its time. `PrayerStatus.entries` walks every status, so one added later joins this for free.
      */
     @Test
-    fun `only the prayed status counts`() = runTest {
-        val notPrayed = PrayerStatus.entries.filter { it != PrayerStatus.PRAYED }
-        assertThat(notPrayed).hasSize(5)
-
-        notPrayed.forEach { status ->
+    fun `a prayer is ticked when it counts as prayed, late included and qada not`() = runTest {
+        PrayerStatus.entries.forEach { status ->
             given(record(PrayerName.FAJR, status))
 
             val data = dataSource().load()
 
-            assertThat(data.prayedCount).isEqualTo(0)
-            assertThat(data.fajr).isFalse()
+            assertWithMessage("$status").that(data.fajr).isEqualTo(status.countsAsPrayed)
+            assertWithMessage("$status").that(data.prayedCount).isEqualTo(if (status.countsAsPrayed) 1 else 0)
         }
-
-        given(record(PrayerName.FAJR, PrayerStatus.PRAYED))
-        assertThat(dataSource().load().fajr).isTrue()
+        assertThat(PrayerStatus.LATE.countsAsPrayed).isTrue()
+        assertThat(PrayerStatus.QADA.countsAsPrayed).isFalse()
     }
 
     /**

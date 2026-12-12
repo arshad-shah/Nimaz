@@ -93,6 +93,15 @@ enum class PrayerStatus {
     LATE,
     NOT_PRAYED;
 
+    /**
+     * Whether this status means the prayer was **performed**: on time or late. The one definition
+     * every count uses — the stats totals, perfect days, the widget ticks and the nightly summary —
+     * so the same day cannot read "perfect" in one place and "not prayed" in another (#699). QADA
+     * is a made-up *missed* prayer and does not count here. The SQL side is
+     * `COUNTS_AS_PRAYED_SQL` beside `PrayerDao`, held equal to this by `PrayerDaoTest`.
+     */
+    val countsAsPrayed: Boolean get() = this == PRAYED || this == LATE
+
     companion object {
         /** Lenient: anything unrecognised reads as [PENDING]. See [fromStringOrNull]. */
         fun fromString(value: String): PrayerStatus = fromStringOrNull(value) ?: PENDING

@@ -2745,7 +2745,8 @@ would have gone quietly wrong:
 - `PrayerTrackerWidgetDataSourceTest` mocked `PrayerDao`, so it stopped compiling the moment its
   subject took `PrayerRepository`. Rewriting it against the repository made two assertions
   stronger for free — `PrayerStatus.entries` now enumerates the five non-prayed statuses the
-  stringly-typed version had listed by hand (and got wrong: `LATE` and `NOT_PRAYED` were missing),
+  stringly-typed version had listed by hand (and got wrong: `LATE` and `NOT_PRAYED` were missing;
+  #699 later made `LATE` *count* as prayed, through `PrayerStatus.countsAsPrayed`),
   and the "unknown prayer name" case became `SUNRISE`, a real sixth `PrayerName` that a careless
   `PrayerName.entries` in the data source would let the widget count.
 - `WidgetGlyphGuardTest` scanned `src/main/java/com/arshadshah/nimaz/widget` **relative to the

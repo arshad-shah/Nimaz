@@ -586,7 +586,7 @@ class BootReceiver : BroadcastReceiver() {
             // Count prayed and missed (excluding Sunrise)
             val mainPrayers = prayerRecords.filter { it.prayerName != PrayerName.SUNRISE }
             val prayedCount =
-                mainPrayers.count { it.status == PrayerStatus.PRAYED || it.status == PrayerStatus.LATE }
+                mainPrayers.count { it.status.countsAsPrayed }
             val missedCount =
                 mainPrayers.count { it.status == PrayerStatus.MISSED || it.status == PrayerStatus.NOT_PRAYED }
             val missedPrayers = mainPrayers
