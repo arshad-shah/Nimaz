@@ -42,7 +42,6 @@ import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.model.TopicCitation
 import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
-import com.arshadshah.nimaz.domain.model.Translator
 import com.arshadshah.nimaz.domain.repository.QuranRepository
 import com.arshadshah.nimaz.domain.search.SearchMatch
 import kotlinx.coroutines.flow.Flow
@@ -298,21 +297,6 @@ class QuranRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * Driven by the [QuranTranslation] catalogue rather than by which translations happen to
-     * be in the DB: translations are seeded lazily, so a DISTINCT over `translations` would
-     * only ever list the ones already opened — and it had no display name or language to
-     * report either.
-     */
-    override suspend fun getAvailableTranslators(): List<Translator> =
-        QuranTranslation.entries.map { translation ->
-            Translator(
-                id = translation.id,
-                name = translation.translator,
-                languageCode = translation.language.code
-            )
-        }
-
     override fun getTranslationsForAyahs(
         ayahIds: List<Int>,
         translatorId: String
@@ -435,10 +419,6 @@ class QuranRepositoryImpl @Inject constructor(
         return bookmarkDao.bookmarks(BookmarkKind.AYAH).mapItems { it.toQuranBookmark() }
     }
 
-    override fun isAyahBookmarked(ayahId: Int): Flow<Boolean> {
-        return bookmarkDao.observeIsBookmarked(BookmarkKind.AYAH, ayahId)
-    }
-
     override suspend fun toggleBookmark(ayahId: Int, surahNumber: Int, ayahNumber: Int) {
         val existing = bookmarkDao.find(BookmarkKind.AYAH, ayahId)
         val now = System.currentTimeMillis()
@@ -542,24 +522,6 @@ class QuranRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun incrementAyahsRead(count: Int) {
-        val existing = readingProgressDao.get() ?: ReadingProgressEntity(
-            id = 1,
-            lastReadSurah = 1,
-            lastReadAyah = 1,
-            lastReadPage = 1,
-            lastReadJuz = 1,
-            totalAyahsRead = 0,
-            currentKhatmaCount = 0,
-        )
-        readingProgressDao.upsert(
-            existing.copy(
-                totalAyahsRead = existing.totalAyahsRead + count,
-                updatedAt = System.currentTimeMillis(),
-            )
-        )
-    }
-
     override suspend fun getSurahInfo(surahNumber: Int): SurahInfo? {
         return quranDao.getSurahInfo(surahNumber)?.let { entity ->
             SurahInfo(
@@ -598,58 +560,11 @@ class QuranRepositoryImpl @Inject constructor(
     override suspend fun getThemeForAyah(surahNumber: Int, ayahNumber: Int): AyahTheme? =
         quranDao.getThemeForAyah(surahNumber, ayahNumber)?.toDomain()
 
-    override suspend fun getTopicTreeRoots(tree: TopicTree): List<QuranTopic> =
-        quranDao.getRootTopics(tree.wire).map { it.toDomain() }
-
-    override suspend fun getTopicChildren(topicId: Int, tree: TopicTree): List<QuranTopic> =
-        quranDao.getChildTopics(tree.wire, topicId).map { it.toDomain() }
-
-    override suspend fun getBranchTopicIds(tree: TopicTree): Set<Int> =
-        quranDao.getBranchTopicIds(tree.wire).toSet()
-
     override suspend fun getAllTopics(): List<QuranTopic> =
         quranDao.getAllTopics().map { it.toDomain() }
 
     override suspend fun getTopicAyahIds(): Map<Int, List<Int>> =
         quranDao.getAllTopicAyahPairs().groupBy({ it.topicId }, { it.ayahId })
-
-    override suspend fun getTopicBreadcrumbs(
-        topicIds: List<Int>,
-        tree: TopicTree
-    ): Map<Int, List<QuranTopic>> {
-        if (topicIds.isEmpty()) return emptyMap()
-
-        val known = quranDao.getTopics(topicIds).associate { it.topicId to it.toDomain() }
-        // Whichever hierarchy actually places this topic. Search spans all three, so a result
-        // from the ontology must not come back pathless because the thematic tab was selected.
-        fun treeFor(topic: QuranTopic): TopicTree =
-            listOf(tree, TopicTree.THEMATIC, TopicTree.ONTOLOGY, TopicTree.INDEX)
-                .firstOrNull { topic.belongsTo(it) && topic.parentIn(it) != null }
-                ?: tree
-
-        val trails = topicIds.mapNotNull { id -> known[id]?.let { id to ArrayDeque<QuranTopic>() } }
-            .toMap()
-        // Each topic climbs one level per pass and the whole frontier is fetched together, so
-        // the cost is the depth of the deepest result, not the number of results. `seen` per
-        // trail keeps a cycle in the corpus's parents from looping forever, the same guard
-        // getTopicDetail uses.
-        var frontier = topicIds.mapNotNull { id -> known[id]?.let { id to it } }
-        val seen = frontier.associate { (id, _) -> id to mutableSetOf(id) }
-        repeat(MAX_BREADCRUMB_DEPTH) {
-            val wanted = frontier.mapNotNull { (_, topic) -> topic.parentIn(treeFor(topic)) }
-                .distinct()
-            if (wanted.isEmpty()) return@repeat
-            val parents = quranDao.getTopics(wanted).associate { it.topicId to it.toDomain() }
-            frontier = frontier.mapNotNull { (rootId, topic) ->
-                val parentId = topic.parentIn(treeFor(topic)) ?: return@mapNotNull null
-                if (seen.getValue(rootId).add(parentId).not()) return@mapNotNull null
-                val parent = parents[parentId] ?: return@mapNotNull null
-                trails.getValue(rootId).addFirst(parent)
-                rootId to parent
-            }
-        }
-        return trails.mapValues { (_, trail) -> trail.toList() }
-    }
 
     /**
      * A topic, its place in [tree], and everything reachable from it in one call.
@@ -726,31 +641,6 @@ class QuranRepositoryImpl @Inject constructor(
 
     override suspend fun countTopicsForSurah(surahNumber: Int): Int =
         quranDao.countTopicsForSurah(surahNumber)
-
-    /**
-     * Topic search, through the shipped FTS index where there is one.
-     *
-     * The index carries each topic's Arabic name and description as well as its name, folded,
-     * so "الله" and "resurrection" both reach rows the `LIKE` fallback cannot: the fallback
-     * matches the English name and nothing else. Index order is relevance order, and
-     * `getTopics` does not preserve it, so the ids are re-sorted back into it here.
-     */
-    override suspend fun searchTopics(query: String, limit: Int): List<QuranTopic> {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return emptyList()
-        if (!searchIndex.isAvailable()) {
-            return quranDao.searchTopicsByName(trimmed, limit).map { it.toDomain() }
-        }
-        val ids = searchIndex.refs(trimmed, SearchKind.TOPIC)
-            .mapNotNull(String::toIntOrNull)
-            .distinct()
-            .take(limit)
-        if (ids.isEmpty()) return emptyList()
-        val rank = ids.withIndex().associate { (index, id) -> id to index }
-        return quranDao.getTopics(ids)
-            .map { it.toDomain() }
-            .sortedBy { rank[it.id] ?: Int.MAX_VALUE }
-    }
 
     override suspend fun hasThematicContent(): Boolean {
         thematicContent?.let { return it }
@@ -935,9 +825,4 @@ class QuranRepositoryImpl @Inject constructor(
         ayahNumber = ordinal ?: 0,
         createdAt = createdAt,
     )
-
-    private companion object {
-        /** The ontology is the deepest of the three at five levels; this is headroom on that. */
-        const val MAX_BREADCRUMB_DEPTH = 8
-    }
 }

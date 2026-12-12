@@ -10,10 +10,8 @@ import com.arshadshah.nimaz.domain.model.IslamicEvent
 import com.arshadshah.nimaz.domain.model.IslamicEventType
 import com.arshadshah.nimaz.domain.usecase.IslamicEventUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
-import com.arshadshah.nimaz.domain.usecase.calendar.BuildHijriMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForDateUseCase
-import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.GetUpcomingEventsUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -59,8 +57,6 @@ class CalendarViewModelRolloverTest {
     private val calendarUseCases = GetEventsForDateUseCase().let { forDate ->
         CalendarUseCases(
             buildGregorianMonth = BuildCalendarMonthUseCase(forDate),
-            buildHijriMonth = BuildHijriMonthUseCase(forDate),
-            eventsForMonth = GetEventsForMonthUseCase(),
             upcomingEvents = GetUpcomingEventsUseCase(),
             eventsForDate = forDate,
         )

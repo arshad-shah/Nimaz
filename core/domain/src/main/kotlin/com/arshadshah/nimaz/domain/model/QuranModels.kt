@@ -124,8 +124,7 @@ data class ReadingProgress(
  * The card labels itself with a surah name and "Verse N", so the progress it shows is
  * **progress through the current surah**, not through the whole Quran. The previous
  * implementation divided [ReadingProgress.totalAyahsRead] by 6236 — and nothing in the
- * app ever calls `incrementAyahsRead`, so that counter is permanently 0 and the bar
- * always rendered 0%.
+ * app ever increments that counter, so it is permanently 0 and the bar always rendered 0%.
  */
 object ReadingProgressCalculator {
 
@@ -186,12 +185,6 @@ data class Translation(
     val languageCode: String,
     val translatorName: String,
     val translatorId: String
-)
-
-data class Translator(
-    val id: String,
-    val name: String,
-    val languageCode: String
 )
 
 enum class RevelationType {

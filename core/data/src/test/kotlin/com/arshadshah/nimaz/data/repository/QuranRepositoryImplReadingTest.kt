@@ -403,20 +403,6 @@ class QuranRepositoryImplReadingTest {
     // ── translations ──────────────────────────────────────────────────────────
 
     @Test
-    fun `the translator list is the catalogue, not whichever rows happen to be present`() =
-        runTest {
-            val translators = repository.getAvailableTranslators()
-
-            assertThat(translators).hasSize(QuranTranslation.entries.size)
-            assertThat(translators.map { it.id })
-                .containsExactlyElementsIn(QuranTranslation.entries.map { it.id })
-            // A DISTINCT over the table would have no display name or language to report.
-            assertThat(translators.first().name).isNotEmpty()
-            assertThat(translators.first().languageCode).isNotEmpty()
-            coVerify(exactly = 0) { quranDao.getAvailableTranslatorIds() }
-        }
-
-    @Test
     fun `translations come back keyed by verse id`() = runTest {
         every { quranDao.getTranslationsForAyahs(listOf(1, 2), QuranTranslation.DEFAULT.id) } returns
             flowOf(listOf(translationRow(1, "one"), translationRow(2, "two")))
@@ -459,13 +445,6 @@ class QuranRepositoryImplReadingTest {
 
         assertThat(bookmark.surahNumber).isEqualTo(0)
         assertThat(bookmark.ayahNumber).isEqualTo(0)
-    }
-
-    @Test
-    fun `the bookmarked flag is observed rather than polled`() = runTest {
-        every { bookmarkDao.observeIsBookmarked(BookmarkKind.AYAH, 262) } returns flowOf(true)
-
-        assertThat(repository.isAyahBookmarked(262).first()).isTrue()
     }
 
     @Test

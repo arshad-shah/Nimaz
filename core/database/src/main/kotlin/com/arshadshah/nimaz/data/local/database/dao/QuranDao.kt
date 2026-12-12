@@ -383,21 +383,6 @@ interface QuranDao {
     @Query("SELECT * FROM quran_topics WHERE topic_id IN (:topicIds)")
     suspend fun getTopics(topicIds: List<Int>): List<QuranTopicEntity>
 
-    /**
-     * The roots of one of the three hierarchies. `parent` is the subject index (a root is a
-     * topic with no `parent_id`); `thematic` and `ontology` are the two curated trees, whose
-     * roots are members with a null parent of that kind — which is why membership is a column
-     * and not inferred from the parent being null.
-     */
-    @Query(
-        "SELECT * FROM quran_topics WHERE " +
-            "(:tree = 'thematic' AND is_thematic = 1 AND thematic_parent_id IS NULL) OR " +
-            "(:tree = 'ontology' AND is_ontology = 1 AND ontology_parent_id IS NULL) OR " +
-            "(:tree = 'index' AND parent_id IS NULL) " +
-            "ORDER BY ayah_count DESC, name ASC"
-    )
-    suspend fun getRootTopics(tree: String): List<QuranTopicEntity>
-
     @Query(
         "SELECT * FROM quran_topics WHERE " +
             "(:tree = 'thematic' AND thematic_parent_id = :parentId) OR " +
@@ -406,25 +391,6 @@ interface QuranDao {
             "ORDER BY ayah_count DESC, name ASC"
     )
     suspend fun getChildTopics(tree: String, parentId: Int): List<QuranTopicEntity>
-
-    /**
-     * Every topic in [tree] that has at least one child.
-     *
-     * A tree row has to know whether it is a branch or a leaf *before* it is tapped — that is
-     * what decides whether it gets a disclosure control — and asking per row would be 2,512
-     * queries to draw one list. This is one query per tree over an indexed column, and the
-     * answer is a few hundred ids that hold for the session.
-     */
-    @Query(
-        "SELECT DISTINCT parent FROM (" +
-            "SELECT thematic_parent_id AS parent FROM quran_topics WHERE :tree = 'thematic' " +
-            "UNION ALL " +
-            "SELECT ontology_parent_id AS parent FROM quran_topics WHERE :tree = 'ontology' " +
-            "UNION ALL " +
-            "SELECT parent_id AS parent FROM quran_topics WHERE :tree = 'index'" +
-            ") WHERE parent IS NOT NULL"
-    )
-    suspend fun getBranchTopicIds(tree: String): List<Int>
 
     /**
      * Citations for a whole subtree, in mushaf order, each verse once.
@@ -485,12 +451,6 @@ interface QuranDao {
             "WHERE surah_number = :surahNumber"
     )
     suspend fun countTopicsForSurah(surahNumber: Int): Int
-
-    @Query(
-        "SELECT * FROM quran_topics WHERE name LIKE '%' || :query || '%' " +
-            "ORDER BY ayah_count DESC, name ASC LIMIT :limit"
-    )
-    suspend fun searchTopicsByName(query: String, limit: Int): List<QuranTopicEntity>
 
     /**
      * Every topic in the catalogue, for the one question that cannot be asked per row: how many

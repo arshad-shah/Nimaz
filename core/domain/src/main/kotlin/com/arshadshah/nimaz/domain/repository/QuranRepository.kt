@@ -18,7 +18,6 @@ import com.arshadshah.nimaz.domain.model.SurahTopic
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.model.TopicDetail
 import com.arshadshah.nimaz.domain.model.TopicTree
-import com.arshadshah.nimaz.domain.model.Translator
 import com.arshadshah.nimaz.domain.model.JuzRange
 import com.arshadshah.nimaz.domain.search.SearchMatch
 import kotlinx.coroutines.flow.Flow
@@ -71,8 +70,6 @@ interface QuranRepository {
     fun getSurahWithAyahs(surahNumber: Int, translatorId: String?): Flow<SurahWithAyahs?>
 
     // Translation operations
-    /** Every translation the app ships, in catalogue order. */
-    suspend fun getAvailableTranslators(): List<Translator>
     fun getTranslationsForAyahs(ayahIds: List<Int>, translatorId: String): Flow<Map<Int, String>>
 
     // Search operations
@@ -84,7 +81,6 @@ interface QuranRepository {
 
     // Bookmark operations
     fun getAllBookmarks(): Flow<List<QuranBookmark>>
-    fun isAyahBookmarked(ayahId: Int): Flow<Boolean>
     suspend fun toggleBookmark(ayahId: Int, surahNumber: Int, ayahNumber: Int)
     suspend fun addBookmark(
         ayahId: Int,
@@ -105,7 +101,6 @@ interface QuranRepository {
     // Reading progress
     fun getReadingProgress(): Flow<ReadingProgress?>
     suspend fun updateReadingPosition(surah: Int, ayah: Int, page: Int, juz: Int)
-    suspend fun incrementAyahsRead(count: Int)
 
     // Surah info
     suspend fun getSurahInfo(surahNumber: Int): SurahInfo?
@@ -127,19 +122,6 @@ interface QuranRepository {
     suspend fun getSurahOverview(surahNumber: Int): SurahOverview?
     suspend fun getThemesForSurah(surahNumber: Int): List<AyahTheme>
     suspend fun getThemeForAyah(surahNumber: Int, ayahNumber: Int): AyahTheme?
-    suspend fun getTopicTreeRoots(tree: TopicTree): List<QuranTopic>
-
-    /**
-     * One topic's children in [tree]. Empty for a leaf, which is most of the 2,512 topics.
-     *
-     * Separate from [getTopicDetail] because expanding a node needs the children and nothing
-     * else, and the detail resolves a breadcrumb, the related topics and every citation —
-     * 153 rows for "Allah" — to answer a question about one column.
-     */
-    suspend fun getTopicChildren(topicId: Int, tree: TopicTree): List<QuranTopic>
-
-    /** The ids in [tree] that have children, so a row knows whether it is a branch. */
-    suspend fun getBranchTopicIds(tree: TopicTree): Set<Int>
 
     /**
      * Every topic in the catalogue, for the recursive roll-up of verse counts.
@@ -155,39 +137,20 @@ interface QuranRepository {
      */
     suspend fun getTopicAyahIds(): Map<Int, List<Int>>
 
-    /**
-     * Where each of [topicIds] sits, root-first and excluding the topic itself.
-     *
-     * For a *set* of topics at once, because the caller is a search result list: resolving one
-     * breadcrumb at a time would be a query per level per row. This walks all of them upwards
-     * together, one query per level of depth, so sixty results cost about five queries rather
-     * than two hundred.
-     *
-     * [tree] is the preferred hierarchy; a topic that is not in it is placed in whichever of
-     * the three it does belong to, since search spans all three and a result with no path at
-     * all is the thing the path is there to prevent.
-     */
-    suspend fun getTopicBreadcrumbs(
-        topicIds: List<Int>,
-        tree: TopicTree
-    ): Map<Int, List<QuranTopic>>
-
     suspend fun getTopicDetail(topicId: Int, tree: TopicTree): TopicDetail?
     suspend fun getTopicsForAyah(ayahId: Int): List<QuranTopic>
 
     /**
      * Which subjects this surah speaks about, and how many of its verses each one takes.
      *
-     * The surah-scoped counterpart to [getTopicTreeRoots]: a reader who arrived from a surah is
-     * asking what *this* surah is about, and the three hierarchies' roots — the same 20-odd
+     * Scoped to one surah: a reader who arrived from a surah is asking what *this* surah is
+     * about, and the three hierarchies' roots — the same 20-odd
      * nouns for all 114 surahs — cannot answer that. Ordered by weight inside the surah.
      */
     suspend fun getTopicsForSurah(surahNumber: Int): List<SurahTopic>
 
     /** How many subjects [getTopicsForSurah] would return, without returning them. */
     suspend fun countTopicsForSurah(surahNumber: Int): Int
-
-    suspend fun searchTopics(query: String, limit: Int = 60): List<QuranTopic>
 
     /** Whether this install's artifact actually carries the thematic layer at all. */
     suspend fun hasThematicContent(): Boolean

@@ -226,10 +226,8 @@ import com.arshadshah.nimaz.domain.usecase.UpdateSessionCountUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionTargetUseCase
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
-import com.arshadshah.nimaz.domain.usecase.calendar.BuildHijriMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForDateUseCase
-import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.GetUpcomingEventsUseCase
 import dagger.Module
 import dagger.Provides
@@ -590,8 +588,6 @@ object UseCaseModule {
         val eventsForDate = GetEventsForDateUseCase()
         return CalendarUseCases(
             buildGregorianMonth = BuildCalendarMonthUseCase(eventsForDate),
-            buildHijriMonth = BuildHijriMonthUseCase(eventsForDate),
-            eventsForMonth = GetEventsForMonthUseCase(),
             upcomingEvents = GetUpcomingEventsUseCase(),
             eventsForDate = eventsForDate,
         )

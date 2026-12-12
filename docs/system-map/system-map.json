@@ -9413,23 +9413,7 @@
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.DuaDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
       "com.arshadshah.nimaz.data.local.database.dao.FastingDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.HadithDao"
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
@@ -9442,22 +9426,6 @@
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
       "com.arshadshah.nimaz.data.local.database.dao.PrayerDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.ProphetDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.QaidaDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
-      "com.arshadshah.nimaz.data.local.database.dao.TafseerDao"
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
@@ -10501,7 +10469,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 44,
-   "lines": 8562,
+   "lines": 8431,
    "manifest": {
     "components": 0,
     "present": true
@@ -10524,7 +10492,7 @@
    "dir": "core/database",
    "kind": "core",
    "ktFiles": 47,
-   "lines": 6590,
+   "lines": 6550,
    "manifest": {
     "components": 0,
     "present": false
@@ -10569,7 +10537,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 140,
-   "lines": 13568,
+   "lines": 13476,
    "manifest": {
     "components": 0,
     "present": false

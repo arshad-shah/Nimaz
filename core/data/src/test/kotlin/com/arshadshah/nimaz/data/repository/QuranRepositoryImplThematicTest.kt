@@ -28,16 +28,11 @@ import org.junit.Test
  * What is pinned here is the logic that fails *quietly*, not the mapping:
  *
  *  - a breadcrumb is a loop over parent columns that are **content**, regenerated per release
- *    elsewhere. A cycle in them hangs a screen forever, and the two visited-set guards are the
- *    only thing between the app and that. Neither is exercised by data that ships, which is
- *    exactly why they need a test;
- *  - `getTopicBreadcrumbs` picks the hierarchy *per topic*, not per call, because search spans
- *    all three. Get that wrong and a result from the ontology comes back pathless while the
- *    thematic tab is selected — a blank breadcrumb, no error;
+ *    elsewhere. A cycle in them hangs a screen forever, and the visited-set guard is the only
+ *    thing between the app and that. It is not exercised by data that ships, which is exactly
+ *    why it needs a test;
  *  - `getTopicDetail` cites the whole **subtree**, not the node. Asking only for a node's own
  *    citations is what made "Doctrine" open on "0 verses";
- *  - `searchTopics` re-sorts by index rank because `getTopics` does not preserve it, so a
- *    relevance-ordered search that silently comes back in id order looks like it works;
  *  - `hasThematicContent` is memoised, and a memo that re-queries is invisible except as a
  *    slow screen.
  */
@@ -141,32 +136,6 @@ class QuranRepositoryImplThematicTest {
     // ── the three hierarchies ─────────────────────────────────────────────────
 
     @Test
-    fun `each tree is queried by its own wire name, not by its enum name`() = runTest {
-        coEvery { quranDao.getRootTopics(any()) } returns emptyList()
-
-        repository.getTopicTreeRoots(TopicTree.ONTOLOGY)
-
-        // The wire value is what the corpus stores; the enum name is uppercase and matches nothing.
-        coVerify { quranDao.getRootTopics("ontology") }
-    }
-
-    @Test
-    fun `a topic's children are read from the tree being browsed`() = runTest {
-        coEvery { quranDao.getChildTopics("index", 7) } returns listOf(topic(id = 8, name = "Musa"))
-
-        val children = repository.getTopicChildren(topicId = 7, tree = TopicTree.INDEX)
-
-        assertThat(children.map { it.name }).containsExactly("Musa")
-    }
-
-    @Test
-    fun `the branch ids arrive as a set so a screen can test membership`() = runTest {
-        coEvery { quranDao.getBranchTopicIds("thematic") } returns listOf(1, 2, 2, 3)
-
-        assertThat(repository.getBranchTopicIds(TopicTree.THEMATIC)).containsExactly(1, 2, 3)
-    }
-
-    @Test
     fun `a topic's comma separated related ids become a list of ints`() = runTest {
         coEvery { quranDao.getAllTopics() } returns
             listOf(topic(id = 1, relatedTopicIds = "4, 5 ,not-a-number,6"))
@@ -196,89 +165,6 @@ class QuranRepositoryImplThematicTest {
     }
 
     // ── breadcrumbs ───────────────────────────────────────────────────────────
-
-    @Test
-    fun `asking for no breadcrumbs queries nothing`() = runTest {
-        assertThat(repository.getTopicBreadcrumbs(emptyList(), TopicTree.THEMATIC)).isEmpty()
-
-        coVerify(exactly = 0) { quranDao.getTopics(any()) }
-    }
-
-    @Test
-    fun `a breadcrumb climbs to the root and reads root first`() = runTest {
-        // 3 -> 2 -> 1 in the thematic tree.
-        val leaf = topic(id = 3, name = "Leaf", thematicParentId = 2, isThematic = 1)
-        val mid = topic(id = 2, name = "Mid", thematicParentId = 1, isThematic = 1)
-        val root = topic(id = 1, name = "Root", thematicParentId = null, isThematic = 1)
-        coEvery { quranDao.getTopics(listOf(3)) } returns listOf(leaf)
-        coEvery { quranDao.getTopics(listOf(2)) } returns listOf(mid)
-        coEvery { quranDao.getTopics(listOf(1)) } returns listOf(root)
-
-        val trail = repository.getTopicBreadcrumbs(listOf(3), TopicTree.THEMATIC).getValue(3)
-
-        assertThat(trail.map { it.name }).containsExactly("Root", "Mid").inOrder()
-    }
-
-    @Test
-    fun `a cycle in the corpus's parents terminates instead of hanging`() = runTest {
-        // 1 -> 2 -> 1. Content is validated acyclic at import; the next corpus might not be.
-        val a = topic(id = 1, name = "A", thematicParentId = 2, isThematic = 1)
-        val b = topic(id = 2, name = "B", thematicParentId = 1, isThematic = 1)
-        coEvery { quranDao.getTopics(listOf(1)) } returns listOf(a)
-        coEvery { quranDao.getTopics(listOf(2)) } returns listOf(b)
-
-        val trail = repository.getTopicBreadcrumbs(listOf(1), TopicTree.THEMATIC).getValue(1)
-
-        // B is reached once; the step back to A is refused by the visited set.
-        assertThat(trail.map { it.name }).containsExactly("B")
-    }
-
-    @Test
-    fun `an ontology topic keeps its path while the thematic tab is selected`() = runTest {
-        // Search spans all three trees, so a result the thematic outline does not place must
-        // still come back with the path the ontology gives it.
-        val leaf = topic(id = 5, name = "Camel", ontologyParentId = 4, isThematic = 0, isOntology = 1)
-        val parent = topic(id = 4, name = "Living Creation", isThematic = 0, isOntology = 1)
-        coEvery { quranDao.getTopics(listOf(5)) } returns listOf(leaf)
-        coEvery { quranDao.getTopics(listOf(4)) } returns listOf(parent)
-
-        val trail = repository.getTopicBreadcrumbs(listOf(5), TopicTree.THEMATIC).getValue(5)
-
-        assertThat(trail.map { it.name }).containsExactly("Living Creation")
-    }
-
-    @Test
-    fun `two topics at different depths each climb only as far as their own root`() = runTest {
-        val deep = topic(id = 3, name = "Deep", thematicParentId = 2, isThematic = 1)
-        val mid = topic(id = 2, name = "Mid", thematicParentId = 1, isThematic = 1)
-        val root = topic(id = 1, name = "Root", isThematic = 1)
-        val shallow = topic(id = 9, name = "Shallow", thematicParentId = 1, isThematic = 1)
-        coEvery { quranDao.getTopics(listOf(3, 9)) } returns listOf(deep, shallow)
-        coEvery { quranDao.getTopics(listOf(2, 1)) } returns listOf(mid, root)
-        coEvery { quranDao.getTopics(listOf(1)) } returns listOf(root)
-
-        val trails = repository.getTopicBreadcrumbs(listOf(3, 9), TopicTree.THEMATIC)
-
-        assertThat(trails.getValue(3).map { it.name }).containsExactly("Root", "Mid").inOrder()
-        assertThat(trails.getValue(9).map { it.name }).containsExactly("Root")
-    }
-
-    @Test
-    fun `an id the corpus does not know gets no trail rather than an empty one`() = runTest {
-        coEvery { quranDao.getTopics(listOf(404)) } returns emptyList()
-
-        assertThat(repository.getTopicBreadcrumbs(listOf(404), TopicTree.THEMATIC)).isEmpty()
-    }
-
-    @Test
-    fun `a parent the corpus points at but does not hold ends the trail`() = runTest {
-        val leaf = topic(id = 3, name = "Leaf", thematicParentId = 99, isThematic = 1)
-        coEvery { quranDao.getTopics(listOf(3)) } returns listOf(leaf)
-        coEvery { quranDao.getTopics(listOf(99)) } returns emptyList()
-
-        assertThat(repository.getTopicBreadcrumbs(listOf(3), TopicTree.THEMATIC).getValue(3))
-            .isEmpty()
-    }
 
     // ── the detail screen ─────────────────────────────────────────────────────
 
@@ -404,75 +290,6 @@ class QuranRepositoryImplThematicTest {
     }
 
     // ── topic search ──────────────────────────────────────────────────────────
-
-    @Test
-    fun `a blank query searches nothing`() = runTest {
-        assertThat(repository.searchTopics("   ", limit = 10)).isEmpty()
-
-        coVerify(exactly = 0) { quranDao.searchTopicsByName(any(), any()) }
-    }
-
-    @Test
-    fun `without an index the search falls back to the English name`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns false
-        coEvery { quranDao.searchTopicsByName("musa", 5) } returns listOf(topic(id = 1, name = "Musa"))
-
-        assertThat(repository.searchTopics("  musa  ", limit = 5).map { it.name })
-            .containsExactly("Musa")
-    }
-
-    @Test
-    fun `with an index the results keep relevance order, not id order`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns true
-        coEvery { searchIndex.refs("resurrection", SearchKind.TOPIC, null, any()) } returns listOf("9", "3", "7")
-        // getTopics does not preserve the order it was asked in.
-        coEvery { quranDao.getTopics(listOf(9, 3, 7)) } returns
-            listOf(topic(id = 3, name = "C"), topic(id = 7, name = "B"), topic(id = 9, name = "A"))
-
-        val names = repository.searchTopics("resurrection", limit = 10).map { it.name }
-
-        assertThat(names).containsExactly("A", "C", "B").inOrder()
-    }
-
-    @Test
-    fun `the index result is capped at the limit before the rows are fetched`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns true
-        coEvery { searchIndex.refs("a", SearchKind.TOPIC, null, any()) } returns listOf("1", "2", "3", "4")
-        coEvery { quranDao.getTopics(listOf(1, 2)) } returns
-            listOf(topic(id = 1), topic(id = 2))
-
-        assertThat(repository.searchTopics("a", limit = 2)).hasSize(2)
-        coVerify { quranDao.getTopics(listOf(1, 2)) }
-    }
-
-    @Test
-    fun `index refs that are not ids are dropped, and duplicates collapse`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns true
-        coEvery { searchIndex.refs("a", SearchKind.TOPIC, null, any()) } returns
-            listOf("1", "not-an-id", "1", "2")
-        coEvery { quranDao.getTopics(listOf(1, 2)) } returns listOf(topic(id = 1), topic(id = 2))
-
-        assertThat(repository.searchTopics("a", limit = 10)).hasSize(2)
-    }
-
-    @Test
-    fun `an index that matches nothing does not query for an empty id list`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns true
-        coEvery { searchIndex.refs("zzz", SearchKind.TOPIC, null, any()) } returns emptyList()
-
-        assertThat(repository.searchTopics("zzz", limit = 10)).isEmpty()
-        coVerify(exactly = 0) { quranDao.getTopics(any()) }
-    }
-
-    @Test
-    fun `a row the index knows but the table has lost sorts last rather than crashing`() = runTest {
-        coEvery { searchIndex.isAvailable() } returns true
-        coEvery { searchIndex.refs("a", SearchKind.TOPIC, null, any()) } returns listOf("1", "2")
-        // Row 2 is returned; row 1 is not — a stale index against a replaced content database.
-        coEvery { quranDao.getTopics(listOf(1, 2)) } returns listOf(topic(id = 2, name = "B"))
-
-        assertThat(repository.searchTopics("a", limit = 10).map { it.name }).containsExactly("B")
-    }
 
     // ── the thematic-content probe ────────────────────────────────────────────
 

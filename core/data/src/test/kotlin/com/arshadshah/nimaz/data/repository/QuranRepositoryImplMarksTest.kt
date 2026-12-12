@@ -189,34 +189,6 @@ class QuranRepositoryImplMarksTest {
         assertThat(saved.single().currentKhatmaCount).isEqualTo(0)
     }
 
-    @Test
-    fun `verses read are added to the running total, not written over it`() = runTest {
-        coEvery { readingProgressDao.get() } returns ReadingProgressEntity(
-            id = 1, lastReadSurah = 2, lastReadAyah = 255, lastReadPage = 42, lastReadJuz = 3,
-            totalAyahsRead = 900, currentKhatmaCount = 2, updatedAt = 1L,
-        )
-        val saved = mutableListOf<ReadingProgressEntity>()
-        coEvery { readingProgressDao.upsert(capture(saved)) } returns Unit
-
-        repository.incrementAyahsRead(7)
-
-        assertThat(saved.single().totalAyahsRead).isEqualTo(907)
-        // The position is untouched: counting verses is not moving the bookmark.
-        assertThat(saved.single().lastReadPage).isEqualTo(42)
-    }
-
-    @Test
-    fun `counting verses on a device with no progress row starts one`() = runTest {
-        coEvery { readingProgressDao.get() } returns null
-        val saved = mutableListOf<ReadingProgressEntity>()
-        coEvery { readingProgressDao.upsert(capture(saved)) } returns Unit
-
-        repository.incrementAyahsRead(7)
-
-        assertThat(saved.single().totalAyahsRead).isEqualTo(7)
-        assertThat(saved.single().lastReadSurah).isEqualTo(1)
-    }
-
     // ── search, the translation half ──────────────────────────────────────────
 
     @Test

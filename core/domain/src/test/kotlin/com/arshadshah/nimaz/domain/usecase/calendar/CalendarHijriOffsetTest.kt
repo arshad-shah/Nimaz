@@ -18,8 +18,6 @@ class CalendarHijriOffsetTest {
 
     private val forDate = GetEventsForDateUseCase()
     private val buildMonth = BuildCalendarMonthUseCase(forDate)
-    private val buildHijriMonth = BuildHijriMonthUseCase(forDate)
-    private val eventsForMonth = GetEventsForMonthUseCase()
     private val upcoming = GetUpcomingEventsUseCase()
 
     /** The Gregorian day the tabular calendar calls 15 Ramadan 1447. */
@@ -74,21 +72,6 @@ class CalendarHijriOffsetTest {
         assertThat(month.days.single { it.gregorianDate == tabularEid }.events).isEmpty()
         assertThat(month.days.single { it.gregorianDate == tabularEid.plusDays(1) }.events)
             .containsExactly(eid)
-    }
-
-    @Test
-    fun `with +1 a Hijri month's days start one Gregorian day earlier`() {
-        val days = buildHijriMonth(9, 1447, emptyList(), tabular15Ramadan, offsetDays = 1)
-
-        assertThat(days.first().gregorianDate)
-            .isEqualTo(HijriDateCalculator.toGregorian(1, 9, 1447).minusDays(1))
-    }
-
-    @Test
-    fun `the month's event list dates Eid by the adjusted calendar`() {
-        val result = eventsForMonth(tabularEid.monthValue, tabularEid.year, listOf(eid), offsetDays = -1)
-
-        assertThat(result.single().gregorianDate).isEqualTo(tabularEid.plusDays(1))
     }
 
     @Test

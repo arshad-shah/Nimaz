@@ -2,9 +2,6 @@ package com.arshadshah.nimaz.data.sync
 
 import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
-import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
-import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
-import com.arshadshah.nimaz.data.local.database.dao.DuaDao
 import com.arshadshah.nimaz.data.local.database.dao.FastingDao
 import com.arshadshah.nimaz.data.local.user.ProgressDao
 import com.arshadshah.nimaz.data.local.user.ProgressEntity
@@ -13,14 +10,9 @@ import com.arshadshah.nimaz.data.local.user.ReadingProgressDao
 import com.arshadshah.nimaz.data.local.user.BookmarkDao
 import com.arshadshah.nimaz.data.local.user.BookmarkEntity
 import com.arshadshah.nimaz.data.local.user.BookmarkKind
-import com.arshadshah.nimaz.data.local.database.dao.HadithDao
 import com.arshadshah.nimaz.data.local.database.dao.KhatamDao
 import com.arshadshah.nimaz.data.local.database.dao.LocationDao
 import com.arshadshah.nimaz.data.local.database.dao.PrayerDao
-import com.arshadshah.nimaz.data.local.database.dao.ProphetDao
-import com.arshadshah.nimaz.data.local.database.dao.QaidaDao
-import com.arshadshah.nimaz.data.local.database.dao.QuranDao
-import com.arshadshah.nimaz.data.local.database.dao.TafseerDao
 import com.arshadshah.nimaz.data.local.database.dao.TasbihDao
 import com.arshadshah.nimaz.data.local.user.TafseerUserDao
 import com.arshadshah.nimaz.data.local.user.TasbihSessionDao
@@ -67,24 +59,16 @@ private data class HighlightKey(
 @Singleton
 class SyncDataImporter @Inject constructor(
     private val transaction: UserDatabaseTransaction,
-    private val quranDao: QuranDao,
     private val prayerDao: PrayerDao,
     private val fastingDao: FastingDao,
     private val tasbihDao: TasbihDao,
     private val sessionDao: TasbihSessionDao,
     private val khatamDao: KhatamDao,
-    private val tafseerDao: TafseerDao,
     private val tafseerUserDao: TafseerUserDao,
     private val zakatDao: ZakatDao,
-    private val asmaUlHusnaDao: AsmaUlHusnaDao,
-    private val asmaUnNabiDao: AsmaUnNabiDao,
-    private val prophetDao: ProphetDao,
-    private val hadithDao: HadithDao,
     private val bookmarkDao: BookmarkDao,
     private val progressDao: ProgressDao,
     private val readingProgressDao: ReadingProgressDao,
-    private val duaDao: DuaDao,
-    private val qaidaDao: QaidaDao,
     private val locationDao: LocationDao,
     private val preferencesDataStore: PreferencesDataStore,
     private val customPresetDao: CustomPresetDao,
