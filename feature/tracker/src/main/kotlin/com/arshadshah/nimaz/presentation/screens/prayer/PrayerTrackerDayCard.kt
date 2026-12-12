@@ -21,11 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.countdownOf
+import com.arshadshah.nimaz.core.common.dayFraction
 import com.arshadshah.nimaz.core.common.formatClock
 import com.arshadshah.nimaz.core.common.formatFullDate
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerTimes
+import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.model.PrayerDisplayStatus
 import com.arshadshah.nimaz.presentation.model.dotStyle
 import com.arshadshah.nimaz.presentation.model.isDone
@@ -34,6 +36,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.PrayerStatusBadge
+import com.arshadshah.nimaz.presentation.components.atoms.label
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
@@ -45,12 +48,12 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedOption
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTimelineNode
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTimelineTrack
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.countdownText
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordionStyle
+import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
+import com.arshadshah.nimaz.presentation.components.molecules.prayerDayPoint
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import java.time.Duration
 import java.time.LocalDate
@@ -154,22 +157,22 @@ fun PrayerTrackerDayCard(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
             )
 
-            DayTimeline(
-                statuses = statuses,
-                times = times,
-                now = now,
-                isToday = isToday,
-                use24Hour = use24Hour,
-                // One sentence for TalkBack in place of five bare prayer names with no status --
-                // the same count already shown above the timeline, so this doesn't introduce a
-                // new fact, just carries the existing one to the track's own semantics node.
-                contentDescription = stringResource(
-                    R.string.prayer_recorded_count_format,
-                    doneCount,
-                    TRACKED_PRAYERS.size,
-                ),
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp),
-            )
+            if (times != null) {
+                DayTimeline(
+                    statuses = statuses,
+                    times = times,
+                    now = now,
+                    isToday = isToday,
+                    // One sentence for TalkBack in place of six ticks and twelve labels: the
+                    // count already shown above, then each prayer's time and status.
+                    recordedSentence = stringResource(
+                        R.string.prayer_recorded_count_format,
+                        doneCount,
+                        TRACKED_PRAYERS.size,
+                    ),
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp),
+                )
+            }
 
             NimazDivider(modifier = Modifier.padding(top = 16.dp))
 
@@ -270,46 +273,61 @@ private fun DayLede(
     }
 }
 
+/**
+ * The day on the Prayer Times strip — the same `NimazPrayerDayStrip` that screen draws, with what
+ * was recorded as a status dot under each prayer. Sunrise is a time, not a prayer, so it is a tick
+ * with no dot.
+ *
+ * On today the strip also carries "now" and the window the reader is inside, outlined, exactly as
+ * Prayer Times does — except after Isha, whose window runs to *tomorrow's* Fajr, which this card
+ * does not have; there it draws no window rather than a wrong one.
+ *
+ * @param recordedSentence "3 of 5 recorded" — the strip's spoken description leads with it, then
+ *   says each prayer's time and status, which the dots alone cannot.
+ */
 @Composable
 private fun DayTimeline(
     statuses: Map<PrayerName, PrayerDisplayStatus>,
-    times: PrayerTimes?,
+    times: PrayerTimes,
     now: LocalDateTime,
     isToday: Boolean,
-    use24Hour: Boolean,
-    contentDescription: String,
+    recordedSentence: String,
     modifier: Modifier = Modifier,
 ) {
-    if (times == null) return
-
-    val start = times.fajr
-    val end = times.isha
-    val span = Duration.between(start, end).toMinutes().toFloat()
-
-    // A day whose Isha is not after its Fajr is not a day this can draw. It happens at extreme
-    // latitudes and after a bad location fix, and the atom would clamp every node onto the same
-    // point -- five dots in a stack reads as one dot, which is worse than no timeline.
-    if (span <= 0f) return
-
-    fun positionOf(at: LocalDateTime) =
-        Duration.between(start, at).toMinutes().toFloat() / span
-
-    val nodes = TRACKED_PRAYERS.mapNotNull { prayer ->
-        val at = times.timeFor(prayer) ?: return@mapNotNull null
-        val status = statuses[prayer] ?: PrayerDisplayStatus.UPCOMING
-        NimazTimelineNode(
-            position = positionOf(at),
-            spec = NimazStatusDotSpec(status.tone(), status.dotStyle()),
-            label = prayer.displayName(),
+    val day = PrayerName.entries.map { prayer ->
+        val at = times.timeFor(prayer) ?: times.sunrise
+        val status = if (prayer == PrayerName.SUNRISE) {
+            null
+        } else {
+            statuses[prayer] ?: PrayerDisplayStatus.UPCOMING
+        }
+        Triple(prayer, at, status)
+    }
+    val points = day.map { (prayer, at, status) ->
+        prayerDayPoint(
+            type = PrayerType.valueOf(prayer.name),
+            at = at.toLocalTime(),
+            status = status?.let { NimazStatusDotSpec(it.tone(), it.dotStyle()) },
         )
     }
+    val spoken = points.zip(day) { point, (_, _, status) ->
+        listOfNotNull("${point.name} ${point.time}", status?.label()).joinToString(", ")
+    }
 
-    NimazTimelineTrack(
-        nodes = nodes,
-        startLabel = "${PrayerName.FAJR.displayName()} ${start.formatClock(use24Hour)}",
-        endLabel = "${PrayerName.ISHA.displayName()} ${end.formatClock(use24Hour)}",
-        progress = if (isToday) positionOf(now) else null,
-        contentDescription = contentDescription,
+    // The window is the last time reached and the next one, as Prayer Times draws it.
+    val currentIndex = if (isToday) day.indexOfLast { (_, at, _) -> !at.isAfter(now) } else -1
+    val window = day.getOrNull(currentIndex + 1)
+        ?.takeIf { currentIndex >= 0 }
+        ?.let { (_, until, _) -> points[currentIndex].position..until.toLocalTime().dayFraction() }
+
+    NimazPrayerDayStrip(
+        points = points,
+        sunriseFraction = times.sunrise.toLocalTime().dayFraction(),
+        sunsetFraction = times.maghrib.toLocalTime().dayFraction(),
+        contentDescription = recordedSentence + ". " +
+            stringResource(R.string.prayer_strip_times_cd, spoken.joinToString("; ")),
+        nowPosition = if (isToday) now.toLocalTime().dayFraction() else null,
+        window = window,
         modifier = modifier,
     )
 }

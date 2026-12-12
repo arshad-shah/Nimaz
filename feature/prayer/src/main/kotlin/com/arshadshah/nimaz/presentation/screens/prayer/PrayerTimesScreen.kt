@@ -3,13 +3,11 @@ package com.arshadshah.nimaz.presentation.screens.prayer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
 import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
-import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
-import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
-import com.arshadshah.nimaz.core.common.formatClockCompact
+import com.arshadshah.nimaz.core.common.dayFraction
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
-import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayPoint
+import com.arshadshah.nimaz.presentation.components.molecules.prayerDayPoint
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,12 +94,7 @@ private const val RailReach = 3
  *
  * The strip's x-axis is the clock, so every marker on it is one of these.
  */
-private fun kotlin.time.Instant.dayFraction(): Float {
-    val local = java.time.Instant.ofEpochMilli(toEpochMilliseconds())
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDateTime()
-    return (local.hour * 60 + local.minute) / 1440f
-}
+private fun kotlin.time.Instant.dayFraction(): Float = localTime().dayFraction()
 
 /**
  * The clock-derived slice of the screen: live passed/current/next flags plus the sky hero's
@@ -443,7 +436,6 @@ private fun SolarDayCard(
 ) {
     val now by rememberNow(TickResolution.MINUTES)
     val isToday = state.isToday
-    val use24 = LocalUse24HourFormat.current
     val current = if (isToday) prayers.lastOrNull { it.isPassed } else null
     // After Isha the window runs to tomorrow's Fajr, which is not one of today's rows.
     val until = if (current == null) null
@@ -451,14 +443,7 @@ private fun SolarDayCard(
 
     val points = prayers.mapNotNull { prayer ->
         val at = prayer.timeAt ?: return@mapNotNull null
-        NimazPrayerDayPoint(
-            position = at.dayFraction(),
-            name = localizedPrayerName(prayer.type),
-            time = clockTimeText(at),
-            shortName = prayerShortNameRes(prayer.type.name)?.let { stringResource(it) }
-                ?: localizedPrayerName(prayer.type),
-            shortTime = at.localTime().formatClockCompact(use24),
-        )
+        prayerDayPoint(prayer.type, at.localTime())
     }
 
     // NEUTRAL, not ACCENT: the strip is a sky of blues, and an accent card in dark is a blue-

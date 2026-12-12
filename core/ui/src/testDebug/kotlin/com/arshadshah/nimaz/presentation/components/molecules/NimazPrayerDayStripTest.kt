@@ -1,11 +1,17 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
+import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,5 +71,26 @@ class NimazPrayerDayStripTest {
         assertThat(windowSpans(null)).isEmpty()
         assertThat(windowSpans(0.5f..0.5f)).isEmpty()
         assertThat(windowSpans(Float.NaN..0.5f)).isEmpty()
+    }
+
+    @Test
+    fun `statuses add one dot row and nothing else, and no statuses add nothing`() {
+        val tracked = day.mapIndexed { i, point ->
+            // Sunrise (index 1) has no status, as in the tracker.
+            if (i == 1) point else point.copy(status = NimazStatusDotSpec(NimazTone.SUCCESS))
+        }
+        composeRule.setThemedContent {
+            Column {
+                NimazPrayerDayStrip(day, 0.33f, 0.75f, contentDescription = "plain")
+                NimazPrayerDayStrip(tracked, 0.33f, 0.75f, contentDescription = "tracked")
+            }
+        }
+
+        val plain = composeRule.onNodeWithContentDescription("plain").getBoundsInRoot()
+        val withStatus = composeRule.onNodeWithContentDescription("tracked").getBoundsInRoot()
+        // The row is the dot plus its 4dp gap; a statusless strip lays none of it out, which is
+        // how Prayer Times and Prayer Settings stay the height they were.
+        assertThat((withStatus.height - plain.height).value)
+            .isWithin(0.5f).of((NimazPrayerDayStripDefaults.StatusDotSize.diameter + 4.dp).value)
     }
 }

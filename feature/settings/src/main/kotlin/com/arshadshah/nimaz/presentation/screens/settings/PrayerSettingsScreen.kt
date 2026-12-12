@@ -38,12 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arshadshah.nimaz.core.common.formatClockTime
-import com.arshadshah.nimaz.core.common.formatClockCompact
+import com.arshadshah.nimaz.core.common.dayFraction
 import com.arshadshah.nimaz.core.common.formatDayMonth
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStrip
 import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayStripDefaults
 import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
-import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortNameRes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -66,7 +65,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazNumberStepper
-import com.arshadshah.nimaz.presentation.components.molecules.NimazPrayerDayPoint
+import com.arshadshah.nimaz.presentation.components.molecules.prayerDayPoint
 import com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsItem
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazListPicker
@@ -405,7 +404,6 @@ private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationM
     val times = preview.times
     val sunrise = times[PrayerType.SUNRISE]
     val maghrib = times[PrayerType.MAGHRIB]
-    val use24 = LocalUse24HourFormat.current
     NimazCard(
         style = NimazCardStyle.FILLED,
         shape = RoundedCornerShape(20.dp),
@@ -436,19 +434,12 @@ private fun TodayPreviewCard(preview: PrayerPreviewUiState, method: CalculationM
             if (sunrise != null && maghrib != null) {
                 val points = PrayerType.entries.mapNotNull { type ->
                     val at = times[type] ?: return@mapNotNull null
-                    NimazPrayerDayPoint(
-                        position = at.dayFraction(),
-                        name = prayerLabel(type),
-                        time = clock(at),
-                        shortName = prayerShortLabel(type),
-                        shortTime = at.toLocalTime().formatClockCompact(use24),
-                        changed = type in preview.changed,
-                    )
+                    prayerDayPoint(type, at.toLocalTime(), changed = type in preview.changed)
                 }
                 NimazPrayerDayStrip(
                     points = points,
-                    sunriseFraction = sunrise.dayFraction(),
-                    sunsetFraction = maghrib.dayFraction(),
+                    sunriseFraction = sunrise.toLocalTime().dayFraction(),
+                    sunsetFraction = maghrib.toLocalTime().dayFraction(),
                     contentDescription = stringResource(
                         R.string.prayer_preview_cd,
                         points.joinToString { "${it.name} ${it.time}" },
@@ -545,15 +536,8 @@ private fun OptionTimes(times: List<Pair<PrayerType, LocalDateTime>>) {
 internal fun clock(at: LocalDateTime): String =
     formatClockTime(at.hour, at.minute, LocalUse24HourFormat.current)
 
-private fun LocalDateTime.dayFraction(): Float = (hour * 60 + minute) / 1440f
-
 @Composable
 private fun prayerLabel(type: PrayerType): String = localizedPrayerName(type)
-
-/** The short name under the strip — "Rise", "Mgrb" — from the widgets' translated set. */
-@Composable
-private fun prayerShortLabel(type: PrayerType): String =
-    prayerShortNameRes(type.name)?.let { stringResource(it) } ?: prayerLabel(type)
 
 @Composable
 internal fun asrLabel(rule: AsrCalculation): String = stringResource(
