@@ -290,9 +290,11 @@ Both details are load-bearing and both replaced something broken:
   `finally` deletes the `.part` on every exit, cancellation included. Writing straight into
   `ayah_N.mp3` meant cancelling — the normal path: changing surah, pressing stop — left a
   cut-off file that the "already cached" check (`exists() && length() > 0`) accepted for good,
-  so that verse played truncated until the app's data was cleared. A body cut short of its
-  `Content-Length` is already an `IOException` from `HttpURLConnection`
-  (`HttpAyahAudioDownloaderTest` pins it), so the rename is reached only by a complete file.
+  so that verse played truncated until the app's data was cleared. `HttpAyahAudioDownloader`
+  also counts the bytes against `Content-Length` and throws on a shortfall: a connection
+  dropped mid-ayah can end as an ordinary end-of-stream, and whether the runtime notices is
+  not something to lean on — JDK 25 throws "Premature EOF", JDK 21 (CI's) reads a silent EOF
+  after 1,000 of 4,096 bytes. So the rename is reached only by a complete file.
   Files truncated by older builds cannot be told apart from whole ones offline and are not
   repaired.
 

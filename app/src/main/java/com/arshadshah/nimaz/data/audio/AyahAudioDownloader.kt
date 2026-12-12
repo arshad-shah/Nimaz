@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +45,9 @@ class HttpAyahAudioDownloader @Inject constructor(
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
 
+            // -1 when the server sent no length (chunked), which leaves nothing to check against.
+            val expected = connection.contentLengthLong
+            var written = 0L
             connection.getInputStream().use { input ->
                 destination.outputStream().use { output ->
                     val buffer = ByteArray(BUFFER_BYTES)
@@ -55,8 +59,16 @@ class HttpAyahAudioDownloader @Inject constructor(
                         val read = input.read(buffer)
                         if (read == -1) break
                         output.write(buffer, 0, read)
+                        written += read
                     }
                 }
+            }
+            // A connection dropped mid-ayah can end as an ordinary end-of-stream. Whether the
+            // platform notices the shortfall itself depends on the runtime — JDK 25 throws
+            // "Premature EOF", JDK 21 does not — so it is checked here rather than trusted: a
+            // short file accepted as whole is a verse that plays cut off for good (#701).
+            if (expected >= 0 && written != expected) {
+                throw IOException("Expected $expected bytes from $url, received $written")
             }
         }
     }

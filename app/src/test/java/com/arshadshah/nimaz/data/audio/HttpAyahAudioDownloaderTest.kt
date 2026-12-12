@@ -48,7 +48,12 @@ class HttpAyahAudioDownloaderTest {
         thread(isDaemon = true) {
             runCatching {
                 server.accept().use { socket ->
-                    socket.getInputStream().bufferedReader().readLine()
+                    // Read the whole request head. Closing with request bytes still unread makes
+                    // some platforms (Windows) reset the connection, and a reset raises an
+                    // IOException of its own — which once hid that a body cut short of its
+                    // Content-Length otherwise ends as a clean, silent EOF (Linux, CI).
+                    val request = socket.getInputStream().bufferedReader()
+                    while (!request.readLine().isNullOrEmpty()) Unit
                     hold?.await(10, TimeUnit.SECONDS)
                     socket.getOutputStream().apply {
                         write(
@@ -58,6 +63,8 @@ class HttpAyahAudioDownloaderTest {
                         write(body)
                         flush()
                     }
+                    // End the stream cleanly — a FIN, never a reset.
+                    socket.shutdownOutput()
                 }
             }
         }
