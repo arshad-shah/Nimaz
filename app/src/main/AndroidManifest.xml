@@ -47,6 +47,14 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
 
+    <!-- No advertising identifier (#724). The app shows no ads, but firebase-analytics merges
+         these three in, and with them Analytics attaches the advertising ID to every event -
+         something Play's Data safety form would have to declare. Removed here; collection is
+         also switched off by the meta-data in <application>. NoAdvertisingIdTest pins both. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+
     <application
         android:name=".NimazApp"
         android:allowBackup="true"
@@ -153,6 +161,10 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- Belt and braces with the AD_ID removal above (#724): never collect the advertising ID. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="nimaz_announcements" />
