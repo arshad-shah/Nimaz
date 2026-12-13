@@ -9,6 +9,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -179,11 +180,88 @@ fun KhatamCompactRow(
 ) {
     val isComplete = khatam.status == KhatamStatus.COMPLETED
 
+    KhatamRowShell(
+        khatam = khatam,
+        accent = accent,
+        isComplete = isComplete,
+        nameWeight = FontWeight.Bold,
+        onClick = onClick,
+        modifier = modifier,
+        badge = {
+            NimazBadge(
+                text = stringResource(
+                    if (isComplete) R.string.khatam_status_completed_badge
+                    else R.string.khatam_active
+                ),
+                tone = NimazTone.ACCENT,
+                size = NimazBadgeSize.MEDIUM,
+            )
+        },
+    ) {
+        Spacer(Modifier.height(NimazSpacing.ExtraSmall))
+        Text(
+            text = stringResource(
+                R.string.khatam_of_ayahs_read,
+                khatam.totalAyahsRead,
+                Khatam.TOTAL_QURAN_AYAHS
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(NimazSpacing.ExtraSmall))
+        KhatamProgressBar(
+            progress = khatam.progressPercent,
+            height = 5.dp,
+            accent = accent,
+            isComplete = isComplete,
+        )
+        Spacer(Modifier.height(NimazSpacing.ExtraSmall))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = heroSubtitle(khatam, insights),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(NimazSpacing.Small))
+            Text(
+                text = paceLabel(insights.paceStatus),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = paceColor(insights.paceStatus),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * The frame [KhatamCompactRow] and [KhatamRowCard] share (#742): an elevated card holding the
+ * 44dp progress ring, then a column that opens with the khatam's name and its [badge] and goes on
+ * with [content]. One copy, so a change to the ring, the padding or the tap target reaches both.
+ */
+@Composable
+private fun KhatamRowShell(
+    khatam: Khatam,
+    accent: KhatamAccent,
+    isComplete: Boolean,
+    nameWeight: FontWeight,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    badge: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     NimazCard(
         modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.ELEVATED,
         onClick = onClick,
+        // surfaceContainerLow sits too close to `background` to read as a card.
         tone = NimazTone.NEUTRAL,
+        style = NimazCardStyle.ELEVATED,
     ) {
         Row(
             modifier = Modifier
@@ -208,60 +286,15 @@ fun KhatamCompactRow(
                     Text(
                         text = khatam.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = nameWeight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(Modifier.width(NimazSpacing.Small))
-                    NimazBadge(
-                        text = stringResource(
-                            if (isComplete) R.string.khatam_status_completed_badge
-                            else R.string.khatam_active
-                        ),
-                        tone = NimazTone.ACCENT,
-                        size = NimazBadgeSize.MEDIUM,
-                    )
+                    badge()
                 }
-                Spacer(Modifier.height(NimazSpacing.ExtraSmall))
-                Text(
-                    text = stringResource(
-                        R.string.khatam_of_ayahs_read,
-                        khatam.totalAyahsRead,
-                        Khatam.TOTAL_QURAN_AYAHS
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(NimazSpacing.ExtraSmall))
-                KhatamProgressBar(
-                    progress = khatam.progressPercent,
-                    height = 5.dp,
-                    accent = accent,
-                    isComplete = isComplete,
-                )
-                Spacer(Modifier.height(NimazSpacing.ExtraSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = heroSubtitle(khatam, insights),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(NimazSpacing.Small))
-                    Text(
-                        text = paceLabel(insights.paceStatus),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = paceColor(insights.paceStatus),
-                        maxLines = 1,
-                    )
-                }
+                content()
             }
         }
     }
@@ -363,80 +396,51 @@ fun KhatamRowCard(
     val isComplete = khatam.status == KhatamStatus.COMPLETED
     val isArchived = khatam.status == KhatamStatus.ABANDONED
 
-    NimazCard(
-        modifier = modifier.fillMaxWidth(),
+    KhatamRowShell(
+        khatam = khatam,
+        accent = accent,
+        isComplete = isComplete,
+        nameWeight = FontWeight.SemiBold,
         onClick = onClick,
-        // surfaceContainerLow sits too close to `background` to read as a card.
-        tone = NimazTone.NEUTRAL,
-        style = NimazCardStyle.ELEVATED,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(NimazSpacing.Medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            KhatamProgressRing(
-                progress = khatam.progressPercent,
-                size = 44.dp,
-                strokeWidth = 5.dp,
-                accent = accent,
-                isComplete = isComplete,
-                textStyle = MaterialTheme.typography.labelSmall,
-            )
-            Spacer(Modifier.width(NimazSpacing.Medium))
-            Column(Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = khatam.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(NimazSpacing.Small))
-                    when {
-                        isComplete -> NimazBadge(
-                            text = stringResource(R.string.khatam_status_completed_badge),
-                            tone = NimazTone.ACCENT,
-                            size = NimazBadgeSize.MEDIUM,
-                        )
+        modifier = modifier,
+        badge = {
+            when {
+                isComplete -> NimazBadge(
+                    text = stringResource(R.string.khatam_status_completed_badge),
+                    tone = NimazTone.ACCENT,
+                    size = NimazBadgeSize.MEDIUM,
+                )
 
-                        khatam.isActive -> NimazBadge(
-                            text = stringResource(R.string.khatam_status_active_badge),
-                            tone = NimazTone.ACCENT,
-                            size = NimazBadgeSize.MEDIUM,
-                        )
+                khatam.isActive -> NimazBadge(
+                    text = stringResource(R.string.khatam_status_active_badge),
+                    tone = NimazTone.ACCENT,
+                    size = NimazBadgeSize.MEDIUM,
+                )
 
-                        isArchived -> NimazBadge(
-                            text = stringResource(R.string.khatam_archived),
-                            size = NimazBadgeSize.MEDIUM,
-                        )
-                    }
-                }
-                if (subtitle != null) {
-                    Spacer(Modifier.height(NimazSpacing.ExtraSmall))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!isComplete) {
-                    Spacer(Modifier.height(NimazSpacing.ExtraSmall))
-                    KhatamProgressBar(
-                        progress = khatam.progressPercent,
-                        height = 5.dp,
-                        accent = accent,
-                    )
-                }
+                isArchived -> NimazBadge(
+                    text = stringResource(R.string.khatam_archived),
+                    size = NimazBadgeSize.MEDIUM,
+                )
             }
+        },
+    ) {
+        if (subtitle != null) {
+            Spacer(Modifier.height(NimazSpacing.ExtraSmall))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!isComplete) {
+            Spacer(Modifier.height(NimazSpacing.ExtraSmall))
+            KhatamProgressBar(
+                progress = khatam.progressPercent,
+                height = 5.dp,
+                accent = accent,
+            )
         }
     }
 }
