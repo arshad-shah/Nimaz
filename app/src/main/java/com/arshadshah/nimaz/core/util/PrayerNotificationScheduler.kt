@@ -114,6 +114,9 @@ class PrayerNotificationScheduler internal constructor(
 
         const val ACTION_PRAYER_NOTIFICATION = "com.arshadshah.nimaz.PRAYER_NOTIFICATION"
         const val ACTION_DAILY_SUMMARY = "com.arshadshah.nimaz.DAILY_SUMMARY"
+
+        /** The day a daily summary is about, as an epoch day: it can fire after midnight. */
+        const val EXTRA_SUMMARY_DATE = "summary_date"
         const val ACTION_FRIDAY_REMINDER = "com.arshadshah.nimaz.FRIDAY_REMINDER"
         const val ACTION_KHATAM_REMINDER = "com.arshadshah.nimaz.KHATAM_REMINDER"
         const val EXTRA_PRAYER_TYPE = "prayer_type"
@@ -380,8 +383,10 @@ class PrayerNotificationScheduler internal constructor(
             }
         }
 
-        // Schedule daily summary notification at 11 PM
-        scheduleDailySummary()
+        // The daily summary: 23:00, or half an hour after Isha when Isha is later (#737)
+        scheduleDailySummary { date ->
+            timesFor(date).firstOrNull { it.type == PrayerType.ISHA }?.time?.toLocalDateTime()
+        }
 
         // Schedule (or cancel) the weekly Friday (Jummah) reminder
         scheduleFridayReminder(
@@ -426,12 +431,19 @@ class PrayerNotificationScheduler internal constructor(
     }
 
     /**
-     * Schedule daily summary notification at 11 PM.
-     * This shows a summary of prayers completed/missed for the day.
+     * Arm the next daily summary still ahead: of yesterday (whose Isha may fall after midnight),
+     * today, or tomorrow — each at [PrayerAlarmTimes.dailySummaryAt]. The day travels in the
+     * intent, so a summary that fires at 01:30 counts the day it is about, not the new one.
      */
-    private fun scheduleDailySummary() {
+    private fun scheduleDailySummary(ishaOn: (LocalDate) -> LocalDateTime?) {
+        val now = LocalDateTime.now(clock())
+        val today = LocalDate.now(clock())
+        val (day, summaryTime) = listOf(today.minusDays(1), today, today.plusDays(1))
+            .map { it to PrayerAlarmTimes.dailySummaryAt(it, ishaOn(it)) }
+            .first { (_, at) -> at.isAfter(now) }
         val intent = Intent(context, BootReceiver::class.java).apply {
             action = ACTION_DAILY_SUMMARY
+            putExtra(EXTRA_SUMMARY_DATE, day.toEpochDay())
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
@@ -440,15 +452,6 @@ class PrayerNotificationScheduler internal constructor(
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
-        // Schedule for 11:00 PM today (or tomorrow if already past 11 PM)
-        val now = LocalDateTime.now(clock())
-        var summaryTime = LocalDate.now(clock()).atTime(23, 0) // 11:00 PM
-
-        if (now.isAfter(summaryTime)) {
-            // If it's already past 11 PM, schedule for tomorrow
-            summaryTime = LocalDate.now(clock()).plusDays(1).atTime(23, 0)
-        }
 
         val triggerTimeMillis = summaryTime
             .atZone(ZoneId.systemDefault())

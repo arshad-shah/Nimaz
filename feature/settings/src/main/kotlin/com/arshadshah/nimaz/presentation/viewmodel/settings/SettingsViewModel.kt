@@ -603,7 +603,12 @@ class SettingsViewModel @Inject constructor(
                     telemetry,
                     AppAnalytics.Feature.SETTINGS,
                     "on_event"
-                ) { settingsRepository.setHijriDayOffset(event.days) }
+                ) {
+                    settingsRepository.setHijriDayOffset(event.days)
+                    // The offset decides which day is Ramadan, Arafah, Ashura or a white day,
+                    // and the worship reminders are armed with it baked in (#738).
+                    rescheduleNotifications()
+                }
             }
 
             is SettingsEvent.Set24HourFormat -> {
