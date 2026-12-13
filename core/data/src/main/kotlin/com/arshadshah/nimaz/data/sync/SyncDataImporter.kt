@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
+import com.arshadshah.nimaz.domain.model.FastType
+import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.data.local.user.CustomPresetDao
 import com.arshadshah.nimaz.data.local.user.CustomTasbihPresetEntity
 import com.arshadshah.nimaz.data.local.database.dao.FastingDao
@@ -294,10 +296,19 @@ class SyncDataImporter @Inject constructor(
         if (toInsert.isNotEmpty()) prayerDao.insertPrayerRecords(toInsert)
     }
 
+    /**
+     * As for prayers, a fast whose type or status this build cannot read is **skipped**, and a
+     * readable one is written in the canonical `name.lowercase()` spelling this device's own rows
+     * use (#803). Written verbatim, an unknown value read back as voluntary / not fasted, and an
+     * alias (`nafl`, `notfasted`) was missed by `FastingDao`'s statistics, which compare the
+     * stored spelling exactly.
+     */
     private suspend fun importFastRecords(incoming: List<SyncFastRecord>) {
         val existing = fastingDao.getAllFastRecords().associateBy { it.date }
         val toInsert = mutableListOf<FastRecordEntity>()
         for (item in incoming) {
+            val fastType = FastType.fromStringOrNull(item.fastType)?.name?.lowercase() ?: continue
+            val status = FastStatus.fromStringOrNull(item.status)?.name?.lowercase() ?: continue
             val local = existing[item.date]
             if (local == null || item.updatedAt > local.updatedAt) {
                 toInsert.add(
@@ -307,8 +318,8 @@ class SyncDataImporter @Inject constructor(
                         hijriDate = item.hijriDate,
                         hijriMonth = item.hijriMonth,
                         hijriYear = item.hijriYear,
-                        fastType = item.fastType,
-                        status = item.status,
+                        fastType = fastType,
+                        status = status,
                         exemptionReason = item.exemptionReason,
                         suhoorTime = item.suhoorTime,
                         iftarTime = item.iftarTime,

@@ -1774,7 +1774,7 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 | tasbih sessions | `startedAt` |
 | makeup fasts | `originalDate` (the missed day) |
 | prayer records | `(date, prayerName)` — was already correct; a row whose prayer or status this build cannot parse (`PrayerName`/`PrayerStatus.fromStringOrNull`) is **skipped**, because every reader's lenient `fromString` turns an unknown prayer into FAJR and a newer peer's prayer would shadow this device's Fajr. Known values are written in canonical lowercase so the key matches local rows |
-| fast records | `date` — was already correct |
+| fast records | `date` — was already correct; as for prayers, a row whose type or status this build cannot parse (`FastType`/`FastStatus.fromStringOrNull`) is **skipped**, and a readable one is written in the canonical `name.lowercase()` spelling, because `FastingDao`'s statistics compare `fastType = 'ramadan'` and `status = 'fasted'` exactly — an alias such as `nafl` was invisible to them (#803) |
 | locations | `(latitude, longitude)` — was already correct |
 
 `importKhatams` returns a **sender-id → local-id map**, and `importKhatamAyahs` /
