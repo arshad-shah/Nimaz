@@ -585,6 +585,25 @@ class ZakatCalculatorScreenTest {
         assertThat(events).contains(ZakatEvent.Recalculate)
     }
 
+    // #721: the error and its retry lived only in the compact layout, so on a tablet, foldable or
+    // landscape large screen a failed calculation showed nothing at all.
+    @Test
+    @Config(qualifiers = "w1000dp-h2400dp")
+    fun `a failed calculation is reported on a tablet too`() {
+        state.value = ZakatCalculatorUiState(
+            assets = ZakatAssets(cashOnHand = 20_000.0),
+            error = UiError(message = R.string.zakat_calculate_failed),
+        )
+        render()
+
+        composeRule.onNodeWithText(str(R.string.zakat_calculate_failed)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.cash_on_hand)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.try_again)).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).contains(ZakatEvent.Recalculate)
+    }
+
     // ------------------------------------------------------------------
     // The action bar
     // ------------------------------------------------------------------

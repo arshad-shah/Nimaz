@@ -189,6 +189,27 @@ class AmountFormattingTest {
             ).isEqualTo(amount)
         }
     }
+    // #720: Arabic and Urdu keyboards type U+0660-0669 / U+06F0-06F9 on the numeric pad, and
+    // the Arabic decimal separator U+066B. isDigit() accepted them, toDoubleOrNull() did not,
+    // so the field showed the figure and the calculator counted it as zero.
+    @Test
+    fun `Arabic-Indic digits are shown as ASCII and parse to their value`() {
+        assertThat(formatAmountInput("\u0665\u0660\u0660\u0660\u0660")).isEqualTo("50,000")
+        assertThat(parseAmountInput(formatAmountInput("\u0665\u0660\u0660\u0660\u0660"))).isEqualTo(50000.0)
+    }
+
+    @Test
+    fun `Extended Arabic-Indic digits used by Urdu and Persian keyboards parse too`() {
+        assertThat(formatAmountInput("\u06F1\u06F2\u06F5")).isEqualTo("125")
+        assertThat(parseAmountInput("\u06F1\u06F2\u06F5")).isEqualTo(125.0)
+    }
+
+    @Test
+    fun `the Arabic decimal separator is read as the point`() {
+        assertThat(formatAmountInput("\u0661\u0662\u066B\u0665")).isEqualTo("12.5")
+        assertThat(acceptAmountInput("12", "12\u066B")).isEqualTo("12.")
+        assertThat(parseAmountInput("\u0661\u0662\u066B\u0665")).isEqualTo(12.5)
+    }
 }
 
 /** C5: a comma from a German, French or Turkish decimal key is read as the decimal point. */

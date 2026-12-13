@@ -9,28 +9,28 @@
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6834 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6839 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
-| `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2115 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 45 | 8498 | 0.80 | 0.80 | 0 |
+| `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2152 | 0.80 | 0.80 | 0 |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 46 | 8570 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6550 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 140 | 13357 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 140 | 13368 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
-| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 161 | 32709 | 0.80 | 0.80 | — |
+| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 161 | 32731 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4365 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 805 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 11004 | 0.80 | 0.79 | — |
-| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3429 | 0.80 | 0.80 | — |
+| `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3427 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 6 | 755 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5606 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 85 | 23880 | 0.80 | 0.60 | — |
-| `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2311 | 0.80 | 0.80 | — |
-| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13260 | 0.80 | 0.80 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 85 | 23897 | 0.80 | 0.60 | — |
+| `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2371 | 0.80 | 0.80 | — |
+| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13274 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2103 | 0.80 | 0.75 | — |
 | `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10216 | 0.80 | 0.80 | — |
-| `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 39 | 3753 | 0.80 | 0.80 | 7 |
+| `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 39 | 3750 | 0.80 | 0.80 | 7 |
 
 ## Module dependencies
 
@@ -462,8 +462,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `TodayProvider` [port · :core:domain]
           - `SystemTodayProvider` [impl · :core:domain]
   - `TodayProvider` [port · :core:domain] ↑
-  - `WidgetRefresher` [port · :core:domain]
-    - `WorkManagerWidgetRefresher` [impl · :app]
 
 ### `:feature:onboarding`
 
@@ -838,6 +836,13 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
   - `TodayProvider` [port · :core:domain] ↑
 - **`SyncViewModel`** — screens: `SyncScreen`
   - `NearbyConnectionsManager` [network · :core:data]
+  - `RescheduleNotificationsUseCase` [usecase · :core:domain]
+    - `PrayerAlarmScheduler` [port · :core:domain]
+      - `PrayerNotificationScheduler` [impl · :app]
+        - `PrayerTimeCalculator` [engine · :core:domain]
+        - `SettingsRepository` [port · :core:domain]
+          - `PreferencesDataStore` [datastore · :core:datastore]
+    - `SettingsRepository` [port · :core:domain] ↑
   - `SyncDataExporter` [engine · :core:data]
     - `AsmaUlHusnaDao` [room · :core:database]
     - `AsmaUnNabiDao` [room · :core:database]
@@ -849,7 +854,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `KhatamDao` [room · :core:database]
     - `LocationDao` [room · :core:database]
     - `PrayerDao` [room · :core:database]
-    - `PreferencesDataStore` [datastore · :core:datastore]
+    - `PreferencesDataStore` [datastore · :core:datastore] ↑
     - `ProgressDao` [room · :core:database]
     - `ProphetDao` [room · :core:database]
     - `QaidaDao` [room · :core:database]

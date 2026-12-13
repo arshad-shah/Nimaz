@@ -81,15 +81,22 @@ enum class FastType {
     VOW;
 
     companion object {
-        fun fromString(value: String): FastType {
-            return when (value.lowercase()) {
-                "ramadan" -> RAMADAN
-                "voluntary", "nafl" -> VOLUNTARY
-                "makeup", "qada" -> MAKEUP
-                "expiation", "kaffarah" -> EXPIATION
-                "vow", "nadhr" -> VOW
-                else -> VOLUNTARY
-            }
+        /** Lenient: anything unrecognised reads as [VOLUNTARY]. See [fromStringOrNull]. */
+        fun fromString(value: String): FastType = fromStringOrNull(value) ?: VOLUNTARY
+
+        /**
+         * Null for a value this build does not know. The sync importer needs the difference
+         * (#803): a fast type from a newer peer's build would otherwise be written verbatim, read
+         * back here as voluntary, and missed by `FastingDao`'s statistics, which compare the
+         * stored spelling exactly.
+         */
+        fun fromStringOrNull(value: String): FastType? = when (value.lowercase()) {
+            "ramadan" -> RAMADAN
+            "voluntary", "nafl" -> VOLUNTARY
+            "makeup", "qada" -> MAKEUP
+            "expiation", "kaffarah" -> EXPIATION
+            "vow", "nadhr" -> VOW
+            else -> null
         }
     }
 
@@ -111,14 +118,16 @@ enum class FastStatus {
     MAKEUP_DUE;
 
     companion object {
-        fun fromString(value: String): FastStatus {
-            return when (value.lowercase()) {
-                "fasted" -> FASTED
-                "not_fasted", "notfasted" -> NOT_FASTED
-                "exempted" -> EXEMPTED
-                "makeup_due", "makeupdue" -> MAKEUP_DUE
-                else -> NOT_FASTED
-            }
+        /** Lenient: anything unrecognised reads as [NOT_FASTED]. See [fromStringOrNull]. */
+        fun fromString(value: String): FastStatus = fromStringOrNull(value) ?: NOT_FASTED
+
+        /** Null for a value this build does not know, for input from another device (#803). */
+        fun fromStringOrNull(value: String): FastStatus? = when (value.lowercase()) {
+            "fasted" -> FASTED
+            "not_fasted", "notfasted" -> NOT_FASTED
+            "exempted" -> EXEMPTED
+            "makeup_due", "makeupdue" -> MAKEUP_DUE
+            else -> null
         }
     }
 }

@@ -25,10 +25,8 @@ import javax.inject.Inject
  * them, and the "next prayer" countdown beside them was wrong by the same margin. The repository
  * resolves the user's settings once and applies all of them.
  *
- * One documented oddity is preserved: `HijriDateCalculator.today()` is called with **no offset**,
- * so this widget ignores `hijriDayOffset` — the inverse of the Hijri-date widget, which applies
- * it to too much (#509). Two widgets on the same home screen can therefore disagree about the
- * Hijri date.
+ * The Hijri date honours `hijriDayOffset`, as the Hijri-date widget does. It used to ignore it,
+ * so two widgets on the same home screen disagreed by a day for anyone who had set one (#715).
  */
 class PrayerTimesWidgetDataSource @Inject constructor(
     private val prayerRepository: PrayerRepository,
@@ -62,8 +60,10 @@ class PrayerTimesWidgetDataSource @Inject constructor(
 
         fun epochOf(prayer: PrayerTime?): Long = prayer?.time?.toEpochMilliseconds() ?: 0L
 
-        // See the class KDoc: no offset, unlike the Hijri-date widget. Preserved.
-        val hijriDate = HijriDateCalculator.today(today = todayProvider.today())
+        val hijriDate = HijriDateCalculator.today(
+            offsetDays = settingsRepository.hijriDayOffset.first(),
+            today = todayProvider.today(),
+        )
 
         return PrayerTimesData(
             locationName = locationName,

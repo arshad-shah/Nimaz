@@ -1599,6 +1599,7 @@
     <string name="countdown_s">%1$d sn</string>
     <string name="countdown_hm">%1$d sa %2$d dk</string>
     <string name="countdown_m">%1$d dk</string>
+    <string name="countdown_under_a_minute">&lt;1 dk</string>
     <string name="countdown_now">Şimdi</string>
     <string name="prayer_sky_status_format">%1$s %2$s içinde</string>
     <string name="worship_settings_title">İbadet hatırlatıcıları</string>

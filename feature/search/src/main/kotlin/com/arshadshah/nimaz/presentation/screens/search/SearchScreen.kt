@@ -149,12 +149,14 @@ fun SearchScreen(
         }
     }
 
-    // When the AI answers it also returns related search terms — drive the
-    // results list from them so the list dynamically shows what the AI judged
-    // relevant (no extra call). Only on global search with AI enabled.
+    // When the AI answers it also returns related search terms — add what they find to the
+    // results list, after the user's own keyword hits (#729), with no extra call. The answered
+    // question travels with them so terms for an edited question are dropped. Only on global
+    // search with AI enabled.
     LaunchedEffect(askState.relatedTerms) {
         if (enableAsk && askState.relatedTerms.isNotEmpty()) {
-            viewModel.onEvent(SearchEvent.ApplyAiTerms(askState.relatedTerms))
+            val answered = (askState.phase as? AskPhase.Answer)?.question.orEmpty()
+            viewModel.onEvent(SearchEvent.ApplyAiTerms(askState.relatedTerms, answered))
         }
     }
 

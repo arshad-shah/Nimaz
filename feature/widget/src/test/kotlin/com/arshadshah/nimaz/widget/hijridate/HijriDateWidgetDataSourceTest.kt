@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.widget.hijridate
 
 import com.arshadshah.nimaz.domain.time.TodayProvider
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -15,9 +16,6 @@ import java.time.LocalDate
  *
  * `HijriDateWorker.doWork()` returns early when no widget is placed, which is always the case on
  * a test device, so none of this was covered by `WidgetWorkersTest` (#474).
- *
- * The offset behaviour asserted here is **current behaviour, not desired behaviour** — see
- * `the offset shifts the Gregorian date too` below.
  */
 class HijriDateWidgetDataSourceTest {
 
@@ -56,34 +54,28 @@ class HijriDateWidgetDataSourceTest {
     }
 
     /**
-     * **This pins a bug, deliberately.**
-     *
-     * `hijriDayOffset` is a moon-sighting correction to the *Hijri* date. It is also added to the
-     * Gregorian date rendered beside it, so a user who sets +1 sees **tomorrow's** Gregorian day
-     * and weekday on their widget — a date the phone knows exactly and cannot be wrong about.
-     *
-     * The behaviour is carried over unchanged by the extraction it sits in, because a refactor
-     * that silently changes what a widget displays is not reviewable. This test exists so the
-     * behaviour is *stated* rather than lurking, and it is the test that will need inverting when
-     * the fix lands. See #509.
+     * `hijriDayOffset` is a moon-sighting correction to the *Hijri* date. It used to be added to
+     * the Gregorian date beside it too, so a user who set +1 saw tomorrow's weekday and date — a
+     * date the phone knows exactly (#715, née #509).
      */
     @Test
-    fun `the offset shifts the Gregorian date too - current behaviour, filed as a bug`() = runTest {
+    fun `the offset moves the Hijri half and leaves the Gregorian half on today`() = runTest {
         given(offset = 1)
 
         val data = dataSource().load()
 
-        assertThat(data.gregorianDayOfWeek).isEqualTo("Thursday")
-        assertThat(data.gregorianDate).isEqualTo("13 Aug")
+        assertThat(data.gregorianDayOfWeek).isEqualTo("Wednesday")
+        assertThat(data.gregorianDate).isEqualTo("12 Aug")
+        assertThat(data.hijriDay).isEqualTo(UserHijriCalendar.hijriOf(wednesday, 1).day)
     }
 
     @Test
-    fun `a negative offset shifts it backwards`() = runTest {
+    fun `a negative offset leaves the Gregorian half on today too`() = runTest {
         given(offset = -1)
 
         val data = dataSource().load()
 
-        assertThat(data.gregorianDayOfWeek).isEqualTo("Tuesday")
-        assertThat(data.gregorianDate).isEqualTo("11 Aug")
+        assertThat(data.gregorianDayOfWeek).isEqualTo("Wednesday")
+        assertThat(data.gregorianDate).isEqualTo("12 Aug")
     }
 }

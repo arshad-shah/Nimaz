@@ -92,8 +92,11 @@ class StoredEnumParserTest {
             "HighLatitudeRule", HighLatitudeRule.entries, { it.name }, { HighLatitudeRule.fromString(it) },
             null, null, { HighLatitudeRule.fromString(it) },
         ),
-        Parser("FastType", FastType.entries, { it.name }, { FastType.fromString(it) }, FastType.VOLUNTARY),
-        Parser("FastStatus", FastStatus.entries, { it.name }, { FastStatus.fromString(it) }, FastStatus.NOT_FASTED),
+        // `name.lowercase()` is what FastingRepositoryImpl writes, and what FastingDao's SQL compares.
+        Parser("FastType", FastType.entries, { it.name.lowercase() }, { FastType.fromString(it) }, FastType.VOLUNTARY),
+        Parser("FastStatus", FastStatus.entries, { it.name.lowercase() }, { FastStatus.fromString(it) }, FastStatus.NOT_FASTED),
+        Parser("FastType (strict)", FastType.entries, { it.name.lowercase() }, { FastType.fromStringOrNull(it) }, null),
+        Parser("FastStatus (strict)", FastStatus.entries, { it.name.lowercase() }, { FastStatus.fromStringOrNull(it) }, null),
         Parser(
             "ExemptionReason", ExemptionReason.entries, { it.name }, { ExemptionReason.fromString(it) },
             null, null, { ExemptionReason.fromString(it) },

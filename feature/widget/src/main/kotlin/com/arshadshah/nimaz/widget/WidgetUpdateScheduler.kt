@@ -11,10 +11,12 @@ import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
 import java.time.ZonedDateTime
+import kotlin.time.Duration.Companion.seconds
 import androidx.glance.appwidget.updateAll
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.core.common.CountdownUnits
-import com.arshadshah.nimaz.core.common.formatWidgetCountdown
+import com.arshadshah.nimaz.core.common.countdownOf
+import com.arshadshah.nimaz.core.common.formatMinuteCountdown
 import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWidgetReceiver
 import com.arshadshah.nimaz.widget.hijricalendar.HijriCalendarWorker
 import com.arshadshah.nimaz.widget.hijridate.HijriDateWidgetReceiver
@@ -168,7 +170,7 @@ object WidgetUpdateScheduler {
         if (targetEpochMillis <= 0L) return "—"
         val diff = targetEpochMillis - nowMillis
         // Round the milliseconds up as well, so 60.5 s left reads "2m", not "1m".
-        return formatWidgetCountdown(Math.floorDiv(diff + 999, 1000L), units)
+        return formatMinuteCountdown(countdownOf(Math.floorDiv(diff + 999, 1000L).seconds), units)
     }
 
     private fun tickIntent(context: Context): PendingIntent {

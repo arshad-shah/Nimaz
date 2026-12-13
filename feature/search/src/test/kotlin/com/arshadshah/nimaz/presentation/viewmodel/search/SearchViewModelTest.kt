@@ -1,7 +1,11 @@
 package com.arshadshah.nimaz.presentation.viewmodel.search
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
+import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.LibrarySearchResults
+import com.arshadshah.nimaz.domain.model.QuranSearchResult
+import com.arshadshah.nimaz.domain.model.SearchType
+import com.arshadshah.nimaz.domain.model.UnifiedSearchResult
 import com.arshadshah.nimaz.domain.model.LibrarySource
 import com.arshadshah.nimaz.domain.repository.settings.FakeSearchSettings
 import com.arshadshah.nimaz.domain.usecase.ObserveSearchPreferencesUseCase
@@ -9,6 +13,7 @@ import com.arshadshah.nimaz.domain.usecase.SearchLibraryUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,11 +92,90 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `AI terms replace the results list via the smart search`() = runTest {
+    fun `AI terms run through the smart search`() = runTest {
         val vm = viewModel()
         vm.onEvent(SearchEvent.ApplyAiTerms(listOf("patience", " sabr ", "")))
         advanceUntilIdle()
         coVerify { searchLibrary.byTerms(listOf("patience", "sabr"), any()) }
+    }
+
+    private fun ayah(id: Int) = QuranSearchResult(
+        ayah = mockk<Ayah> { every { this@mockk.id } returns id },
+        surahName = "",
+        matchedText = "",
+        searchType = SearchType.entries.first(),
+    )
+
+    private fun shownKeys(vm: SearchViewModel) =
+        vm.searchState.value.filteredResults.map(UnifiedSearchResult::key)
+
+    // #729: the AI's related terms used to *replace* the list, cancelling the keyword search —
+    // so "2:255" showed Ayat al-Kursi, then the terms arrived and it was gone.
+    @Test
+    fun `AI terms add to the user's own keyword hits rather than replacing them`() = runTest {
+        coEvery { searchLibrary.invoke("2:255", any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(262)))
+        coEvery { searchLibrary.byTerms(any(), any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(1), ayah(262), ayah(2)))
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.UpdateQuery("2:255"))
+        advanceUntilIdle()
+
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("throne verse"), question = "2:255"))
+        advanceUntilIdle()
+
+        // The exact hit stays first; the AI's suggestions follow, once each.
+        assertThat(shownKeys(vm)).containsExactly("quran:262", "quran:1", "quran:2").inOrder()
+    }
+
+    @Test
+    fun `AI terms that arrive mid-debounce do not cancel the keyword search`() = runTest {
+        coEvery { searchLibrary.invoke("2:255", any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(262)))
+        coEvery { searchLibrary.byTerms(any(), any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(1)))
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.UpdateQuery("2:255"))
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("throne verse"), question = "2:255"))
+        advanceUntilIdle()
+
+        assertThat(shownKeys(vm)).containsExactly("quran:262", "quran:1").inOrder()
+    }
+
+    @Test
+    fun `AI terms for a question the user has since edited are dropped`() = runTest {
+        coEvery { searchLibrary.invoke("2:255", any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(262)))
+        coEvery { searchLibrary.byTerms(any(), any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(1)))
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.UpdateQuery("2:255"))
+        advanceUntilIdle()
+
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("patience"), question = "sabr"))
+        advanceUntilIdle()
+
+        assertThat(shownKeys(vm)).containsExactly("quran:262")
+    }
+
+    @Test
+    fun `a new query drops the previous question's AI hits`() = runTest {
+        coEvery { searchLibrary.invoke("2:255", any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(262)))
+        coEvery { searchLibrary.invoke("noor", any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(2826)))
+        coEvery { searchLibrary.byTerms(any(), any()) } returns
+            LibrarySearchResults(quran = listOf(ayah(1)))
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.UpdateQuery("2:255"))
+        advanceUntilIdle()
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("throne verse"), question = "2:255"))
+        advanceUntilIdle()
+
+        vm.onEvent(SearchEvent.UpdateQuery("noor"))
+        advanceUntilIdle()
+
+        assertThat(shownKeys(vm)).containsExactly("quran:2826")
     }
 
     /**

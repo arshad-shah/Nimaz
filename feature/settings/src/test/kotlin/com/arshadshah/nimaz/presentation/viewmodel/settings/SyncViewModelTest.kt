@@ -6,10 +6,13 @@ import com.arshadshah.nimaz.data.sync.ConnectionState
 import com.arshadshah.nimaz.data.sync.NearbyConnectionsManager
 import com.arshadshah.nimaz.data.sync.SyncDataExporter
 import com.arshadshah.nimaz.data.sync.SyncDataImporter
+import com.arshadshah.nimaz.data.sync.SyncPayload
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.data.sync.SyncSignal
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.slot
 import io.mockk.mockk
@@ -45,6 +48,7 @@ class SyncViewModelTest {
     private lateinit var connections: NearbyConnectionsManager
     private lateinit var exporter: SyncDataExporter
     private lateinit var importer: SyncDataImporter
+    private lateinit var reschedule: RescheduleNotificationsUseCase
     private val connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
 
     @Before
@@ -54,12 +58,13 @@ class SyncViewModelTest {
         every { connections.connectionState } returns connectionState
         exporter = mockk(relaxed = true)
         importer = mockk(relaxed = true)
+        reschedule = mockk(relaxed = true)
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = SyncViewModel(connections, exporter, importer, telemetry)
+    private fun viewModel() = SyncViewModel(connections, exporter, importer, reschedule, telemetry)
 
     @Test
     fun `the send flow reports every step the exporter actually takes`() = runTest {
@@ -108,6 +113,35 @@ class SyncViewModelTest {
         verify { connections.setOnSignalReceived(null) }
         verify { connections.setOnDataReceived(null) }
         verify { connections.stopAll() }
+    }
+
+    /**
+     * The synced preferences include the calculation method, the adjustments and every
+     * notification switch, but nothing re-armed today's alarms after importing them, so the
+     * adhan still sounded at the old time — or at all — until the midnight reschedule (#711).
+     */
+    @Test
+    fun `importing a payload re-arms the prayer alarms after the preferences are written`() {
+        val vm = viewModel()
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            vm.onEvent(SyncEvent.StartReceive)
+            advanceUntilIdle()
+
+            val onData = slot<(ByteArray) -> Unit>()
+            verify { connections.setOnDataReceived(capture(onData)) }
+            val payload = SyncPayload(preferences = mapOf("prayer_notifications_enabled" to "false"))
+            onData.captured(
+                kotlinx.serialization.json.Json.encodeToString(SyncPayload.serializer(), payload)
+                    .toByteArray()
+            )
+            advanceUntilIdle()
+
+            coVerifyOrder {
+                importer.importPreferencesData(any())
+                reschedule.invoke()
+            }
+        }
     }
 
     @Test

@@ -18,6 +18,8 @@ class WorkManagerWidgetRefresher @Inject constructor(
 ) : WidgetRefresher {
     override fun refreshPrayerTracker() = PrayerTrackerWorker.enqueueImmediateWork(context)
 
+    override fun refreshKhatam() = KhatamWorker.enqueueImmediateWork(context)
+
     override fun refreshAll() {
         NextPrayerWorker.enqueueImmediateWork(context)
         PrayerTimesWorker.enqueueImmediateWork(context)
