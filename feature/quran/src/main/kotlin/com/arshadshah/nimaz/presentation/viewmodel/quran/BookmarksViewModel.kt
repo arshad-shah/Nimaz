@@ -49,6 +49,9 @@ class BookmarksViewModel @Inject constructor(
     private val _statsState = MutableStateFlow(BookmarkStatsUiState())
     val statsState: StateFlow<BookmarkStatsUiState> = _statsState.asStateFlow()
 
+    /** The route's filter has been applied for this entry; a re-sent one is ignored (#719). */
+    private var entryFilterApplied = false
+
     init {
         loadAllBookmarks()
     }
@@ -65,6 +68,11 @@ class BookmarksViewModel @Inject constructor(
             is BookmarksEvent.SetFilter -> {
                 telemetry.featureUsed(DOMAIN, "set_filter")
                 setFilter(event.type)
+            }
+
+            is BookmarksEvent.ApplyEntryFilter -> if (!entryFilterApplied) {
+                entryFilterApplied = true
+                onEvent(BookmarksEvent.SetFilter(event.type))
             }
 
             is BookmarksEvent.DeleteBookmark -> {

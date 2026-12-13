@@ -142,6 +142,24 @@ class TasbihViewModelTest {
         coVerify { tasbihSettings.setTasbihSelectedPresetId(5L) }
     }
 
+    /**
+     * #719. `TasbihScreen` sends the route's preset from a composition-keyed effect, rebuilt on
+     * Back from History and on rotation. Re-sending it switched the reader off the dhikr they
+     * had moved to — and completed the session they were counting.
+     */
+    @Test
+    fun `the route's preset is opened once, not again on re-entry`() = runTest {
+        coEvery { tasbihUseCases.getPresetById(5L) } returns preset(5L, "Astaghfirullah")
+        advanceUntilIdle()
+
+        viewModel.onEvent(TasbihEvent.OpenPreset(5L))
+        advanceUntilIdle()
+        viewModel.onEvent(TasbihEvent.OpenPreset(5L))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { tasbihSettings.setTasbihSelectedPresetId(5L) }
+    }
+
     @Test
     fun `an id with no preset changes nothing`() = runTest {
         coEvery { tasbihUseCases.getPresetById(404L) } returns null

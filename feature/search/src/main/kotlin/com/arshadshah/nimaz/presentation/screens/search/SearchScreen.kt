@@ -142,13 +142,15 @@ fun SearchScreen(
     val askState by askViewModel.uiState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    // Scope the search (e.g. to duas) when launched from a section screen.
+    // Scope the search (e.g. to duas) when launched from a section screen. This effect re-runs
+    // on Back and rotation; the ViewModel applies the entry filter once (#719).
     LaunchedEffect(initialFilter) {
         if (initialFilter != null) {
-            viewModel.onEvent(SearchEvent.SetFilter(initialFilter))
+            viewModel.onEvent(SearchEvent.ApplyEntryFilter(initialFilter))
         }
     }
 
+<<<<<<< HEAD
     // When the AI answers it also returns related search terms — add what they find to the
     // results list, after the user's own keyword hits (#729), with no extra call. The answered
     // question travels with them so terms for an edited question are dropped. Only on global
@@ -157,6 +159,15 @@ fun SearchScreen(
         if (enableAsk && askState.relatedTerms.isNotEmpty()) {
             val answered = (askState.phase as? AskPhase.Answer)?.question.orEmpty()
             viewModel.onEvent(SearchEvent.ApplyAiTerms(askState.relatedTerms, answered))
+=======
+    // When the AI answers it also returns related search terms — drive the
+    // results list from them so the list dynamically shows what the AI judged
+    // relevant (no extra call). Only on global search with AI enabled.
+    // Keyed on the answer, and applied once per answer by the ViewModel (#719).
+    LaunchedEffect(askState.answerSeq, askState.relatedTerms) {
+        if (enableAsk && askState.relatedTerms.isNotEmpty()) {
+            viewModel.onEvent(SearchEvent.ApplyAiTerms(askState.relatedTerms, askState.answerSeq))
+>>>>>>> fix/filters-worship
         }
     }
 

@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.domain.worship
 
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -98,6 +99,31 @@ class WorshipReminderCalculatorTest {
         assertThat(occ.triggerAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(4, 30))
     }
 
+    /**
+     * #806. After-Isha Witr fired at Isha + offset but named the *same morning's* Fajr as its
+     * event — some fifteen hours before the trigger. The Home card read that past `eventAt` as
+     * PASSED and drew nothing, and Home, which re-resolves when `eventAt` expires, re-resolved
+     * every second until Isha. The event is the Fajr that ends the night the reminder opens.
+     */
+    @Test
+    fun `after-isha witr names the fajr that ends tonight, never one before its trigger`() {
+        val now = LocalDate.of(2026, 3, 10).atTime(15, 0)
+        val occ = next(WorshipReminderType.WITR, now, offset = 30)!!
+
+        assertThat(occ.triggerAt).isEqualTo(LocalDate.of(2026, 3, 10).atTime(20, 30))
+        assertThat(occ.eventAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(5, 0))
+    }
+
+    @Test
+    fun `before-fajr witr names the fajr it leads`() {
+        val now = LocalDate.of(2026, 3, 10).atTime(21, 0)
+        val occ = calc.nextOccurrence(
+            WorshipReminderType.WITR, now, 30, ::timesForDay,
+            hijriFor = ::nonRamadan, witrBeforeFajr = true
+        )!!
+        assertThat(occ.eventAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(5, 0))
+    }
+
     // ── Offsets: Suhoor (before Fajr), Iftar (at Maghrib), Taraweeh (after Isha) ──
 
     @Test
@@ -139,6 +165,41 @@ class WorshipReminderCalculatorTest {
         )
         // From the eve of the 26th the next odd night is the 27th.
         assertThat(calc26!!.triggerAt.toLocalDate()).isEqualTo(LocalDate.of(2026, 3, 27))
+    }
+
+    /**
+     * #806 asked whether Laylatul Qadr rolls over correctly across the odd nights. Walked hour by
+     * hour through the last ten with the resolver's own two-day search: inside an odd night's
+     * window (Isha → next Fajr) the occurrence is that night's and active; outside one it is the
+     * next odd night — never an even night, never nothing while an odd night remains.
+     */
+    @Test
+    fun `laylatul qadr rolls from one odd night to the next across the last ten`() {
+        var now = LocalDate.of(2026, 3, 20).atTime(0, 0)
+        val end = LocalDate.of(2026, 3, 30).atTime(4, 0)
+        while (now.isBefore(end)) {
+            val occ = calc.nextOccurrence(
+                WorshipReminderType.LAYLATUL_QADR, now, 0, ::timesForDay, ::ramadan,
+                maxSearchDays = 2,
+            )
+            val night = occ?.eventAt?.toLocalDate()
+            // The night `now` belongs to: before Fajr it is still yesterday's.
+            val tonight = if (now.toLocalTime().isBefore(LocalTime.of(5, 0))) {
+                now.toLocalDate().minusDays(1)
+            } else now.toLocalDate()
+            val inOddNight = tonight.dayOfMonth in WorshipReminderCalculator.ODD_LAST_TEN &&
+                !now.isBefore(tonight.atTime(20, 0))
+            val expected = when {
+                inOddNight -> tonight
+                // The next odd night on or after today's evening.
+                else -> generateSequence(now.toLocalDate()) { it.plusDays(1) }
+                    .first { it.dayOfMonth in WorshipReminderCalculator.ODD_LAST_TEN || it.dayOfMonth > 29 }
+                    .takeIf { it.dayOfMonth <= 29 }
+            }
+            assertWithMessage("night at $now").that(night).isEqualTo(expected)
+            if (inOddNight) assertWithMessage("active at $now").that(occ!!.isActiveAt(now)).isTrue()
+            now = now.plusHours(1)
+        }
     }
 
     // ── Adhkar: fixed offsets from Fajr / Asr ────────────────────────────

@@ -204,6 +204,7 @@ class AskViewModel @Inject constructor(
                                 question = question,
                             ),
                             relatedTerms = outcome.relatedTerms,
+                            answerSeq = it.answerSeq + 1,
                         )
                     }
                 }
