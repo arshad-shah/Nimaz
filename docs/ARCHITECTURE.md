@@ -2210,7 +2210,11 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   action — so the app had no way to write a note about a verse at all. A note lives on the verse's
   bookmark row (`QuranEvent.SetAyahNote` creates the mark if there isn't one), and the annotated
   subset is carried on `QuranReaderUiState.ayahNotes` so the editor opens on what is already
-  written rather than on a blank field that would overwrite it.
+  written rather than on a blank field that would overwrite it. Its full-screen form is a
+  `Dialog` with `decorFitsSystemWindows = false`: a dialog window fits the system bars by default,
+  which left the dim behind it showing as grey bands over both bars (#800). An edge-to-edge
+  dialog is its own window, so it sets its own bar-icon contrast — `NimazTheme` only sets the
+  activity's.
 - The reader's **reading-mode control** is an app-bar icon showing the current mode, not a row in
   the overflow next to Passages and Settings. **Two** modes, Translation and Mushaf — the 16-line
   and 15-line IndoPak editions are a *script* (`MushafScript`, a persisted `SettingsQuran`
