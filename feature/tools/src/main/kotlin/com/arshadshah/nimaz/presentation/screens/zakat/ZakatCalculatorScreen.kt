@@ -178,7 +178,7 @@ fun ZakatCalculatorScreen(
         if (windowSizeClass.isCompact) {
             ZakatCompactContent(
                 state = state,
-                viewModel = viewModel,
+                onEvent = viewModel::onEvent,
                 onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
@@ -190,7 +190,7 @@ fun ZakatCalculatorScreen(
         } else {
             ZakatTabletContent(
                 state = state,
-                viewModel = viewModel,
+                onEvent = viewModel::onEvent,
                 onNavigateToSettings = onNavigateToSettings,
 
                 modifier = Modifier
@@ -207,12 +207,11 @@ fun ZakatCalculatorScreen(
 @Composable
 private fun ZakatCompactContent(
     state: ZakatCalculatorUiState,
-    viewModel: ZakatViewModel,
+    onEvent: (ZakatEvent) -> Unit,
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
-    val onShareCalculation = rememberZakatShareAction(state)
 
     // Collapse past a threshold, but **re-expand only at a true top**, and the asymmetry is the
     // whole point rather than a nicety.
@@ -246,17 +245,8 @@ private fun ZakatCompactContent(
     Column(modifier = modifier) {
         // Above the LazyColumn, not inside it. The total is what the whole task is about, and a
         // hero that scrolls away loses it exactly when the numbers being typed are changing it.
-        ZakatResultSummaryCard(
-            zakatDue = state.calculation?.zakatDue ?: 0.0,
-            // Falls back to the derived threshold, not zero: `nisabValue` is computed on the
-            // state even with an empty form, and "Nisab · Gold — 0.00" tells the reader nothing
-            // about why their total is zero. This fallback came from the basis row that used to
-            // sit on the form; it moved here rather than being dropped with it.
-            nisabValue = state.calculation?.nisabValue ?: state.nisabValue,
-            netWealth = state.calculation?.netWorth ?: 0.0,
-            isAboveNisab = state.calculation?.isAboveNisab ?: false,
-            nisabType = state.nisabType,
-            currency = state.currency,
+        ZakatSummary(
+            state = state,
             collapsed = collapsed,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
@@ -282,14 +272,10 @@ private fun ZakatCompactContent(
                         subtitle = stringResource(R.string.zakat_section_assets_subtitle),
                         initiallyExpanded = true,
                         trailing = {
-                            SubtotalLabel(
-                                amount = state.assetsTotal(),
-                                currency = state.currency,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            AssetsSubtotal(state)
                         },
                     ) {
-                        AssetInputCards(state = state, viewModel = viewModel)
+                        AssetInputCards(state = state, onEvent = onEvent)
                     }
                 }
                 item {
@@ -297,49 +283,15 @@ private fun ZakatCompactContent(
                         title = stringResource(R.string.zakat_section_deducted),
                         subtitle = stringResource(R.string.zakat_section_deducted_subtitle),
                         trailing = {
-                            SubtotalLabel(
-                                amount = state.liabilities.total,
-                                currency = state.currency,
-                                color = MaterialTheme.colorScheme.error,
-                            )
+                            LiabilitiesSubtotal(state)
                         },
                     ) {
-                        LiabilityInputCards(state = state, viewModel = viewModel)
+                        LiabilityInputCards(state = state, onEvent = onEvent)
                     }
                 }
 
-                // INLINE, and above the result rather than in place of the form: every figure the
-                // user typed is still on screen and still valid, and losing an afternoon of asset
-                // entries to report a failed sum would be far worse than the failure.
-                state.error?.let { error ->
-                    item {
-                        NimazErrorState(
-                            title = stringResource(error.message),
-                            kind = error.kind,
-                            variant = NimazErrorVariant.INLINE,
-                            primaryAction = NimazErrorDefaults.retry(
-                                onRetry = { viewModel.onEvent(ZakatEvent.Recalculate) },
-                                label = stringResource(R.string.try_again),
-                            ),
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
-                }
-
-                state.calculation?.let { calculation ->
-                    item {
-                        BreakdownCard(
-                            totalAssets = calculation.totalAssets,
-                            totalLiabilities = calculation.totalLiabilities,
-                            netWorth = calculation.netWorth,
-                            nisabValue = calculation.nisabValue,
-                            isAboveNisab = calculation.isAboveNisab,
-                            zakatDue = calculation.zakatDue,
-                            currency = state.currency,
-                            expanded = state.showBreakdown,
-                            onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
-                        )
-                    }
+                if (state.error != null || state.calculation != null) {
+                    item { ZakatOutcome(state = state, onEvent = onEvent) }
                 }
                 item { Spacer(modifier = Modifier.height(8.dp)) }
             }
@@ -353,14 +305,105 @@ private fun ZakatCompactContent(
         // The screen makes room for the keyboard itself (imePadding above: the window no longer
         // pans, 3.0.160), so "covered" is spelled "hidden while the keyboard is up" — the bar
         // would otherwise ride on the keyboard and take the list's space while typing.
-        if (!WindowInsets.isImeVisible) ZakatActionBar(
-            enabled = state.calculation != null,
-            isSaved = state.isSaved,
-            isSaving = state.isSaving,
-            onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
-            onShare = onShareCalculation,
-        )
+        if (!WindowInsets.isImeVisible) ZakatActions(state, onEvent)
     }
+}
+
+/*
+ * The pieces both size classes show (#721). The two layouts differ only in *arrangement* — a
+ * LazyColumn of accordions under a collapsing hero on a phone, two columns on a tablet — and
+ * every section they share is declared once here. The calculation error used to be declared in
+ * the compact layout alone, so a failed sum on a tablet showed nothing and offered no retry.
+ */
+
+/** The result hero, with the fallbacks both layouts need. */
+@Composable
+private fun ZakatSummary(
+    state: ZakatCalculatorUiState,
+    modifier: Modifier = Modifier,
+    collapsed: Boolean = false,
+) {
+    ZakatResultSummaryCard(
+        zakatDue = state.calculation?.zakatDue ?: 0.0,
+        // Falls back to the derived threshold, not zero: `nisabValue` is computed on the
+        // state even with an empty form, and "Nisab · Gold — 0.00" tells the reader nothing
+        // about why their total is zero. This fallback came from the basis row that used to
+        // sit on the form; it moved here rather than being dropped with it.
+        nisabValue = state.calculation?.nisabValue ?: state.nisabValue,
+        netWealth = state.calculation?.netWorth ?: 0.0,
+        isAboveNisab = state.calculation?.isAboveNisab ?: false,
+        nisabType = state.nisabType,
+        currency = state.currency,
+        collapsed = collapsed,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun AssetsSubtotal(state: ZakatCalculatorUiState) = SubtotalLabel(
+    amount = state.assetsTotal(),
+    currency = state.currency,
+    color = MaterialTheme.colorScheme.primary,
+)
+
+@Composable
+private fun LiabilitiesSubtotal(state: ZakatCalculatorUiState) = SubtotalLabel(
+    amount = state.liabilities.total,
+    currency = state.currency,
+    color = MaterialTheme.colorScheme.error,
+)
+
+/** The calculation error, if any, then the breakdown, if there is a calculation. */
+@Composable
+private fun ZakatOutcome(
+    state: ZakatCalculatorUiState,
+    onEvent: (ZakatEvent) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // INLINE, and above the result rather than in place of the form: every figure the
+        // user typed is still on screen and still valid, and losing an afternoon of asset
+        // entries to report a failed sum would be far worse than the failure.
+        state.error?.let { error ->
+            NimazErrorState(
+                title = stringResource(error.message),
+                kind = error.kind,
+                variant = NimazErrorVariant.INLINE,
+                primaryAction = NimazErrorDefaults.retry(
+                    onRetry = { onEvent(ZakatEvent.Recalculate) },
+                    label = stringResource(R.string.try_again),
+                ),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
+        state.calculation?.let { calculation ->
+            BreakdownCard(
+                totalAssets = calculation.totalAssets,
+                totalLiabilities = calculation.totalLiabilities,
+                netWorth = calculation.netWorth,
+                nisabValue = calculation.nisabValue,
+                isAboveNisab = calculation.isAboveNisab,
+                zakatDue = calculation.zakatDue,
+                currency = state.currency,
+                expanded = state.showBreakdown,
+                onToggleExpanded = { onEvent(ZakatEvent.ToggleBreakdown) },
+            )
+        }
+    }
+}
+
+/** Save and share, wired once for both layouts. */
+@Composable
+private fun ZakatActions(
+    state: ZakatCalculatorUiState,
+    onEvent: (ZakatEvent) -> Unit,
+) {
+    ZakatActionBar(
+        enabled = state.calculation != null,
+        isSaved = state.isSaved,
+        isSaving = state.isSaving,
+        onSave = { onEvent(ZakatEvent.SaveCalculation) },
+        onShare = rememberZakatShareAction(state),
+    )
 }
 
 /**
@@ -506,12 +549,10 @@ private fun ZakatActionBar(
 @Composable
 private fun ZakatTabletContent(
     state: ZakatCalculatorUiState,
-    viewModel: ZakatViewModel,
+    onEvent: (ZakatEvent) -> Unit,
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val onShareCalculation = rememberZakatShareAction(state)
-
     val scrollbarScrollState = rememberScrollState()
     NimazScrollbarBox(
         state = scrollbarScrollState,
@@ -526,18 +567,7 @@ private fun ZakatTabletContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Result card spans full width
-            ZakatResultSummaryCard(
-                zakatDue = state.calculation?.zakatDue ?: 0.0,
-                // Falls back to the derived threshold, not zero: `nisabValue` is computed on the
-                // state even with an empty form, and "Nisab · Gold — 0.00" tells the reader nothing
-                // about why their total is zero. This fallback came from the basis row that used to
-                // sit on the form; it moved here rather than being dropped with it.
-                nisabValue = state.calculation?.nisabValue ?: state.nisabValue,
-                netWealth = state.calculation?.netWorth ?: 0.0,
-                isAboveNisab = state.calculation?.isAboveNisab ?: false,
-                nisabType = state.nisabType,
-                currency = state.currency
-            )
+            ZakatSummary(state = state)
 
             state.stalePricesCurrency?.let { stale ->
                 StalePricesBanner(stale, state.currency, onNavigateToSettings)
@@ -555,15 +585,9 @@ private fun ZakatTabletContent(
                 ) {
                     NimazSectionHeader(
                         title = stringResource(R.string.assets),
-                        trailingContent = {
-                            SubtotalLabel(
-                                amount = state.assetsTotal(),
-                                currency = state.currency,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                        trailingContent = { AssetsSubtotal(state) }
                     )
-                    AssetInputCards(state = state, viewModel = viewModel)
+                    AssetInputCards(state = state, onEvent = onEvent)
                 }
 
                 // Liabilities column
@@ -573,43 +597,19 @@ private fun ZakatTabletContent(
                 ) {
                     NimazSectionHeader(
                         title = stringResource(R.string.liabilities),
-                        trailingContent = {
-                            SubtotalLabel(
-                                amount = state.liabilities.total,
-                                currency = state.currency,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                        trailingContent = { LiabilitiesSubtotal(state) }
                     )
-                    LiabilityInputCards(state = state, viewModel = viewModel)
+                    LiabilityInputCards(state = state, onEvent = onEvent)
                 }
             }
 
-            // Breakdown spans full width
-            state.calculation?.let { calculation ->
-                BreakdownCard(
-                    totalAssets = calculation.totalAssets,
-                    totalLiabilities = calculation.totalLiabilities,
-                    netWorth = calculation.netWorth,
-                    nisabValue = calculation.nisabValue,
-                    isAboveNisab = calculation.isAboveNisab,
-                    zakatDue = calculation.zakatDue,
-                    currency = state.currency,
-                    expanded = state.showBreakdown,
-                    onToggleExpanded = { viewModel.onEvent(ZakatEvent.ToggleBreakdown) },
-                )
-            }
+            // Error and breakdown span full width — the same block as the compact list (#721).
+            ZakatOutcome(state = state, onEvent = onEvent)
 
             // The tablet layout does not collapse its hero — there is no scroll pressure on a wide
             // screen where the whole form fits — but save and share live in the same bar, so there is
             // one place to look for them whatever the size class.
-            if (!WindowInsets.isImeVisible) ZakatActionBar(
-                enabled = state.calculation != null,
-                isSaved = state.isSaved,
-                isSaving = state.isSaving,
-                onSave = { viewModel.onEvent(ZakatEvent.SaveCalculation) },
-                onShare = onShareCalculation,
-            )
+            if (!WindowInsets.isImeVisible) ZakatActions(state, onEvent)
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -619,7 +619,7 @@ private fun ZakatTabletContent(
 @Composable
 private fun AssetInputCards(
     state: ZakatCalculatorUiState,
-    viewModel: ZakatViewModel
+    onEvent: (ZakatEvent) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InputCard(
@@ -628,7 +628,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.cash_on_hand),
             hint = stringResource(R.string.hint_physical_cash),
             value = state.assets.cashOnHand,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateCash(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateCash(it)) },
             currency = state.currency
         )
         InputCard(
@@ -637,7 +637,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.bank_balance),
             hint = stringResource(R.string.hint_bank_accounts),
             value = state.assets.bankBalance,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateBankBalance(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateBankBalance(it)) },
             currency = state.currency
         )
         InputCard(
@@ -646,7 +646,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.gold),
             hint = stringResource(R.string.hint_weight_in_grams),
             value = state.assets.goldGrams,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateGold(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateGold(it)) },
             currency = state.currency,
             unitSuffix = stringResource(R.string.zakat_unit_grams)
         )
@@ -656,7 +656,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.silver),
             hint = stringResource(R.string.hint_weight_in_grams),
             value = state.assets.silverGrams,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateSilver(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateSilver(it)) },
             currency = state.currency,
             unitSuffix = stringResource(R.string.zakat_unit_grams)
         )
@@ -666,7 +666,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.investments),
             hint = stringResource(R.string.hint_stocks_bonds),
             value = state.assets.investments,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateInvestments(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateInvestments(it)) },
             currency = state.currency
         )
         InputCard(
@@ -675,7 +675,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.business_inventory),
             hint = stringResource(R.string.hint_goods_for_trade),
             value = state.assets.businessInventory,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateBusinessInventory(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateBusinessInventory(it)) },
             currency = state.currency
         )
         InputCard(
@@ -684,7 +684,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.receivables),
             hint = stringResource(R.string.hint_money_owed_to_you),
             value = state.assets.receivables,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateReceivables(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateReceivables(it)) },
             currency = state.currency
         )
         InputCard(
@@ -693,7 +693,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.rental_income),
             hint = stringResource(R.string.hint_income_from_properties),
             value = state.assets.rentalIncome,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateRentalIncome(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateRentalIncome(it)) },
             currency = state.currency
         )
         InputCard(
@@ -702,7 +702,7 @@ private fun AssetInputCards(
             label = stringResource(R.string.other_assets),
             hint = stringResource(R.string.hint_other_zakatable_assets),
             value = state.assets.otherAssets,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateOtherAssets(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateOtherAssets(it)) },
             currency = state.currency
         )
     }
@@ -711,7 +711,7 @@ private fun AssetInputCards(
 @Composable
 private fun LiabilityInputCards(
     state: ZakatCalculatorUiState,
-    viewModel: ZakatViewModel
+    onEvent: (ZakatEvent) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InputCard(
@@ -720,7 +720,7 @@ private fun LiabilityInputCards(
             label = stringResource(R.string.debts_owed),
             hint = stringResource(R.string.hint_personal_debts),
             value = state.liabilities.debts,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateDebts(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateDebts(it)) },
             currency = state.currency
         )
         InputCard(
@@ -729,7 +729,7 @@ private fun LiabilityInputCards(
             label = stringResource(R.string.loans),
             hint = stringResource(R.string.hint_bank_personal_loans),
             value = state.liabilities.loans,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateLoans(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateLoans(it)) },
             currency = state.currency
         )
         InputCard(
@@ -738,7 +738,7 @@ private fun LiabilityInputCards(
             label = stringResource(R.string.bills_due),
             hint = stringResource(R.string.hint_outstanding_bills),
             value = state.liabilities.billsDue,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateBillsDue(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateBillsDue(it)) },
             currency = state.currency
         )
         InputCard(
@@ -747,7 +747,7 @@ private fun LiabilityInputCards(
             label = stringResource(R.string.other_liabilities),
             hint = stringResource(R.string.hint_other_liabilities),
             value = state.liabilities.otherLiabilities,
-            onValueChange = { viewModel.onEvent(ZakatEvent.UpdateOtherLiabilities(it)) },
+            onValueChange = { onEvent(ZakatEvent.UpdateOtherLiabilities(it)) },
             currency = state.currency
         )
     }
