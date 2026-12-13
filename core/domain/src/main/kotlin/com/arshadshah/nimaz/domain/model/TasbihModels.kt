@@ -170,9 +170,12 @@ object DefaultTasbihPresets {
         updatedAt = 0
     )
 
+    // Named exactly as the content artifact names it (id 8 there): `seedMissingDefaults` matches on
+    // name, and "…bihamdih" against the artifact's "…bihamdihi" seeded this dhikr a second time on
+    // every install (#710, TasbihDefaultsMatchShippedDbTest).
     val subhanAllahWaBihamdihi = TasbihPreset(
         id = 7,
-        name = "SubhanAllahi wa bihamdih",
+        name = "SubhanAllahi wa bihamdihi",
         arabicText = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
         transliteration = "SubhanAllahi wa bihamdihi",
         translation = "Glory be to Allah and praise be to Him",
@@ -281,7 +284,12 @@ object DefaultTasbihPresets {
     val baseDefaults =
         listOf(subhanAllah, alhamdulillah, allahuAkbar, laIlahaIllallah, astaghfirullah)
 
-    /** Adhkar added after the prepackaged DB shipped; seeded at runtime by name. */
+    /**
+     * Adhkar added after the prepackaged DB shipped; seeded at runtime by name, into the content
+     * database. That database is replaced on every content release, so this seeding is a stopgap
+     * until nimaz-data ships the seven the artifact still lacks — then it retires
+     * (`tasbih-default-seeder` in `docs/retirement.yaml`, #710).
+     */
     val addedDefaults = listOf(
         tahlilAfterPrayer, subhanAllahWaBihamdihi,
         asbahna, bismillahLaYadurr, radeetuBillah,

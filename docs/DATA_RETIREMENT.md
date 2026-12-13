@@ -27,6 +27,10 @@ One exception, marked in the entry itself: `git-history-purge` has passed its ga
 **held for explicit human sign-off**. It is the only entry whose damage cannot be checked for
 beforehand — see "The one that stays pending" below.
 
+A second, `tasbih-default-seeder` (#710), is pending on something the app repo cannot
+deliver: its gate is the content artifact carrying the seven adhkar it still adds, so its
+`held_because` names them and what nimaz-data must ship. Its numeric gate is only a floor.
+
 ---
 
 ## Contents
@@ -100,6 +104,7 @@ is generated from it for humans and must be kept in step.
 | `mushaf-layout-seeder` | `MushafLayoutSeeder`, `assets/quran/mushaf/` (12 MB) | 381 | **retired in 385** |
 | `help-dua-qaida-seeders` | `HelpContentSeeder`, `DuaContentSeeder`, `QaidaContentSeeder` and their assets | 381 | **retired in 385** |
 | `upstream-generator-scripts` | the drift guards pointing at `nimaz-pro-data/scripts/` | 380 | **retired in 385** (`tajweed_data_checks.yml` deleted; the assertion runs in the data repo) |
+| `tasbih-default-seeder` | `TasbihRepository.seedMissingDefaults`, its use case, the `TasbihViewModel` seed step and `tasbih_preset_seed_version` | 512 (floor; the real gate is an artifact carrying the seven adhkar it adds) | **pending — blocked on nimaz-data** (#710) |
 | `git-history-purge` | `nimaz-pro-data/**` and every `.db` blob, from all git history | 380 | **pending — gate passed, held for sign-off** |
 
 Each retired entry carries a `retirement_notes` field in the YAML recording what was checked

@@ -129,6 +129,9 @@ class TasbihViewModel @Inject constructor(
             }
         }
         // Seed default adhkar added after the prepackaged DB shipped (one-time per version).
+        // A stopgap: the rows land in the content database, which a content release replaces,
+        // and this flag keeps them from coming back. Retired once nimaz-data ships them
+        // (`tasbih-default-seeder` in docs/retirement.yaml, #710).
         launchSafely(telemetry, DOMAIN, "launch") {
             if (tasbihSettings.tasbihPresetSeedVersion.first() < LATEST_PRESET_SEED_VERSION) {
                 tasbihUseCases.seedMissingDefaults()

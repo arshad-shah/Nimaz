@@ -1505,6 +1505,17 @@ Three things make deleting it safe, and the third is the one that bites on a rea
    `LegacyUserDataImport.rescueCustomPresets` (ids kept, since sessions and the selected-preset
    preference refer to them), and the installer defers the replace while any remain un-rescued —
    `ContentArtifactStore.customPresetsRescued`, the same one-launch shape as the legacy gate.
+   **One runtime seeder still writes here, and it is known-unsafe** (#710):
+   `TasbihRepositoryImpl.seedMissingDefaults`, run once per install from `TasbihViewModel`
+   behind `tasbih_preset_seed_version`, inserts the `DefaultTasbihPresets` the artifact lacks by
+   name with fresh autoincrement ids. The next content release deletes those rows and the flag
+   keeps them from coming back, so sessions and favourites on their ids are orphaned. It stays
+   because the pinned artifact still lacks seven of them (the three morning, three evening and
+   the after-prayer *tahlil*); deleting it would take those adhkar from every install. It is the
+   pending `tasbih-default-seeder` entry in [`retirement.yaml`](retirement.yaml), and
+   `TasbihDefaultsMatchShippedDbTest` names exactly what it adds to the shipped artifact — the
+   list changing is the signal to retire it. That test also caught it seeding a second
+   *SubhanAllahi wa bihamdihi*: the code spelled it "…bihamdih".
 3. **A device that upgraded from schemaVersion ≤22 still physically holds the old user tables in
    this file**, kept so `LegacyUserDataImport` can copy them out. The installer refuses while any
    of them still holds rows, and reports `DeferredForLegacyData`; `UserDataMigrator` runs on every
