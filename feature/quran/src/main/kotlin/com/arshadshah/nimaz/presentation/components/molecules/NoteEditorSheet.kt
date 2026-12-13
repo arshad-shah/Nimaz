@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
@@ -77,7 +82,25 @@ fun NoteEditorSheet(
         }
     }
     if (fullScreen) {
-        Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // Edge to edge: a dialog window fits the system bars by default, so the status and
+        // navigation bars kept the dim behind it — two grey bands around a full-screen editor
+        // (#800). The scaffold pads for the bars as every screen's does.
+        Dialog(
+            onDismissRequest = dismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            // The dialog is its own window, and the theme sets icon contrast only on the
+            // activity's: without this its status-bar icons stay white on the light editor.
+            val view = LocalView.current
+            val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
+            SideEffect {
+                (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = lightBars
+                        isAppearanceLightNavigationBars = lightBars
+                    }
+                }
+            }
             BackHandler(onBack = dismiss)
             NimazScreenScaffold(
                 modifier = Modifier.fillMaxSize().imePadding(),

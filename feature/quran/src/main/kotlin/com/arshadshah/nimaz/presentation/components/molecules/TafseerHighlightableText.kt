@@ -1,6 +1,10 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -119,6 +123,7 @@ fun TafseerHighlightableText(
         ),
         onTextLayout = { layout = it },
         modifier = modifier
+            .then(HoldStillElement)
             // A tap on a highlight opens it (#799); before, only a long-press and a hunt through
             // the menu got back to one. Watched on the Initial pass and never consumed, so the
             // field's own long-press selection is untouched.
@@ -156,6 +161,25 @@ fun TafseerHighlightableText(
                 }
             },
     )
+}
+
+/**
+ * Keeps the page still when a long-press starts a selection (#800): the field's bring-into-view
+ * requests stop here and never reach the scrolling column.
+ *
+ * A long-press focuses the field, and focus makes two requests: one for the **whole field**
+ * (taller than the screen, so the column scrolled its top edge up as far as the content allowed),
+ * and one for the cursor at offset 0, because the selection is still empty when focus lands.
+ * Either one moved the page out from under the finger — 366px on a Pixel 9. Nothing legitimate
+ * is lost: dragging a selection handle makes no requests at all, and the field is touch-only.
+ */
+private data object HoldStillElement : ModifierNodeElement<HoldStillNode>() {
+    override fun create() = HoldStillNode()
+    override fun update(node: HoldStillNode) = Unit
+}
+
+private class HoldStillNode : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) = Unit
 }
 
 /**
