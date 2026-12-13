@@ -2234,6 +2234,11 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   `NimazOverflowMenu` (current one `selected`). That is the only step: the khatam pill has had
   no icon to drop since it became a `NimazProgressPill`. `QuranReaderKhatamPillTest` pins the six
   characters, the mode being reachable from `⋮`, and "Al Quran" whole at 411dp.
+- **A surah's juz is the juz of its first verse**, the same in every edition — never
+  `pagination.juzForPage(surah.startPage)`: `Surah.startPage` is a *Madani* page number, and
+  looked up in the IndoPak table it put Al-Mulk in juz 30 (#812). `surahOpeningJuz` (the
+  Recommended cards) counts the verse through the surahs before it, falling back to the Madani
+  table only when it has no whole Qur'an to count; `QuranRecommendedSurahsTest` checks all 114.
 
 ### 8.3 Segmented control (`NimazSegmentedControl`) and tree rows (`NimazTreeRow`)
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.domain.model.KhatamConstants
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.RevelationType
@@ -73,6 +74,25 @@ internal fun recommendedSurahOrder(isFriday: Boolean): List<Int> =
     orderedRecommendations(isFriday).map { it.surahNumber }
 
 /**
+ * The juz [surah]'s first verse is in. Juz is a division of the *text*, the same in every
+ * mushaf, so no edition's pagination is consulted (#812): the card used to ask the active
+ * edition's table about `Surah.startPage`, which is a Madani page number, and on IndoPak 16-line
+ * Al-Mulk read "Juz 30" and Ya-Sin "Juz 25".
+ *
+ * The verse is counted from the surahs before it when [surahs] holds them in order; otherwise
+ * [Surah.startPage] is read against the Madani table, the only edition that number belongs to.
+ */
+internal fun surahOpeningJuz(surah: Surah, surahs: List<Surah>): Int {
+    val preceding = surahs.take(surah.number - 1)
+    val counted = preceding.size == surah.number - 1 &&
+        preceding.withIndex().all { (index, it) -> it.number == index + 1 }
+    if (counted) {
+        KhatamConstants.juzForAyahId(preceding.sumOf { it.ayahCount } + 1)?.let { return it }
+    }
+    return MushafPagination.fallback(MushafScript.MADANI).juzForPage(surah.startPage)
+}
+
+/**
  * Horizontally scrolling row of recommended surahs with their virtue. On Fridays the
  * Al-Kahf recommendation is moved to the front to match the Sunnah of reading it.
  */
@@ -82,12 +102,6 @@ internal fun QuranRecommendedSurahs(
     isFriday: Boolean,
     onSurahClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    /**
-     * The active edition's page mapping, which is what actually knows a surah's juz. Every card
-     * used to read `Surah.juzStart` and so said "Juz 1" — Al-Kahf and Al-Mulk included, since
-     * the mapper filled that field with a literal 1 for all 114 rows.
-     */
-    pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT),
 ) {
     val ordered = remember(isFriday) { orderedRecommendations(isFriday) }
 
@@ -105,7 +119,7 @@ internal fun QuranRecommendedSurahs(
                 RecommendedSurahCard(
                     surah = surah,
                     reason = stringResource(rec.reasonRes),
-                    juzNumber = pagination.juzForPage(surah.startPage),
+                    juzNumber = surahOpeningJuz(surah, surahs),
                     onClick = { onSurahClick(surah.number) }
                 )
             }

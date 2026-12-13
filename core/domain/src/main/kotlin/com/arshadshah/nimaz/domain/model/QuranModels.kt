@@ -15,10 +15,9 @@ data class Surah(
 
     // No `juzStart`. The `surahs` table has no juz column, so the mapper filled the field with
     // a literal 1 for all 114 rows — which is why the Recommended strip said "Juz 1" under
-    // Al-Kahf and Al-Mulk alike. The juz a surah opens in is a fact about the *edition* anyway
-    // (it moves with the pagination), so it is answered by
-    // `MushafPagination.juzForPage(startPage)` and cannot be cached on a model that does not
-    // know which edition is active.
+    // Al-Kahf and Al-Mulk alike. The juz a surah opens in is the juz of its first verse, the
+    // same in every edition (#812) — `QuranStructure.surahSpans` or `KhatamConstants.juzForAyahId`
+    // answer it. Never `pagination.juzForPage(startPage)`: [startPage] is a *Madani* page number.
 }
 
 data class Ayah(
