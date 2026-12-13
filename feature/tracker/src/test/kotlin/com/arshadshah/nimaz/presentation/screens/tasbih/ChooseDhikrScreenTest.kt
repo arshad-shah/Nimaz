@@ -309,7 +309,9 @@ class ChooseDhikrScreenTest {
         swipeAwayRowNamed(mine.name)
         // A long swipe only opens the tray here: Delete has no Undo, so it is never one gesture.
         composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.delete)).performClick()
+        // A dhikr row (~70dp) is shorter than a labelled tray button, so the tray is compact:
+        // "Delete" is the circle's spoken name, not a visible label.
+        composeRule.onNodeWithContentDescription(string(R.string.delete)).performClick()
 
         composeRule.onNodeWithText(string(R.string.tasbih_delete_preset_title)).assertExists()
         composeRule.onNodeWithText(string(R.string.cancel)).performClick()
@@ -326,7 +328,7 @@ class ChooseDhikrScreenTest {
         setContent()
 
         swipeAwayRowNamed(mine.name)
-        composeRule.onNodeWithText(string(R.string.delete)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.delete)).performClick()
         composeRule.onNode(hasText(string(R.string.delete)) and hasAnyAncestor(isDialog())).performClick()
 
         assertThat(events).containsExactly(TasbihEvent.DeleteCustomPreset(mine.id))
