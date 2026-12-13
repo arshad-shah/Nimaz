@@ -61,6 +61,13 @@ class AdhanPlaybackService : Service() {
         const val ACTION_PLAY = "com.arshadshah.nimaz.ACTION_PLAY_ADHAN"
         const val ACTION_STOP = "com.arshadshah.nimaz.ACTION_STOP_ADHAN"
 
+        /**
+         * The playing notification was swiped away (#735). Unlike [ACTION_STOP], nothing is
+         * re-posted: the swipe *is* the user's dismissal — the deliberate way to stop an adhan
+         * (tapping opens the app and keeps it playing, by the owner's decision on #713).
+         */
+        const val ACTION_DISMISS = "com.arshadshah.nimaz.ACTION_DISMISS_ADHAN"
+
         const val EXTRA_ADHAN_SOUND = "adhan_sound"
         const val EXTRA_IS_FAJR = "is_fajr"
         const val EXTRA_PRAYER_NAME = "prayer_name"
@@ -154,6 +161,15 @@ class AdhanPlaybackService : Service() {
                 // must not take the reminder out of the shade with it.
                 stopPlayback()
                 if (isForeground) leavePrayerNotificationAndStop(currentPrayerName) else stopSelf()
+            }
+
+            ACTION_DISMISS -> {
+                // The user already took the notification away: stop the sound and leave the
+                // shade empty. ACTION_STOP re-posted it, so a swipe on Android 14+ came back.
+                stopPlayback()
+                isForeground = false
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
 
             else -> {
@@ -358,9 +374,9 @@ class AdhanPlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Create dismiss intent — stops adhan when notification is swiped away
+        // Swiping the notification away stops the adhan and leaves nothing behind (#735)
         val dismissIntent = Intent(this, AdhanPlaybackService::class.java).apply {
-            action = ACTION_STOP
+            action = ACTION_DISMISS
         }
         val dismissPendingIntent = PendingIntent.getService(
             this,
@@ -403,7 +419,11 @@ class AdhanPlaybackService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(false)
             .setContentIntent(openAppPendingIntent)
-            .setDeleteIntent(dismissPendingIntent)
+            .apply {
+                // Only while playing: the detached reminder left after a stop has no service
+                // behind it, and swiping that away should not start one.
+                if (playing) setDeleteIntent(dismissPendingIntent)
+            }
             .setColorized(notificationColor != 0)
             .apply {
                 if (notificationColor != 0) setColor(notificationColor)

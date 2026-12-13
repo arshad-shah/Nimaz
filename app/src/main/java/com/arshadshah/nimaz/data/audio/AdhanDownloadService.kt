@@ -57,6 +57,13 @@ class AdhanDownloadService : Service() {
         private const val TAG = "AdhanDownloadService"
         const val CHANNEL_ID = "adhan_download_channel"
         const val NOTIFICATION_ID = 7777
+
+        /**
+         * Where the outcome goes — never [NOTIFICATION_ID]. That one belongs to the foreground
+         * service, and stopping the service takes it away, so a result posted there flashed
+         * and vanished: a failed download looked like a finished one (#736).
+         */
+        const val RESULT_NOTIFICATION_ID = 7778
         const val EXTRA_ADHAN_SOUND = "adhan_sound"
         const val ACTION_DOWNLOAD_DEFAULT = "com.arshadshah.nimaz.DOWNLOAD_DEFAULT_ADHAN"
         const val ACTION_DOWNLOAD_SELECTED = "com.arshadshah.nimaz.DOWNLOAD_SELECTED_ADHAN"
@@ -325,7 +332,7 @@ class AdhanDownloadService : Service() {
         }
 
         val notification = buildNotification(title, subtitle, progress = 100, ongoing = false)
-        notificationManager?.notify(NOTIFICATION_ID, notification)
+        notificationManager?.notify(RESULT_NOTIFICATION_ID, notification)
     }
 
     private fun showErrorNotification() {
@@ -335,7 +342,7 @@ class AdhanDownloadService : Service() {
             progress = 100,
             ongoing = false
         )
-        notificationManager?.notify(NOTIFICATION_ID, notification)
+        notificationManager?.notify(RESULT_NOTIFICATION_ID, notification)
     }
 
     /**

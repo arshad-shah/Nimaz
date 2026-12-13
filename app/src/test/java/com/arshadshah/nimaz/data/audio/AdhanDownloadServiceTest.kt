@@ -95,7 +95,9 @@ class AdhanDownloadServiceTest {
         }
 
     private fun latestText(): String {
-        val n = shadowOf(notificationManager).getNotification(AdhanDownloadService.NOTIFICATION_ID)
+        // The outcome once there is one (#736), else the foreground progress notification.
+        val n = shadowOf(notificationManager).getNotification(AdhanDownloadService.RESULT_NOTIFICATION_ID)
+            ?: shadowOf(notificationManager).getNotification(AdhanDownloadService.NOTIFICATION_ID)
             ?: throw AssertionError("the download service posted no notification")
         return (n.extras.getString(android.app.Notification.EXTRA_TITLE).orEmpty() + " " +
             n.extras.getString(android.app.Notification.EXTRA_TEXT).orEmpty())
@@ -166,6 +168,24 @@ class AdhanDownloadServiceTest {
         awaitNotificationContaining("Adhan ready")
 
         assertThat(latestText()).contains("Mishary")
+    }
+
+    @Test
+    fun `the outcome outlives the service - it is never posted under the foreground id`() {
+        // #736: stopping a foreground service removes its notification. Posted under the same
+        // id, "Download failed" flashed and vanished, and the user assumed it had worked.
+        downloadSucceeds = { false }
+
+        start(downloadIntent(AdhanSound.MISHARY))
+        awaitNotificationContaining("download failed")
+
+        assertThat(AdhanDownloadService.RESULT_NOTIFICATION_ID)
+            .isNotEqualTo(AdhanDownloadService.NOTIFICATION_ID)
+        val result = shadowOf(notificationManager)
+            .getNotification(AdhanDownloadService.RESULT_NOTIFICATION_ID)
+        assertThat(result).isNotNull()
+        assertThat(result!!.extras.getString(android.app.Notification.EXTRA_TITLE))
+            .contains("failed")
     }
 
     @Test

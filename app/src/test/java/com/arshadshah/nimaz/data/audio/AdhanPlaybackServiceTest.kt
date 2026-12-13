@@ -313,6 +313,34 @@ class AdhanPlaybackServiceTest {
     }
 
     @Test
+    fun `swiping the playing notification away stops the adhan and leaves the shade empty`() {
+        // #735: the swipe sent ACTION_STOP, which re-posts the reminder — so on Android 14+,
+        // where a foreground notification can be swiped, the dismissal came straight back.
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Asr", title = "Asr · 16:31")
+        val swipe = shadowOf(notificationFor("Asr")!!.deleteIntent).savedIntent
+        assertThat(swipe.action).isEqualTo(AdhanPlaybackService.ACTION_DISMISS)
+
+        controller.withIntent(swipe).startCommand(0, 1)
+
+        assertThat(shadowOf(controller.get()).isStoppedBySelf).isTrue()
+        assertThat(notificationFor("Asr")).isNull()
+    }
+
+    @Test
+    fun `the reminder left after a stop does not start the service when swiped`() {
+        writeAudio(AdhanSound.MISHARY.getFileName(false))
+        val controller = play(sound = AdhanSound.MISHARY, prayerName = "Asr")
+        controller.withIntent(
+            Intent(context, AdhanPlaybackService::class.java).apply {
+                action = AdhanPlaybackService.ACTION_STOP
+            },
+        ).startCommand(0, 1)
+
+        assertThat(notificationFor("Asr")!!.deleteIntent).isNull()
+    }
+
+    @Test
     fun `a restart with a null intent stops rather than playing something arbitrary`() {
         // START_NOT_STICKY makes this unlikely, not impossible; playing "whatever was last
         // requested" hours later is the failure being avoided.
