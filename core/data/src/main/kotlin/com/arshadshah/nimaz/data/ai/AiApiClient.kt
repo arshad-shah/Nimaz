@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.data.ai
 
 import com.arshadshah.nimaz.core.monitoring.CrashReporter
-import kotlinx.serialization.SerializationException
 import com.arshadshah.nimaz.data.ai.dto.ApiError
 import com.arshadshah.nimaz.data.ai.dto.InvokeRequest
 import io.ktor.client.HttpClient
@@ -51,13 +50,16 @@ class AiApiClient(
                 // A 2xx we cannot decode is the Worker's contract moving under a shipped build,
                 // not the user's connection: report it as an API failure so they are not told
                 // to check a network that works (#733).
+                //
+                // Never record the decoder's exception itself: its message quotes the JSON
+                // input, i.e. the answer, which echoes the user's question — and only the
+                // question is meant to leave the device, to the Worker alone.
                 try {
                     AiHttpResult.Success(json.decodeFromString(outputDeserializer, text))
-                } catch (e: SerializationException) {
-                    CrashReporter.recordException(e)
-                    AiHttpResult.ApiFailure(response.status.value, null)
-                } catch (e: IllegalArgumentException) {
-                    CrashReporter.recordException(e)
+                } catch (e: IllegalArgumentException) { // SerializationException is one
+                    CrashReporter.recordException(
+                        AiContractException(response.status.value, e::class.java.simpleName),
+                    )
                     AiHttpResult.ApiFailure(response.status.value, null)
                 }
             } else {
@@ -73,3 +75,10 @@ class AiApiClient(
         }
     }
 }
+
+/**
+ * A 2xx response the app could not decode. Carries the status and the decoder's exception
+ * *type* only — never its message, which quotes the response body (#733).
+ */
+internal class AiContractException(status: Int, cause: String) :
+    Exception("Worker returned $status with a body this build cannot decode ($cause)")
