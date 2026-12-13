@@ -934,7 +934,10 @@ todayProvider.todayChanges.collect { … }    // …and tell me when that change
 `todayChanges` emits immediately and again at each local midnight, so re-arming everything
 scoped to today is an ordinary flow collection rather than a check each feature has to
 remember to write. Tests use `FakeTodayProvider`, whose `now` a test can move to roll the
-date over without waiting for one. The backing `java.time.Clock` is provided by `TimeModule`.
+date over without waiting for one. A repository flow scoped to "today" follows the same
+rule: `PrayerRepository.getTodayPrayerRecords()` is `todayChanges.flatMapLatest { … }`, so it
+resolves the day when collected and re-queries at midnight instead of fixing it when built
+(#731). The backing `java.time.Clock` is provided by `TimeModule`.
 
 The midnight wait is a coroutine `delay`, and on Android that runs on uptime — it stops while the
 phone sleeps, so a screen opened at 22:00 and woken at 07:00 would still think it was yesterday
