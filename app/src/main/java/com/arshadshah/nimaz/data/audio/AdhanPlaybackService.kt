@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.audio
 
+import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -82,6 +83,16 @@ class AdhanPlaybackService : Service() {
          * Start playing adhan for a prayer notification.
          * The service notification will serve as both the prayer notification and adhan playback notification.
          */
+        /**
+         * Start the adhan, and say whether Android allowed it.
+         *
+         * A broadcast may start a foreground service from the background only when an *exact*
+         * alarm delivered it. The inexact fallback `armAlarm` uses when exact alarms are not
+         * allowed earns no such exemption, so Android 12+ refuses the start with
+         * `ForegroundServiceStartNotAllowedException` (an [IllegalStateException]). That is an
+         * expected outcome, not a crash: the caller posts the prayer notification instead
+         * (#739).
+         */
         fun playAdhan(
             context: Context,
             adhanSound: AdhanSound,
@@ -93,7 +104,7 @@ class AdhanPlaybackService : Service() {
             notificationMessage: String = "",
             notificationColor: Int = 0,
             vibrate: Boolean = true,
-        ) {
+        ): Boolean {
             val intent = Intent(context, AdhanPlaybackService::class.java).apply {
                 action = ACTION_PLAY
                 putExtra(EXTRA_ADHAN_SOUND, adhanSound.name)
@@ -106,7 +117,13 @@ class AdhanPlaybackService : Service() {
                 putExtra(EXTRA_NOTIFICATION_COLOR, notificationColor)
                 putExtra(EXTRA_VIBRATE, vibrate)
             }
-            context.startForegroundService(intent)
+            return try {
+                context.startForegroundService(intent)
+                true
+            } catch (e: IllegalStateException) {
+                AppAnalytics.logError("adhan_start_refused", e.javaClass.simpleName, e.message)
+                false
+            }
         }
 
         /**
