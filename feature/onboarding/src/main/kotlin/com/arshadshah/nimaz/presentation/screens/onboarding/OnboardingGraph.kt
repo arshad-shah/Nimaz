@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.onboarding
 
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.compose.material.icons.filled.Home
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -26,10 +27,10 @@ import com.arshadshah.nimaz.core.navigation.taggedComposable
  */
 fun NavGraphBuilder.onboardingGraph(navController: NavController) {
     // Onboarding
-    taggedComposable<Route.Onboarding>(ScreenTags.Onboarding) {
+    taggedComposable<Route.Onboarding>(ScreenTags.Onboarding) { backStackEntry ->
         OnboardingScreen(
             onComplete = {
-                navController.navigate(Route.Home) {
+                navController.navigateFrom(backStackEntry, Route.Home) {
                     popUpTo(Route.Onboarding) { inclusive = true }
                 }
             }

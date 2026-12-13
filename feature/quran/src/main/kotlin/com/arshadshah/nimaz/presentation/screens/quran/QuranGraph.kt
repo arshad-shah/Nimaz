@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.quran
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
@@ -32,16 +34,16 @@ import com.arshadshah.nimaz.presentation.screens.khatam.KhatamFormScreen
  * enforces.
  */
 fun NavGraphBuilder.quranGraph(navController: NavController) {
-    taggedComposable<Route.Quran>(ScreenTags.Quran) {
+    taggedComposable<Route.Quran>(ScreenTags.Quran) { backStackEntry ->
         AdaptiveQuranScreen(
-            onNavigate = { navController.navigate(it) },
-            onBack = { navController.popBackStack() },
-            onNavigateToSearch = { navController.navigate(Route.GlobalSearch) },
-            onNavigateToTopics = { navController.navigate(Route.QuranTopics) },
-            onNavigateToBrowse = { navController.navigate(Route.QuranBrowse()) },
-            onNavigateToSaved = { navController.navigate(Route.QuranSaved) },
-            onNavigateToSettings = { navController.navigate(Route.SettingsQuran) },
-            onNavigateToKhatam = { navController.navigate(Route.KhatamList) },
+            onNavigate = { navController.navigateFrom(backStackEntry, it) },
+            onBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSearch = { navController.navigateFrom(backStackEntry, Route.GlobalSearch) },
+            onNavigateToTopics = { navController.navigateFrom(backStackEntry, Route.QuranTopics) },
+            onNavigateToBrowse = { navController.navigateFrom(backStackEntry, Route.QuranBrowse()) },
+            onNavigateToSaved = { navController.navigateFrom(backStackEntry, Route.QuranSaved) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.SettingsQuran) },
+            onNavigateToKhatam = { navController.navigateFrom(backStackEntry, Route.KhatamList) },
         )
     }
 
@@ -49,25 +51,25 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.QuranBrowse>()
         QuranBrowseScreen(
             initialInfoForSurah = args.infoForSurah,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToSurah = { surah ->
-                navController.navigate(Route.QuranReader(surah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah))
             },
-            onNavigateToJuz = { juz -> navController.navigate(Route.QuranJuz(juz)) },
-            onNavigateToPage = { page -> navController.navigate(Route.QuranPage(page)) },
+            onNavigateToJuz = { juz -> navController.navigateFrom(backStackEntry, Route.QuranJuz(juz)) },
+            onNavigateToPage = { page -> navController.navigateFrom(backStackEntry, Route.QuranPage(page)) },
             onNavigateToAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onOpenBackground = { surah ->
-                navController.navigate(Route.SurahBackground(surah))
+                navController.navigateFrom(backStackEntry, Route.SurahBackground(surah))
             },
             onOpenPassages = { surah ->
-                navController.navigate(Route.SurahPassages(surah))
+                navController.navigateFrom(backStackEntry, Route.SurahPassages(surah))
             },
             onOpenSubjects = { surah ->
-                navController.navigate(Route.SurahSubjects(surah))
+                navController.navigateFrom(backStackEntry, Route.SurahSubjects(surah))
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
+            onNavigateToReciters = { navController.navigateFrom(backStackEntry, Route.SelectReciter) },
         )
     }
 
@@ -77,37 +79,37 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         QuranReaderScreen(
             surahNumber = args.surahNumber,
             initialAyahNumber = args.ayahNumber,
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToQuranSettings = { navController.navigate(Route.SettingsQuran) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToQuranSettings = { navController.navigateFrom(backStackEntry, Route.SettingsQuran) },
             onNavigateToTafseer = { surah, ayah ->
-                navController.navigate(Route.Tafseer(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.Tafseer(surah, ayah))
             },
             onNavigateToPassages = { surah, ayah ->
-                navController.navigate(Route.SurahPassages(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.SurahPassages(surah, ayah))
             },
             onNavigateToSubjects = { surah ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     if (surah != null) Route.SurahSubjects(surah) else Route.QuranTopics
                 )
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
-            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) },
+            onNavigateToReciters = { navController.navigateFrom(backStackEntry, Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigateFrom(backStackEntry, Route.KhatamDetail(id)) },
             onNavigateToNextSurah = { nextSurah ->
-                navController.navigate(Route.QuranReader(nextSurah)) {
+                navController.navigateFrom(backStackEntry, Route.QuranReader(nextSurah)) {
                     popUpTo<Route.QuranReader> { inclusive = true }
                 }
             }
         )
     }
 
-    taggedComposable<Route.TafseerChapters>(ScreenTags.TafseerChapters) {
+    taggedComposable<Route.TafseerChapters>(ScreenTags.TafseerChapters) { backStackEntry ->
         TafseerChaptersScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenNote = { note ->
-                navController.navigate(Route.Tafseer(note.surahNumber, note.ayahNumber, note.tafseerId, note.highlight?.startOffset))
+                navController.navigateFrom(backStackEntry, Route.Tafseer(note.surahNumber, note.ayahNumber, note.tafseerId, note.highlight?.startOffset))
             },
             onOpenTafseer = { surah, ayah ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     Route.Tafseer(
                         surahNumber = surah,
                         ayahNumber = ayah
@@ -124,9 +126,9 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
             ayahNumber = args.ayahNumber,
             sourceId = args.sourceId,
             highlightOffset = args.highlightOffset,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToTopic = { topicId ->
-                navController.navigate(Route.QuranTopicDetail(topicId))
+                navController.navigateFrom(backStackEntry, Route.QuranTopicDetail(topicId))
             }
         )
     }
@@ -135,12 +137,12 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.SurahBackground>()
         SurahBackgroundScreen(
             surahNumber = args.surahNumber,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onOpenTopic = { topicId ->
-                navController.navigate(Route.QuranTopicDetail(topicId))
+                navController.navigateFrom(backStackEntry, Route.QuranTopicDetail(topicId))
             }
         )
     }
@@ -150,9 +152,9 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         SurahPassagesScreen(
             surahNumber = args.surahNumber,
             currentAyah = args.currentAyah,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             }
         )
     }
@@ -161,21 +163,21 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.SurahSubjects>()
         SurahSubjectsScreen(
             surahNumber = args.surahNumber,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenTopic = { topicId, tree ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     Route.QuranTopicDetail(topicId, tree.wire, args.surahNumber)
                 )
             },
-            onBrowseAllSubjects = { navController.navigate(Route.QuranTopics) }
+            onBrowseAllSubjects = { navController.navigateFrom(backStackEntry, Route.QuranTopics) }
         )
     }
 
-    taggedComposable<Route.QuranTopics>(ScreenTags.QuranTopics) {
+    taggedComposable<Route.QuranTopics>(ScreenTags.QuranTopics) { backStackEntry ->
         QuranTopicsScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenTopic = { topicId, tree ->
-                navController.navigate(Route.QuranTopicDetail(topicId, tree.wire))
+                navController.navigateFrom(backStackEntry, Route.QuranTopicDetail(topicId, tree.wire))
             }
         )
     }
@@ -186,15 +188,15 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
             topicId = args.topicId,
             tree = TopicTree.fromWire(args.tree),
             fromSurah = args.fromSurah,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onOpenAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             // The surah travels with every lateral move — a subtopic, a related
             // subject, a cross-link in the prose. Dropping it one hop in would put the
             // reader back where this whole change started, one screen later.
             onOpenTopic = { topicId, tree ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     Route.QuranTopicDetail(topicId, tree.wire, args.fromSurah)
                 )
             }
@@ -205,21 +207,21 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.QuranPage>()
         QuranReaderScreen(
             pageNumber = args.pageNumber,
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToQuranSettings = { navController.navigate(Route.SettingsQuran) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToQuranSettings = { navController.navigateFrom(backStackEntry, Route.SettingsQuran) },
             onNavigateToTafseer = { surah, ayah ->
-                navController.navigate(Route.Tafseer(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.Tafseer(surah, ayah))
             },
             onNavigateToPassages = { surah, ayah ->
-                navController.navigate(Route.SurahPassages(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.SurahPassages(surah, ayah))
             },
             onNavigateToSubjects = { surah ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     if (surah != null) Route.SurahSubjects(surah) else Route.QuranTopics
                 )
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
-            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) }
+            onNavigateToReciters = { navController.navigateFrom(backStackEntry, Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigateFrom(backStackEntry, Route.KhatamDetail(id)) }
         )
     }
 
@@ -227,62 +229,62 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.QuranJuz>()
         QuranReaderScreen(
             juzNumber = args.juzNumber,
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToQuranSettings = { navController.navigate(Route.SettingsQuran) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToQuranSettings = { navController.navigateFrom(backStackEntry, Route.SettingsQuran) },
             onNavigateToTafseer = { surah, ayah ->
-                navController.navigate(Route.Tafseer(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.Tafseer(surah, ayah))
             },
             onNavigateToPassages = { surah, ayah ->
-                navController.navigate(Route.SurahPassages(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.SurahPassages(surah, ayah))
             },
             onNavigateToSubjects = { surah ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     if (surah != null) Route.SurahSubjects(surah) else Route.QuranTopics
                 )
             },
-            onNavigateToReciters = { navController.navigate(Route.SelectReciter) },
-            onNavigateToKhatam = { id -> navController.navigate(Route.KhatamDetail(id)) }
+            onNavigateToReciters = { navController.navigateFrom(backStackEntry, Route.SelectReciter) },
+            onNavigateToKhatam = { id -> navController.navigateFrom(backStackEntry, Route.KhatamDetail(id)) }
         )
     }
 
-    taggedComposable<Route.QuranSaved>(ScreenTags.QuranSaved) {
+    taggedComposable<Route.QuranSaved>(ScreenTags.QuranSaved) { backStackEntry ->
         SavedScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             initialFilter = BookmarkType.QURAN,
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToHadith = { bookId, hadithNumber ->
-                navController.navigate(Route.HadithByNumber(bookId, hadithNumber))
+                navController.navigateFrom(backStackEntry, Route.HadithByNumber(bookId, hadithNumber))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
         )
     }
 
-    taggedComposable<Route.HadithBookmarks>(ScreenTags.HadithBookmarks) {
+    taggedComposable<Route.HadithBookmarks>(ScreenTags.HadithBookmarks) { backStackEntry ->
         SavedScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             initialFilter = BookmarkType.HADITH,
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToHadith = { bookId, hadithNumber ->
-                navController.navigate(Route.HadithByNumber(bookId, hadithNumber))
+                navController.navigateFrom(backStackEntry, Route.HadithByNumber(bookId, hadithNumber))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
         )
     }
 
     // Khatam screens
-    taggedComposable<Route.KhatamList>(ScreenTags.KhatamList) {
+    taggedComposable<Route.KhatamList>(ScreenTags.KhatamList) { backStackEntry ->
         AdaptiveKhatamScreen(
-            onNavigate = { navController.navigate(it) },
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToCreate = { navController.navigate(Route.KhatamCreate) },
+            onNavigate = { navController.navigateFrom(backStackEntry, it) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToCreate = { navController.navigateFrom(backStackEntry, Route.KhatamCreate) },
         )
     }
 
@@ -290,21 +292,21 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.KhatamDetail>()
         KhatamDetailScreen(
             khatamId = args.khatamId,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToRead = { surahNumber, ayahNumber ->
-                navController.navigate(Route.QuranReader(surahNumber, ayahNumber))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surahNumber, ayahNumber))
             },
             onNavigateToEdit = { khatamId ->
-                navController.navigate(Route.KhatamEdit(khatamId))
+                navController.navigateFrom(backStackEntry, Route.KhatamEdit(khatamId))
             }
         )
     }
 
     // Create and edit share one screen; a null id means "create".
-    taggedComposable<Route.KhatamCreate>(ScreenTags.KhatamCreate) {
+    taggedComposable<Route.KhatamCreate>(ScreenTags.KhatamCreate) { backStackEntry ->
         KhatamFormScreen(
             khatamId = null,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
@@ -312,22 +314,22 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.KhatamEdit>()
         KhatamFormScreen(
             khatamId = args.khatamId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
     // Bookmarks
-    taggedComposable<Route.AllBookmarks>(ScreenTags.AllBookmarks) {
+    taggedComposable<Route.AllBookmarks>(ScreenTags.AllBookmarks) { backStackEntry ->
         SavedScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToHadith = { bookId, hadithNumber ->
-                navController.navigate(Route.HadithByNumber(bookId, hadithNumber))
+                navController.navigateFrom(backStackEntry, Route.HadithByNumber(bookId, hadithNumber))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
         )
     }

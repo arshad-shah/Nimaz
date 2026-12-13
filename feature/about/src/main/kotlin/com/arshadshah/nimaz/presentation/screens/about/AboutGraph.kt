@@ -1,12 +1,15 @@
 package com.arshadshah.nimaz.presentation.screens.about
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.navigation.helpDeepLinkRoute
-import com.arshadshah.nimaz.core.navigation.navigateInApp
+import com.arshadshah.nimaz.core.navigation.navigateInAppFrom
+import androidx.navigation.NavBackStackEntry
 import com.arshadshah.nimaz.core.navigation.taggedComposable
 import com.arshadshah.nimaz.presentation.screens.adaptive.AdaptiveMoreScreen
 import com.arshadshah.nimaz.presentation.screens.help.HelpGuideScreen
@@ -31,47 +34,49 @@ import com.arshadshah.nimaz.presentation.screens.help.HelpTopicDetailScreen
  * a **screen** must not, which `NavControllerConfinementTest` enforces.
  */
 fun NavGraphBuilder.aboutGraph(navController: NavController) {
-    val navigate: (Route) -> Unit = { navController.navigateInApp(it) }
-    val back: () -> Unit = { navController.popBackStack() }
+    // Each takes the entry it is called from, so a second tap during the first one's
+    // transition is dropped (#706).
+    fun navigate(from: NavBackStackEntry, route: Route) = navController.navigateInAppFrom(from, route)
+    fun back(from: NavBackStackEntry) { navController.popBackStackFrom(from) }
 
-    taggedComposable<Route.More>(ScreenTags.More) {
-        AdaptiveMoreScreen(onNavigate = navigate)
+    taggedComposable<Route.More>(ScreenTags.More) { backStackEntry ->
+        AdaptiveMoreScreen(onNavigate = { navigate(backStackEntry, it) })
     }
 
-    taggedComposable<Route.SettingsAbout>(ScreenTags.SettingsAbout) {
-        AboutScreen(onNavigateBack = back, onNavigateToLicenses = { navigate(Route.Licenses) })
+    taggedComposable<Route.SettingsAbout>(ScreenTags.SettingsAbout) { backStackEntry ->
+        AboutScreen(onNavigateBack = { back(backStackEntry) }, onNavigateToLicenses = { navigate(backStackEntry, Route.Licenses) })
     }
 
-    taggedComposable<Route.Licenses>(ScreenTags.Licenses) {
+    taggedComposable<Route.Licenses>(ScreenTags.Licenses) { backStackEntry ->
         LicensesScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToDetail = { coordinate ->
-                navController.navigate(Route.LicenseDetail(coordinate))
+                navController.navigateFrom(backStackEntry, Route.LicenseDetail(coordinate))
             }
         )
     }
 
     // The coordinate reaches `LicenseDetailViewModel` through its `SavedStateHandle`.
-    taggedComposable<Route.LicenseDetail>(ScreenTags.LicenseDetail) {
-        LicenseDetailScreen(onNavigateBack = { navController.popBackStack() })
+    taggedComposable<Route.LicenseDetail>(ScreenTags.LicenseDetail) { backStackEntry ->
+        LicenseDetailScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
-    taggedComposable<Route.SettingsHelp>(ScreenTags.SettingsHelp) {
-        HelpScreen(onNavigateBack = back, onNavigate = navigate)
+    taggedComposable<Route.SettingsHelp>(ScreenTags.SettingsHelp) { backStackEntry ->
+        HelpScreen(onNavigateBack = { back(backStackEntry) }, onNavigate = { navigate(backStackEntry, it) })
     }
 
     taggedComposable<Route.HelpTopicDetail>(ScreenTags.HelpTopicDetail) { backStackEntry ->
         HelpTopicDetailScreen(
             expandedItemId = backStackEntry.toRoute<Route.HelpTopicDetail>().itemId,
-            onNavigateBack = back,
-            onOpenGuide = { guideId -> navigate(Route.HelpGuide(guideId)) }
+            onNavigateBack = { back(backStackEntry) },
+            onOpenGuide = { guideId -> navigate(backStackEntry, Route.HelpGuide(guideId)) }
         )
     }
 
-    taggedComposable<Route.HelpGuide>(ScreenTags.HelpGuide) {
+    taggedComposable<Route.HelpGuide>(ScreenTags.HelpGuide) { backStackEntry ->
         HelpGuideScreen(
-            onNavigateBack = back,
-            onDeepLink = { key -> helpDeepLinkRoute(key)?.let(navigate) }
+            onNavigateBack = { back(backStackEntry) },
+            onDeepLink = { key -> helpDeepLinkRoute(key)?.let { navigate(backStackEntry, it) } }
         )
     }
 }

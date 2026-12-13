@@ -298,6 +298,9 @@ The obligations, in short:
    inside a parent screen; validate before wiring.) `EveryRouteIsRegisteredTest` compares the
    registered *set* against the declared one, both directions; a missing registration is a blank
    screen at runtime, not a build error.
+   Navigate from a graph with `navController.navigateFrom(backStackEntry, …)` /
+   `popBackStackFrom(backStackEntry)`, never a bare `navigate`/`popBackStack()`: a double tap's
+   second call lands mid-transition and popped Home too (#706, `GraphNavigationIsGuardedTest`).
 7. No hardcoded `Color(0xFF…)` in screens — use `MaterialTheme.colorScheme.*` / `NimazColors.*`
    and reuse `presentation/components` (atoms/molecules/organisms).
 8. **Interactive UI comes from the design system — never hand-rolled.** A button is `NimazButton`

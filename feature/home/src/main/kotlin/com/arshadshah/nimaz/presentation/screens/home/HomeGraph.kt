@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.home
 
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
@@ -30,17 +31,17 @@ import com.arshadshah.nimaz.core.navigation.worshipCardDestination
  */
 fun NavGraphBuilder.homeGraph(navController: NavController, analyticsContext: Context) {
     // Main screens
-    taggedComposable<Route.Home>(ScreenTags.Home) {
+    taggedComposable<Route.Home>(ScreenTags.Home) { backStackEntry ->
         HomeScreen(
-            onNavigateToAlKahf = { navController.navigate(Route.QuranReader(surahNumber = 18)) },
-            onNavigateToDua = { duaId -> navController.navigate(Route.DuaReader(duaId)) },
-            onNavigateToPrayerTracker = { navController.navigate(Route.PrayerTracker) },
-            onNavigateToSettings = { navController.navigate(Route.Settings) },
-            onNavigateToPrayerSettings = { navController.navigate(Route.SettingsPrayerCalculation) },
-            onOpenHadith = { hadithId -> navController.navigate(Route.HadithReader(hadithId)) },
+            onNavigateToAlKahf = { navController.navigateFrom(backStackEntry, Route.QuranReader(surahNumber = 18)) },
+            onNavigateToDua = { duaId -> navController.navigateFrom(backStackEntry, Route.DuaReader(duaId)) },
+            onNavigateToPrayerTracker = { navController.navigateFrom(backStackEntry, Route.PrayerTracker) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.Settings) },
+            onNavigateToPrayerSettings = { navController.navigateFrom(backStackEntry, Route.SettingsPrayerCalculation) },
+            onOpenHadith = { hadithId -> navController.navigateFrom(backStackEntry, Route.HadithReader(hadithId)) },
             // Every worship card now leads somewhere; the mapping is a pure function so
             // it is asserted in a JVM test rather than only through the UI.
-            onOpenWorship = { type -> navController.navigate(worshipCardDestination(type)) },
+            onOpenWorship = { type -> navController.navigateFrom(backStackEntry, worshipCardDestination(type)) },
             onOpenAnnouncementRoute = { key ->
                 if (key.startsWith("https://")) {
                     runCatching {
@@ -49,7 +50,7 @@ fun NavGraphBuilder.homeGraph(navController: NavController, analyticsContext: Co
                         )
                     }
                 } else {
-                    announcementRoute(key)?.let { navController.navigate(it) }
+                    announcementRoute(key)?.let { navController.navigateFrom(backStackEntry, it) }
                 }
             }
         )

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.content
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import com.arshadshah.nimaz.core.navigation.toRoute
 
 import androidx.navigation.NavController
@@ -8,7 +10,7 @@ import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.NamesTab
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
-import com.arshadshah.nimaz.core.navigation.navigateInApp
+import com.arshadshah.nimaz.core.navigation.navigateInAppFrom
 import com.arshadshah.nimaz.core.navigation.navigateToTab
 import com.arshadshah.nimaz.core.navigation.taggedComposable
 import com.arshadshah.nimaz.domain.model.DuaOccasion
@@ -50,17 +52,17 @@ import com.arshadshah.nimaz.presentation.viewmodel.content.HadithReaderTarget
  */
 fun NavGraphBuilder.contentGraph(navController: NavController) {
     // Qaida (children's Arabic reader) screens
-    taggedComposable<Route.LearnToPray>(ScreenTags.LearnToPray) {
+    taggedComposable<Route.LearnToPray>(ScreenTags.LearnToPray) { backStackEntry ->
         com.arshadshah.nimaz.presentation.screens.learnpray.LearnToPrayScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onOpenReference = { target -> navController.navigate(target.toRoute()) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenReference = { target -> navController.navigateFrom(backStackEntry, target.toRoute()) },
         )
     }
-    taggedComposable<Route.QaidaHome>(ScreenTags.QaidaHome) {
+    taggedComposable<Route.QaidaHome>(ScreenTags.QaidaHome) { backStackEntry ->
         QaidaHomeScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onOpenLesson = { lessonId -> navController.navigate(Route.QaidaReader(lessonId)) },
-            onOpenLetters = { navController.navigate(Route.QaidaLetters) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenLesson = { lessonId -> navController.navigateFrom(backStackEntry, Route.QaidaReader(lessonId)) },
+            onOpenLetters = { navController.navigateFrom(backStackEntry, Route.QaidaLetters) },
         )
     }
 
@@ -68,31 +70,31 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.QaidaReader>()
         QaidaReaderScreen(
             lessonId = args.lessonId,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             // The next lesson replaces this one, so back still returns to the journey.
             onOpenLesson = { next ->
-                navController.navigate(Route.QaidaReader(next)) {
+                navController.navigateFrom(backStackEntry, Route.QaidaReader(next)) {
                     popUpTo<Route.QaidaReader> { inclusive = true }
                 }
             },
         )
     }
 
-    taggedComposable<Route.QaidaLetters>(ScreenTags.QaidaLetters) {
+    taggedComposable<Route.QaidaLetters>(ScreenTags.QaidaLetters) { backStackEntry ->
         QaidaLettersScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
         )
     }
 
     // Hadith screens
-    taggedComposable<Route.HadithHome>(ScreenTags.HadithHome) {
+    taggedComposable<Route.HadithHome>(ScreenTags.HadithHome) { backStackEntry ->
         AdaptiveHadithScreen(
-            onNavigate = { navController.navigate(it) },
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSearch = { navController.navigate(Route.HadithSearch) },
-            onNavigateToBookmarks = { navController.navigate(Route.HadithBookmarks) },
+            onNavigate = { navController.navigateFrom(backStackEntry, it) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSearch = { navController.navigateFrom(backStackEntry, Route.HadithSearch) },
+            onNavigateToBookmarks = { navController.navigateFrom(backStackEntry, Route.HadithBookmarks) },
             onNavigateToGrade = { grade ->
-                navController.navigate(Route.HadithByGrade(grade.name))
+                navController.navigateFrom(backStackEntry, Route.HadithByGrade(grade.name))
             },
         )
     }
@@ -101,9 +103,9 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.HadithBook>()
         HadithChaptersScreen(
             bookId = args.bookId,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToChapter = { bookId, chapterId ->
-                navController.navigate(Route.HadithChapter(bookId, chapterId))
+                navController.navigateFrom(backStackEntry, Route.HadithChapter(bookId, chapterId))
             }
         )
     }
@@ -112,8 +114,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.HadithChapter>()
         HadithReaderScreen(
             target = HadithReaderTarget.Chapter(args.chapterId),
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.HadithSettings) }
         )
     }
 
@@ -121,8 +123,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.HadithReader>()
         HadithReaderScreen(
             target = HadithReaderTarget.ById(args.hadithId),
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.HadithSettings) }
         )
     }
 
@@ -130,8 +132,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.HadithByNumber>()
         HadithReaderScreen(
             target = HadithReaderTarget.ByNumber(args.bookId, args.hadithNumber),
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.HadithSettings) }
         )
     }
 
@@ -142,19 +144,19 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
             target = HadithGrade.entries.firstOrNull { it.name == args.grade }
                 ?.let(HadithReaderTarget::ByGrade)
                 ?: HadithReaderTarget.ById(""),
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.HadithSettings) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.HadithSettings) }
         )
     }
 
     // Dua screens
-    taggedComposable<Route.DuaHome>(ScreenTags.DuaHome) {
+    taggedComposable<Route.DuaHome>(ScreenTags.DuaHome) { backStackEntry ->
         AdaptiveDuaScreen(
             // In-app, so a tab (the dua reader's "Open" Tasbih) switches tabs and keeps the bar.
-            onNavigate = { navController.navigateInApp(it) },
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToBookmarks = { navController.navigate(Route.AllBookmarks) },
-            onNavigateToSearch = { navController.navigate(Route.DuaSearch) },
+            onNavigate = { navController.navigateInAppFrom(backStackEntry, it) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToBookmarks = { navController.navigateFrom(backStackEntry, Route.AllBookmarks) },
+            onNavigateToSearch = { navController.navigateFrom(backStackEntry, Route.DuaSearch) },
         )
     }
 
@@ -162,12 +164,12 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.DuaCategory>()
         DuaCategoryScreen(
             categoryId = args.categoryId,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
             onNavigateToOccasion = { occasion ->
-                navController.navigate(Route.DuaOccasion(occasion.name))
+                navController.navigateFrom(backStackEntry, Route.DuaOccasion(occasion.name))
             }
         )
     }
@@ -177,9 +179,9 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         DuaOccasionScreen(
             occasion = DuaOccasion.entries.firstOrNull { it.name == args.occasion }
                 ?: DuaOccasion.GENERAL,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
         )
     }
@@ -188,20 +190,20 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.DuaReader>()
         DuaReaderScreen(
             duaId = args.duaId,
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.DuaSettings) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.DuaSettings) },
             onOpenTasbih = { navController.navigateToTab(Route.Tasbih) },
         )
     }
 
-    taggedComposable<Route.DuaFavorites>(ScreenTags.DuaFavorites) {
+    taggedComposable<Route.DuaFavorites>(ScreenTags.DuaFavorites) { backStackEntry ->
         DuasCollectionScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToCategory = { categoryId ->
-                navController.navigate(Route.DuaCategory(categoryId))
+                navController.navigateFrom(backStackEntry, Route.DuaCategory(categoryId))
             },
-            onNavigateToBookmarks = { navController.navigate(Route.AllBookmarks) },
-            onNavigateToSearch = { navController.navigate(Route.DuaSearch) }
+            onNavigateToBookmarks = { navController.navigateFrom(backStackEntry, Route.AllBookmarks) },
+            onNavigateToSearch = { navController.navigateFrom(backStackEntry, Route.DuaSearch) }
         )
     }
 
@@ -209,22 +211,22 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
     taggedComposable<Route.Names>(ScreenTags.Names) { backStackEntry ->
         val args = backStackEntry.toRoute<Route.Names>()
         AdaptiveNamesScreen(
-            onNavigate = { navController.navigate(it) },
+            onNavigate = { navController.navigateFrom(backStackEntry, it) },
             initialTab = NamesTab.fromOrdinal(args.tab),
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
         )
     }
 
-    taggedComposable<Route.Favourites>(ScreenTags.Favourites) {
+    taggedComposable<Route.Favourites>(ScreenTags.Favourites) { backStackEntry ->
         FavouritesScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToAsmaUlHusna = {
-                navController.navigate(Route.AsmaUlHusnaDetail(it))
+                navController.navigateFrom(backStackEntry, Route.AsmaUlHusnaDetail(it))
             },
             onNavigateToAsmaUnNabi = {
-                navController.navigate(Route.AsmaUnNabiDetail(it))
+                navController.navigateFrom(backStackEntry, Route.AsmaUnNabiDetail(it))
             },
-            onNavigateToProphet = { navController.navigate(Route.ProphetDetail(it)) },
+            onNavigateToProphet = { navController.navigateFrom(backStackEntry, Route.ProphetDetail(it)) },
         )
     }
 
@@ -232,8 +234,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.AsmaUlHusnaDetail>()
         AsmaUlHusnaDetailScreen(
             nameId = args.nameId,
-            onNavigateBack = { navController.popBackStack() },
-            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenVerse = { surah, ayah -> navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah)) },
         )
     }
 
@@ -241,7 +243,7 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.AsmaUnNabiDetail>()
         AsmaUnNabiDetailScreen(
             nameId = args.nameId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
@@ -249,8 +251,8 @@ fun NavGraphBuilder.contentGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.ProphetDetail>()
         ProphetDetailScreen(
             prophetId = args.prophetId,
-            onNavigateBack = { navController.popBackStack() },
-            onOpenVerse = { surah, ayah -> navController.navigate(Route.QuranReader(surah, ayah)) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenVerse = { surah, ayah -> navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah)) },
         )
     }
 }

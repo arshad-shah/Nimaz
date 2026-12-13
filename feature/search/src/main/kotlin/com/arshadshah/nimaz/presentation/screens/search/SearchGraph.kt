@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.search
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
@@ -28,24 +30,24 @@ import com.arshadshah.nimaz.presentation.viewmodel.search.SearchFilter
  * enforces.
  */
 fun NavGraphBuilder.searchGraph(navController: NavController) {
-    taggedComposable<Route.QuranSearch>(ScreenTags.QuranSearch) {
+    taggedComposable<Route.QuranSearch>(ScreenTags.QuranSearch) { backStackEntry ->
         SearchScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             initialFilter = SearchFilter.QURAN,
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToSurah = { surah ->
-                navController.navigate(Route.QuranReader(surah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah))
             },
             onNavigateToHadith = { bookId, hadithId ->
-                navController.navigate(Route.HadithReader(hadithId))
+                navController.navigateFrom(backStackEntry, Route.HadithReader(hadithId))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
             onNavigateToName = { catalog, id ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     when (catalog) {
                         NameCatalog.ASMA_UL_HUSNA -> Route.AsmaUlHusnaDetail(id)
                         NameCatalog.ASMA_UN_NABI -> Route.AsmaUnNabiDetail(id)
@@ -56,24 +58,24 @@ fun NavGraphBuilder.searchGraph(navController: NavController) {
         )
     }
 
-    taggedComposable<Route.HadithSearch>(ScreenTags.HadithSearch) {
+    taggedComposable<Route.HadithSearch>(ScreenTags.HadithSearch) { backStackEntry ->
         SearchScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             initialFilter = SearchFilter.HADITH,
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToSurah = { surah ->
-                navController.navigate(Route.QuranReader(surah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah))
             },
             onNavigateToHadith = { bookId, hadithId ->
-                navController.navigate(Route.HadithReader(hadithId))
+                navController.navigateFrom(backStackEntry, Route.HadithReader(hadithId))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
             onNavigateToName = { catalog, id ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     when (catalog) {
                         NameCatalog.ASMA_UL_HUSNA -> Route.AsmaUlHusnaDetail(id)
                         NameCatalog.ASMA_UN_NABI -> Route.AsmaUnNabiDetail(id)
@@ -84,23 +86,23 @@ fun NavGraphBuilder.searchGraph(navController: NavController) {
         )
     }
 
-    taggedComposable<Route.DuaSearch>(ScreenTags.DuaSearch) {
+    taggedComposable<Route.DuaSearch>(ScreenTags.DuaSearch) { backStackEntry ->
         SearchScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToSurah = { surah ->
-                navController.navigate(Route.QuranReader(surah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah))
             },
             onNavigateToHadith = { bookId, hadithId ->
-                navController.navigate(Route.HadithReader(hadithId))
+                navController.navigateFrom(backStackEntry, Route.HadithReader(hadithId))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
             onNavigateToName = { catalog, id ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     when (catalog) {
                         NameCatalog.ASMA_UL_HUSNA -> Route.AsmaUlHusnaDetail(id)
                         NameCatalog.ASMA_UN_NABI -> Route.AsmaUnNabiDetail(id)
@@ -113,24 +115,24 @@ fun NavGraphBuilder.searchGraph(navController: NavController) {
     }
 
     // Global Search
-    taggedComposable<Route.GlobalSearch>(ScreenTags.GlobalSearch) {
+    taggedComposable<Route.GlobalSearch>(ScreenTags.GlobalSearch) { backStackEntry ->
         SearchScreen(
             enableAsk = true,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToQuranAyah = { surah, ayah ->
-                navController.navigate(Route.QuranReader(surah, ayah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah))
             },
             onNavigateToSurah = { surah ->
-                navController.navigate(Route.QuranReader(surah))
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah))
             },
             onNavigateToHadith = { bookId, hadithId ->
-                navController.navigate(Route.HadithReader(hadithId))
+                navController.navigateFrom(backStackEntry, Route.HadithReader(hadithId))
             },
             onNavigateToDua = { duaId ->
-                navController.navigate(Route.DuaReader(duaId))
+                navController.navigateFrom(backStackEntry, Route.DuaReader(duaId))
             },
             onNavigateToName = { catalog, id ->
-                navController.navigate(
+                navController.navigateFrom(backStackEntry, 
                     when (catalog) {
                         NameCatalog.ASMA_UL_HUSNA -> Route.AsmaUlHusnaDetail(id)
                         NameCatalog.ASMA_UN_NABI -> Route.AsmaUnNabiDetail(id)
@@ -138,8 +140,8 @@ fun NavGraphBuilder.searchGraph(navController: NavController) {
                     }
                 )
             },
-            onNavigateToSearchSettings = { navController.navigate(Route.SearchSettings) },
-            onNavigateToProof = { target -> navController.navigate(target.toRoute()) }
+            onNavigateToSearchSettings = { navController.navigateFrom(backStackEntry, Route.SearchSettings) },
+            onNavigateToProof = { target -> navController.navigateFrom(backStackEntry, target.toRoute()) }
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.arshadshah.nimaz.core.navigation.Route
@@ -26,42 +28,42 @@ import com.arshadshah.nimaz.presentation.screens.worship.NightWorshipScreen
  * enforces.
  */
 fun NavGraphBuilder.prayerGraph(navController: NavController) {
-    taggedComposable<Route.QiblaNav>(ScreenTags.QiblaNav) {
+    taggedComposable<Route.QiblaNav>(ScreenTags.QiblaNav) { backStackEntry ->
         QiblaScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onOpenLocation = { navController.navigate(Route.SettingsLocation) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
     }
 
     // Prayer screens
-    taggedComposable<Route.PrayerTimes>(ScreenTags.PrayerTimes) {
+    taggedComposable<Route.PrayerTimes>(ScreenTags.PrayerTimes) { backStackEntry ->
         PrayerTimesScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSettings = { navController.navigate(Route.SettingsPrayerCalculation) },
-            onNavigateToLocation = { navController.navigate(Route.SettingsLocation) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.SettingsPrayerCalculation) },
+            onNavigateToLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
     }
 
-    taggedComposable<Route.MonthlyPrayerTimes>(ScreenTags.MonthlyPrayerTimes) {
+    taggedComposable<Route.MonthlyPrayerTimes>(ScreenTags.MonthlyPrayerTimes) { backStackEntry ->
         MonthlyPrayerTimesScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.NightWorship>(ScreenTags.NightWorship) {
+    taggedComposable<Route.NightWorship>(ScreenTags.NightWorship) { backStackEntry ->
         NightWorshipScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onOpenSurah = { surah: Int -> navController.navigate(Route.QuranReader(surah)) },
-            onOpenDuaCategory = { id: String -> navController.navigate(Route.DuaCategory(id)) },
-            onOpenHadith = { id: String -> navController.navigate(Route.HadithReader(id)) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenSurah = { surah: Int -> navController.navigateFrom(backStackEntry, Route.QuranReader(surah)) },
+            onOpenDuaCategory = { id: String -> navController.navigateFrom(backStackEntry, Route.DuaCategory(id)) },
+            onOpenHadith = { id: String -> navController.navigateFrom(backStackEntry, Route.HadithReader(id)) },
         )
     }
 
     // Qibla
-    taggedComposable<Route.Qibla>(ScreenTags.Qibla) {
+    taggedComposable<Route.Qibla>(ScreenTags.Qibla) { backStackEntry ->
         QiblaScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onOpenLocation = { navController.navigate(Route.SettingsLocation) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onOpenLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
     }
 }
