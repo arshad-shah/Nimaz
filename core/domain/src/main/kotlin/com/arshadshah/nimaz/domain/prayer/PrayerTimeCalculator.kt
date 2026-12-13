@@ -3,18 +3,13 @@ package com.arshadshah.nimaz.domain.prayer
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
-import com.arshadshah.nimaz.domain.model.Location
 import com.arshadshah.nimaz.domain.model.PrayerTime
-import com.arshadshah.nimaz.domain.model.PrayerTimes
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.batoulapps.adhan2.CalculationParameters
 import com.batoulapps.adhan2.Coordinates
 import com.batoulapps.adhan2.Madhab
 import com.batoulapps.adhan2.data.DateComponents
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDateTime
 import java.time.LocalDate
-import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Instant
@@ -22,7 +17,6 @@ import com.batoulapps.adhan2.CalculationMethod as AdhanMethod
 import com.batoulapps.adhan2.HighLatitudeRule as AdhanHighLatitudeRule
 import com.batoulapps.adhan2.PrayerTimes as AdhanPrayerTimes
 import com.batoulapps.adhan2.SunnahTimes as AdhanSunnahTimes
-import kotlinx.datetime.toLocalDateTime as toKotlinLocalDateTime
 
 /** Sunnah night instants (adhan2), UTC [Instant]s in the same units as [PrayerTime.time]. */
 data class SunnahTimeInstants(
@@ -49,23 +43,7 @@ class PrayerTimeCalculator @Inject constructor() {
         val coordinates = Coordinates(latitude, longitude)
         val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
 
-        val method = adhanMethodFor(calculationMethod)
-
-        var parameters = method.parameters.copy(
-            madhab = when (asrCalculation) {
-                AsrCalculation.STANDARD -> Madhab.SHAFI
-                AsrCalculation.HANAFI -> Madhab.HANAFI
-            }
-        )
-
-        highLatitudeRule?.let { rule ->
-            val adhanRule = when (rule) {
-                HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> AdhanHighLatitudeRule.MIDDLE_OF_THE_NIGHT
-                HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> AdhanHighLatitudeRule.SEVENTH_OF_THE_NIGHT
-                HighLatitudeRule.TWILIGHT_ANGLE -> AdhanHighLatitudeRule.TWILIGHT_ANGLE
-            }
-            parameters = parameters.copy(highLatitudeRule = adhanRule)
-        }
+        val parameters = buildParameters(calculationMethod, asrCalculation, highLatitudeRule)
 
         val adhanTimes = AdhanPrayerTimes(coordinates, dateComponents, parameters)
 
@@ -117,91 +95,10 @@ class PrayerTimeCalculator @Inject constructor() {
         asrCalculation: AsrCalculation,
         highLatitudeRule: HighLatitudeRule?
     ): CalculationParameters {
-        var parameters = adhanMethodFor(calculationMethod).parameters.copy(
-            madhab = when (asrCalculation) {
-                AsrCalculation.STANDARD -> Madhab.SHAFI
-                AsrCalculation.HANAFI -> Madhab.HANAFI
-            }
+        val parameters = adhanMethodFor(calculationMethod).parameters.copy(
+            madhab = asrCalculation.toMadhab()
         )
-        highLatitudeRule?.let { rule ->
-            parameters = parameters.copy(
-                highLatitudeRule = when (rule) {
-                    HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> AdhanHighLatitudeRule.MIDDLE_OF_THE_NIGHT
-                    HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> AdhanHighLatitudeRule.SEVENTH_OF_THE_NIGHT
-                    HighLatitudeRule.TWILIGHT_ANGLE -> AdhanHighLatitudeRule.TWILIGHT_ANGLE
-                }
-            )
-        }
-        return parameters
-    }
-
-    fun calculatePrayerTimes(
-        date: LocalDate,
-        location: Location
-    ): PrayerTimes {
-        val coordinates = Coordinates(location.latitude, location.longitude)
-        val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
-        val parameters = getCalculationParameters(location)
-
-        val adhanTimes = AdhanPrayerTimes(coordinates, dateComponents, parameters)
-        val timeZone = TimeZone.of(location.timezone)
-
-        return PrayerTimes(
-            fajr = adhanTimes.fajr.toJavaLocalDateTime(timeZone),
-            sunrise = adhanTimes.sunrise.toJavaLocalDateTime(timeZone),
-            dhuhr = adhanTimes.dhuhr.toJavaLocalDateTime(timeZone),
-            asr = adhanTimes.asr.toJavaLocalDateTime(timeZone),
-            maghrib = adhanTimes.maghrib.toJavaLocalDateTime(timeZone),
-            isha = adhanTimes.isha.toJavaLocalDateTime(timeZone),
-            date = date,
-            location = location
-        )
-    }
-
-    fun calculatePrayerTimesForRange(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        location: Location
-    ): List<PrayerTimes> {
-        val result = mutableListOf<PrayerTimes>()
-        var currentDate = startDate
-
-        while (!currentDate.isAfter(endDate)) {
-            result.add(calculatePrayerTimes(currentDate, location))
-            currentDate = currentDate.plusDays(1)
-        }
-
-        return result
-    }
-
-    private fun getCalculationParameters(location: Location): CalculationParameters {
-        val method = adhanMethodFor(location.calculationMethod)
-
-        val parameters = method.parameters.copy(
-            madhab = when (location.asrCalculation) {
-                AsrCalculation.STANDARD -> Madhab.SHAFI
-                AsrCalculation.HANAFI -> Madhab.HANAFI
-            }
-        )
-
-        // Apply high latitude rule if set
-        val highLatRule = location.highLatitudeRule?.let {
-            when (it) {
-                HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> AdhanHighLatitudeRule.MIDDLE_OF_THE_NIGHT
-                HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> AdhanHighLatitudeRule.SEVENTH_OF_THE_NIGHT
-                HighLatitudeRule.TWILIGHT_ANGLE -> AdhanHighLatitudeRule.TWILIGHT_ANGLE
-            }
-        }
-
-        return if (highLatRule != null) {
-            parameters.copy(highLatitudeRule = highLatRule)
-        } else {
-            parameters
-        }
-    }
-
-    private fun Instant.toJavaLocalDateTime(timeZone: TimeZone): LocalDateTime {
-        return this.toKotlinLocalDateTime(timeZone).toJavaLocalDateTime()
+        return highLatitudeRule?.let { parameters.copy(highLatitudeRule = it.toAdhan()) } ?: parameters
     }
 }
 
@@ -220,7 +117,13 @@ internal fun adhanMethodFor(method: CalculationMethod): AdhanMethod = when (meth
     CalculationMethod.TURKEY -> AdhanMethod.TURKEY
 }
 
-/** Our [HighLatitudeRule] as adhan2's. */
+/** Our [AsrCalculation] as adhan2's madhab: the one place the mapping is written (#730). */
+internal fun AsrCalculation.toMadhab(): Madhab = when (this) {
+    AsrCalculation.STANDARD -> Madhab.SHAFI
+    AsrCalculation.HANAFI -> Madhab.HANAFI
+}
+
+/** Our [HighLatitudeRule] as adhan2's: the one place the mapping is written (#730). */
 internal fun HighLatitudeRule.toAdhan(): AdhanHighLatitudeRule = when (this) {
     HighLatitudeRule.MIDDLE_OF_THE_NIGHT -> AdhanHighLatitudeRule.MIDDLE_OF_THE_NIGHT
     HighLatitudeRule.SEVENTH_OF_THE_NIGHT -> AdhanHighLatitudeRule.SEVENTH_OF_THE_NIGHT

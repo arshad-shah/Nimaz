@@ -147,10 +147,6 @@ class PrayerRepositoryImpl @Inject constructor(
             }
         }
 
-    override fun getPrayerTimesForDate(date: LocalDate, location: Location): PrayerTimes {
-        return prayerTimeCalculator.calculatePrayerTimes(date, location)
-    }
-
     override fun getPrayerTimesForDate(
         date: LocalDate,
         settings: PrayerCalculationSettings,

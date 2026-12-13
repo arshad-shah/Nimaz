@@ -3,7 +3,6 @@ package com.arshadshah.nimaz.domain.prayer
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
-import com.arshadshah.nimaz.domain.model.Location
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.google.common.truth.Truth.assertThat
 import kotlinx.datetime.TimeZone
@@ -193,68 +192,6 @@ class PrayerTimeCalculatorTest {
         assertThat(baseDhuhr).isEqualTo(adjustedDhuhr)
     }
 
-    // ── calculatePrayerTimes (Location-based) ───────────────────────
-
-    @Test
-    fun `calculatePrayerTimes returns valid PrayerTimes object`() {
-        val location = createDublinLocation()
-
-        val prayerTimes = calculator.calculatePrayerTimes(testDate, location)
-        assertThat(prayerTimes.date).isEqualTo(testDate)
-        assertThat(prayerTimes.location).isEqualTo(location)
-        assertThat(prayerTimes.fajr).isNotNull()
-        assertThat(prayerTimes.sunrise).isNotNull()
-        assertThat(prayerTimes.dhuhr).isNotNull()
-        assertThat(prayerTimes.asr).isNotNull()
-        assertThat(prayerTimes.maghrib).isNotNull()
-        assertThat(prayerTimes.isha).isNotNull()
-    }
-
-    @Test
-    fun `calculatePrayerTimes times are in chronological order`() {
-        val location = Location(
-            id = 1, name = "Makkah",
-            latitude = makkahLat, longitude = makkahLng,
-            timezone = "Asia/Riyadh",
-            country = "Saudi Arabia", city = "Makkah",
-            isCurrentLocation = false, isFavorite = false,
-            calculationMethod = CalculationMethod.UMM_AL_QURA,
-            asrCalculation = AsrCalculation.STANDARD,
-            highLatitudeRule = null, fajrAngle = null, ishaAngle = null
-        )
-
-        val pt = calculator.calculatePrayerTimes(testDate, location)
-        assertThat(pt.fajr).isLessThan(pt.sunrise)
-        assertThat(pt.sunrise).isLessThan(pt.dhuhr)
-        assertThat(pt.dhuhr).isLessThan(pt.asr)
-        assertThat(pt.asr).isLessThan(pt.maghrib)
-        assertThat(pt.maghrib).isLessThan(pt.isha)
-    }
-
-    // ── calculatePrayerTimesForRange ────────────────────────────────
-
-    @Test
-    fun `calculatePrayerTimesForRange returns one entry per day`() {
-        val location = createDublinLocation()
-
-        val start = LocalDate.of(2025, 3, 1)
-        val end = LocalDate.of(2025, 3, 7)
-        val range = calculator.calculatePrayerTimesForRange(start, end, location)
-
-        assertThat(range).hasSize(7)
-        assertThat(range.first().date).isEqualTo(start)
-        assertThat(range.last().date).isEqualTo(end)
-    }
-
-    @Test
-    fun `calculatePrayerTimesForRange single day returns one entry`() {
-        val location = createDublinLocation()
-
-        val date = LocalDate.of(2025, 3, 1)
-        val range = calculator.calculatePrayerTimesForRange(date, date, location)
-        assertThat(range).hasSize(1)
-    }
-
     // ── Winter vs Summer ────────────────────────────────────────────
 
     @Test
@@ -306,17 +243,4 @@ class PrayerTimeCalculatorTest {
             times.forEach { assertThat(it.time).isNotNull() }
         }
     }
-
-    // ── Helper ──────────────────────────────────────────────────────
-
-    private fun createDublinLocation() = Location(
-        id = 1, name = "Dublin",
-        latitude = dublinLat, longitude = dublinLng,
-        timezone = "Europe/Dublin",
-        country = "Ireland", city = "Dublin",
-        isCurrentLocation = true, isFavorite = false,
-        calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
-        asrCalculation = AsrCalculation.STANDARD,
-        highLatitudeRule = null, fajrAngle = null, ishaAngle = null
-    )
 }
