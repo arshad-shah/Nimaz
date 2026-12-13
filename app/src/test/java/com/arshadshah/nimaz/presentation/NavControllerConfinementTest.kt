@@ -65,7 +65,8 @@ class NavControllerConfinementTest {
 
         /**
          * The one helper file allowed to name the controller besides the graphs:
-         * `core/navigation/TopLevelNavigation.kt` — `navigateToTab`, `navigateInApp` and
+         * `core/navigation/TopLevelNavigation.kt` — `navigateToTab`, `navigateInApp`,
+         * the double-tap guards `navigateFrom`/`popBackStackFrom`/`navigateInAppFrom` (#706) and
          * `navigateFromOutside`, the rule that a link to a tab (or a tab's duplicate) switches
          * tabs instead of hiding the bottom bar. It is navigation wiring called only *from* the
          * graphs and `NavGraph.kt`, and a rule every graph must apply the same way belongs in
