@@ -1,9 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.tasbih
 
+import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
+import com.arshadshah.nimaz.presentation.components.organisms.NimazSwipeActions
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
 import androidx.compose.foundation.background
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
@@ -35,11 +34,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -410,7 +405,6 @@ fun ChooseDhikrContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeableDhikrRow(
     preset: TasbihPreset,
@@ -427,55 +421,19 @@ private fun SwipeableDhikrRow(
         DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, level = level)
         return
     }
-    // Swipe is not the only way to delete (U17): TalkBack cannot swipe a row, so Delete is also
-    // the row's accessibility action, behind the same confirmation.
-    val deleteLabel = stringResource(R.string.delete)
-    val deleteAction = Modifier.semantics {
-        customActions = listOf(
-            CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true }
-        )
-    }
-    // Custom presets: swipe end→start to delete (with confirmation).
-    // Pass the confirmValueChange lambda into the state so we can intercept
-    // attempts to dismiss (EndToStart) and trigger the confirmation dialog
-    // without automatically completing the dismiss.
-    val dismissState = rememberSwipeToDismissBoxState(
-        initialValue = SwipeToDismissBoxValue.Settled,
-        positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
-    )
-
-    // Observe state changes and intercept an EndToStart target by showing the
-    // confirmation dialog. We immediately reset the state so the item isn't
-    // automatically dismissed; the dialog's confirm action will perform deletion.
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            onRequestDelete()
-            // Reset the state back to settled so the row remains visible.
-            // reset() is a suspend function on the state.
-            dismissState.reset()
-        }
-    }
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer, NimazChoiceDefaults.Shape)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                NimazIcon(
-                    Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.delete),
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        }
+    // A custom preset is the user's own, so it gets the same swipe tray as every saved item:
+    // Edit and Delete revealed under the row, and TalkBack custom actions for free (U17). Delete
+    // has no Undo here (the preset row is gone), so it keeps its confirmation, and a long swipe
+    // only opens the tray rather than deleting.
+    NimazSwipeActions(
+        actions = listOf(
+            NimazMenuAction(stringResource(R.string.tasbih_edit_preset), Icons.Default.Edit, onEdit),
+            NimazMenuAction(stringResource(R.string.delete), Icons.Default.Delete, onRequestDelete, destructive = true),
+        ),
+        allowFullSwipe = false,
+        shape = NimazChoiceDefaults.Shape,
     ) {
-        DhikrRow(preset, selected, isFavorite, onClick, onToggleFavorite, onEdit, deleteAction, level)
+        DhikrRow(preset, selected, isFavorite, closeOr(onClick), onToggleFavorite, level = level)
     }
 }
 
@@ -505,8 +463,6 @@ private fun DhikrRow(
     isFavorite: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    /** Non-null only for a custom preset — the default adhkar are not the user's to change. */
-    onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     level: NimazCardLevel = NimazCardLevel.BASE,
 ) {
@@ -529,14 +485,6 @@ private fun DhikrRow(
             }
         },
         trailing = {
-            if (onEdit != null) {
-                NimazIconButton(
-                    icon = Icons.Default.Edit,
-                    onClick = onEdit,
-                    contentDescription = stringResource(R.string.tasbih_edit_preset),
-                    size = NimazIconButtonSize.SMALL,
-                )
-            }
             NimazIconButton(
                 icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                 onClick = onToggleFavorite,

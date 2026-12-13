@@ -182,5 +182,4 @@ object NimazPalette {
 
     // ── Onboarding illustration backdrop (deep teal) ──────────────────────────
     val OnboardingBgTop = Color(0xFF061A1C)
-    val OnboardingBgBottom = Color(0xFF0A2A2A)
 }

@@ -23,9 +23,6 @@ import org.robolectric.annotation.Config
  * filter row, a softer rectangle inside a card. It is the sort of parameter that gets read into a
  * local and then not passed on, and the result is a chip that ignores the shape it was given while
  * every test that never sets one stays green.
- *
- * `NimazChipStyle` is exercised for the same reason: it is a public part of the vocabulary and
- * nothing else composes every entry of it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h2200dp")
@@ -72,11 +69,4 @@ class ChipShapeOptionsTest {
         }
     }
 
-    @Test
-    fun `every declared chip style is a distinct part of the vocabulary`() {
-        // Public enum, no other test composes it. Two entries collapsing into one would leave a
-        // style name in the API that no longer means anything.
-        com.google.common.truth.Truth.assertThat(NimazChipStyle.entries.map { it.name }.toSet())
-            .hasSize(NimazChipStyle.entries.size)
-    }
 }

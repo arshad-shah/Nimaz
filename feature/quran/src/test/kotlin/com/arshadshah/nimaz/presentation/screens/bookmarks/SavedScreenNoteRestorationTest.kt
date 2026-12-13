@@ -83,12 +83,8 @@ class SavedScreenNoteRestorationTest {
             }
         }
 
-        // The card's overflow, not the app bar's — both are "More options".
-        composeRule.onNode(
-            hasContentDescription(str(R.string.cd_more_options)) and
-                hasAnyAncestor(hasText(bookmark.title, substring = true))
-        ).performClick()
-        composeRule.onNodeWithText(str(R.string.edit_note)).performClick()
+        // The card's Edit note, from its swipe tray (as TalkBack reaches it).
+        runCardAction(str(R.string.edit_note))
         // The editor's field, not Saved's search box.
         val noteField =
             hasSetTextAction() and !hasContentDescription(str(R.string.bookmarks_search_placeholder))
@@ -99,4 +95,16 @@ class SavedScreenNoteRestorationTest {
         // Was: no editor at all after the restore — the reflection was gone without a prompt.
         composeRule.onNode(noteField).assertTextContains("Recite before sleeping")
     }
+
+    private fun runCardAction(label: String) {
+        val matcher = androidx.compose.ui.test.SemanticsMatcher("has custom action $label") { node ->
+            node.config.getOrElse(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { emptyList() }
+                .any { it.label == label }
+        }
+        val actions = composeRule.onNode(matcher).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        composeRule.runOnIdle { actions.single { it.label == label }.action() }
+        composeRule.waitForIdle()
+    }
+
 }

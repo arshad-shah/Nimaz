@@ -34,11 +34,7 @@ object NamesArtColors {
 
 /** Illuminated onboarding artwork (mihrab niche, emblems, calligraphic tints). */
 object OnboardingArtColors {
-    val GoldDeep = Color(0xFFB8860B)
-    val Cream = Color(0xFFF5E6B8)
     val TextSoft = Color(0xFFCFE3DF)
-    val Niche = Color(0xFF0C2F2C)
-    val TealTop = Color(0xFF14463F)
     val Ivory = Color(0xFFF3EBDD)      // primary action + titles over the illustrated pages
     val Champagne = Color(0xFFD9B26A)  // Arabic accent word, page indicator, setup actions
 }

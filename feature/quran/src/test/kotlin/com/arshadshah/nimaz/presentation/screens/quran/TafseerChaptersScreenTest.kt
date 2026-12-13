@@ -200,13 +200,24 @@ class TafseerChaptersScreenTest {
     }
 
     @Test
-    fun `overflow edit delegates to shared note controller`() {
+    fun `the card edit action delegates to shared note controller`() {
         state.value = TafseerChaptersUiState(isLoading = false, notes = listOf(note))
         render()
         composeRule.onNodeWithText(str(R.string.tafseer_tab_notes) + " · 1").performClick()
-        composeRule.onNodeWithContentDescription(str(R.string.cd_more_options)).performClick()
-        composeRule.onNodeWithText(str(R.string.edit_note)).performClick()
+        runCardAction(str(R.string.edit_note))
         io.mockk.verify { viewModel.onEvent(TafseerChaptersEvent.Edit(note)) }
+    }
+
+
+    private fun runCardAction(label: String) {
+        val matcher = androidx.compose.ui.test.SemanticsMatcher("has custom action $label") { node ->
+            node.config.getOrElse(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { emptyList() }
+                .any { it.label == label }
+        }
+        val actions = composeRule.onNode(matcher).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        composeRule.runOnIdle { actions.single { it.label == label }.action() }
+        composeRule.waitForIdle()
     }
 
 }

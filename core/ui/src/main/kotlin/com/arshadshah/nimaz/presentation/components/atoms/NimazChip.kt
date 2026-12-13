@@ -40,16 +40,6 @@ import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
 /**
- * Chip style variants
- */
-enum class NimazChipStyle {
-    ASSIST,
-    FILTER,
-    INPUT,
-    SUGGESTION
-}
-
-/**
  * Chip variant for unified NimazChip function
  */
 enum class NimazChipVariant {

@@ -1108,6 +1108,7 @@
     <string name="tafseer_commentary_range_single">Tafsir tentang %1$d:%2$d</string>
     <string name="tafseer_commentary_range_span">Tafsir tentang %1$d:%2$d-%3$d</string>
     <string name="tafseer_highlight">Sorot</string>
+    <string name="tafseer_edit_highlight">Edit sorotan</string>
     <string name="tafseer_no_notes">Belum ada catatan. Tekan lama tafsir untuk menyorot dan menambahkan catatan.</string>
     <string name="tafseer_read_in_format">Baca dalam %1$s</string>
     <string name="tafseer_no_commentary_format">Tidak ada tafsir %1$s untuk ayat ini</string>

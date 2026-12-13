@@ -1133,6 +1133,7 @@
     <string name="tafseer_commentary_range_single">%1$d:%2$d hakkında tefsir</string>
     <string name="tafseer_commentary_range_span">%1$d:%2$d-%3$d hakkında tefsir</string>
     <string name="tafseer_highlight">Vurgula</string>
+    <string name="tafseer_edit_highlight">Vurgulamayı düzenle</string>
     <string name="tafseer_no_notes">Henüz not yok. Vurgulamak ve not eklemek için yoruma basılı tutun.</string>
     <string name="tafseer_read_in_format">%1$s dilinde oku</string>
     <string name="tafseer_no_commentary_format">Bu ayet için %1$s tefsiri yok</string>

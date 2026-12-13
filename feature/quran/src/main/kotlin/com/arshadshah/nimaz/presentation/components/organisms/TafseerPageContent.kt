@@ -196,6 +196,28 @@ fun TafseerPageContent(
 
 
     val hasSelection = selStart in 0..tafseerFullText.length && selEnd > selStart
+    // The selection in whole-text offsets, and the highlight it lands on, if any.
+    val selectedPage = tafseerPages.getOrNull(safeContentPage)
+    val selectionGlobal = selectedPage?.takeIf { hasSelection }?.let { page ->
+        val s = selStart.coerceIn(0, page.text.length)
+        val e = selEnd.coerceIn(s, page.text.length)
+        (page.globalStartOffset + s) to (page.globalStartOffset + e)
+    }
+    val selectedHighlight = selectionGlobal?.let { (gs, ge) ->
+        highlights.firstOrNull { it.startOffset < ge && it.endOffset > gs }
+    }
+    fun highlightSelection() {
+        val (gs, ge) = selectionGlobal ?: return
+        val existing = selectedHighlight
+        editorTarget = if (existing != null) {
+            val s = existing.startOffset.coerceIn(0, tafseerFullText.length)
+            val e = existing.endOffset.coerceIn(s, tafseerFullText.length)
+            EditorTarget.Existing(existing, tafseerFullText.substring(s, e))
+        } else {
+            EditorTarget.New(gs, ge, tafseerFullText.substring(gs.coerceAtMost(tafseerFullText.length), ge.coerceAtMost(tafseerFullText.length)))
+        }
+        clearSelection()
+    }
     LaunchedEffect(hasSelection) { onSelectionActive(hasSelection) }
 
     val sources = TafseerSource.entries
@@ -394,7 +416,14 @@ fun TafseerPageContent(
         val pageBack = safeContentPage > 0
         val pageOn = safeContentPage < totalContentPages - 1
         val pagePosition = stringResource(R.string.quran_home_page_format, safeContentPage + 1)
-        NimazReaderBottomBar(
+        // While words are selected, the bar *is* the selection's actions. The system menu
+        // appends Highlight after Copy, Select all, Read aloud and every app that handles text,
+        // so on most phones it was last or behind the overflow (#798).
+        if (hasSelection) TafseerSelectionBar(
+            editing = selectedHighlight != null,
+            onHighlight = ::highlightSelection,
+            onCancel = ::clearSelection,
+        ) else NimazReaderBottomBar(
             currentPage = if (byAyah) ayahIndex else safeContentPage,
             pageCount = if (byAyah) ayahCount else totalContentPages,
             onPrev = {
@@ -457,7 +486,7 @@ fun TafseerPageContent(
         NimazBottomSheet(
             onDismissRequest = { editorTarget = null },
             sheetState = sheetState,
-            title = stringResource(R.string.tafseer_highlight),
+            title = stringResource(if (isEditing) R.string.tafseer_edit_highlight else R.string.tafseer_highlight),
             icon = Icons.Outlined.EditNote,
             onClose = { editorTarget = null },
             scrollable = true
@@ -499,6 +528,42 @@ fun TafseerPageContent(
 }
 
 // ── Long-press discoverability hint ───────────────────────────────────────────
+
+/**
+ * The tafseer's bottom bar while words are selected: Highlight (or Edit highlight, when the
+ * selection lands on one) as the primary action, and Cancel to let the selection go.
+ */
+@Composable
+internal fun TafseerSelectionBar(
+    editing: Boolean,
+    onHighlight: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NimazButton(
+            text = stringResource(R.string.cancel),
+            onClick = onCancel,
+            variant = NimazButtonVariant.OUTLINED,
+            type = NimazButtonType.PILL,
+            modifier = Modifier.weight(1f),
+        )
+        NimazButton(
+            text = stringResource(if (editing) R.string.tafseer_edit_highlight else R.string.tafseer_highlight),
+            onClick = onHighlight,
+            variant = NimazButtonVariant.FILLED,
+            type = NimazButtonType.PILL,
+            leadingIcon = Icons.Outlined.EditNote,
+            modifier = Modifier.weight(2f),
+        )
+    }
+}
 
 @Composable
 private fun TafseerHighlightHint() {
