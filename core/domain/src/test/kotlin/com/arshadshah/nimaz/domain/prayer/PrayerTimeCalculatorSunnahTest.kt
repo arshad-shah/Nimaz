@@ -3,7 +3,7 @@ package com.arshadshah.nimaz.domain.prayer
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
-import com.arshadshah.nimaz.domain.model.Location
+import com.arshadshah.nimaz.domain.model.PrayerType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
@@ -19,12 +19,10 @@ import java.time.LocalDate
  * that starts before the middle is not a subtle error, it is a screen telling someone to pray
  * tahajjud at dusk.
  *
- * **A location's own overrides.** `calculatePrayerTimes(date, location)` reads the method, the
- * madhab and the high-latitude rule off the `Location` row rather than from arguments, which is a
- * second copy of the parameter assembly `getPrayerTimes` does from its arguments. Two copies of
- * the same mapping is exactly where one of them gets left behind: the Fast Tracker shipping with
- * the calculator's four defaults instead of the user's settings is the same shape of bug, recorded
- * in `ObservePrayerCalculationSettingsUseCase`'s KDoc.
+ * **Every parameter reaches the times.** The madhab, the method and the high-latitude rule are
+ * each mapped to adhan2's own type in exactly one place (`toMadhab`, `adhanMethodFor`,
+ * `toAdhan`); a mapping left out of the shared builder would compute every day with the
+ * library default and still look plausible (#730).
  */
 class PrayerTimeCalculatorSunnahTest {
 
@@ -37,35 +35,16 @@ class PrayerTimeCalculatorSunnahTest {
 
     private val summer = LocalDate.of(2025, 6, 15)
 
-    private fun location(
+    private fun times(
+        lat: Double = dublinLat,
+        lng: Double = dublinLng,
+        date: LocalDate = summer,
         method: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
         asr: AsrCalculation = AsrCalculation.STANDARD,
         highLatitude: HighLatitudeRule? = null,
-    ) = Location(
-        id = 1,
-        name = "Dublin",
-        latitude = dublinLat,
-        longitude = dublinLng,
-        timezone = "Europe/Dublin",
-        country = "Ireland",
-        city = "Dublin",
-        isCurrentLocation = true,
-        isFavorite = false,
-        calculationMethod = method,
-        asrCalculation = asr,
-        highLatitudeRule = highLatitude,
-        fajrAngle = null,
-        ishaAngle = null,
-    )
-
-    private fun makkah(method: CalculationMethod) = location(method = method).copy(
-        name = "Makkah",
-        latitude = makkahLat,
-        longitude = makkahLng,
-        timezone = "Asia/Riyadh",
-        country = "Saudi Arabia",
-        city = "Makkah",
-    )
+    ): Map<PrayerType, kotlin.time.Instant> = calculator.getPrayerTimes(
+        lat, lng, date, method, asr, highLatitude,
+    ).associate { it.type to it.time }
 
     // ---- The night window ----
 
@@ -130,61 +109,48 @@ class PrayerTimeCalculatorSunnahTest {
         }
     }
 
-    // ---- What a saved location carries into the calculation ----
+    // ---- Every parameter reaches the times ----
 
     @Test
-    fun `a location's madhab reaches Asr`() {
-        val standard = calculator.calculatePrayerTimes(summer, location(asr = AsrCalculation.STANDARD))
-        val hanafi = calculator.calculatePrayerTimes(summer, location(asr = AsrCalculation.HANAFI))
+    fun `the madhab reaches Asr`() {
+        val standard = times(asr = AsrCalculation.STANDARD).getValue(PrayerType.ASR)
+        val hanafi = times(asr = AsrCalculation.HANAFI).getValue(PrayerType.ASR)
 
-        assertThat(hanafi.asr).isGreaterThan(standard.asr)
+        assertThat(hanafi).isGreaterThan(standard)
     }
 
     @Test
-    fun `a location's calculation method reaches Fajr`() {
+    fun `the calculation method reaches Fajr`() {
         // Makkah at the equinox: a moderate latitude, so the 18-degree and 19.5-degree Fajr
         // angles are not both swallowed by a high-latitude fallback.
         val equinox = LocalDate.of(2025, 3, 20)
-        val mwl = calculator.calculatePrayerTimes(
-            equinox, makkah(method = CalculationMethod.MUSLIM_WORLD_LEAGUE),
-        )
-        val egyptian = calculator.calculatePrayerTimes(
-            equinox, makkah(method = CalculationMethod.EGYPTIAN),
-        )
+        val mwl = times(makkahLat, makkahLng, equinox, CalculationMethod.MUSLIM_WORLD_LEAGUE)
+        val egyptian = times(makkahLat, makkahLng, equinox, CalculationMethod.EGYPTIAN)
 
-        assertThat(mwl.fajr).isNotEqualTo(egyptian.fajr)
+        assertThat(mwl.getValue(PrayerType.FAJR)).isNotEqualTo(egyptian.getValue(PrayerType.FAJR))
     }
 
     @Test
-    fun `a location's high latitude rule reaches the times`() {
-        val plain = calculator.calculatePrayerTimes(summer, location(highLatitude = null))
-        val ruled = calculator.calculatePrayerTimes(
-            summer, location(highLatitude = HighLatitudeRule.MIDDLE_OF_THE_NIGHT),
-        )
+    fun `the high latitude rule reaches the times`() {
+        val plain = times(highLatitude = null).getValue(PrayerType.ISHA)
+        val ruled = times(highLatitude = HighLatitudeRule.MIDDLE_OF_THE_NIGHT).getValue(PrayerType.ISHA)
 
-        assertThat(ruled.isha).isNotEqualTo(plain.isha)
+        assertThat(ruled).isNotEqualTo(plain)
     }
 
     @Test
-    fun `every high latitude rule on a location produces an ordered day`() {
+    fun `every high latitude rule produces an ordered day`() {
         HighLatitudeRule.entries.forEach { rule ->
-            val times = calculator.calculatePrayerTimes(summer, location(highLatitude = rule))
-
-            assertThat(times.fajr).isLessThan(times.sunrise)
-            assertThat(times.sunrise).isLessThan(times.dhuhr)
-            assertThat(times.dhuhr).isLessThan(times.asr)
-            assertThat(times.asr).isLessThan(times.maghrib)
-            assertThat(times.maghrib).isLessThan(times.isha)
+            val day = times(highLatitude = rule)
+            assertThat(PrayerType.entries.map { day.getValue(it) }).isInStrictOrder()
         }
     }
 
     @Test
-    fun `every calculation method on a location produces an ordered day`() {
+    fun `every calculation method produces an ordered day`() {
         CalculationMethod.entries.forEach { method ->
-            val times = calculator.calculatePrayerTimes(summer, location(method = method))
-
-            assertThat(times.fajr).isLessThan(times.sunrise)
-            assertThat(times.maghrib).isLessThan(times.isha)
+            val day = times(method = method)
+            assertThat(PrayerType.entries.map { day.getValue(it) }).isInStrictOrder()
         }
     }
 }

@@ -67,10 +67,6 @@ class UpdatePrayerStatusUseCase @Inject constructor(private val repository: Pray
 }
 
 class GetPrayerTimesForDateUseCase @Inject constructor(private val repository: PrayerRepository) {
-    /** A specific saved place — the location browser's question, not "where am I". */
-    operator fun invoke(date: LocalDate, location: Location): PrayerTimes =
-        repository.getPrayerTimesForDate(date, location)
-
     /**
      * The user's own day, under the settings they actually set.
      *
