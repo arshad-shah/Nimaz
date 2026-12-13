@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.tools
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.arshadshah.nimaz.core.navigation.Route
@@ -27,18 +29,18 @@ import com.arshadshah.nimaz.presentation.screens.zakat.ZakatHistoryScreen
  */
 fun NavGraphBuilder.toolsGraph(navController: NavController) {
     // Zakat screens
-    taggedComposable<Route.ZakatCalculator>(ScreenTags.ZakatCalculator) {
+    taggedComposable<Route.ZakatCalculator>(ScreenTags.ZakatCalculator) { backStackEntry ->
         ZakatCalculatorScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToHistory = { navController.navigate(Route.ZakatHistory) },
-            onNavigateToSettings = { navController.navigate(Route.SettingsZakat) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToHistory = { navController.navigateFrom(backStackEntry, Route.ZakatHistory) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.SettingsZakat) }
         )
     }
 
-    taggedComposable<Route.ZakatHistory>(ScreenTags.ZakatHistory) {
+    taggedComposable<Route.ZakatHistory>(ScreenTags.ZakatHistory) { backStackEntry ->
         ZakatHistoryScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToCalculator = { navController.navigate(Route.ZakatCalculator) }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToCalculator = { navController.navigateFrom(backStackEntry, Route.ZakatCalculator) }
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.tracker
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
@@ -40,89 +42,89 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     // `screens/prayer` but drive `viewmodel/tracker`, and by the axis this migration follows —
     // a screen belongs to the module owning the ViewModel it drives — they are tracking surfaces,
     // not prayer-time ones. Prayer *times* (calculation, adhan, qibla) stay behind for PR 20.
-    taggedComposable<Route.PrayerTracker>(ScreenTags.PrayerTracker) {
+    taggedComposable<Route.PrayerTracker>(ScreenTags.PrayerTracker) { backStackEntry ->
         PrayerTrackerScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToStats = { navController.navigate(Route.PrayerStats) },
-            onNavigateToQada = { navController.navigate(Route.QadaPrayers) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToStats = { navController.navigateFrom(backStackEntry, Route.PrayerStats) },
+            onNavigateToQada = { navController.navigateFrom(backStackEntry, Route.QadaPrayers) },
         )
     }
 
-    taggedComposable<Route.PrayerStats>(ScreenTags.PrayerStats) {
-        PrayerStatsScreen(onNavigateBack = { navController.popBackStack() })
+    taggedComposable<Route.PrayerStats>(ScreenTags.PrayerStats) { backStackEntry ->
+        PrayerStatsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
-    taggedComposable<Route.QadaPrayers>(ScreenTags.QadaPrayers) {
-        QadaPrayersScreen(onNavigateBack = { navController.popBackStack() })
+    taggedComposable<Route.QadaPrayers>(ScreenTags.QadaPrayers) { backStackEntry ->
+        QadaPrayersScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
-    taggedComposable<Route.Tasbih>(ScreenTags.Tasbih) {
+    taggedComposable<Route.Tasbih>(ScreenTags.Tasbih) { backStackEntry ->
         TasbihScreen(
-            onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
-            onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
-            onNavigateToSettings = { navController.navigate(Route.Settings) }
+            onNavigateToHistory = { navController.navigateFrom(backStackEntry, Route.TasbihHistory) },
+            onEditPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset(it)) },
+            onNavigateToAddPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset()) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.Settings) }
         )
     }
 
     // Fasting screens
-    taggedComposable<Route.FastingHome>(ScreenTags.FastingHome) {
+    taggedComposable<Route.FastingHome>(ScreenTags.FastingHome) { backStackEntry ->
         FastTrackerScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToCalendar = { navController.navigate(Route.IslamicCalendar) },
-            onNavigateToMakeup = { navController.navigate(Route.MakeupFasts) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
+            onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
         )
     }
 
-    taggedComposable<Route.FastingTracker>(ScreenTags.FastingTracker) {
+    taggedComposable<Route.FastingTracker>(ScreenTags.FastingTracker) { backStackEntry ->
         FastTrackerScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToCalendar = { navController.navigate(Route.IslamicCalendar) },
-            onNavigateToMakeup = { navController.navigate(Route.MakeupFasts) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
+            onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
         )
     }
 
-    taggedComposable<Route.FastingStats>(ScreenTags.FastingStats) {
+    taggedComposable<Route.FastingStats>(ScreenTags.FastingStats) { backStackEntry ->
         FastTrackerScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToCalendar = { navController.navigate(Route.IslamicCalendar) },
-            onNavigateToMakeup = { navController.navigate(Route.MakeupFasts) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
+            onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
         )
     }
 
-    taggedComposable<Route.MakeupFasts>(ScreenTags.MakeupFasts) {
+    taggedComposable<Route.MakeupFasts>(ScreenTags.MakeupFasts) { backStackEntry ->
         MakeupFastsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
     // Tasbih screens
-    taggedComposable<Route.TasbihHome>(ScreenTags.TasbihHome) {
+    taggedComposable<Route.TasbihHome>(ScreenTags.TasbihHome) { backStackEntry ->
         TasbihScreen(
-            onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
-            onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
-            onNavigateToSettings = { navController.navigate(Route.Settings) }
+            onNavigateToHistory = { navController.navigateFrom(backStackEntry, Route.TasbihHistory) },
+            onEditPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset(it)) },
+            onNavigateToAddPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset()) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.Settings) }
         )
     }
 
     taggedComposable<Route.TasbihCounter>(ScreenTags.TasbihCounterScreen) { backStackEntry ->
         val route = backStackEntry.toRoute<Route.TasbihCounter>()
         TasbihScreen(
-            onNavigateToHistory = { navController.navigate(Route.TasbihHistory) },
-            onEditPreset = { navController.navigate(Route.TasbihAddPreset(it)) },
-            onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
-            onNavigateToSettings = { navController.navigate(Route.Settings) },
+            onNavigateToHistory = { navController.navigateFrom(backStackEntry, Route.TasbihHistory) },
+            onEditPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset(it)) },
+            onNavigateToAddPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset()) },
+            onNavigateToSettings = { navController.navigateFrom(backStackEntry, Route.Settings) },
             openPresetId = route.presetId,
         )
     }
 
-    taggedComposable<Route.TasbihPresets>(ScreenTags.TasbihPresets) {
+    taggedComposable<Route.TasbihPresets>(ScreenTags.TasbihPresets) { backStackEntry ->
         com.arshadshah.nimaz.presentation.screens.tasbih.ChooseDhikrScreen(
-            onBack = { navController.popBackStack() },
-            onNavigateToAddPreset = { navController.navigate(Route.TasbihAddPreset()) },
+            onBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToAddPreset = { navController.navigateFrom(backStackEntry, Route.TasbihAddPreset()) },
             onEditPreset = { presetId ->
-                navController.navigate(Route.TasbihAddPreset(presetId))
+                navController.navigateFrom(backStackEntry, Route.TasbihAddPreset(presetId))
             }
         )
     }
@@ -130,15 +132,15 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     // The stats live on the history screen (today, sessions, streak, then the log). This used
     // to render the counter a second time, with a history button wired to nothing — and it was
     // where the counter's own history button went.
-    taggedComposable<Route.TasbihStats>(ScreenTags.TasbihStats) {
+    taggedComposable<Route.TasbihStats>(ScreenTags.TasbihStats) { backStackEntry ->
         com.arshadshah.nimaz.presentation.screens.tasbih.TasbihHistoryScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.TasbihHistory>(ScreenTags.TasbihHistory) {
+    taggedComposable<Route.TasbihHistory>(ScreenTags.TasbihHistory) { backStackEntry ->
         com.arshadshah.nimaz.presentation.screens.tasbih.TasbihHistoryScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
@@ -146,7 +148,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
         val args = backStackEntry.toRoute<Route.TasbihAddPreset>()
         com.arshadshah.nimaz.presentation.screens.tasbih.AddPresetScreen(
             presetId = args.presetId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 }

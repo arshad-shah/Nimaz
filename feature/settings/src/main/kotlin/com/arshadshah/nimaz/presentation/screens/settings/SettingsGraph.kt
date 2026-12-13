@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import com.arshadshah.nimaz.core.navigation.popBackStackFrom
+import com.arshadshah.nimaz.core.navigation.navigateFrom
 import android.content.Context
 import com.arshadshah.nimaz.core.common.LocaleHelper
 import kotlin.system.exitProcess
@@ -42,147 +44,147 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     // not the `screens/` axis** — they belong to the settings feature, not to `:feature:content`.
     // PR 17 of #551 registered them here rather than in `contentGraph` for that reason; they go
     // to `:feature:settings` with `SettingsViewModel` in PR 21.
-    taggedComposable<Route.DuaSettings>(ScreenTags.DuaSettings) {
-        DuaSettingsScreen(onNavigateBack = { navController.popBackStack() })
+    taggedComposable<Route.DuaSettings>(ScreenTags.DuaSettings) { backStackEntry ->
+        DuaSettingsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     // Reciter and translation pickers. Same rule as the dua and hadith settings screens above:
     // both drive `SettingsViewModel` and dispatch `SettingsEvent`, so they belong to the settings
     // feature, not to `:feature:quran` whose `screens/quran` directory they sit in. All four move
     // together in PR 21.
-    taggedComposable<Route.SelectReciter>(ScreenTags.SelectReciter) {
+    taggedComposable<Route.SelectReciter>(ScreenTags.SelectReciter) { backStackEntry ->
         SelectReciterScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.SelectTranslation>(ScreenTags.SelectTranslation) {
+    taggedComposable<Route.SelectTranslation>(ScreenTags.SelectTranslation) { backStackEntry ->
         SelectTranslationScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.HadithSettings>(ScreenTags.HadithSettings) {
-        HadithSettingsScreen(onNavigateBack = { navController.popBackStack() })
+    taggedComposable<Route.HadithSettings>(ScreenTags.HadithSettings) { backStackEntry ->
+        HadithSettingsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
-    taggedComposable<Route.SettingsZakat>(ScreenTags.SettingsZakat) {
+    taggedComposable<Route.SettingsZakat>(ScreenTags.SettingsZakat) { backStackEntry ->
         ZakatSettingsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
     // Settings
-    taggedComposable<Route.Settings>(ScreenTags.Settings) {
+    taggedComposable<Route.Settings>(ScreenTags.Settings) { backStackEntry ->
         val context = androidx.compose.ui.platform.LocalContext.current
         AdaptiveSettingsScreen(
-            onNavigate = { navController.navigate(it) },
-            onBack = { navController.popBackStack() },
+            onNavigate = { navController.navigateFrom(backStackEntry, it) },
+            onBack = { navController.popBackStackFrom(backStackEntry) },
             onRestartApp = { restartApp(context) },
         )
     }
 
-    taggedComposable<Route.SettingsPrayerCalculation>(ScreenTags.SettingsPrayerCalculation) {
+    taggedComposable<Route.SettingsPrayerCalculation>(ScreenTags.SettingsPrayerCalculation) { backStackEntry ->
         PrayerSettingsScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToNotifications = { navController.navigate(Route.SettingsNotifications) },
-            onOpenHelp = { navController.navigate(it) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToNotifications = { navController.navigateFrom(backStackEntry, Route.SettingsNotifications) },
+            onOpenHelp = { navController.navigateFrom(backStackEntry, it) },
         )
     }
 
     taggedComposable<Route.PrayerTimesHelp>(ScreenTags.PrayerTimesHelp) { backStackEntry ->
         PrayerTimesHelpScreen(
             section = backStackEntry.toRoute<Route.PrayerTimesHelp>().section,
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
         )
     }
 
-    taggedComposable<Route.SettingsNotifications>(ScreenTags.SettingsNotifications) {
+    taggedComposable<Route.SettingsNotifications>(ScreenTags.SettingsNotifications) { backStackEntry ->
         NotificationSettingsScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToPrayers = { navController.navigate(Route.SettingsNotificationsPrayers) },
-            onNavigateToWorshipReminders = { navController.navigate(Route.SettingsWorshipReminders) },
-            onNavigateToWeekly = { navController.navigate(Route.SettingsNotificationsWeekly) },
-            onNavigateToSound = { navController.navigate(Route.SettingsNotificationsSound) },
-            onNavigateToDiagnostics = { navController.navigate(Route.SettingsNotificationsDiagnostics) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToPrayers = { navController.navigateFrom(backStackEntry, Route.SettingsNotificationsPrayers) },
+            onNavigateToWorshipReminders = { navController.navigateFrom(backStackEntry, Route.SettingsWorshipReminders) },
+            onNavigateToWeekly = { navController.navigateFrom(backStackEntry, Route.SettingsNotificationsWeekly) },
+            onNavigateToSound = { navController.navigateFrom(backStackEntry, Route.SettingsNotificationsSound) },
+            onNavigateToDiagnostics = { navController.navigateFrom(backStackEntry, Route.SettingsNotificationsDiagnostics) },
         )
     }
 
     taggedComposable<Route.SettingsWorshipReminders>(
         ScreenTags.SettingsWorshipReminders
-    ) {
-        WorshipRemindersScreen(onNavigateBack = { navController.popBackStack() })
+    ) { backStackEntry ->
+        WorshipRemindersScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     taggedComposable<Route.SettingsNotificationsPrayers>(
         ScreenTags.SettingsNotificationsPrayers
-    ) {
-        PrayerNotificationsScreen(onNavigateBack = { navController.popBackStack() })
+    ) { backStackEntry ->
+        PrayerNotificationsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     taggedComposable<Route.SettingsNotificationsWeekly>(
         ScreenTags.SettingsNotificationsWeekly
-    ) {
-        NotificationWeeklyScreen(onNavigateBack = { navController.popBackStack() })
+    ) { backStackEntry ->
+        NotificationWeeklyScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     taggedComposable<Route.SettingsNotificationsSound>(
         ScreenTags.SettingsNotificationsSound
-    ) {
-        NotificationSoundScreen(onNavigateBack = { navController.popBackStack() })
+    ) { backStackEntry ->
+        NotificationSoundScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     taggedComposable<Route.SettingsNotificationsDiagnostics>(
         ScreenTags.SettingsNotificationsDiagnostics
-    ) {
-        NotificationDiagnosticsScreen(onNavigateBack = { navController.popBackStack() })
+    ) { backStackEntry ->
+        NotificationDiagnosticsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
-    taggedComposable<Route.SettingsAppearance>(ScreenTags.SettingsAppearance) {
+    taggedComposable<Route.SettingsAppearance>(ScreenTags.SettingsAppearance) { backStackEntry ->
         AppearanceSettingsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.SettingsLanguage>(ScreenTags.SettingsLanguage) {
+    taggedComposable<Route.SettingsLanguage>(ScreenTags.SettingsLanguage) { backStackEntry ->
         val context = androidx.compose.ui.platform.LocalContext.current
         LanguageScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onLanguageApplied = { showAppliedLanguage(context) },
         )
     }
 
-    taggedComposable<Route.SettingsLocation>(ScreenTags.SettingsLocation) {
+    taggedComposable<Route.SettingsLocation>(ScreenTags.SettingsLocation) { backStackEntry ->
         LocationScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.SettingsQuran>(ScreenTags.SettingsQuran) {
+    taggedComposable<Route.SettingsQuran>(ScreenTags.SettingsQuran) { backStackEntry ->
         QuranSettingsScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToSelectReciter = { navController.navigate(Route.SelectReciter) },
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
+            onNavigateToSelectReciter = { navController.navigateFrom(backStackEntry, Route.SelectReciter) },
             onNavigateToSelectTranslation = {
-                navController.navigate(Route.SelectTranslation)
+                navController.navigateFrom(backStackEntry, Route.SelectTranslation)
             }
         )
     }
 
-    taggedComposable<Route.SettingsWidgets>(ScreenTags.SettingsWidgets) {
+    taggedComposable<Route.SettingsWidgets>(ScreenTags.SettingsWidgets) { backStackEntry ->
         WidgetsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.SettingsSync>(ScreenTags.SettingsSync) {
+    taggedComposable<Route.SettingsSync>(ScreenTags.SettingsSync) { backStackEntry ->
         com.arshadshah.nimaz.presentation.screens.settings.SyncScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 
-    taggedComposable<Route.SearchSettings>(ScreenTags.SearchSettings) {
+    taggedComposable<Route.SearchSettings>(ScreenTags.SearchSettings) { backStackEntry ->
         SearchSettingsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStackFrom(backStackEntry) }
         )
     }
 }
