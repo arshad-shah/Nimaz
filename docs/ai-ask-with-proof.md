@@ -317,7 +317,11 @@ before its first match; and Arabic or Urdu result text is drawn in a face that h
 glyphs. An Arabic query is shown against a hadith's or dua's Arabic text rather than its
 translation.
 
-`SearchViewModel` uses it for search-as-you-type, submits, and `ApplyAiTerms`.
+`SearchViewModel` uses it for search-as-you-type, submits, and `ApplyAiTerms`. `ApplyAiTerms` **adds**
+to the user's own keyword hits rather than replacing them (#729): the keyword hits stay first, the
+related-term hits follow de-duplicated by result key, and terms for a question the user has since
+edited are dropped. It used to cancel the keyword search, so "2:255" lost Ayat al-Kursi the moment
+the terms arrived.
 
 ### What the user controls (`SearchPreferences`)
 

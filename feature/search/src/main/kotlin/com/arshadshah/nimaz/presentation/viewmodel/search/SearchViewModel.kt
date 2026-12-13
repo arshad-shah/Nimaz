@@ -7,6 +7,7 @@ import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.core.monitoring.launchBestEffort
 import com.arshadshah.nimaz.core.monitoring.launchSafely
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import com.arshadshah.nimaz.domain.model.LibrarySearchResults
 import com.arshadshah.nimaz.domain.model.LibrarySource
 import com.arshadshah.nimaz.domain.model.UnifiedSearchResult
@@ -64,6 +65,17 @@ class SearchViewModel @Inject constructor(
     // new query so stale results never clobber newer ones.
     private var searchJob: Job? = null
 
+    // The two candidate sets the list is merged from (#729). The user's own keyword hits come
+    // first and are never replaced by the AI's; the AI's related-term hits are supplementary,
+    // and belong to the query they were asked for — a new query drops them.
+    private var keywordHits: LibrarySearchResults = LibrarySearchResults.EMPTY
+    private var keywordQuery: String = ""
+    private var aiHits: LibrarySearchResults = LibrarySearchResults.EMPTY
+    private var aiQuery: String? = null
+
+    // The related-term lookup runs beside the keyword search, never instead of it.
+    private var aiJob: Job? = null
+
     /**
      * Whether a filter has been chosen for *this* screen — by a tap, or by the screen being
      * opened scoped (Duas → search passes `initialFilter`).
@@ -114,7 +126,7 @@ class SearchViewModel @Inject constructor(
                 clearRecentSearches()
             }
 
-            is SearchEvent.ApplyAiTerms -> applyAiTerms(event.terms)
+            is SearchEvent.ApplyAiTerms -> applyAiTerms(event.terms, event.question)
         }
     }
 
@@ -129,7 +141,7 @@ class SearchViewModel @Inject constructor(
         }
         // Search-as-you-type, debounced. The recent-searches list is only touched on an
         // explicit submit (enter / recent tap), not on every keystroke.
-        launchSearch(debounceMillis = SEARCH_DEBOUNCE_MS) { searchLibrary(trimmed) }
+        launchSearch(query = trimmed, debounceMillis = SEARCH_DEBOUNCE_MS) { searchLibrary(trimmed) }
     }
 
     private fun setFilter(filter: SearchFilter) {
@@ -161,19 +173,35 @@ class SearchViewModel @Inject constructor(
         }
         // Explicit submit (enter / recent search): search immediately and remember it.
         addToRecentSearches(query)
-        launchSearch(debounceMillis = 0L) { searchLibrary(query) }
+        launchSearch(query = query, debounceMillis = 0L) { searchLibrary(query) }
     }
 
     /**
-     * Populate the results list from the AI's related terms (Global Search only).
-     * Runs the terms through the smart local search so the list shows what the
-     * AI judged relevant. Replaces the debounced keyword search that ran while
-     * the user was typing.
+     * Add the AI's related-term hits to the results list (Global Search only).
+     *
+     * Runs the terms through the smart local search and merges what they find **after** the
+     * user's own keyword hits, de-duplicated by [UnifiedSearchResult.key] (#729). It used to
+     * replace the list and cancel the keyword search, so "2:255" showed Ayat al-Kursi and then
+     * lost it the moment the terms arrived. [question] is the question the terms answer: terms
+     * for a question the user has since edited are dropped rather than merged into the results
+     * for a different one. A blank [question] skips that check.
      */
-    private fun applyAiTerms(terms: List<String>) {
+    private fun applyAiTerms(terms: List<String>, question: String) {
         val cleaned = terms.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (cleaned.isEmpty()) return
-        launchSearch(debounceMillis = 0L) { searchLibrary.byTerms(cleaned) }
+        val forQuery = question.trim().ifEmpty { _searchState.value.query.trim() }
+        if (forQuery != _searchState.value.query.trim()) return
+        aiJob?.cancel()
+        aiJob = launchSafely(telemetry, DOMAIN, "apply_ai_terms") {
+            val hits = runCatchingCancellable { searchLibrary.byTerms(cleaned) }
+                // Supplementary: a failed lookup leaves the user's own results as they are.
+                .getOrElse { return@launchSafely }
+            if (forQuery != _searchState.value.query.trim()) return@launchSafely
+            aiHits = hits
+            aiQuery = forQuery
+            // Not a search finishing: a keyword lookup still pending keeps its spinner.
+            publish(searchFinished = false)
+        }
     }
 
     /**
@@ -182,6 +210,7 @@ class SearchViewModel @Inject constructor(
      * "no results" state can never show while a lookup is still pending.
      */
     private fun launchSearch(
+        query: String,
         debounceMillis: Long,
         lookup: suspend () -> LibrarySearchResults,
     ) {
@@ -201,10 +230,9 @@ class SearchViewModel @Inject constructor(
                 filter = _searchState.value.selectedFilter.name,
                 queryLength = _searchState.value.query.trim().length,
             )
-            val results = runCatching {
+            val results = runCatchingCancellable {
                 telemetry.trace(PerfMonitor.Traces.LIBRARY_SEARCH) { lookup() }
             }.getOrElse { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
                 _searchState.update {
                     it.copy(
                         isSearching = false,
@@ -216,11 +244,31 @@ class SearchViewModel @Inject constructor(
                 }
                 return@launchSafely
             }
-            publish(results)
+            keywordHits = results
+            keywordQuery = query
+            publish(searchFinished = true)
         }
     }
 
-    private fun publish(results: LibrarySearchResults) {
+    /** The keyword hits, then the AI's hits for the same query that are not already there. */
+    private fun mergedResults(): LibrarySearchResults {
+        val ai = if (aiQuery == keywordQuery) aiHits else return keywordHits
+        val kw = keywordHits
+        fun <T, K> List<T>.plusNew(more: List<T>, key: (T) -> K): List<T> {
+            val seen = mapTo(HashSet(), key)
+            return this + more.filter { seen.add(key(it)) }
+        }
+        return LibrarySearchResults(
+            quran = kw.quran.plusNew(ai.quran) { it.ayah.id },
+            surahs = kw.surahs.plusNew(ai.surahs) { it.number },
+            hadith = kw.hadith.plusNew(ai.hadith) { it.hadith.id },
+            duas = kw.duas.plusNew(ai.duas) { it.dua.id },
+            names = kw.names.plusNew(ai.names) { it.catalog to it.id },
+        )
+    }
+
+    private fun publish(searchFinished: Boolean) {
+        val results = mergedResults()
         val unified = results.quran.map { UnifiedSearchResult.QuranResult(it) } +
                 results.surahs.map { UnifiedSearchResult.SurahResult(it) } +
                 results.hadith.map { UnifiedSearchResult.HadithResult(it) } +
@@ -235,7 +283,7 @@ class SearchViewModel @Inject constructor(
                 nameResults = results.names,
                 allResults = unified,
                 filteredResults = applyFilter(unified, state.selectedFilter),
-                isSearching = false,
+                isSearching = if (searchFinished) false else state.isSearching,
             )
         }
         updateStats()
@@ -249,8 +297,17 @@ class SearchViewModel @Inject constructor(
         return results.filter { filter.accepts(it) }
     }
 
+    private fun resetCandidates() {
+        aiJob?.cancel()
+        keywordHits = LibrarySearchResults.EMPTY
+        keywordQuery = ""
+        aiHits = LibrarySearchResults.EMPTY
+        aiQuery = null
+    }
+
     private fun clearSearch() {
         searchJob?.cancel()
+        resetCandidates()
         _searchState.update {
             SearchUiState(recentSearches = it.recentSearches)
         }
@@ -258,6 +315,7 @@ class SearchViewModel @Inject constructor(
     }
 
     private fun clearResults() {
+        resetCandidates()
         _searchState.update { state ->
             state.copy(
                 allResults = emptyList(),
