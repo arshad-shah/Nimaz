@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -206,11 +205,6 @@ fun WorshipEventCard(
     // paint a sharp-cornered highlight. `onClickLabel` reuses the per-type action wording
     // ("Read adhkar", "Open fast tracker") so screen readers announce the destination.
     val clickLabel = actionLabelFor(card.type)
-    val decorated = if (progress != null) {
-        modifier.drawBehind { drawProgressArc(animatedProgress, v.accent) }
-    } else {
-        modifier
-    }
 
     EventCard(
         accent = accent,
@@ -223,7 +217,15 @@ fun WorshipEventCard(
         fillHeight = fillHeight,
         onClick = onAction?.let { action -> { action(card.type) } },
         onClickLabel = clickLabel,
-        modifier = if (onAction != null) decorated.testTag(WorshipCardTestTag) else decorated,
+        modifier = if (onAction != null) modifier.testTag(WorshipCardTestTag) else modifier,
+        // Drawn by the well itself, not behind the card: a `drawBehind` on the card's modifier
+        // painted beneath its opaque container — never visible — at an offset that, in RTL,
+        // ringed the wrong end of the card (#806).
+        iconDecoration = if (progress != null) {
+            { drawProgressArc(animatedProgress, v.accent) }
+        } else {
+            null
+        },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 NimazClockText(
@@ -274,28 +276,25 @@ fun WorshipEventCard(
 const val WorshipCardTestTag = "worship_card"
 
 /**
- * The arc around the card showing where "now" sits between [WorshipCardUi.windowStart]
- * and the event.
- *
- * ⚠️ The `inset`/`diameter` below hardcode where [EventCard] currently draws its icon
- * well (12.dp padding, ~40.dp well). A padding change in [EventCard] silently misaligns
- * this. Tracked as follow-up: give [EventCard] an optional icon-decoration slot so the
- * arc is laid out *by* the well rather than guessed relative to the card.
+ * The ring around the icon well showing where "now" sits between [WorshipCardUi.windowStart]
+ * and the event. Drawn in the well's coordinates through [EventCard]'s `iconDecoration`, so it
+ * is centred on the well and a small gap outside it, wherever the well is laid out.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawProgressArc(
     progress: Float,
     accent: Color,
 ) {
     val stroke = 3.dp.toPx()
-    val diameter = 40.dp.toPx()
-    val inset = 12.dp.toPx()
+    val gap = 2.dp.toPx()
+    val diameter = size.minDimension + 2 * gap + stroke
     val arcSize = Size(diameter, diameter)
+    val topLeft = Offset(center.x - diameter / 2, center.y - diameter / 2)
     drawArc(
         color = accent.copy(alpha = 0.18f),
         startAngle = -90f,
         sweepAngle = 360f,
         useCenter = false,
-        topLeft = Offset(inset, inset),
+        topLeft = topLeft,
         size = arcSize,
         style = Stroke(width = stroke),
     )
@@ -304,7 +303,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawProgressArc(
         startAngle = -90f,
         sweepAngle = 360f * progress.coerceIn(0f, 1f),
         useCenter = false,
-        topLeft = Offset(inset, inset),
+        topLeft = topLeft,
         size = arcSize,
         style = Stroke(width = stroke),
     )
