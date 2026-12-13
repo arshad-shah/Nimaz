@@ -671,11 +671,18 @@ how the reminders themselves are scheduled.
 1. Add a `@Serializable` entry to `Route` in `core/navigation/Routes.kt` (`data object` for
    no-arg, `data class` for typed args; give args sensible defaults).
 2. Add a `const val X = "screen_x"` to `core/navigation/ScreenTags.kt`.
-3. Wire it with `taggedComposable<Route.X>(ScreenTags.X) { backStackEntry -> … }` in
-   `core/navigation/NavGraph.kt`; read typed args with `backStackEntry.toRoute<Route.X>()`.
+3. Wire it with `taggedComposable<Route.X>(ScreenTags.X) { backStackEntry -> … }` in its
+   feature's `<Feature>Graph.kt` (`NavGraph.kt` registers nothing); read typed args with
+   `backStackEntry.toRoute<Route.X>()`.
    **Never** a bare `composable<Route.X>` — the screen would be untestable.
 4. Put the screen under `presentation/screens/<feature>/`.
-5. Navigate via the typed route object (`navController.navigate(Route.X(...))`).
+5. Navigate via the typed route object, **from the destination's entry**:
+   `navController.navigateFrom(backStackEntry, Route.X(...))`, and back with
+   `navController.popBackStackFrom(backStackEntry)` (`navigateInAppFrom` for `navigateInApp`).
+   Each drops a call whose destination is no longer on top of the back stack — the second tap of
+   a double tap, landing while the first one's transition still shows the outgoing screen. A bare
+   `navigate`/`popBackStack()` popped Home along with the screen above it, leaving a blank
+   NavHost (#706). `GraphNavigationIsGuardedTest` fails on a bare call in a feature graph.
 6. If it should be reachable from a help step, add a key to `core/navigation/HelpDeepLink.kt`
    **and** to §5.
 7. If it should be reachable from a pushed announcement, add a key to
