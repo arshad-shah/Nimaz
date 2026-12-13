@@ -15,13 +15,15 @@ import kotlin.time.Instant
  * `presentation/components/atoms/NimazCountdown.kt`, which turns these numbers
  * into localized text via string resources.
  *
- * This replaces six copy-pasted formatters:
+ * This replaces five copy-pasted formatters:
  *   - `HomeViewModel.formatCountdown`
  *   - `HomeViewModel.renderWorshipCard` (its own inline h/m variant)
  *   - `PrayerTimesViewModel.formatCountdown`
  *   - `FastingViewModel` ("${hours}h ${minutes}m remaining")
  *   - `WidgetsScreen` (inline)
- *   - `widget/core/WidgetFormatters.formatWidgetCountdown`
+ *
+ * A countdown shown to the **minute** — the widgets, and the in-app countdowns with seconds
+ * hidden — goes through [minuteCountdown], so the two can no longer round differently (#726).
  *
  * …and removes the need for `CountdownTimer` to re-parse a formatted string
  * back into digits.
@@ -66,6 +68,42 @@ fun countdownOf(remaining: Duration): CountdownParts {
         seconds = total % 60,
         elapsed = false,
     )
+}
+
+/**
+ * A countdown shown to whole minutes: what [minuteCountdown] decided to show, before any words.
+ */
+sealed interface MinuteCountdown {
+    /** The target has been reached. */
+    data object Elapsed : MinuteCountdown
+
+    /** Something left, but less than a minute — never "0 m" while the target is still ahead. */
+    data object UnderAMinute : MinuteCountdown
+
+    /** Under an hour: whole [minutes], rounded up. */
+    data class Minutes(val minutes: Long) : MinuteCountdown
+
+    /** An hour or more: [hours] and [minutes], the total rounded up to the minute. */
+    data class HoursAndMinutes(val hours: Long, val minutes: Long) : MinuteCountdown
+}
+
+/**
+ * The one minute-precision rule, shared by every surface that hides seconds (#726).
+ *
+ * **Rounded up (D8)**, so a countdown never claims less time than is left — "16 m" with 15m 42s
+ * to go — and anything under a minute is [MinuteCountdown.UnderAMinute] rather than zero. The
+ * widgets had this rule and the in-app countdowns truncated instead, so Home read "2 h 5 m" while
+ * the widget read "2h 6m", and "0 m" for the last 59 seconds before a prayer.
+ */
+fun minuteCountdown(parts: CountdownParts): MinuteCountdown {
+    val total = parts.totalSeconds
+    if (parts.elapsed || total <= 0L) return MinuteCountdown.Elapsed
+    if (total < 60L) return MinuteCountdown.UnderAMinute
+    val totalMinutes = (total + 59) / 60
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return if (hours > 0) MinuteCountdown.HoursAndMinutes(hours, minutes)
+    else MinuteCountdown.Minutes(minutes)
 }
 
 /** Decompose the gap between [now] and [target]. */

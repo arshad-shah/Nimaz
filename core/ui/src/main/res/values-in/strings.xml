@@ -1564,6 +1564,7 @@
     <string name="countdown_s">%1$d dtk</string>
     <string name="countdown_hm">%1$d j %2$d mnt</string>
     <string name="countdown_m">%1$d mnt</string>
+    <string name="countdown_under_a_minute">&lt;1 mnt</string>
     <string name="countdown_now">Sekarang</string>
     <string name="prayer_sky_status_format">%1$s dalam %2$s</string>
     <string name="worship_settings_title">Pengingat ibadah</string>

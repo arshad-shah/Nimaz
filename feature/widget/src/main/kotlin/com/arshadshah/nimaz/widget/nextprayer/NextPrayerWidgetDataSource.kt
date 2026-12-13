@@ -8,7 +8,8 @@ import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.core.common.CountdownUnits
-import com.arshadshah.nimaz.core.common.formatWidgetCountdown
+import com.arshadshah.nimaz.core.common.countdownTo
+import com.arshadshah.nimaz.core.common.formatMinuteCountdown
 import com.arshadshah.nimaz.core.common.formatWidgetTime
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
@@ -89,8 +90,8 @@ class NextPrayerWidgetDataSource @Inject constructor(
             // countdown, and a time without a date beside it reads as today's.
             prayerTime = if (next.isTomorrow) "" else next.prayerTime,
             isTomorrow = next.isTomorrow,
-            countdown = formatWidgetCountdown(
-                (Instant.fromEpochMilliseconds(next.epochMillis) - now).inWholeSeconds,
+            countdown = formatMinuteCountdown(
+                countdownTo(Instant.fromEpochMilliseconds(next.epochMillis), now),
                 units,
             ),
             isValid = true,

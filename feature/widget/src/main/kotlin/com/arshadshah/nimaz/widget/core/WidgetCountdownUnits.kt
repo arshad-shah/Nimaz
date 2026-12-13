@@ -6,7 +6,7 @@ import com.arshadshah.nimaz.feature.widget.R
 
 /**
  * The countdown's words — "2h 5m", "14m", "<1m" — in the language [context] is configured for,
- * read from this module's own strings. `formatWidgetCountdown` in `:core:common` cannot reach a
+ * read from this module's own strings. `formatMinuteCountdown` in `:core:common` cannot reach a
  * resource, so every widget that shows a countdown builds one of these and passes it in.
  */
 class WidgetCountdownUnits(private val context: Context) : CountdownUnits {

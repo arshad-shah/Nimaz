@@ -42,6 +42,24 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
 private const val GROUP_SEPARATOR = ','
 private const val DECIMAL_POINT = '.'
 
+/** The Arabic decimal separator, which an Arabic numeric keypad types for the point. */
+private const val ARABIC_DECIMAL_SEPARATOR = '\u066B'
+
+/**
+ * [this] with any Unicode decimal digit folded to its ASCII form, and the Arabic decimal
+ * separator to [DECIMAL_POINT] (#720).
+ *
+ * Arabic and Urdu keyboards type `٠-٩` / `۰-۹` on the numeric pad. `Char.isDigit()` accepts them
+ * but `toDoubleOrNull()` does not, so the field used to show the figure and report `0.0` — the
+ * Zakat total, nisab verdict and zakat due were silently wrong. Folding here, where every
+ * keystroke passes, means the field shows ASCII and the number parses.
+ */
+private fun Char.toAsciiAmountChar(): Char = when {
+    this in '0'..'9' -> this
+    this == ARABIC_DECIMAL_SEPARATOR -> DECIMAL_POINT
+    else -> Character.digit(this, 10).let { if (it >= 0) '0' + it else this }
+}
+
 /** The most decimal places a money field accepts. A third one is refused, not rounded away. */
 private const val MAX_DECIMALS = 2
 
@@ -60,7 +78,8 @@ internal fun formatAmountInput(raw: String): String {
     val cleaned = buildString {
         var seenPoint = false
         var decimals = 0
-        for (ch in raw) {
+        for (typed in raw) {
+            val ch = typed.toAsciiAmountChar()
             when {
                 // A third decimal is dropped where it was typed, rather than accepted and
                 // rounded off later. Rounding someone's money without telling them is the
@@ -144,7 +163,9 @@ private fun readSeparators(inserted: String, alreadyHasPoint: Boolean): String {
  * the app having lost their figure.
  */
 internal fun parseAmountInput(display: String): Double =
-    display.filter { it.isDigit() || it == DECIMAL_POINT }
+    display.map { it.toAsciiAmountChar() }
+        .filter { it in '0'..'9' || it == DECIMAL_POINT }
+        .joinToString("")
         .trimEnd(DECIMAL_POINT)
         .toDoubleOrNull()
         ?: 0.0

@@ -10,10 +10,10 @@ sealed interface SearchEvent {
     data object ClearRecentSearches : SearchEvent
 
     /**
-     * Replace the results list with matches for the AI's related search terms.
-     * Emitted by the Search screen after an AI answer, so the list reflects what
-     * the AI judged relevant. Purely local — no network call; the terms came
-     * with the answer.
+     * Add matches for the AI's related search terms to the results list, after the user's own
+     * keyword hits and de-duplicated against them (#729). Emitted by the Search screen after an
+     * AI answer; [question] is the question answered, and terms for a question the user has
+     * since edited are dropped. Purely local — no network call; the terms came with the answer.
      */
-    data class ApplyAiTerms(val terms: List<String>) : SearchEvent
+    data class ApplyAiTerms(val terms: List<String>, val question: String = "") : SearchEvent
 }
