@@ -36,9 +36,9 @@ class AiRepositoryImpl @Inject constructor(
         val deviceId = UUID.randomUUID().toString()
         val request = InvokeRequest(
             capability = CAPABILITY_SEARCH_ASSIST,
-            // Best-effort: an unavailable token is sent empty and the Worker
-            // fails open (verification "unavailable") — only an explicit
-            // failed Play Integrity verdict is rejected.
+            // An unavailable token is sent empty and the Worker rejects it
+            // (ATTESTATION_FAILED → AiError.Unverified); debug builds send
+            // "debug-skip", honoured only with SKIP_ATTESTATION.
             integrityToken = integrityTokenProvider.getToken(
                 integrityRequestHash(CAPABILITY_SEARCH_ASSIST, deviceId, question),
             ),

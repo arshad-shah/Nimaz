@@ -1,5 +1,9 @@
 package com.arshadshah.nimaz.data.audio
 
+import org.robolectric.shadows.util.DataSource.toDataSource
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.Shadows.shadowOf
+import android.media.MediaPlayer
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -404,6 +408,25 @@ class AdhanAudioManagerTest {
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /** A file the manager will accept: audio magic bytes and comfortably over the size floor. */
+    // ── preview ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun `a preview whose file will not prepare releases its player`() {
+        // #732: a truncated file still passes exists(), prepare() throws, and the player built
+        // for it was never assigned — so the catch released nothing and it leaked natively.
+        val file = writeAudio(AdhanSound.MAKKAH, isFajr = false)
+        ShadowMediaPlayer.addException(toDataSource(file.absolutePath), java.io.IOException("corrupt"))
+        val created = mutableListOf<MediaPlayer>()
+        ShadowMediaPlayer.setCreateListener { player, _ -> created += player }
+
+        manager.preview(AdhanSound.MAKKAH)
+
+        assertThat(created).hasSize(1)
+        assertThat(shadowOf(created.single()).state).isEqualTo(ShadowMediaPlayer.State.END)
+        assertThat(manager.isPlaying.value).isFalse()
+        assertThat(manager.currentlyPlaying.value).isNull()
+    }
+
     private fun writeAudio(
         sound: AdhanSound,
         isFajr: Boolean,

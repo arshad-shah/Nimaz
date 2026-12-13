@@ -4030,6 +4030,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.data.repository.QaidaRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.QaidaDao"
      ],
@@ -5542,6 +5546,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.AnnouncementRepository",
       "com.arshadshah.nimaz.data.repository.AnnouncementRepositoryImpl"
      ],
@@ -6114,6 +6122,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.PrayerRepository",
       "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl"
      ],
@@ -6246,6 +6258,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.PrayerRepository",
       "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl"
      ],
@@ -6362,6 +6378,10 @@
      [
       "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.repository.PrayerRepository",
@@ -8596,6 +8616,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.DeviceLocationRepository",
       "com.arshadshah.nimaz.data.device.AndroidDeviceLocationRepository"
      ],
@@ -8622,6 +8646,10 @@
      [
       "com.arshadshah.nimaz.domain.repository.settings.LocationSettings",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.PrayerUseCases",
@@ -8760,6 +8788,18 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "LocationSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
+      "kind": "impl",
+      "module": ":core:domain",
+      "name": "SystemTodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TodayProvider"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.PrayerUseCases",
@@ -8906,6 +8946,10 @@
      [
       "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
@@ -9873,6 +9917,10 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.FastingRepository",
       "com.arshadshah.nimaz.data.repository.FastingRepositoryImpl"
      ],
@@ -10096,6 +10144,10 @@
      [
       "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.repository.PrayerRepository",
@@ -10468,8 +10520,8 @@
    },
    "dir": "core/data",
    "kind": "core",
-   "ktFiles": 44,
-   "lines": 8431,
+   "ktFiles": 45,
+   "lines": 8493,
    "manifest": {
     "components": 0,
     "present": true
@@ -10560,7 +10612,7 @@
    "dir": "core/navigation",
    "kind": "core",
    "ktFiles": 9,
-   "lines": 1023,
+   "lines": 1066,
    "manifest": {
     "components": 0,
     "present": false
@@ -10627,7 +10679,7 @@
    "dir": "feature/about",
    "kind": "feature",
    "ktFiles": 27,
-   "lines": 4360,
+   "lines": 4365,
    "manifest": {
     "components": 0,
     "present": false
@@ -10648,7 +10700,7 @@
    "dir": "feature/calendar",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 804,
+   "lines": 805,
    "manifest": {
     "components": 0,
     "present": false
@@ -10669,7 +10721,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 74,
-   "lines": 11002,
+   "lines": 11004,
    "manifest": {
     "components": 0,
     "present": false
@@ -10691,7 +10743,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 16,
-   "lines": 3428,
+   "lines": 3429,
    "manifest": {
     "components": 0,
     "present": false
@@ -10712,7 +10764,7 @@
    "dir": "feature/onboarding",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 754,
+   "lines": 755,
    "manifest": {
     "components": 0,
     "present": false
@@ -10733,7 +10785,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 28,
-   "lines": 5604,
+   "lines": 5606,
    "manifest": {
     "components": 0,
     "present": false
@@ -10754,7 +10806,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 85,
-   "lines": 23803,
+   "lines": 23852,
    "manifest": {
     "components": 0,
     "present": false
@@ -10777,7 +10829,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2309,
+   "lines": 2311,
    "manifest": {
     "components": 0,
     "present": false
@@ -10798,7 +10850,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13253,
+   "lines": 13255,
    "manifest": {
     "components": 0,
     "present": false
@@ -10820,7 +10872,7 @@
    "dir": "feature/tools",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 2101,
+   "lines": 2103,
    "manifest": {
     "components": 0,
     "present": false
@@ -10841,7 +10893,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10214,
+   "lines": 10216,
    "manifest": {
     "components": 0,
     "present": false

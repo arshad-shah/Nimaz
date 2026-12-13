@@ -220,4 +220,23 @@ class AiRepositoryImplTest {
             ),
         )
     }
+
+    @Test
+    fun `a 200 the app cannot read is a server problem, not the network`() = runTest {
+        // #733: a Worker contract change used to surface as "check your connection".
+        val result = repo { respond("""{"renamed":"field"}""", HttpStatusCode.OK, jsonHeaders()) }
+            .assist("q")
+
+        assertThat((result.exceptionOrNull() as AiRequestException).error)
+            .isEqualTo(AiError.Unknown)
+    }
+
+    @Test
+    fun `a 200 with a non-JSON body is a server problem too`() = runTest {
+        val result = repo { respond("<html>oops</html>", HttpStatusCode.OK, jsonHeaders()) }
+            .assist("q")
+
+        assertThat((result.exceptionOrNull() as AiRequestException).error)
+            .isEqualTo(AiError.Unknown)
+    }
 }
