@@ -389,6 +389,34 @@ class BootReceiverTest {
     }
 
     @Test
+    fun `an adhan Android refuses to start still posts the prayer`() {
+        // #739: an inexact alarm (exact alarms not allowed) earns no background-FGS exemption,
+        // so Android 12+ throws from startForegroundService. That used to land in the generic
+        // catch as a crash, and the prayer arrived as the catch's fallback, or not at all.
+        alertStyles.getValue("FAJR").value = PrayerAlertStyle.ADHAN
+        adhanEnabled.value = true
+        every { adhanAudioManager.isDownloaded(any(), any()) } returns true
+        val refusing = object : android.content.ContextWrapper(context) {
+            override fun startForegroundService(service: Intent): android.content.ComponentName =
+                throw android.app.ForegroundServiceStartNotAllowedException("not allowed")
+        }
+
+        io.mockk.mockkObject(com.arshadshah.nimaz.core.monitoring.CrashReporter)
+        try {
+            BootReceiver().onReceive(refusing, prayerIntent(type = "FAJR", name = "Fajr"))
+            testScope.advanceUntilIdle()
+
+            awaitNotification("Fajr".hashCode())
+            // Expected, not a crash: the old path reached the receiver's generic catch.
+            io.mockk.verify(exactly = 0) {
+                com.arshadshah.nimaz.core.monitoring.CrashReporter.recordException(any())
+            }
+        } finally {
+            io.mockk.unmockkObject(com.arshadshah.nimaz.core.monitoring.CrashReporter)
+        }
+    }
+
+    @Test
     fun `a missing adhan file falls back to a notification and asks for a re-download`() {
         // Silence is the worst outcome: the user set the adhan and hears nothing at Fajr with
         // no clue why. Falling back keeps the prayer visible and repairs the file for next time.
