@@ -777,4 +777,16 @@ class PrayerNotificationSchedulerTest {
 
         assertThat(scheduledAlarms().map { it.triggerAtTime }).contains(yesterdaysIsha)
     }
+
+    @Test
+    fun `the daily summary alarm carries the day it is about`() {
+        // #737: it can fire after midnight, so "today" at firing time is the wrong day.
+        schedule()
+
+        val summary = scheduledAlarms()
+            .map { shadowOf(it.operation).savedIntent }
+            .single { it.action == PrayerNotificationScheduler.ACTION_DAILY_SUMMARY }
+        assertThat(summary.getLongExtra(PrayerNotificationScheduler.EXTRA_SUMMARY_DATE, -1))
+            .isEqualTo(LocalDate.now(clock).toEpochDay())
+    }
 }

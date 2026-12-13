@@ -155,7 +155,7 @@ class BootReceiver : BroadcastReceiver() {
             }
 
             PrayerNotificationScheduler.ACTION_DAILY_SUMMARY -> {
-                handleDailySummary(context)
+                handleDailySummary(context, intent)
             }
 
             PrayerNotificationScheduler.ACTION_FRIDAY_REMINDER -> {
@@ -570,14 +570,18 @@ class BootReceiver : BroadcastReceiver() {
     /**
      * Handle the daily summary notification at 11 PM.
      */
-    private suspend fun handleDailySummary(context: Context) {
+    private suspend fun handleDailySummary(context: Context, intent: Intent) {
         try {
             // Check if notifications are enabled
             val prefs = preferencesDataStore.userPreferences.first()
             if (!prefs.prayerNotificationsEnabled) return
 
-            // Get today's prayer records
-            val todayEpoch = LocalDate.now()
+            // The day the summary is about, which the alarm carries: it fires after Isha, and
+            // under the high-latitude rules that is after midnight (#737). An alarm armed by an
+            // older version carries none, and means today.
+            val day = intent.getLongExtra(PrayerNotificationScheduler.EXTRA_SUMMARY_DATE, Long.MIN_VALUE)
+                .takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay) ?: LocalDate.now()
+            val todayEpoch = day
                 .atStartOfDay()
                 .toEpochSecond(ZoneOffset.UTC) * 1000
 

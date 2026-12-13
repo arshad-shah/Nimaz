@@ -237,6 +237,16 @@ class SettingsEventTableTest {
     // ── Prayer ───────────────────────────────────────────────────────────────────────────────
 
     @Test
+    fun `the hijri day offset rearms the reminders it decides`() {
+        // #738: Ramadan, Arafah, Ashura and the white days are armed with the offset baked in;
+        // a moon sighted on the 29th of Sha'ban must move tonight's Taraweeh reminder now.
+        send(SettingsEvent.SetHijriDayOffset(1))
+
+        coVerify { repo.mock.setHijriDayOffset(1) }
+        coVerify(exactly = 1) { harness.rescheduleNotifications.invoke() }
+    }
+
+    @Test
     fun `the calculation method is stored by name and rearms every alarm`() {
         // Changing the method moves every prayer time, so the alarms already set are wrong until
         // they are rebuilt. Not rescheduling here is a notification that fires at yesterday's

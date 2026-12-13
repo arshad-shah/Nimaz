@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.util
 
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -12,6 +13,21 @@ import java.time.ZoneId
  * or repeated — neither of which may quietly drop an alarm.
  */
 object PrayerAlarmTimes {
+
+    /** How long after Isha the day's summary waits, so Isha itself can be logged. */
+    const val SUMMARY_AFTER_ISHA_MINUTES = 30L
+
+    /**
+     * When the summary of [day] fires (#737): 23:00, or [SUMMARY_AFTER_ISHA_MINUTES] after that
+     * day's [isha] if that is later. Under the middle-of-the-night and one-seventh rules — the
+     * UK and northern Europe in summer — Isha falls after 23:00 or past midnight, and a fixed
+     * 23:00 told everyone "4 of 5" every night before Isha had begun.
+     */
+    fun dailySummaryAt(day: LocalDate, isha: LocalDateTime?): LocalDateTime {
+        val floor = day.atTime(23, 0)
+        val afterIsha = isha?.plusMinutes(SUMMARY_AFTER_ISHA_MINUTES) ?: return floor
+        return maxOf(floor, afterIsha)
+    }
 
     /** When a reminder [minutesBefore] a prayer at [prayerTime] lands. Crosses midnight. */
     fun preReminderAt(prayerTime: LocalDateTime, minutesBefore: Int): LocalDateTime =

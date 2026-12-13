@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.core.util
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -64,5 +65,35 @@ class PrayerAlarmTimesTest {
         assertThat(PrayerAlarmTimes.triggerMillis(reminder, dublin)).isEqualTo(
             reminder.atZone(dublin).withEarlierOffsetAtOverlap().toInstant().toEpochMilli()
         )
+    }
+
+    // ── The daily summary (#737) ────────────────────────────────────────────────
+
+    @Test
+    fun `the summary waits until eleven when Isha is earlier`() {
+        val day = LocalDate.of(2026, 10, 14)
+        assertThat(PrayerAlarmTimes.dailySummaryAt(day, day.atTime(19, 40)))
+            .isEqualTo(day.atTime(23, 0))
+    }
+
+    @Test
+    fun `a late Isha moves the summary to half an hour after it`() {
+        // London in June under the one-seventh rule: Isha after eleven.
+        val day = LocalDate.of(2026, 6, 21)
+        assertThat(PrayerAlarmTimes.dailySummaryAt(day, day.atTime(23, 20)))
+            .isEqualTo(day.atTime(23, 50))
+    }
+
+    @Test
+    fun `an Isha past midnight carries the summary into the next morning`() {
+        val day = LocalDate.of(2026, 6, 21)
+        assertThat(PrayerAlarmTimes.dailySummaryAt(day, day.plusDays(1).atTime(0, 55)))
+            .isEqualTo(day.plusDays(1).atTime(1, 25))
+    }
+
+    @Test
+    fun `with no Isha time the summary falls back to eleven`() {
+        val day = LocalDate.of(2026, 6, 21)
+        assertThat(PrayerAlarmTimes.dailySummaryAt(day, null)).isEqualTo(day.atTime(23, 0))
     }
 }

@@ -931,4 +931,19 @@ class BootReceiverTest {
     private companion object {
         val PRAYERS = listOf("FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA")
     }
+
+    @Test
+    fun `a summary firing after midnight counts the day it is about`() {
+        // #737: under the high-latitude rules it fires after Isha, which can be 01:00.
+        val day = java.time.LocalDate.now().minusDays(1)
+        val dayEpoch = day.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC) * 1000
+        every { prayerRepository.getPrayerRecordsForDate(any()) } returns flowOf(emptyList())
+
+        receive(
+            Intent(PrayerNotificationScheduler.ACTION_DAILY_SUMMARY)
+                .putExtra(PrayerNotificationScheduler.EXTRA_SUMMARY_DATE, day.toEpochDay()),
+        )
+
+        io.mockk.verify { prayerRepository.getPrayerRecordsForDate(dayEpoch) }
+    }
 }
