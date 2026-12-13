@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,22 @@ data class AyahTap(
 ) {
     /** The same tap, moved by [by] — for converting between coordinate spaces. */
     fun translate(by: Offset): AyahTap = AyahTap(x + by.x, y + by.y, highlightBounds.translate(by))
+
+    /**
+     * This tap, given in [coordinates]' local space, in window coordinates. Every point goes
+     * through the transform, so a renderer drawn through a scaled layer reports where things
+     * are drawn, not where they would be unscaled — which [translate] by an origin cannot do.
+     */
+    fun toWindow(coordinates: LayoutCoordinates): AyahTap {
+        val at = coordinates.localToWindow(Offset(x, y))
+        return AyahTap(
+            at.x, at.y,
+            Rect(
+                coordinates.localToWindow(highlightBounds.topLeft),
+                coordinates.localToWindow(highlightBounds.bottomRight),
+            ),
+        )
+    }
 }
 
 /** Which side of the verse the popup opened on. */
