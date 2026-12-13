@@ -712,7 +712,10 @@ Ramadan.
 > `worshipReminderMode`. **Witr is still instantaneous**, and its `eventAt` is the Fajr that ends
 > the night: after-Isha mode named the *same morning's* Fajr, ~15 h before its trigger, so the Home
 > card read it as passed and drew nothing while Home re-resolved every second until Isha (#806).
-> Whether Witr should open an Isha→Fajr "now" window instead is an open owner decision. `timesFor` in `nearest()` is memoised per call
+> Whether Witr should open an Isha→Fajr "now" window instead is an open owner decision.
+> Laylatul Qadr's rollover across the odd nights of the last ten was checked for #806 and holds:
+> an hour-by-hour walk with the resolver's two-day search finds each odd night active through its
+> window and the next odd night between them (`WorshipReminderCalculatorTest`). `timesFor` in `nearest()` is memoised per call
 > (`mutableMapOf<LocalDate, DayWorshipTimes?>`) since each night type now also asks for the next day's
 > Fajr. Covered by `WorshipDayWalkTest` (a zone-independent hour-by-hour walk of a synthetic day).
 
