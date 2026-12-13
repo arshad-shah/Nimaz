@@ -14,6 +14,7 @@ import com.arshadshah.nimaz.data.audio.AdhanDownloadService
 import com.arshadshah.nimaz.data.audio.AdhanSound
 import com.arshadshah.nimaz.data.local.user.UserDataMigrator
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
+import com.arshadshah.nimaz.data.widget.WidgetDataWatcher
 import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,7 @@ class AppInitializer @Inject constructor(
     private val announcementBootstrap: AnnouncementBootstrap,
     private val userDataMigrator: UserDataMigrator,
     private val widgetSettingsWatcher: WidgetSettingsWatcher,
+    private val widgetDataWatcher: WidgetDataWatcher,
     /**
      * Start-up outlives the Activity that asked for it, so it runs on the process scope rather
      * than one built here — which also lets a test drive it with a `TestScope` instead of
@@ -81,9 +83,10 @@ class AppInitializer @Inject constructor(
     fun initialize() {
         if (!fullStarted.compareAndSet(false, true)) return
         initializeProcess()
-        // Outside the timed block: it starts a long-lived collection rather than doing work, so
-        // it neither delays startup nor should be cancelled when startup runs long.
+        // Outside the timed block: they start long-lived collections rather than doing work, so
+        // they neither delay startup nor should be cancelled when startup runs long.
         widgetSettingsWatcher.start()
+        widgetDataWatcher.start()
         scope.launch {
             val startMs = System.currentTimeMillis()
             var timedOut = false

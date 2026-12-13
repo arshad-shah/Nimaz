@@ -142,7 +142,8 @@ label) cannot be tested, and those are the states the widgets sit in most of the
 | Khatam | `widget/khatam/` | Worker 30 min + `onUpdate` | `KhatamWidgetState` |
 
 Every widget also refreshes when a setting it is computed from changes, via
-`WidgetSettingsWatcher` ([§2](#2-glance-widgets)).
+`WidgetSettingsWatcher`, and the tracker and khatam widgets when their rows change, via
+`WidgetDataWatcher` ([§2](#2-glance-widgets)).
 
 ### 0.5 DataStore files
 
@@ -337,7 +338,7 @@ flowchart LR
     subgraph Refresh["Refresh layers"]
         WM["WorkManager<br/>periodic 15/30 min / 6 hr"]
         Tick["AlarmManager 1-min tick<br/>WidgetTickReceiver"]
-        Imm["Immediate enqueue<br/>(tracker toggle, HomeViewModel,<br/>WidgetSettingsWatcher)"]
+        Imm["Immediate enqueue<br/>(tracker toggle, WidgetDataWatcher,<br/>WidgetSettingsWatcher)"]
         Sys["System APPWIDGET_UPDATE<br/>onUpdate → re-arm + refresh"]
     end
     WM -->|"@HiltWorker doWork()"| Compute["compute fresh data"]
@@ -373,7 +374,7 @@ had, and the identical fix.
 - **Periodic WorkManager** via `widget/core/WidgetWork.kt` (`enqueuePeriodic`/`enqueueImmediate`/`cancel`), enqueued in each receiver's `onEnabled` (with `CANCEL_AND_REENQUEUE`) and re-armed in `onUpdate` (with `KEEP`).
 - **Per-minute AlarmManager tick** via `widget/WidgetUpdateScheduler.kt` (WorkManager's 15-min floor is too coarse for a live countdown). `setInexactRepeating(ELAPSED_REALTIME, …, 60_000)` fires `WidgetTickReceiver`, which just calls `updateAll(context)` on the two countdown widgets — it does **not** recompute prayer times; the composable recomputes the live values from the stored absolute prayer instants.
   - **"Next prayer" selection is render-time, not worker-time — on both prayer widgets.** The worker stores each prayer's absolute `…EpochMillis` (not pre-computed "passed" flags). Prayer Times picks which pill to highlight via `widget/core/PrayerHighlight.kt#nextPrayerIndex(epochs, now)` — the first prayer whose instant is still in the future, or `-1` (none) after Isha — and derives the header "X in Ym" from the same index. Next Prayer persists the day's whole schedule in `NextPrayerData.schedule` (today's prayers, closed by tomorrow's first) and selects from it through `nextEntry(now)`, which reuses the same helper. Before that it held one prayer only, so once that instant passed it kept naming a prayer that had already started, with an em dash where its countdown should be, until the next worker run. So every redraw tracks the wall clock on both widgets, whatever Doze is doing to the workers. (Pure functions, unit-tested in `PrayerHighlightTest` and `WidgetStateRetentionTest`.)
-- **Immediate refresh** on prayer-status change, from the tracker toggle and from `HomeViewModel` (keeps the widget in sync with in-app tracking), and on a settings change via `WidgetSettingsWatcher` — see below.
+- **Immediate refresh** on prayer-status change, from the tracker toggle and from `WidgetDataWatcher` (keeps the widget in sync with in-app tracking, whoever wrote the record), and on a settings change via `WidgetSettingsWatcher` — see below.
 - **`onUpdate` as the recovery channel.** `WidgetWorkReceiver.onUpdate` re-arms the periodic work (`KEEP`), re-arms the alarm and enqueues one immediate refresh. `onEnabled` fires once, when the *first* instance of a provider is placed, so it used to be the app's only chance to schedule correctly for the lifetime of the widget — and a force-stop drops the app's jobs while a reboot drops its alarms outright. `onUpdate` does not depend on anything the app persisted: the system broadcasts it on boot, after a package update and every `updatePeriodMillis`. Re-arming is idempotent, so an unnecessary call costs nothing and a missing one costs a dead widget.
 
 **Failure handling — a failed refresh does not wipe the widget.** `refreshWidget` asks the
@@ -394,6 +395,14 @@ change. Only the tracker had a push before, so changing location or calculation 
 home screen on the old answer for up to 15 minutes — 6 hours for the Hijri widgets. Watching the
 resolved settings rather than hooking each setter is what makes it complete: those values are
 written from four different ViewModels, and the next one that writes them gets this for free.
+
+**Refresh on data change** — `data/widget/WidgetDataWatcher.kt`, its data-side twin, started
+beside it. It collects `getTodayPrayerRecords()` (which follows the date across midnight) and
+`observeActiveKhatam()` (whose `totalAyahsRead` every `markAyahsRead` rewrites), drops each
+startup emission and duplicate re-emissions, and calls `refreshPrayerTracker()` or
+`refreshKhatam()`. Only `HomeViewModel` used to push the tracker, so a prayer marked from the
+Prayer Tracker screen, a qada make-up or a sync restore waited up to 30 minutes, and nothing
+pushed the khatam widget at all (#716). Pinned by `WidgetDataWatcherTest`.
 
 **Shared `widget/core/`.** `JsonGlanceStateDefinition.kt` (generic JSON-over-DataStore `GlanceStateDefinition`, one DataStore per file via a process-wide map; the `Json` is `ignoreUnknownKeys` and the store has a `ReplaceFileCorruptionHandler` that resets to the default — with the strict default a release that dropped or renamed a state field made the previous release's file unreadable, and with no handler DataStore rethrew that on every subsequent read, so the widget was stuck on its error frame until app data was cleared), `WidgetStateUpdater.kt` (`updateWidgetState(...)`, and `refreshWidget(...)` — the whole of a worker's `doWork`: find the placed widgets, return success early when there are none, load, publish, and on failure record the exception, keep or replace the state per `hasData`, and retry twice. All six workers wrote that out; they pass their widget, state definition and data source to it now), `WidgetScaffold.kt` (`WidgetLoading`/`WidgetError`, and `WidgetWorkReceiver` — the `onEnabled`/`onUpdate`/`onDisabled` lifecycle, all `final`), `WidgetFormatters.kt` (time/countdown), `WidgetUi.kt` (`WidgetPalette`, `WidgetMessageBox`, `WidgetLoadingBox`, plus the redesign atoms `WidgetCard`, `WidgetIcon`, `WidgetLabel`, `WidgetPill`, `prayerIconRes`), `WidgetWork.kt`.
 
