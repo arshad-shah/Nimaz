@@ -62,21 +62,25 @@ class IntegrityTokenProvider(
     private val providerMutex = Mutex()
     private var cachedProvider: StandardIntegrityTokenProvider? = null
 
-    suspend fun getToken(): String {
+    /**
+     * A token bound to one request: [requestHash] is sealed inside it (see [integrityRequestHash]),
+     * so the Worker can refuse the token for any other request (#708).
+     */
+    suspend fun getToken(requestHash: String): String {
         val projectNumber = cloudProjectNumber
         // Placeholder project number → Integrity isn't wired up yet.
         if (projectNumber <= 0L) return debugFallback()
 
         return try {
             try {
-                requestToken(obtainProvider(projectNumber))
+                requestToken(obtainProvider(projectNumber), requestHash)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
                 // The warmed-up provider can go stale (Play services updated or
                 // evicted its state) — re-prepare once and retry before giving up.
                 invalidateProvider()
-                requestToken(obtainProvider(projectNumber))
+                requestToken(obtainProvider(projectNumber), requestHash)
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -111,10 +115,13 @@ class IntegrityTokenProvider(
                 }
         }
 
-    private suspend fun requestToken(provider: StandardIntegrityTokenProvider): String =
+    private suspend fun requestToken(
+        provider: StandardIntegrityTokenProvider,
+        requestHash: String,
+    ): String =
         suspendCancellableCoroutine { cont ->
             provider
-                .request(StandardIntegrityTokenRequest.builder().build())
+                .request(StandardIntegrityTokenRequest.builder().setRequestHash(requestHash).build())
                 .addOnSuccessListener { response ->
                     if (cont.isActive) cont.resume(response.token())
                 }

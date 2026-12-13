@@ -3,7 +3,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 import { getCapability, listCapabilityIds } from "./registry";
 import { callClaude, UpstreamError } from "./anthropic/client";
-import { checkIntegrity } from "./middleware/integrity";
+import { checkIntegrity, requestHashFor } from "./middleware/integrity";
 import { ApiError } from "./middleware/errors";
 
 // Envelope shared by every capability invocation.
@@ -61,7 +61,22 @@ app.post("/v1/invoke", async (c) => {
     //    monthly USD cost cap both live in the AI Gateway (Rate Limiting rule
     //    + Spend Limit); callClaude maps them to RATE_LIMITED /
     //    BUDGET_EXCEEDED.
-    const integrity = await checkIntegrity(c.env, integrityToken, now.getTime());
+    // The question the token was requested for, if the input carries one; the
+    // hash binds the token to this request (#708).
+    const question =
+      typeof (input as { question?: unknown })?.question === "string"
+        ? (input as { question: string }).question
+        : undefined;
+    const expectedHash =
+      question === undefined
+        ? undefined
+        : await requestHashFor(capabilityId, envelope.data.deviceId, question);
+    const integrity = await checkIntegrity(
+      c.env,
+      integrityToken,
+      now.getTime(),
+      expectedHash,
+    );
     if (integrity === "failed") {
       throw new ApiError(
         "ATTESTATION_FAILED",

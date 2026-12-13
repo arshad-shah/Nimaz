@@ -5,6 +5,8 @@ import app from "../src/index";
 import {
   checkIntegrity,
   MAX_CONSECUTIVE_FAIL_OPEN,
+  MAX_TOKEN_AGE_MS,
+  requestHashFor,
   resetIntegrityOutageState,
 } from "../src/middleware/integrity";
 import {
@@ -42,7 +44,10 @@ function verdict(overrides: Record<string, unknown> = {}) {
     tokenPayloadExternal: {
       appIntegrity: { appRecognitionVerdict: "PLAY_RECOGNIZED" },
       deviceIntegrity: { deviceRecognitionVerdict: ["MEETS_DEVICE_INTEGRITY"] },
-      requestDetails: { requestPackageName: "com.arshadshah.nimaz" },
+      requestDetails: {
+        requestPackageName: "com.arshadshah.nimaz",
+        timestampMillis: String(Date.now()),
+      },
       ...overrides,
     },
   };
@@ -325,6 +330,110 @@ describe("integrity gating (integration)", () => {
         body: JSON.stringify(
           makeEnvelope(makeAssistInput(), { integrityToken: "abc" }),
         ),
+      },
+      await liveEnv(),
+    );
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as any).error.code).toBe("ATTESTATION_FAILED");
+  });
+
+  // ── Replay protection (#708) ──────────────────────────────────────────────
+
+  /** requestDetails for a token minted `ageMs` ago, optionally hash-bound. */
+  function details(ageMs: number, requestHash?: string) {
+    return {
+      requestDetails: {
+        requestPackageName: "com.arshadshah.nimaz",
+        timestampMillis: String(Date.now() - ageMs),
+        ...(requestHash === undefined ? {} : { requestHash }),
+      },
+    };
+  }
+
+  it("hashes exactly as the app does (vector pinned in IntegrityRequestHashTest.kt)", async () => {
+    await expect(
+      requestHashFor(
+        "search-assist",
+        "00000000-0000-4000-8000-000000000000",
+        "What is zakat? \u0627\u0644\u0632\u0643\u0627\u0629",
+      ),
+    ).resolves.toBe("eBHqNlcPqBcABq4KLu6ExG517Ektag3OU0NzqEf5gUM");
+  });
+
+  it("fails a token older than the freshness window", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict(details(MAX_TOKEN_AGE_MS + 60_000)));
+    await expect(
+      checkIntegrity(await liveEnv(), REAL_TOKEN, Date.now()),
+    ).resolves.toBe("failed");
+  });
+
+  it("fails a token issued too far in the future", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict(details(-(MAX_TOKEN_AGE_MS + 60_000))));
+    await expect(
+      checkIntegrity(await liveEnv(), REAL_TOKEN, Date.now()),
+    ).resolves.toBe("failed");
+  });
+
+  it("fails a verdict with no timestamp", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict({ requestDetails: { requestPackageName: "com.arshadshah.nimaz" } }));
+    await expect(
+      checkIntegrity(await liveEnv(), REAL_TOKEN, Date.now()),
+    ).resolves.toBe("failed");
+  });
+
+  it("verifies a fresh token bound to this request", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict(details(10_000, "hash-of-this-request")));
+    await expect(
+      checkIntegrity(await liveEnv(), REAL_TOKEN, Date.now(), "hash-of-this-request"),
+    ).resolves.toBe("verified");
+  });
+
+  it("fails a token bound to a different request", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict(details(10_000, "hash-of-another-request")));
+    await expect(
+      checkIntegrity(await liveEnv(), REAL_TOKEN, Date.now(), "hash-of-this-request"),
+    ).resolves.toBe("failed");
+  });
+
+  it("accepts an unbound token from an older app until the flag is on", async () => {
+    mockTokenMint();
+    mockDecode(200, verdict(details(10_000)), 2);
+    const live = await liveEnv();
+    await expect(
+      checkIntegrity(live, REAL_TOKEN, Date.now(), "hash-of-this-request"),
+    ).resolves.toBe("verified");
+    await expect(
+      checkIntegrity(
+        { ...live, INTEGRITY_REQUIRE_REQUEST_HASH: "true" },
+        REAL_TOKEN,
+        Date.now(),
+        "hash-of-this-request",
+      ),
+    ).resolves.toBe("failed");
+  });
+
+  it("rejects a token replayed with a different question (403)", async () => {
+    // Captured from a real request for one question, sent with another.
+    const envelope = makeEnvelope({ ...makeAssistInput(), question: "a different question" });
+    const original = await requestHashFor(
+      envelope.capability,
+      envelope.deviceId,
+      "the question the token was requested for",
+    );
+    mockTokenMint();
+    mockDecode(200, verdict(details(10_000, original)));
+
+    const res = await app.request(
+      "/v1/invoke",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(envelope),
       },
       await liveEnv(),
     );

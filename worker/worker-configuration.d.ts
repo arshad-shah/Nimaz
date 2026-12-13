@@ -9,6 +9,9 @@ declare namespace Cloudflare {
   interface Env {
     // ── Vars (wrangler.jsonc) ──────────────────────────────────────────────
     SKIP_ATTESTATION: string; // "true" | "false"
+    // "true" refuses a token that carries no request hash (#708). Off until app
+    // versions that send one have rolled out; see README "Replay protection".
+    INTEGRITY_REQUIRE_REQUEST_HASH?: string;
 
     // ── Secrets (`wrangler secret put`) ────────────────────────────────────
     // Scoped Cloudflare API token with AI Gateway Run permission.

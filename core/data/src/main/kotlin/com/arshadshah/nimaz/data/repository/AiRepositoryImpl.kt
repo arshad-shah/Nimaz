@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.core.monitoring.CrashReporter
 import com.arshadshah.nimaz.data.ai.AiApiClient
 import com.arshadshah.nimaz.data.ai.AiHttpResult
 import com.arshadshah.nimaz.data.ai.IntegrityTokenProvider
+import com.arshadshah.nimaz.data.ai.integrityRequestHash
 import com.arshadshah.nimaz.data.ai.dto.AssistInput
 import com.arshadshah.nimaz.data.ai.dto.AssistOutput
 import com.arshadshah.nimaz.data.ai.dto.InvokeRequest
@@ -28,17 +29,20 @@ class AiRepositoryImpl @Inject constructor(
 ) : AiRepository {
 
     override suspend fun assist(question: String): Result<SearchAssist> {
+        // The Worker's envelope still requires a `deviceId` (8..128 chars). A fresh UUID per
+        // request satisfies the schema without giving any two questions a shared identifier
+        // (#723) — never store or reuse it. It also salts the integrity request hash, so a token
+        // answers this one request (#708).
+        val deviceId = UUID.randomUUID().toString()
         val request = InvokeRequest(
             capability = CAPABILITY_SEARCH_ASSIST,
             // An unavailable token is sent empty and the Worker rejects it
             // (ATTESTATION_FAILED → AiError.Unverified); debug builds send
             // "debug-skip", honoured only with SKIP_ATTESTATION.
-            integrityToken = integrityTokenProvider.getToken(),
-            // The Worker's envelope still requires a `deviceId` (8..128 chars) but
-            // ignores it. A fresh UUID per request satisfies the schema without
-            // giving any two questions a shared identifier (#723). Never store or
-            // reuse this value.
-            deviceId = UUID.randomUUID().toString(),
+            integrityToken = integrityTokenProvider.getToken(
+                integrityRequestHash(CAPABILITY_SEARCH_ASSIST, deviceId, question),
+            ),
+            deviceId = deviceId,
             input = json.encodeToJsonElement(
                 AssistInput.serializer(),
                 AssistInput(question = question),

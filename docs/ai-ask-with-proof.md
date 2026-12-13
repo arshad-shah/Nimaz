@@ -122,8 +122,8 @@ Limit**. The one check the Worker performs is Play Integrity:
 
 | Outcome       | When                                                                                                                                  | Effect                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `verified`    | Token decodes with `PLAY_RECOGNIZED` + device/basic integrity + `requestPackageName` = `com.arshadshah.nimaz`                          | proceeds                      |
-| `failed`      | Missing/short token, token Google won't decode (400), no `requestDetails`, or a verdict that fails app / device / package              | `ATTESTATION_FAILED` (403)    |
+| `verified`    | Token decodes with `PLAY_RECOGNIZED` + device/basic integrity + `requestPackageName` = `com.arshadshah.nimaz`, is fresh, and is bound to this request | proceeds                      |
+| `failed`      | Missing/short token, token Google won't decode (400), no `requestDetails`, a verdict that fails app / device / package, a token over 5 minutes old, or one bound to another request | `ATTESTATION_FAILED` (403)    |
 | `unavailable` | Service account unconfigured, or a Google-side error (mint failure, 401/403/429/5xx, network throw)                                    | proceeds (bounded fail-open)  |
 
 The line between the last two is *who is at fault*. Anything the caller
@@ -140,11 +140,21 @@ the Worker fails closed until Google answers a decode again, so a sustained
 outage can't be ridden as a standing bypass. Whatever still slips through is
 bounded in cost by the gateway's rate/spend limits.
 
-Two known gaps, deliberate: a Worker deployed **without**
+One known gap, deliberate: a Worker deployed **without**
 `GOOGLE_SERVICE_ACCOUNT_JSON` passes everything unbounded (there is nothing to
-verify against — set the secret in production), and tokens are **not**
-replay-bound to a per-request nonce, so a captured token can be reused until it
-expires.
+verify against — set the secret in production).
+
+**Replay protection (#708).** A captured token used to work for any question
+until it expired. Now each token is bound to its request. The app seals
+`setRequestHash(sha256(capability \n deviceId \n question))` into the token
+(`data/ai/IntegrityRequestHash.kt`), and the Worker recomputes that hash from
+the envelope and refuses a mismatch. Because the throwaway `deviceId` differs
+on every call, a token answers exactly one request. A token more than 5 minutes
+old either side is also refused. Tokens from app versions that predate this
+carry no hash and pass on freshness alone, until the Worker var
+`INTEGRITY_REQUIRE_REQUEST_HASH` is set to `"true"` (worker/README.md, *Replay
+protection*). The hash format is pinned by one shared vector in
+`IntegrityRequestHashTest` and `worker/test/integrity.test.ts`.
 
 The app fetches tokens with the **standard** Play Integrity API (warm up a
 `StandardIntegrityTokenProvider` once, then a cheap `request()` per question),
