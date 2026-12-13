@@ -2181,7 +2181,11 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   at the top edge — never over the highlight; centred on the **tap's x**, clamped 8dp from the
   sides; the beak on the tap's x, clamped inside the rounded ends. The renderers report an
   `AyahTap` (touch plus the verse's bounds across every line) in window coordinates, and
-  `MushafPopupHost` moves it into the page's box. It closes on a touch outside it
+  `MushafPopupHost` moves it into the page's box. **Every point goes through
+  `localToWindow`** (`AyahTap.toWindow`), never "origin + local offset": the IndoPak page is
+  drawn through a scaled layer (`scaleDownToFitHeight`), and adding an origin ignores the scale
+  — in landscape, where the page is drawn at about a third of its size, the popup landed ~700px
+  beside the verse (`MushafLineTapScaleTest`). It closes on a touch outside it
   (`dismissAyahPopupOnTouch`, watched on the way in and not consumed, so the same swipe still
   scrolls the page — a scrim would have swallowed it), on a scroll, and on a page turn.
   `MushafAyahActions` hosts it for both Mushaf renderers and for the list.

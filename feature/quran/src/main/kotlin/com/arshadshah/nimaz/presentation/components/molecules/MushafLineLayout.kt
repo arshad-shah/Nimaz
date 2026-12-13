@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
@@ -156,7 +155,9 @@ fun MushafLineLayout(
             line.words.forEachIndexed { wordIndex, word ->
                 if (word.ayahId != ayahId) return@forEachIndexed
                 val rect = geometry.words[wordIndex] ?: return@forEachIndexed
-                val inWindow = Rect(coords.localToWindow(rect.topLeft), rect.size)
+                // Both corners through the transform: the page may be drawn scaled
+                // (scaleDownToFitHeight), and `topLeft + size` keeps the unscaled size.
+                val inWindow = Rect(coords.localToWindow(rect.topLeft), coords.localToWindow(rect.bottomRight))
                 bounds = bounds?.unionWith(inWindow) ?: inWindow
             }
         }
@@ -446,7 +447,9 @@ private fun MushafAyahLine(
                 // Padding first, so the row's coordinates and its words' share one origin.
                 .padding(vertical = 2.dp)
                 .onGloballyPositioned { coords ->
-                    lineCenterWindowY = coords.positionInWindow().y + coords.size.height / 2f
+                    // localToWindow, not positionInWindow + height / 2: the page may be drawn
+                    // through a scaled layer, and only the transform knows where the centre lands.
+                    lineCenterWindowY = coords.localToWindow(Offset(0f, coords.size.height / 2f)).y
                     lineHeightPx = coords.size.height.toFloat()
                     geometry.coordinates = coords
                 }
@@ -506,8 +509,12 @@ private fun MushafAyahLine(
                             geometry.words[wordIndex] = placed
                         }
                         .clickable {
-                            val rowLeftInWindow = geometry.coordinates?.localToWindow(Offset.Zero)?.x ?: 0f
-                            onAyahClick(word.ayahId, rowLeftInWindow + lastDownX[0], lineCenterWindowY)
+                            // The touch mapped through the row's transform. "Row origin + local x"
+                            // ignored the page's scale, which put the popup's beak ~700px off the
+                            // word in landscape, where the page is drawn at a third of its size.
+                            val tapInWindow = geometry.coordinates?.takeIf { it.isAttached }
+                                ?.localToWindow(Offset(lastDownX[0], 0f))?.x ?: lastDownX[0]
+                            onAyahClick(word.ayahId, tapInWindow, lineCenterWindowY)
                         }
                         .padding(horizontal = 1.dp, vertical = 2.dp),
                 )

@@ -248,8 +248,12 @@ fun MushafContinuousText(
                                             maxOf(a.right, b.right), maxOf(a.bottom, b.bottom),
                                         )
                                     } ?: Rect(0f, layout.getLineTop(line), size.width.toFloat(), layout.getLineBottom(line))
-                                    val toWindow = textCoordinates[0]?.localToWindow(Offset.Zero) ?: Offset.Zero
-                                    onAyahClick(ayah, AyahTap(position.x, tapY, bounds).translate(toWindow))
+                                    val local = AyahTap(position.x, tapY, bounds)
+                                    onAyahClick(
+                                        ayah,
+                                        textCoordinates[0]?.takeIf { it.isAttached }
+                                            ?.let(local::toWindow) ?: local,
+                                    )
                                 }
                             }
                         }
