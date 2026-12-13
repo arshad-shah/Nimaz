@@ -253,7 +253,9 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   by design. **Detect a regression:**
   `grep -rln "SettingsRepository" app/src/main --include='*ViewModel.kt'` — only `SettingsViewModel`
   should match.
-  - [ ] **Minor leftover:** `settings/WidgetsScreen.kt` still *instantiates* `PreferencesDataStore(context)`
+  - [x] **Resolved:** `WidgetsScreen` now reads its preview location from the ViewModel's
+    `LocationSettings` seam (`widgetPreviewPreferences`); it no longer builds a `PreferencesDataStore`.
+    History, kept for context: `settings/WidgetsScreen.kt` used to *instantiate* `PreferencesDataStore(context)`
     inline instead of going through DI/a ViewModel — convert when that screen is next touched.
     Partially mitigated: the read is now a one-off (`loadPreviewLocation`) rather than being repeated
     inside the preview's 1-second refresh loop, which was constructing the class and re-reading the
@@ -691,7 +693,11 @@ rg -n -U --multiline-dotall \
   # Nothing in widget/ should name the calculator at all.
   grep -rn "PrayerTimeCalculator" app/src/main/java/com/arshadshah/nimaz/widget/
   ```
-- [ ] **`WidgetsScreen` constructs `PrayerTimeCalculator()` directly.** The five ViewModels that
+- [x] **`WidgetsScreen` no longer constructs `PrayerTimeCalculator()`** — it uses the injected
+  instance the ViewModel holds (`viewModel.prayerTimeCalculator`). What is left is narrower: the
+  screen still *calls* the calculator itself rather than a `PrayerUseCases` member, so routing it
+  through the use case remains worth doing when the screen is next touched. Original entry:
+  **`WidgetsScreen` constructs `PrayerTimeCalculator()` directly.** The five ViewModels that
   injected it now go through `PrayerUseCases`, but the widget-preview screen still calls
   `PrayerTimeCalculator()` in a composable — a screen instantiating a `@Singleton` and computing
   astronomy inline, one layer further out than the deviation that was just closed. It renders a
@@ -1160,6 +1166,13 @@ module (`ObserveLocalEventsUseCase`) is a false positive. Read the hit before ac
   `app-update-ktx`, `review-ktx`). Settings setters went but their preference keys did not —
   `preference-keys.golden` is unchanged. A repository method kept because sync or a test reads
   it is not dead; check the whole repo, `androidTest` included, before the next sweep.
+- [x] Second sweep (`chore/remove-dead-domain-api`) — **Removed**: the eight `QuranRepository`
+  methods the first sweep left with only their own unit tests as callers
+  (`getAvailableTranslators`, `isAyahBookmarked`, `incrementAyahsRead`, `getTopicTreeRoots`,
+  `getTopicChildren`, `getBranchTopicIds`, `getTopicBreadcrumbs`, `searchTopics`) with the three
+  `QuranDao` queries only they used and the `Translator` model; `CalendarUseCases`'
+  `buildHijriMonth` and `eventsForMonth`, which nothing in presentation read; and eight DAOs
+  `SyncDataImporter` injected and never touched. A method's *own* tests are not a caller.
 - [x] `ZakatCalculatorUiState.showBreakdown` — **Resolved**, now read. It was settable (by an
   event with no producer) and read by nothing, so the breakdown was permanently expanded and
   the flag was decoration. The calculator's breakdown is now a disclosure driven by it, and it

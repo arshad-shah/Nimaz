@@ -205,29 +205,6 @@ class QuranRepositoryImplTest {
         assertThat(row.captured.currentKhatmaCount).isEqualTo(2)
     }
 
-    @Test
-    fun `the ayah count accumulates rather than replacing`() = runTest {
-        coEvery { readingProgressDao.get() } returns progressRow(totalAyahsRead = 100)
-
-        repository.incrementAyahsRead(7)
-
-        val row = slot<ReadingProgressEntity>()
-        coVerify { readingProgressDao.upsert(capture(row)) }
-        assertThat(row.captured.totalAyahsRead).isEqualTo(107)
-    }
-
-    @Test
-    fun `the first verse ever read seeds the row instead of failing`() = runTest {
-        coEvery { readingProgressDao.get() } returns null
-
-        repository.incrementAyahsRead(3)
-
-        val row = slot<ReadingProgressEntity>()
-        coVerify { readingProgressDao.upsert(capture(row)) }
-        assertThat(row.captured.totalAyahsRead).isEqualTo(3)
-        assertThat(row.captured.id).isEqualTo(1)
-    }
-
     // ── two search implementations, one shape ─────────────────────────────────
 
     @Test

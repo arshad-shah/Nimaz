@@ -19,7 +19,6 @@ import java.time.LocalDate
 class CalendarUseCasesTest {
 
     private val upcoming = GetUpcomingEventsUseCase()
-    private val eventsForMonth = GetEventsForMonthUseCase()
     private val buildMonth = BuildCalendarMonthUseCase(GetEventsForDateUseCase())
 
     private val newYear = event(id = "new-year", hijriMonth = 1, hijriDay = 1)
@@ -66,7 +65,7 @@ class CalendarUseCasesTest {
         // every Muharram event ~11 months earlier and drops all of them.
         val firstMuharram = HijriDateCalculator.toGregorian(1, 1, 1447)
 
-        val result = eventsForMonth(firstMuharram.monthValue, firstMuharram.year, events)
+        val result = buildMonth(firstMuharram.monthValue, firstMuharram.year, events, firstMuharram).events
 
         assertThat(result.map { it.id }).contains("new-year")
     }
@@ -75,7 +74,7 @@ class CalendarUseCasesTest {
     fun `an ordinary month is unaffected by trying the next year too`() {
         val ramadanDay = HijriDateCalculator.toGregorian(1, 9, 1447)
 
-        val result = eventsForMonth(ramadanDay.monthValue, ramadanDay.year, events)
+        val result = buildMonth(ramadanDay.monthValue, ramadanDay.year, events, ramadanDay).events
 
         // Exactly one projection may land in the window — never a duplicate from both years.
         assertThat(result.filter { it.id == "ramadan" }).hasSize(1)

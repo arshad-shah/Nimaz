@@ -23,8 +23,6 @@ import javax.inject.Inject
  */
 data class CalendarUseCases(
     val buildGregorianMonth: BuildCalendarMonthUseCase,
-    val buildHijriMonth: BuildHijriMonthUseCase,
-    val eventsForMonth: GetEventsForMonthUseCase,
     val upcomingEvents: GetUpcomingEventsUseCase,
     val eventsForDate: GetEventsForDateUseCase,
 )
@@ -134,48 +132,6 @@ class BuildCalendarMonthUseCase @Inject constructor(
             days = days,
             events = days.flatMap { it.events }.distinctBy { it.id },
         )
-    }
-}
-
-/** Builds one Hijri month's days. */
-class BuildHijriMonthUseCase @Inject constructor(
-    private val eventsForDate: GetEventsForDateUseCase,
-) {
-    operator fun invoke(
-        month: Int,
-        year: Int,
-        events: List<IslamicEvent>,
-        today: LocalDate,
-        offsetDays: Int = 0,
-    ): List<CalendarDay> =
-        (1..HijriDateCalculator.getDaysInHijriMonth(year, month)).map { day ->
-            val hijriDate = HijriDate(day = day, month = month, year = year)
-            val gregorianDate = HijriDateCalculator.toGregorian(day, month, year)
-                .minusDays(offsetDays.toLong())
-            CalendarDay(
-                gregorianDate = gregorianDate,
-                hijriDate = hijriDate,
-                isToday = gregorianDate == today,
-                isCurrentMonth = true,
-                events = eventsForDate(events, hijriDate),
-            )
-        }
-}
-
-/** The events landing inside a Gregorian month, projected into whichever Hijri year fits. */
-class GetEventsForMonthUseCase @Inject constructor() {
-    operator fun invoke(
-        month: Int,
-        year: Int,
-        events: List<IslamicEvent>,
-        offsetDays: Int = 0,
-    ): List<IslamicEvent> {
-        val firstDay = LocalDate.of(year, month, 1)
-        val lastDay = firstDay.plusMonths(1).minusDays(1)
-        return events.mapNotNull { event ->
-            IslamicEventProjection.within(event, firstDay, lastDay, offsetDays)
-                ?.let { event.copy(gregorianDate = it) }
-        }.sortedBy { it.gregorianDate }
     }
 }
 
