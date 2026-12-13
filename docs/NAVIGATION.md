@@ -135,6 +135,13 @@ beside it already names the tab. Instrumented UI tests assert *which screen is s
 by these tags rather than by on-screen text, so they survive copy and locale changes. A bare
 `composable<Route.X>` is a bug — `NAV-04` fails the build for it.
 
+**Route-scoped input is applied once per entry (#719).** A destination's composition is
+disposed when another is pushed and rebuilt on Back and on rotation, while its ViewModel lives
+on — so a `LaunchedEffect` that forwards a route argument or preset re-fires every time. The
+ViewModel guards it instead: `SearchEvent.ApplyEntryFilter`, `BookmarksEvent.ApplyEntryFilter`
+and `TasbihEvent.OpenPreset` apply once, and `SearchEvent.ApplyAiTerms` once per
+`AskUiState.answerSeq`. Without that, Back reset the reader's filter or dhikr.
+
 ---
 
 ## 2. Graph

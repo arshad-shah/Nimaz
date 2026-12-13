@@ -111,8 +111,9 @@ fun SavedScreen(
      */
     initialFilter: BookmarkType? = null,
 ) {
+    // Re-runs on Back and rotation; the ViewModel applies the entry filter once (#719).
     LaunchedEffect(initialFilter) {
-        if (initialFilter != null) viewModel.onEvent(BookmarksEvent.SetFilter(initialFilter))
+        if (initialFilter != null) viewModel.onEvent(BookmarksEvent.ApplyEntryFilter(initialFilter))
     }
     val state by viewModel.bookmarksState.collectAsStateWithLifecycle()
     val statsState by viewModel.statsState.collectAsStateWithLifecycle()

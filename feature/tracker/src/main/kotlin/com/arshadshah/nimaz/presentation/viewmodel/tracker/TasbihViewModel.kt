@@ -79,6 +79,9 @@ class TasbihViewModel @Inject constructor(
      */
     private var startingSession = false
 
+    /** The preset id [TasbihEvent.OpenPreset] has already opened for this entry. */
+    private var openedRoutePresetId: Long? = null
+
     /** Taps that landed while the session insert was still in flight. */
     private var pendingTaps = 0
 
@@ -145,6 +148,11 @@ class TasbihViewModel @Inject constructor(
             }
 
             is TasbihEvent.OpenPreset -> {
+                // Once per entry (#719): the screen re-sends the route's id whenever its
+                // composition is rebuilt — Back from History, rotation — and re-opening it
+                // switched the reader off the dhikr they had moved to and completed that session.
+                if (openedRoutePresetId == event.presetId) return
+                openedRoutePresetId = event.presetId
                 telemetry.featureUsed(DOMAIN, "open_preset")
                 // Through the persisted selection, not around it. Selecting directly raced the
                 // restore of the *previous* selection that starts with this ViewModel: two

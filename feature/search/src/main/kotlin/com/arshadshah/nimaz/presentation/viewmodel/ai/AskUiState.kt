@@ -12,6 +12,11 @@ data class AskUiState(
      * round-trip), so the list dynamically reflects what the AI judged relevant.
      */
     val relatedTerms: List<String> = emptyList(),
+    /**
+     * Counts answers, so the Search screen can tell a fresh answer's [relatedTerms] from the
+     * same ones re-sent when its composition is rebuilt (#719) — two answers can share terms.
+     */
+    val answerSeq: Int = 0,
 ) {
     /**
      * The answer on screen is for a question that has since been edited (C9) — reading the

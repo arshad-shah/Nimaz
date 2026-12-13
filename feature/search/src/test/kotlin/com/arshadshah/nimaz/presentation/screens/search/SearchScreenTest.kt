@@ -382,14 +382,14 @@ class SearchScreenTest {
     fun `an initial filter scopes the screen as it opens`() {
         render(initialFilter = SearchFilter.DUA)
 
-        assertThat(events).contains(SearchEvent.SetFilter(SearchFilter.DUA))
+        assertThat(events).contains(SearchEvent.ApplyEntryFilter(SearchFilter.DUA))
     }
 
     @Test
     fun `search opens unscoped when it was not launched from a section`() {
         render()
 
-        assertThat(events.filterIsInstance<SearchEvent.SetFilter>()).isEmpty()
+        assertThat(events.filterIsInstance<SearchEvent.ApplyEntryFilter>()).isEmpty()
     }
 
     // ── the resting state ────────────────────────────────────────────────────
