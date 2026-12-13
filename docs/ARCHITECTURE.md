@@ -1641,6 +1641,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         `visualTransformation`): with the commas in the text the caret lagged a character behind
         and 12345 typed as 12354. A comma the person types — a German/French/Turkish decimal key —
         is read as the decimal point (`acceptAmountInput`, C5), so "12,50" is 12.5, not 1250.
+        Arabic-Indic and Extended Arabic-Indic digits (`٠-٩`, `۰-۹`) and the Arabic decimal
+        separator `٫` are folded to ASCII as they are typed (#720), so an Arabic or Urdu keypad's
+        figure is shown and counted rather than shown and parsed as zero.
       - **Search is `NimazSearchBar`** (`components/organisms/NimazSearchBar.kt`) — the same
         outlined shell plus the clear button, focus border, loading slot and Ask pill. A
         screen-local "search field" built from anything else is the bug this replaced.
