@@ -179,8 +179,12 @@ class AdhanAudioManager @Inject constructor(
             return
         }
 
+        // Held in a local until it is playing: if setDataSource/prepare throws (a truncated or
+        // corrupt file still passes exists()), the catch releases *this* player. Assigning
+        // straight to the field left it unreachable and leaked one native player per tap (#732).
+        val player = MediaPlayer()
         try {
-            mediaPlayer = MediaPlayer().apply {
+            mediaPlayer = player.apply {
                 setDataSource(file.absolutePath)
                 setOnCompletionListener {
                     _isPlaying.value = false
@@ -201,7 +205,7 @@ class AdhanAudioManager @Inject constructor(
             e.printStackTrace()
             _isPlaying.value = false
             _currentlyPlaying.value = null
-            mediaPlayer?.release()
+            player.release()
             mediaPlayer = null
         }
     }

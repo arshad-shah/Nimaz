@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.data.repository
 
+import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
 import com.arshadshah.nimaz.data.local.database.dao.LocationDao
 import com.arshadshah.nimaz.data.local.database.dao.PrayerDao
@@ -35,7 +36,10 @@ class PrayerRepositoryImplTest {
         val locationDao: LocationDao = mockk(relaxed = true)
         val prayerTimeCalculator: PrayerTimeCalculator = mockk(relaxed = true)
         val settingsRepository: SettingsRepository = mockk(relaxed = true)
-        repository = PrayerRepositoryImpl(prayerDao, locationDao, prayerTimeCalculator, settingsRepository)
+        repository = PrayerRepositoryImpl(
+            prayerDao, locationDao, prayerTimeCalculator, settingsRepository,
+            FakeTodayProvider(java.time.LocalDate.of(2026, 3, 1)),
+        )
     }
 
     private fun entity(

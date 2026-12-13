@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.data.repository
 
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
 import com.arshadshah.nimaz.core.common.mapItems
 import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
@@ -40,6 +43,7 @@ class PrayerRepositoryImpl @Inject constructor(
     private val locationDao: LocationDao,
     private val prayerTimeCalculator: PrayerTimeCalculator,
     private val settingsRepository: SettingsRepository,
+    private val todayProvider: TodayProvider,
 ) : PrayerRepository {
 
     /**
@@ -128,12 +132,20 @@ class PrayerRepositoryImpl @Inject constructor(
     override suspend fun getSunnahNightTimes(date: LocalDate): SunnahNightTimes =
         getSunnahNightTimes(date, observeCalculationSettings().first())
 
-    override fun getTodayPrayerRecords(): Flow<Map<PrayerName, PrayerStatus>> {
-        val todayEpoch = LocalDate.now().toUtcMidnightMillis()
-        return prayerDao.getPrayerRecordsForDate(todayEpoch).map { entities ->
-            entities.associate { PrayerName.fromString(it.prayerName) to PrayerStatus.fromString(it.status) }
+    /**
+     * Today's records, where "today" follows [TodayProvider.todayChanges]: resolved when the flow
+     * is collected, not when it is built, and re-queried at each local midnight. A collector
+     * that subscribes once no longer reports yesterday after midnight (#731).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getTodayPrayerRecords(): Flow<Map<PrayerName, PrayerStatus>> =
+        todayProvider.todayChanges.flatMapLatest { today ->
+            prayerDao.getPrayerRecordsForDate(today.toUtcMidnightMillis()).map { entities ->
+                entities.associate {
+                    PrayerName.fromString(it.prayerName) to PrayerStatus.fromString(it.status)
+                }
+            }
         }
-    }
 
     override fun getPrayerTimesForDate(date: LocalDate, location: Location): PrayerTimes {
         return prayerTimeCalculator.calculatePrayerTimes(date, location)

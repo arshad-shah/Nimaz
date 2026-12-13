@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.ai
 
+import com.arshadshah.nimaz.core.monitoring.CrashReporter
+import kotlinx.serialization.SerializationException
 import com.arshadshah.nimaz.data.ai.dto.ApiError
 import com.arshadshah.nimaz.data.ai.dto.InvokeRequest
 import io.ktor.client.HttpClient
@@ -46,7 +48,18 @@ class AiApiClient(
                 }
             val text = response.bodyAsText()
             if (response.status.isSuccess()) {
-                AiHttpResult.Success(json.decodeFromString(outputDeserializer, text))
+                // A 2xx we cannot decode is the Worker's contract moving under a shipped build,
+                // not the user's connection: report it as an API failure so they are not told
+                // to check a network that works (#733).
+                try {
+                    AiHttpResult.Success(json.decodeFromString(outputDeserializer, text))
+                } catch (e: SerializationException) {
+                    CrashReporter.recordException(e)
+                    AiHttpResult.ApiFailure(response.status.value, null)
+                } catch (e: IllegalArgumentException) {
+                    CrashReporter.recordException(e)
+                    AiHttpResult.ApiFailure(response.status.value, null)
+                }
             } else {
                 val error = runCatching {
                     json.decodeFromString(ApiError.serializer(), text)

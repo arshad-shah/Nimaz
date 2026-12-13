@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.data.repository
 
+import app.cash.turbine.test
+import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.data.local.database.dao.LocationDao
 import com.arshadshah.nimaz.data.local.database.dao.PrayerDao
 import com.arshadshah.nimaz.data.local.database.entity.LocationEntity
@@ -42,6 +44,8 @@ import java.time.ZoneOffset
  */
 class PrayerRepositoryImplSettingsTest {
 
+    private val todayProvider = FakeTodayProvider(LocalDate.of(2026, 3, 1))
+
     private lateinit var prayerDao: PrayerDao
     private lateinit var locationDao: LocationDao
     private lateinit var settings: SettingsRepository
@@ -53,7 +57,7 @@ class PrayerRepositoryImplSettingsTest {
         locationDao = mockk(relaxed = true)
         settings = mockk(relaxed = true)
         val calculator: PrayerTimeCalculator = mockk(relaxed = true)
-        repository = PrayerRepositoryImpl(prayerDao, locationDao, calculator, settings)
+        repository = PrayerRepositoryImpl(prayerDao, locationDao, calculator, settings, todayProvider)
     }
 
     /**
@@ -203,7 +207,7 @@ class PrayerRepositoryImplSettingsTest {
      */
     @Test
     fun `today's records arrive as a prayer-to-status map`() = runTest {
-        val today = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val today = todayProvider.now.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         every { prayerDao.getPrayerRecordsForDate(today) } returns flowOf(
             listOf(
                 record(today, "fajr", "prayed"),
@@ -222,8 +226,27 @@ class PrayerRepositoryImplSettingsTest {
     }
 
     @Test
+    fun `one subscription rolls over to the new day at midnight`() = runTest {
+        // #731: "today" was fixed when the flow was built, so a collector that subscribed once
+        // kept reading yesterday's rows after midnight.
+        val day1 = todayProvider.now
+        val day2 = day1.plusDays(1)
+        fun epoch(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        every { prayerDao.getPrayerRecordsForDate(epoch(day1)) } returns
+            flowOf(listOf(record(epoch(day1), "fajr", "prayed")))
+        every { prayerDao.getPrayerRecordsForDate(epoch(day2)) } returns flowOf(emptyList())
+
+        repository.getTodayPrayerRecords().test {
+            assertThat(awaitItem()).containsExactly(PrayerName.FAJR, PrayerStatus.PRAYED)
+            todayProvider.now = day2
+            assertThat(awaitItem()).isEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `a day with no rows yields an empty map rather than a default-filled one`() = runTest {
-        val today = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val today = todayProvider.now.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         every { prayerDao.getPrayerRecordsForDate(today) } returns flowOf(emptyList())
 
         assertThat(repository.getTodayPrayerRecords().first()).isEmpty()
