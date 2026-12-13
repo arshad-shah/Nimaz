@@ -5582,6 +5582,10 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.WidgetRefresher",
+      "com.arshadshah.nimaz.data.widget.WorkManagerWidgetRefresher"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.settings.HijriSettings",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
@@ -5624,6 +5628,10 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
       "com.arshadshah.nimaz.domain.repository.PowerSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
+      "com.arshadshah.nimaz.domain.repository.WidgetRefresher"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.home.HomeViewModel",
@@ -5774,6 +5782,12 @@
       "name": "PrayerRepositoryImpl"
      },
      {
+      "id": "com.arshadshah.nimaz.data.widget.WorkManagerWidgetRefresher",
+      "kind": "impl",
+      "module": ":app",
+      "name": "WorkManagerWidgetRefresher"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator",
       "kind": "engine",
       "module": ":core:domain",
@@ -5826,6 +5840,12 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "SettingsRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.WidgetRefresher",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "WidgetRefresher"
      },
      {
       "id": "com.arshadshah.nimaz.domain.repository.settings.HijriSettings",
@@ -9348,14 +9368,6 @@
    {
     "edges": [
      [
-      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
-     ],
-     [
-      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
-     ],
-     [
       "com.arshadshah.nimaz.data.sync.SyncDataExporter",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
@@ -9500,22 +9512,6 @@
       "com.arshadshah.nimaz.data.local.user.NimazUserDatabase"
      ],
      [
-      "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler",
-      "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler"
-     ],
-     [
-      "com.arshadshah.nimaz.domain.repository.SettingsRepository",
-      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
-     ],
-     [
-      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
-      "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
-     ],
-     [
-      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
-      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
-     ],
-     [
       "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
       "com.arshadshah.nimaz.data.sync.NearbyConnectionsManager"
      ],
@@ -9526,10 +9522,6 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
       "com.arshadshah.nimaz.data.sync.SyncDataImporter"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
-      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase"
      ]
     ],
     "file": "feature/settings/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/settings/SyncViewModel.kt",
@@ -9540,12 +9532,6 @@
       "kind": "datastore",
       "module": ":core:datastore",
       "name": "PreferencesDataStore"
-     },
-     {
-      "id": "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "kind": "impl",
-      "module": ":app",
-      "name": "PrayerNotificationScheduler"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao",
@@ -9696,30 +9682,6 @@
       "kind": "engine",
       "module": ":core:data",
       "name": "UserDatabaseTransaction"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator",
-      "kind": "engine",
-      "module": ":core:domain",
-      "name": "PrayerTimeCalculator"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "PrayerAlarmScheduler"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.repository.SettingsRepository",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "SettingsRepository"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
-      "kind": "usecase",
-      "module": ":core:domain",
-      "name": "RescheduleNotificationsUseCase"
      },
      {
       "id": "com.arshadshah.nimaz.presentation.viewmodel.settings.SyncViewModel",
@@ -10490,7 +10452,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 32,
-   "lines": 6839,
+   "lines": 6834,
    "manifest": {
     "components": 8,
     "present": true
@@ -10538,7 +10500,7 @@
    "dir": "core/common",
    "kind": "core",
    "ktFiles": 18,
-   "lines": 2152,
+   "lines": 2115,
    "manifest": {
     "components": 0,
     "present": true
@@ -10558,8 +10520,8 @@
    },
    "dir": "core/data",
    "kind": "core",
-   "ktFiles": 46,
-   "lines": 8570,
+   "ktFiles": 45,
+   "lines": 8498,
    "manifest": {
     "components": 0,
     "present": true
@@ -10582,7 +10544,7 @@
    "dir": "core/database",
    "kind": "core",
    "ktFiles": 47,
-   "lines": 6550,
+   "lines": 6581,
    "manifest": {
     "components": 0,
     "present": false
@@ -10627,7 +10589,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 140,
-   "lines": 13368,
+   "lines": 13365,
    "manifest": {
     "components": 0,
     "present": false
@@ -10694,7 +10656,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 161,
-   "lines": 32731,
+   "lines": 32709,
    "manifest": {
     "components": 0,
     "present": false
@@ -10781,7 +10743,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 16,
-   "lines": 3427,
+   "lines": 3429,
    "manifest": {
     "components": 0,
     "present": false
@@ -10844,7 +10806,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 85,
-   "lines": 23897,
+   "lines": 23880,
    "manifest": {
     "components": 0,
     "present": false
@@ -10867,7 +10829,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2371,
+   "lines": 2311,
    "manifest": {
     "components": 0,
     "present": false
@@ -10888,7 +10850,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13274,
+   "lines": 13260,
    "manifest": {
     "components": 0,
     "present": false
@@ -10931,7 +10893,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10216,
+   "lines": 10219,
    "manifest": {
     "components": 0,
     "present": false
@@ -10952,7 +10914,7 @@
    "dir": "feature/widget",
    "kind": "feature",
    "ktFiles": 39,
-   "lines": 3750,
+   "lines": 3753,
    "manifest": {
     "components": 7,
     "present": true
