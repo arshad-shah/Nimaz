@@ -298,7 +298,7 @@ class BootReceiver : BroadcastReceiver() {
 
                 if (hasAdhan) {
                     // Adhan service notification serves as both prayer + adhan notification
-                    AdhanPlaybackService.playAdhan(
+                    adhanPlayed = AdhanPlaybackService.playAdhan(
                         context = context,
                         adhanSound = adhanSound,
                         isFajr = isFajr,
@@ -310,7 +310,18 @@ class BootReceiver : BroadcastReceiver() {
                         notificationColor = notifColor,
                         vibrate = vibrationEnabled,
                     )
-                    adhanPlayed = true
+                    // Refused when an inexact alarm delivered this (#739): post the prayer with
+                    // its channel's sound rather than drop it.
+                    if (!adhanPlayed) {
+                        showEnhancedPrayerNotification(
+                            context = context,
+                            prayerName = prayerName,
+                            prayerType = prayerType,
+                            prayerTime = displayTime,
+                            adhanEnabled = false,
+                            vibrationEnabled = vibrationEnabled,
+                        )
+                    }
                 } else {
                     // Adhan file not available, show standalone notification
                     showEnhancedPrayerNotification(
@@ -326,7 +337,7 @@ class BootReceiver : BroadcastReceiver() {
             } else if (shouldPlayBeep) {
                 val beepSound = AdhanSound.SIMPLE_BEEP
                 if (adhanAudioManager.isDownloaded(beepSound, false)) {
-                    AdhanPlaybackService.playAdhan(
+                    adhanPlayed = AdhanPlaybackService.playAdhan(
                         context = context,
                         adhanSound = beepSound,
                         isFajr = false,
@@ -338,7 +349,18 @@ class BootReceiver : BroadcastReceiver() {
                         notificationColor = notifColor,
                         vibrate = vibrationEnabled,
                     )
-                    adhanPlayed = true
+                    // Refused when an inexact alarm delivered this (#739): post the prayer with
+                    // its channel's sound rather than drop it.
+                    if (!adhanPlayed) {
+                        showEnhancedPrayerNotification(
+                            context = context,
+                            prayerName = prayerName,
+                            prayerType = prayerType,
+                            prayerTime = displayTime,
+                            adhanEnabled = false,
+                            vibrationEnabled = vibrationEnabled,
+                        )
+                    }
                 } else {
                     showEnhancedPrayerNotification(
                         context = context,
