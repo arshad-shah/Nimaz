@@ -10500,7 +10500,7 @@
    "dir": "core/common",
    "kind": "core",
    "ktFiles": 18,
-   "lines": 2115,
+   "lines": 2152,
    "manifest": {
     "components": 0,
     "present": true
@@ -10656,7 +10656,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 161,
-   "lines": 32709,
+   "lines": 32735,
    "manifest": {
     "components": 0,
     "present": false
@@ -10829,7 +10829,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2311,
+   "lines": 2371,
    "manifest": {
     "components": 0,
     "present": false
@@ -10914,7 +10914,7 @@
    "dir": "feature/widget",
    "kind": "feature",
    "ktFiles": 39,
-   "lines": 3753,
+   "lines": 3756,
    "manifest": {
     "components": 7,
     "present": true
