@@ -46,6 +46,10 @@ enum class ArabicTextSize(val fontSize: TextUnit, val lineHeight: TextUnit) {
 
 /**
  * Base Arabic text component with RTL support.
+ *
+ * Delegates to the [AnnotatedString] overload, so the two cannot drift (#742). [style], when
+ * given, replaces the built Amiri style outright — [size], [fontWeight] and [textAlign] are then
+ * ignored, in both overloads.
  */
 @Composable
 fun ArabicText(
@@ -59,25 +63,17 @@ fun ArabicText(
     overflow: TextOverflow = TextOverflow.Clip,
     style: TextStyle? = null
 ) {
-    val textStyle = style ?: TextStyle(
-        fontFamily = AmiriFontFamily,
-        fontSize = size.fontSize,
-        lineHeight = size.lineHeight,
+    ArabicText(
+        text = AnnotatedString(text),
+        modifier = modifier,
+        size = size,
+        color = color,
         fontWeight = fontWeight,
         textAlign = textAlign,
-        textDirection = TextDirection.Rtl
+        maxLines = maxLines,
+        overflow = overflow,
+        style = style
     )
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Text(
-            text = text,
-            modifier = modifier,
-            style = textStyle,
-            color = color,
-            maxLines = maxLines,
-            overflow = overflow
-        )
-    }
 }
 
 /**
