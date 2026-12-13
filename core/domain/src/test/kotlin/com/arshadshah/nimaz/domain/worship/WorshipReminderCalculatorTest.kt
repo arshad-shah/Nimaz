@@ -98,6 +98,31 @@ class WorshipReminderCalculatorTest {
         assertThat(occ.triggerAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(4, 30))
     }
 
+    /**
+     * #806. After-Isha Witr fired at Isha + offset but named the *same morning's* Fajr as its
+     * event — some fifteen hours before the trigger. The Home card read that past `eventAt` as
+     * PASSED and drew nothing, and Home, which re-resolves when `eventAt` expires, re-resolved
+     * every second until Isha. The event is the Fajr that ends the night the reminder opens.
+     */
+    @Test
+    fun `after-isha witr names the fajr that ends tonight, never one before its trigger`() {
+        val now = LocalDate.of(2026, 3, 10).atTime(15, 0)
+        val occ = next(WorshipReminderType.WITR, now, offset = 30)!!
+
+        assertThat(occ.triggerAt).isEqualTo(LocalDate.of(2026, 3, 10).atTime(20, 30))
+        assertThat(occ.eventAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(5, 0))
+    }
+
+    @Test
+    fun `before-fajr witr names the fajr it leads`() {
+        val now = LocalDate.of(2026, 3, 10).atTime(21, 0)
+        val occ = calc.nextOccurrence(
+            WorshipReminderType.WITR, now, 30, ::timesForDay,
+            hijriFor = ::nonRamadan, witrBeforeFajr = true
+        )!!
+        assertThat(occ.eventAt).isEqualTo(LocalDate.of(2026, 3, 11).atTime(5, 0))
+    }
+
     // ── Offsets: Suhoor (before Fajr), Iftar (at Maghrib), Taraweeh (after Isha) ──
 
     @Test

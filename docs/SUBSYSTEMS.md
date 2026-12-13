@@ -709,9 +709,10 @@ Ramadan.
 > `t.lastThirdOfNight`, which would zero-length Tahajjud's window); Iftar spans Asr→Isha; Suhoor is a
 > hard stop at Fajr. **Adhkar close is a religious-content choice** — the accommodating view ships
 > (morning→Dhuhr, evening→Isha); the strict sunrise/Maghrib bounds are a natural future
-> `worshipReminderMode`. **Witr is deliberately left instantaneous**: its `eventAt` is the same
-> morning's Fajr (a pre-existing eventAt/triggerAt inconsistency scoped out of this fix), so a night
-> window would falsely mark a spent occurrence active. `timesFor` in `nearest()` is memoised per call
+> `worshipReminderMode`. **Witr is still instantaneous**, and its `eventAt` is the Fajr that ends
+> the night: after-Isha mode named the *same morning's* Fajr, ~15 h before its trigger, so the Home
+> card read it as passed and drew nothing while Home re-resolved every second until Isha (#806).
+> Whether Witr should open an Isha→Fajr "now" window instead is an open owner decision. `timesFor` in `nearest()` is memoised per call
 > (`mutableMapOf<LocalDate, DayWorshipTimes?>`) since each night type now also asks for the next day's
 > Fajr. Covered by `WorshipDayWalkTest` (a zone-independent hour-by-hour walk of a synthetic day).
 
