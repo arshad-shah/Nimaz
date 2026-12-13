@@ -14,7 +14,9 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.CountdownParts
 import com.arshadshah.nimaz.core.common.CountdownUnit
 import com.arshadshah.nimaz.core.common.EventProximity
+import com.arshadshah.nimaz.core.common.MinuteCountdown
 import com.arshadshah.nimaz.core.common.formatClockTime
+import com.arshadshah.nimaz.core.common.minuteCountdown
 import com.arshadshah.nimaz.presentation.theme.LocalUse24HourFormat
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -51,6 +53,7 @@ import kotlin.time.Instant
  * <string name="countdown_hm">%1$d h %2$d m</string>
  * <string name="countdown_m">%1$d m</string>
  * <string name="countdown_now">Now</string>
+ * <string name="countdown_under_a_minute">&lt;1 m</string>
  * ```
  *
  * Translators can then reorder or re-suffix per locale without any parser
@@ -71,12 +74,14 @@ fun countdownText(parts: CountdownParts, showSeconds: Boolean = true): String = 
             stringResource(R.string.countdown_s, parts.seconds)
     }
 
-    else -> when (parts.leadUnit) {
-        CountdownUnit.HOURS ->
-            stringResource(R.string.countdown_hm, parts.hours, parts.minutes)
-
-        else ->
-            stringResource(R.string.countdown_m, parts.minutes)
+    // Seconds hidden: whole minutes, rounded up, by the same rule as the widgets (#726). It used
+    // to truncate here, so the last 59 seconds before a prayer read "0 m".
+    else -> when (val countdown = minuteCountdown(parts)) {
+        MinuteCountdown.Elapsed -> stringResource(R.string.countdown_now)
+        MinuteCountdown.UnderAMinute -> stringResource(R.string.countdown_under_a_minute)
+        is MinuteCountdown.Minutes -> stringResource(R.string.countdown_m, countdown.minutes)
+        is MinuteCountdown.HoursAndMinutes ->
+            stringResource(R.string.countdown_hm, countdown.hours, countdown.minutes)
     }
 }
 
