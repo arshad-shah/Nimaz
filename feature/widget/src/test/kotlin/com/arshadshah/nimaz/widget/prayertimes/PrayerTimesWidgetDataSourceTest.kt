@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.widget.prayertimes
 
 import com.arshadshah.nimaz.domain.time.TodayProvider
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
@@ -64,6 +65,7 @@ class PrayerTimesWidgetDataSourceTest {
     @Before
     fun setUp() {
         every { settings.use24HourFormat } returns flowOf(true)
+        every { settings.hijriDayOffset } returns flowOf(0)
         every { todayProvider.today() } returns today
         every { prayerRepository.observeCalculationSettings() } returns flowOf(calculationSettings)
         every { prayerRepository.getDaySchedule(today, any()) } returns fullDay
@@ -163,5 +165,17 @@ class PrayerTimesWidgetDataSourceTest {
 
         assertThat(hijri).isNotEmpty()
         assertThat(hijri).contains(" ")
+    }
+
+    /**
+     * The widget used to call `HijriDateCalculator.today()` with no offset, so it disagreed by a
+     * day with the Hijri-date widget beside it for anyone who had set one (#715).
+     */
+    @Test
+    fun `the hijri date honours the user's day offset`() = runTest {
+        every { settings.hijriDayOffset } returns flowOf(1)
+        val expected = UserHijriCalendar.hijriOf(today, 1)
+
+        assertThat(source().load().hijriDate).isEqualTo("${expected.day} ${expected.monthName}")
     }
 }
