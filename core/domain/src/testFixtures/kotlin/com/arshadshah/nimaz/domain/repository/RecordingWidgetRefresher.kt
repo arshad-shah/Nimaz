@@ -21,6 +21,13 @@ class RecordingWidgetRefresher : WidgetRefresher {
     var refreshAllCount = 0
         private set
 
+    var khatamRefreshCount = 0
+        private set
+
+    override fun refreshKhatam() {
+        khatamRefreshCount++
+    }
+
     override fun refreshPrayerTracker() {
         refreshCount++
     }

@@ -45,6 +45,14 @@ class WorkManagerWidgetRefresherTest {
     }
 
     @Test
+    fun `a khatam change refreshes the khatam widget alone`() {
+        WorkManagerWidgetRefresher(context).refreshKhatam()
+
+        assertThat(enqueued("KhatamWorkerOneTime")).isEqualTo(1)
+        assertThat(enqueued("PrayerTrackerWorkerOneTime")).isEqualTo(0)
+    }
+
+    @Test
     fun `refreshing all reaches every widget once`() {
         WorkManagerWidgetRefresher(context).refreshAll()
 

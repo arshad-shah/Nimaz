@@ -14,11 +14,9 @@ import javax.inject.Inject
  * Split out of [HijriCalendarWorker] so it can be tested — `doWork()` returns early when no
  * widget is placed, which is always true on a test device (#474).
  *
- * **Behaviour preserved exactly, including the same bug as the Hijri-date widget**:
- * `hijriDayOffset` is a moon-sighting correction to the *Hijri* date, and it is also added to the
- * Gregorian date rendered beside it, so an offset of +1 shows tomorrow's Gregorian day. Carried
- * over unchanged rather than fixed, because a refactor that silently changes what a widget
- * displays is not reviewable. Filed as #509, which covers both widgets.
+ * `hijriDayOffset` moves the *Hijri* calendar only: the Gregorian date beside it is always today,
+ * and the grid starts on the user's day 1, which falls `offset` days before the tabular one — the
+ * rule `UserHijriCalendar` states. Both used to be wrong for a non-zero offset (#715, née #509).
  */
 class HijriCalendarWidgetDataSource @Inject constructor(
     private val settingsRepository: SettingsRepository,
@@ -27,12 +25,13 @@ class HijriCalendarWidgetDataSource @Inject constructor(
 
     suspend fun load(): HijriCalendarData {
         val offset = settingsRepository.hijriDayOffset.first()
-        val hijriDate = HijriDateCalculator.today(offset, todayProvider.today())
+        val today = todayProvider.today()
+        val hijriDate = HijriDateCalculator.today(offset, today)
 
-        // See the class KDoc: the offset is applied to the Gregorian half too. Preserved. (#509)
-        val today = todayProvider.today().plusDays(offset.toLong())
-
-        val firstOfMonth = HijriDateCalculator.toGregorian(1, hijriDate.month, hijriDate.year)
+        // The user's day 1 is the tabular day 1 shifted back by the offset (see the class KDoc).
+        val firstOfMonth = HijriDateCalculator
+            .toGregorian(1, hijriDate.month, hijriDate.year)
+            .minusDays(offset.toLong())
 
         return HijriCalendarData(
             hijriMonth = hijriDate.month,

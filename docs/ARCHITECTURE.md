@@ -251,7 +251,7 @@ com.arshadshah.nimaz/
     ├── device/              # Device capability lookups behind domain ports
     ├── text/                # StringProvider's Android implementation
     ├── platform/            # AndroidAppLocale
-    └── widget/              # WidgetSettingsWatcher — preference changes → WidgetRefresher
+    └── widget/              # WidgetSettingsWatcher / WidgetDataWatcher — settings and row changes → WidgetRefresher
 ```
 
 `IntegrityTokenProvider` is the shape to copy when a moved class wants `BuildConfig`. A library's
@@ -1043,7 +1043,7 @@ The rule, by kind of class:
 
 - **A `@Singleton` or a receiver whose work just has to finish** injects
   `@ApplicationScope scope: CoroutineScope` and launches on it (`AppInitializer`,
-  `WidgetSettingsWatcher`, `NearbyConnectionsManager`; `BootReceiver` by field injection, inside
+  `WidgetSettingsWatcher`, `WidgetDataWatcher`, `NearbyConnectionsManager`; `BootReceiver` by field injection, inside
   its `goAsync()` window).
 - **A class that must cancel its own work** — a `Service` in `onDestroy`, the Quran player —
   takes `applicationScope.childScope(dispatcher)` (`core.common.childScope`): a `SupervisorJob`

@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.widget.hijricalendar
 
 import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -94,15 +95,29 @@ class HijriCalendarWidgetDataSourceTest {
         assertThat(source().load().gregorianDate).isEqualTo("12 Aug")
     }
 
-    /**
-     * **Pins the same bug as the Hijri-date widget, deliberately** — see #509. The offset is a
-     * Hijri correction and should not move the Gregorian date, but it does. Stated here rather
-     * than left lurking; this is the test to invert when #509 is fixed.
-     */
+    /** The offset is a Hijri correction; the Gregorian date beside it is still today (#715). */
     @Test
-    fun `the offset shifts the Gregorian date too - current behaviour, filed as #509`() = runTest {
+    fun `the offset leaves the Gregorian half on today`() = runTest {
         given(offset = 1)
 
-        assertThat(source().load().gregorianDate).isEqualTo("13 Aug")
+        assertThat(source().load().gregorianDate).isEqualTo("12 Aug")
+    }
+
+    /**
+     * With an offset the user's month begins `offset` days before the tabular one — the rule
+     * [UserHijriCalendar] states — so day 1's column moves with it. Reading the tabular first put
+     * every date in the grid a column late for a user on +1 (#715).
+     */
+    @Test
+    fun `with an offset the grid starts on the user's first of the month`() = runTest {
+        given(offset = 1)
+
+        val data = source().load()
+        val firstOfMonth = HijriDateCalculator
+            .toGregorian(1, data.hijriMonth, data.hijriYear)
+            .minusDays(1)
+        val expected = if (firstOfMonth.dayOfWeek.value == 7) 0 else firstOfMonth.dayOfWeek.value
+
+        assertThat(data.firstDayOfWeekOffset).isEqualTo(expected)
     }
 }

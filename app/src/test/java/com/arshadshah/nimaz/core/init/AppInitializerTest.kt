@@ -11,6 +11,7 @@ import com.arshadshah.nimaz.data.announcement.AnnouncementBootstrap
 import com.arshadshah.nimaz.data.audio.AdhanAudioManager
 import com.arshadshah.nimaz.data.audio.AdhanSound
 import com.arshadshah.nimaz.data.local.user.UserDataMigrator
+import com.arshadshah.nimaz.data.widget.WidgetDataWatcher
 import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
@@ -58,6 +59,7 @@ class AppInitializerTest {
     private lateinit var announcementBootstrap: AnnouncementBootstrap
     private lateinit var userDataMigrator: UserDataMigrator
     private lateinit var widgetSettingsWatcher: WidgetSettingsWatcher
+    private lateinit var widgetDataWatcher: WidgetDataWatcher
 
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
@@ -98,6 +100,7 @@ class AppInitializerTest {
         announcementBootstrap = mockk(relaxed = true)
         userDataMigrator = mockk(relaxed = true)
         widgetSettingsWatcher = mockk(relaxed = true)
+        widgetDataWatcher = mockk(relaxed = true)
     }
 
     private fun initializer() = AppInitializer(
@@ -110,6 +113,7 @@ class AppInitializerTest {
         announcementBootstrap = announcementBootstrap,
         userDataMigrator = userDataMigrator,
         widgetSettingsWatcher = widgetSettingsWatcher,
+        widgetDataWatcher = widgetDataWatcher,
         scope = testScope,
     )
 
@@ -136,6 +140,7 @@ class AppInitializerTest {
         verify { announcementBootstrap.initialize() }
         coVerify { userDataMigrator.migrateIfNeeded() }
         verify { widgetSettingsWatcher.start() }
+        verify { widgetDataWatcher.start() }
     }
 
     @Test
@@ -149,6 +154,7 @@ class AppInitializerTest {
 
         // Before the timed block has run at all: the watcher is not waiting on it.
         verify { widgetSettingsWatcher.start() }
+        verify { widgetDataWatcher.start() }
         assertThat(initializer.isReady.value).isFalse()
     }
 
@@ -179,6 +185,7 @@ class AppInitializerTest {
         }
         verify(exactly = 0) { announcementBootstrap.initialize() }
         verify(exactly = 0) { widgetSettingsWatcher.start() }
+        verify(exactly = 0) { widgetDataWatcher.start() }
         verify(exactly = 0) { adhanAudioManager.cleanupTempFiles() }
         coVerify(exactly = 0) { userDataMigrator.migrateIfNeeded() }
     }
@@ -206,6 +213,7 @@ class AppInitializerTest {
 
         verify(exactly = 1) { announcementBootstrap.initialize() }
         verify(exactly = 1) { widgetSettingsWatcher.start() }
+        verify(exactly = 1) { widgetDataWatcher.start() }
         coVerify(exactly = 1) { preferences.migratePrayerNotificationPreferences() }
     }
 

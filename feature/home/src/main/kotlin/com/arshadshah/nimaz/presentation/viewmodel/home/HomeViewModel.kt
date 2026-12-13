@@ -27,7 +27,6 @@ import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.WorshipReminderOccurrence
 import com.arshadshah.nimaz.domain.repository.PermissionChecker
 import com.arshadshah.nimaz.domain.repository.PowerSettings
-import com.arshadshah.nimaz.domain.repository.WidgetRefresher
 import com.arshadshah.nimaz.domain.repository.settings.HijriSettings
 import com.arshadshah.nimaz.domain.usecase.AnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.DuaUseCases
@@ -66,7 +65,6 @@ class HomeViewModel @Inject constructor(
     private val strings: StringProvider,
     private val permissions: PermissionChecker,
     private val powerSettings: PowerSettings,
-    private val widgets: WidgetRefresher,
     private val telemetry: Telemetry,
     private val prayerUseCases: PrayerUseCases,
     private val fastingUseCases: FastingUseCases,
@@ -375,7 +373,7 @@ class HomeViewModel @Inject constructor(
             prayerUseCases.updatePrayerStatus(todayEpoch, prayerName, status, prayedAt, false)
             // Recorded after the write, so a failed write is not counted.
             telemetry.prayerTracked(prayerName.name, status.name, isJamaah = false)
-            widgets.refreshPrayerTracker()
+            // No widget push here: `WidgetDataWatcher` sees the write, whoever made it (#716).
         }
     }
 

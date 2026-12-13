@@ -12,6 +12,9 @@ interface WidgetRefresher {
     /** Redraw the prayer-tracker widget now. */
     fun refreshPrayerTracker()
 
+    /** Redraw the khatam widget now, because reading progress or the active khatam changed. */
+    fun refreshKhatam()
+
     /**
      * Recompute every widget now, because something they all read has changed.
      *

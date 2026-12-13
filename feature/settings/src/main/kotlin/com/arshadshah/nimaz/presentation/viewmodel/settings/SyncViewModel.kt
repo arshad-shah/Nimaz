@@ -9,6 +9,7 @@ import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.Telemetry
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.core.monitoring.launchSafely
+import com.arshadshah.nimaz.core.monitoring.runCatchingCancellable
 import com.arshadshah.nimaz.data.sync.CancelReason
 import com.arshadshah.nimaz.data.sync.ConnectionState
 import com.arshadshah.nimaz.data.sync.NearbyConnectionsManager
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.Json
 import java.util.Locale
 import javax.inject.Inject
 import com.arshadshah.nimaz.domain.time.SystemZoneClock
+import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import java.time.Clock
 
 enum class SyncMode { NONE, SEND, RECEIVE }
@@ -53,6 +55,11 @@ class SyncViewModel @Inject constructor(
     private val connectionsManager: NearbyConnectionsManager,
     private val exporter: SyncDataExporter,
     private val importer: SyncDataImporter,
+    /**
+     * The synced preferences carry the calculation method, the adjustments and every
+     * notification switch, so today's alarms are re-armed from them once they are written (#711).
+     */
+    private val rescheduleNotifications: RescheduleNotificationsUseCase,
     private val telemetry: Telemetry,
     /**
      * The wall clock, injected (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes) so a test can fix
@@ -428,6 +435,13 @@ class SyncViewModel @Inject constructor(
             action()
             debugLog("Import step ${index + 1} completed")
         }
+
+        // Today's alarms were armed from the settings this device had before the import. Without
+        // this they kept firing at the old times — or at all, if the sender had notifications
+        // off — until the midnight reschedule (#711). The data is already written, so a failure
+        // here is reported rather than turned into a failed sync.
+        runCatchingCancellable { rescheduleNotifications() }
+            .onFailure { telemetry.failure(AppAnalytics.Feature.SYNC, "reschedule_after_import", it) }
 
         debugLog("All import steps complete, sending ImportComplete signal")
         connectionsManager.sendSignal(SyncSignal.ImportComplete)

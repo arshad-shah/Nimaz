@@ -21,7 +21,6 @@ import com.arshadshah.nimaz.domain.repository.FakePowerSettings
 import com.arshadshah.nimaz.domain.repository.FastingRepository
 import com.arshadshah.nimaz.domain.repository.HadithRepository
 import com.arshadshah.nimaz.domain.repository.PrayerRepository
-import com.arshadshah.nimaz.domain.repository.RecordingWidgetRefresher
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.buildAnnouncementUseCases
 import com.arshadshah.nimaz.domain.usecase.buildDuaUseCases
@@ -80,7 +79,6 @@ class HomeViewModelBehaviourTest {
     }
     private lateinit var announcementRepository: AnnouncementRepository
     private lateinit var nextWorshipResolver: NextWorshipResolver
-    private lateinit var widgets: RecordingWidgetRefresher
     private lateinit var telemetry: RecordingTelemetry
 
     private val announcements = MutableStateFlow<Announcement?>(null)
@@ -96,7 +94,6 @@ class HomeViewModelBehaviourTest {
         duaRepository = mockk(relaxed = true)
         announcementRepository = mockk(relaxed = true)
         nextWorshipResolver = mockk(relaxed = true)
-        widgets = RecordingWidgetRefresher()
         telemetry = RecordingTelemetry()
 
         every { announcementRepository.observeCurrentAnnouncement() } returns announcements
@@ -117,7 +114,6 @@ class HomeViewModelBehaviourTest {
             strings = FakeStringProvider(),
             permissions = FakePermissionChecker(),
             powerSettings = FakePowerSettings(),
-            widgets = widgets,
             telemetry = telemetry,
             prayerUseCases = buildPrayerUseCases(prayerRepository),
             fastingUseCases = buildFastingUseCases(fastingRepository),
@@ -305,9 +301,9 @@ class HomeViewModelBehaviourTest {
     // ── Tracking a prayer from the dashboard ────────────────────────────────────
 
     @Test
-    fun `recording a prayer writes it and refreshes the widget`() = withScope {
-        // The widget is a separate process reading the same rows; without the refresh it keeps
-        // showing yesterday's tick until something else happens to update it.
+    fun `recording a prayer writes it`() = withScope {
+        // The tracker widget is refreshed by `WidgetDataWatcher` observing the row, not by this
+        // screen (#716), so the write is all there is to check here.
         val viewModel = viewModel()
 
         viewModel.onEvent(HomeEvent.SetPrayerStatus(PrayerType.DHUHR, PrayerStatus.PRAYED))
@@ -316,7 +312,6 @@ class HomeViewModelBehaviourTest {
             prayerRepository.updatePrayerStatus(any(), PrayerName.DHUHR, PrayerStatus.PRAYED, any(), false)
         }
         assertThat(telemetry.prayersTracked).isNotEmpty()
-        assertThat(widgets.refreshCount).isAtLeast(1)
     }
 
     @Test

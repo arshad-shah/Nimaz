@@ -15,12 +15,9 @@ import javax.inject.Inject
  * placed, which is always true on a test device, so none of this ran under `WidgetWorkersTest`
  * (#474).
  *
- * **Behaviour is preserved exactly, including one thing that looks wrong.** `hijriDayOffset` is a
- * moon-sighting correction to the *Hijri* date, but it is also added to the Gregorian date
- * rendered beside it, so a user who sets +1 sees tomorrow's Gregorian day and weekday on the
- * widget — a date their phone knows exactly. That is carried over unchanged here rather than
- * fixed, because a refactor that silently changes what a widget displays is not reviewable. It is
- * filed as #509.
+ * `hijriDayOffset` is a moon-sighting correction to the *Hijri* date only. It used to be added to
+ * the Gregorian date rendered beside it too, so a user who set +1 saw tomorrow's weekday and date
+ * — a date their phone knows exactly. The Gregorian half is now always today (#715, née #509).
  */
 class HijriDateWidgetDataSource @Inject constructor(
     private val settingsRepository: SettingsRepository,
@@ -29,10 +26,8 @@ class HijriDateWidgetDataSource @Inject constructor(
 
     suspend fun load(): HijriDateData {
         val offset = settingsRepository.hijriDayOffset.first()
-        val hijriDate = HijriDateCalculator.today(offset, todayProvider.today())
-
-        // See the class KDoc: the offset is applied to the Gregorian half too. Preserved.
-        val today = todayProvider.today().plusDays(offset.toLong())
+        val today = todayProvider.today()
+        val hijriDate = HijriDateCalculator.today(offset, today)
 
         return HijriDateData(
             hijriDay = hijriDate.day,
