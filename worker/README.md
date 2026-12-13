@@ -58,12 +58,15 @@ is the path that works.)
 `checkIntegrity` returns one of three outcomes:
 
 - `verified` — token decodes with `PLAY_RECOGNIZED`, the device meets device
-  or basic integrity, and `requestDetails.requestPackageName` is
-  `com.arshadshah.nimaz` (or `SKIP_ATTESTATION=true`). Proceeds.
+  or basic integrity, `requestDetails.requestPackageName` is
+  `com.arshadshah.nimaz`, the token is fresh, and its request hash (if any)
+  matches this request — see *Replay protection* (or `SKIP_ATTESTATION=true`).
+  Proceeds.
 - `failed` — **anything the caller controls**: no token, a token shorter than
   10 chars, a token Google refuses to decode (`400 INVALID_ARGUMENT`), a
   decoded payload with no `requestDetails`, or a verdict that misses app
-  recognition / device integrity / the package name. Rejected with
+  recognition / device integrity / the package name, is stale, or is bound to
+  a different request. Rejected with
   `ATTESTATION_FAILED` (403).
 - `unavailable` — verification could not run for a reason **outside** the
   caller's control: no service account configured, or a Google-side error
@@ -90,8 +93,25 @@ throttles request volume (surfaced to the app as `RATE_LIMITED`) and its
 **Spend Limit** is the hard monthly cost backstop. The Worker keeps no
 per-device counters and has no KV.
 
-Replay protection (binding a token to a per-request nonce/`requestHash`) is
-**not** implemented — a captured token can be reused until it expires.
+### Replay protection (#708)
+
+A token is bound to the one request it was fetched for, two ways:
+
+- **Fresh.** `requestDetails.timestampMillis` must be within
+  `MAX_TOKEN_AGE_MS` (5 minutes) of now, either side. The app requests a new
+  token per question, so a genuine one is seconds old. A verdict with no
+  timestamp fails.
+- **Bound.** The app passes `setRequestHash(h)`, where `h` is base64url
+  (unpadded) SHA-256 of `capability \n deviceId \n question`
+  (`IntegrityRequestHash.kt`). The Worker recomputes `h` from the envelope
+  (`requestHashFor`) and fails a token carrying any other hash. `deviceId` is
+  a fresh UUID per request, so even the same question asked twice gets a
+  different hash. Both test suites pin one vector, so a change on one side
+  fails the other's test.
+
+App versions before this change send tokens with **no** request hash. They
+pass on freshness alone until `INTEGRITY_REQUIRE_REQUEST_HASH` is set to
+`"true"`. Do that once the Play Console shows those versions have gone.
 
 ## API contract
 
@@ -148,9 +168,10 @@ Errors use a typed envelope with the matching HTTP status:
 
 Non-secret vars live in `wrangler.jsonc`:
 
-| var                | default | meaning                                             |
-| ------------------ | ------- | --------------------------------------------------- |
-| `SKIP_ATTESTATION` | `false` | `true` bypasses Play Integrity (local testing ONLY) |
+| var                              | default | meaning                                                         |
+| -------------------------------- | ------- | --------------------------------------------------------------- |
+| `SKIP_ATTESTATION`               | `false` | `true` bypasses Play Integrity (local testing ONLY)             |
+| `INTEGRITY_REQUIRE_REQUEST_HASH` | `false` | `true` refuses a token with no request hash (older app versions) |
 
 Throttling and the monthly USD ceiling are **not** vars — set a **Rate
 Limiting rule** and a **Spend limit** on the `nimaz` AI Gateway in the

@@ -2,6 +2,7 @@ package com.arshadshah.nimaz.data.repository
 
 import com.arshadshah.nimaz.data.ai.AiApiClient
 import com.arshadshah.nimaz.data.ai.IntegrityTokenProvider
+import com.arshadshah.nimaz.data.ai.integrityRequestHash
 import com.arshadshah.nimaz.domain.model.AiError
 import com.arshadshah.nimaz.domain.model.AnswerConfidence
 import com.arshadshah.nimaz.domain.repository.AiRequestException
@@ -34,14 +35,22 @@ class AiRepositoryImplTest {
         handler: suspend io.ktor.client.engine.mock.MockRequestHandleScope.(
             io.ktor.client.request.HttpRequestData,
         ) -> io.ktor.client.request.HttpResponseData,
+    ): AiRepositoryImpl = repo(
+        mockk<IntegrityTokenProvider>().also { coEvery { it.getToken(any()) } returns "debug-skip" },
+        handler,
+    )
+
+    private fun repo(
+        integrity: IntegrityTokenProvider,
+        handler: suspend io.ktor.client.engine.mock.MockRequestHandleScope.(
+            io.ktor.client.request.HttpRequestData,
+        ) -> io.ktor.client.request.HttpResponseData,
     ): AiRepositoryImpl {
         val client = HttpClient(MockEngine(handler)) {
             expectSuccess = false
             install(ContentNegotiation) { json(json) }
         }
         val apiClient = AiApiClient(client, "https://example.workers.dev", json)
-        val integrity = mockk<IntegrityTokenProvider>()
-        coEvery { integrity.getToken() } returns "debug-skip"
         return AiRepositoryImpl(apiClient, integrity, json)
     }
 
@@ -182,5 +191,33 @@ class AiRepositoryImplTest {
         }
         assertThat(ids[0]).isNotEqualTo(ids[1])
         assertThat(bodies[0].getValue("input").jsonObject.keys).containsExactly("question")
+    }
+
+    @Test
+    fun `the integrity token is requested for exactly the request it travels with`() = runTest {
+        // #708: the Worker recomputes this hash from the envelope; any mismatch is a 403.
+        val hashes = mutableListOf<String>()
+        val integrity = mockk<IntegrityTokenProvider>()
+        coEvery { integrity.getToken(capture(hashes)) } returns "debug-skip"
+        var body: JsonObject? = null
+        val repo = repo(integrity) { request ->
+            body = json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+            respond(
+                """{"answer":"a","quranRefs":[],"terms":[],"confidence":"low"}""",
+                HttpStatusCode.OK,
+                jsonHeaders(),
+            )
+        }
+
+        repo.assist("What is zakat?")
+
+        val sent = body!!
+        assertThat(hashes).containsExactly(
+            integrityRequestHash(
+                sent.getValue("capability").jsonPrimitive.content,
+                sent.getValue("deviceId").jsonPrimitive.content,
+                sent.getValue("input").jsonObject.getValue("question").jsonPrimitive.content,
+            ),
+        )
     }
 }

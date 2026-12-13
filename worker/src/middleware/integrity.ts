@@ -200,7 +200,39 @@ export async function getGoogleAccessToken(
 interface IntegrityVerdict {
   appIntegrity?: { appRecognitionVerdict?: string };
   deviceIntegrity?: { deviceRecognitionVerdict?: string[] };
-  requestDetails?: { requestPackageName?: string };
+  requestDetails?: {
+    requestPackageName?: string;
+    /** What the app passed to `setRequestHash`. Absent from older app versions. */
+    requestHash?: string;
+    /** When the token was issued. Google sends it as a string of digits. */
+    timestampMillis?: string | number;
+  };
+}
+
+/**
+ * How old a token may be (#708). A standard token is requested per call, so a
+ * genuine one is seconds old; a captured one is useless once this has passed.
+ * The window is symmetric, to allow for a skewed device clock.
+ */
+export const MAX_TOKEN_AGE_MS = 5 * 60 * 1000;
+
+/**
+ * The request hash a token must carry for this request (#708): base64url,
+ * unpadded, of SHA-256 over `capability \n deviceId \n question`. The app
+ * computes the same in `IntegrityRequestHash.kt`; both test suites pin one
+ * vector so the two cannot drift. `deviceId` is a fresh UUID per request, so
+ * a token answers one question once.
+ */
+export async function requestHashFor(
+  capability: string,
+  deviceId: string,
+  question: string,
+): Promise<string> {
+  const bytes = new TextEncoder().encode(`${capability}\n${deviceId}\n${question}`);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  let binary = "";
+  for (const b of digest) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /**
@@ -218,6 +250,7 @@ export async function checkIntegrity(
   env: Env,
   integrityToken: string,
   nowMs: number,
+  expectedRequestHash?: string,
 ): Promise<IntegrityResult> {
   if (env.SKIP_ATTESTATION === "true") {
     return "verified"; // Explicit bypass for local dev/testing.
@@ -299,5 +332,19 @@ export async function checkIntegrity(
     deviceVerdicts.includes("MEETS_BASIC_INTEGRITY");
   const pkgOk = payload.requestDetails.requestPackageName === PACKAGE_NAME;
 
-  return appOk && deviceOk && pkgOk ? "verified" : "failed";
+  // Replay protection (#708). Fresh: a token minted more than MAX_TOKEN_AGE_MS
+  // either side of now is refused, whatever app version sent it — every
+  // version requests a new token per call. Bound: a token carrying a request
+  // hash must carry this request's. A token with none is an older app's, and
+  // is accepted until INTEGRITY_REQUIRE_REQUEST_HASH is switched on, once
+  // hashing app versions have rolled out (worker/README.md).
+  const issuedAt = Number(payload.requestDetails.timestampMillis);
+  const freshOk =
+    Number.isFinite(issuedAt) && Math.abs(nowMs - issuedAt) <= MAX_TOKEN_AGE_MS;
+  const sentHash = payload.requestDetails.requestHash;
+  const hashOk = sentHash
+    ? expectedRequestHash !== undefined && sentHash === expectedRequestHash
+    : env.INTEGRITY_REQUIRE_REQUEST_HASH !== "true";
+
+  return appOk && deviceOk && pkgOk && freshOk && hashOk ? "verified" : "failed";
 }

@@ -16,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -68,15 +69,26 @@ class IntegrityTokenProviderTest {
 
     @Test
     fun `a configured build asks Play services for a token`() = runTest {
-        assertThat(providerFor(cloudProjectNumber = 12345L).getToken())
+        assertThat(providerFor(cloudProjectNumber = 12345L).getToken(HASH))
             .isEqualTo("a-real-token")
+    }
+
+    @Test
+    fun `the request hash is sealed into the token request`() = runTest {
+        // #708: without it a token is good for any question, so one captured token replays.
+        val sent = slot<StandardIntegrityTokenRequest>()
+        every { provider.request(capture(sent)) } returns immediate(token("a-real-token"))
+
+        providerFor(cloudProjectNumber = 12345L).getToken(HASH)
+
+        assertThat(sent.captured.requestHash()).isEqualTo(HASH)
     }
 
     @Test
     fun `the heavy warm-up runs once however many questions are asked`() = runTest {
         val subject = providerFor(cloudProjectNumber = 12345L)
 
-        repeat(5) { assertThat(subject.getToken()).isEqualTo("a-real-token") }
+        repeat(5) { assertThat(subject.getToken(HASH)).isEqualTo("a-real-token") }
 
         // The classic API throttled after a handful of calls; preparing per question would put
         // that back with extra steps.
@@ -96,7 +108,7 @@ class IntegrityTokenProviderTest {
             every { manager.prepareIntegrityToken(any<PrepareIntegrityTokenRequest>()) } returnsMany
                 listOf(immediate(provider), immediate(fresh))
 
-            assertThat(providerFor(12345L).getToken()).isEqualTo("token-after-retry")
+            assertThat(providerFor(12345L).getToken(HASH)).isEqualTo("token-after-retry")
 
             verify(exactly = 2) {
                 manager.prepareIntegrityToken(any<PrepareIntegrityTokenRequest>())
@@ -111,7 +123,7 @@ class IntegrityTokenProviderTest {
 
             // Empty, not "debug-skip": the Worker fails closed on an absent token, and that is
             // the intended outcome for a release build that cannot attest.
-            assertThat(providerFor(12345L, isDebugBuild = false).getToken()).isEmpty()
+            assertThat(providerFor(12345L, isDebugBuild = false).getToken(HASH)).isEmpty()
         }
 
     @Test
@@ -119,7 +131,7 @@ class IntegrityTokenProviderTest {
         every { provider.request(any<StandardIntegrityTokenRequest>()) } returns
             failing(IllegalStateException("no play services"))
 
-        assertThat(providerFor(12345L, isDebugBuild = true).getToken()).isEqualTo("debug-skip")
+        assertThat(providerFor(12345L, isDebugBuild = true).getToken(HASH)).isEqualTo("debug-skip")
     }
 
     @Test
@@ -127,15 +139,15 @@ class IntegrityTokenProviderTest {
         every { manager.prepareIntegrityToken(any<PrepareIntegrityTokenRequest>()) } returns
             failing(IllegalStateException("play services missing"))
 
-        assertThat(providerFor(12345L, isDebugBuild = true).getToken()).isEqualTo("debug-skip")
-        assertThat(providerFor(12345L, isDebugBuild = false).getToken()).isEmpty()
+        assertThat(providerFor(12345L, isDebugBuild = true).getToken(HASH)).isEqualTo("debug-skip")
+        assertThat(providerFor(12345L, isDebugBuild = false).getToken(HASH)).isEmpty()
     }
 
     // ── the unconfigured build ────────────────────────────────────────────────
 
     @Test
     fun `a build with no project number never calls Play services at all`() = runTest {
-        assertThat(providerFor(cloudProjectNumber = 0L, isDebugBuild = true).getToken())
+        assertThat(providerFor(cloudProjectNumber = 0L, isDebugBuild = true).getToken(HASH))
             .isEqualTo("debug-skip")
 
         verify(exactly = 0) { IntegrityManagerFactory.createStandard(any()) }
@@ -144,7 +156,7 @@ class IntegrityTokenProviderTest {
     @Test
     fun `a release build with no project number sends an empty token`() = runTest {
         // Sending "debug-skip" here would be an attestation bypass shipped to users.
-        assertThat(providerFor(cloudProjectNumber = -1L, isDebugBuild = false).getToken())
+        assertThat(providerFor(cloudProjectNumber = -1L, isDebugBuild = false).getToken(HASH))
             .isEmpty()
     }
 
@@ -179,5 +191,9 @@ class IntegrityTokenProviderTest {
             task
         }
         return task
+    }
+
+    private companion object {
+        const val HASH = "eBHqNlcPqBcABq4KLu6ExG517Ektag3OU0NzqEf5gUM"
     }
 }

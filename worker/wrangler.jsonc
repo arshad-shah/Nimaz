@@ -39,6 +39,9 @@
   "vars": {
     // When "true", skips Play Integrity verification entirely (every request
     // passes as verified). Use ONLY for local testing.
-    "SKIP_ATTESTATION": "false"
+    "SKIP_ATTESTATION": "false",
+    // When "true", a Play Integrity token with no request hash is refused
+    // (#708). Older app versions send none; turn this on once they are gone.
+    "INTEGRITY_REQUIRE_REQUEST_HASH": "false"
   }
 }
