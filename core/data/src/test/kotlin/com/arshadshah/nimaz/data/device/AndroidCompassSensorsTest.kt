@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.SensorEventBuilder
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.shadows.ShadowSensorManager
 
@@ -49,8 +50,8 @@ class AndroidCompassSensorsTest {
         context = ApplicationProvider.getApplicationContext()
         sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         shadowSensors = Shadow.extract(sensorManager)
-        shadowSensors.addSensor(Sensor.TYPE_ACCELEROMETER, accelerometer())
-        shadowSensors.addSensor(Sensor.TYPE_MAGNETIC_FIELD, magnetometer())
+        shadowSensors.addSensor(accelerometer())
+        shadowSensors.addSensor(magnetometer())
         sensors = AndroidCompassSensors(context)
     }
 
@@ -234,7 +235,7 @@ class AndroidCompassSensorsTest {
         expected.forEach { (status, level) ->
             sensors.orientation().test {
                 shadowSensors.sendSensorEventToListeners(
-                    ShadowSensorManager.createSensorEvent(3, Sensor.TYPE_MAGNETIC_FIELD)
+                    sensorEvent(Sensor.TYPE_MAGNETIC_FIELD)
                 )
                 listeners().forEach { it.onAccuracyChanged(magnetometer(), status) }
                 sendAccelerometer(0f, 0f, 9.81f)
@@ -267,7 +268,7 @@ class AndroidCompassSensorsTest {
     fun `a sensor the compass does not use changes nothing`() = runTest {
         sensors.orientation().test {
             shadowSensors.sendSensorEventToListeners(
-                ShadowSensorManager.createSensorEvent(3, Sensor.TYPE_GYROSCOPE)
+                sensorEvent(Sensor.TYPE_GYROSCOPE)
             )
 
             expectNoEvents()
@@ -299,21 +300,18 @@ class AndroidCompassSensorsTest {
 
     private fun sendAccelerometer(x: Float, y: Float, z: Float) =
         shadowSensors.sendSensorEventToListeners(
-            ShadowSensorManager.createSensorEvent(3, Sensor.TYPE_ACCELEROMETER)
-                .also { setValues(it, x, y, z) }
+            sensorEvent(Sensor.TYPE_ACCELEROMETER, x, y, z)
         )
 
     private fun sendMagnetometer(x: Float, y: Float, z: Float) =
         shadowSensors.sendSensorEventToListeners(
-            ShadowSensorManager.createSensorEvent(3, Sensor.TYPE_MAGNETIC_FIELD)
-                .also { setValues(it, x, y, z) }
+            sensorEvent(Sensor.TYPE_MAGNETIC_FIELD, x, y, z)
         )
 
-    private fun setValues(event: android.hardware.SensorEvent, x: Float, y: Float, z: Float) {
-        event.values[0] = x
-        event.values[1] = y
-        event.values[2] = z
-    }
+    // Robolectric 4.18 dropped ShadowSensorManager.createSensorEvent; SensorEventBuilder is its
+    // replacement, and it ties the event to a Sensor of the given type.
+    private fun sensorEvent(type: Int, x: Float = 0f, y: Float = 0f, z: Float = 0f) =
+        SensorEventBuilder.newBuilder(ShadowSensor.newInstance(type), floatArrayOf(x, y, z)).build()
 
     private fun accelerometer(): Sensor = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
 

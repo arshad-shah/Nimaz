@@ -13,12 +13,12 @@ class AmountFormattingTest {
     @Test
     fun `thousands are grouped as you type`() {
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "42180"
             )
         ).isEqualTo("42,180")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "1234567"
             )
         ).isEqualTo("1,234,567")
@@ -27,12 +27,12 @@ class AmountFormattingTest {
     @Test
     fun `a decimal point survives and is never grouped`() {
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "42180.5"
             )
         ).isEqualTo("42,180.5")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "42180.50"
             )
         ).isEqualTo("42,180.50")
@@ -43,7 +43,7 @@ class AmountFormattingTest {
         // The field this replaced parsed every keystroke to a Double and re-rendered it, so
         // the point vanished the instant you typed it and a decimal amount was unenterable.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "42180."
             )
         ).isEqualTo("42,180.")
@@ -53,7 +53,7 @@ class AmountFormattingTest {
     fun `more than two decimals are refused rather than silently rounded`() {
         // Rounding someone's money without telling them is worse than not accepting the key.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "10.555"
             )
         ).isEqualTo("10.55")
@@ -62,12 +62,12 @@ class AmountFormattingTest {
     @Test
     fun `junk is dropped, not rejected wholesale`() {
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "4a2b1"
             )
         ).isEqualTo("421")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 ""
             )
         ).isEqualTo("")
@@ -76,7 +76,7 @@ class AmountFormattingTest {
     @Test
     fun `a second decimal point is ignored`() {
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "10.5.5"
             )
         ).isEqualTo("10.55")
@@ -87,13 +87,13 @@ class AmountFormattingTest {
         // The field is fed its own output on every keystroke, so the rule has to be
         // idempotent — otherwise the separators multiply as you type.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 "42,180"
             )
         ).isEqualTo("42,180")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+                com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                     "1234567"
                 )
             )
@@ -105,7 +105,7 @@ class AmountFormattingTest {
         // Someone mid-typing ".5" has not finished. Inserting the 0 they did not type moves
         // their cursor, and they were going to be at "0.5" in one more keystroke anyway.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.formatAmountInput(
                 ".5"
             )
         ).isEqualTo(".5")
@@ -114,17 +114,17 @@ class AmountFormattingTest {
     @Test
     fun `parsing reverses the grouping`() {
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 "42,180.50"
             )
         ).isEqualTo(42180.50)
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 "1,234,567"
             )
         ).isEqualTo(1234567.0)
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 ".5"
             )
         ).isEqualTo(0.5)
@@ -135,17 +135,17 @@ class AmountFormattingTest {
         // "42,180." is a real intermediate state and the calculator recomputes on every
         // keystroke. Parsing it to 0.0 would blank the running total mid-entry.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 "42,180."
             )
         ).isEqualTo(42180.0)
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 ""
             )
         ).isEqualTo(0.0)
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+            com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
                 "."
             )
         ).isEqualTo(0.0)
@@ -156,22 +156,22 @@ class AmountFormattingTest {
         // What a saved Double looks like when it comes back into the field. 42180.0 is
         // "42,180", not "42,180.0" — the zero decimals are not something anyone typed.
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
+            com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
                 42180.0
             )
         ).isEqualTo("42,180")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
+            com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
                 42180.5
             )
         ).isEqualTo("42,180.5")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
+            com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
                 1284.55
             )
         ).isEqualTo("1,284.55")
         assertThat(
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
+            com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
                 0.0
             )
         ).isEqualTo("")
@@ -181,8 +181,8 @@ class AmountFormattingTest {
     fun `a stored amount round-trips through the field`() {
         for (amount in listOf(0.0, 0.5, 65.0, 1284.55, 42180.0, 1234567.89)) {
             assertThat(
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
-                    _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
+                com.arshadshah.nimaz.presentation.components.molecules.parseAmountInput(
+                    com.arshadshah.nimaz.presentation.components.molecules.amountToInput(
                         amount
                     )
                 )

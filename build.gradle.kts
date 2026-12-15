@@ -8,7 +8,7 @@ buildscript {
         // and its plugins stay on the same version. Keep these in sync with the
         // `kotlin` and `ksp` entries in gradle/libs.versions.toml.
         // See https://developer.android.com/build/migrate-to-built-in-kotlin
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
         classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.15")
     }
 }
