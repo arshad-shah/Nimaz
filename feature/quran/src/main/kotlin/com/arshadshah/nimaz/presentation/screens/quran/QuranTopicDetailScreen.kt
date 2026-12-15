@@ -62,6 +62,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.CitationRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.ThematicText
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -122,14 +123,13 @@ fun QuranTopicDetailScreen(
         when {
             state.isLoading && detail == null -> NimazLoadingState(modifier = Modifier.padding(padding))
 
-            detail == null -> NimazEmptyState(
-                title = stringResource(R.string.quran_topics_no_results_title),
-                message = stringResource(R.string.quran_topic_not_found),
-                icon = Icons.Default.Category,
-                modifier = Modifier
-                    .padding(padding)
-                    .padding(20.dp),
-            )
+            detail == null -> NimazEmptyStateContainer(modifier = Modifier.padding(padding).padding(20.dp)) {
+                NimazEmptyState(
+                    title = stringResource(R.string.quran_topics_no_results_title),
+                    message = stringResource(R.string.quran_topic_not_found),
+                    icon = Icons.Default.Category,
+                )
+            }
 
             else -> SubjectBody(
                 state = state,

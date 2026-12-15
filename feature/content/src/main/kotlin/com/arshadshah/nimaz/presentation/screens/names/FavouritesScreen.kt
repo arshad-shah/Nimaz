@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -26,6 +25,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NameMedallionCard
 import com.arshadshah.nimaz.presentation.components.molecules.NamesAccents
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
 import com.arshadshah.nimaz.presentation.viewmodel.content.AsmaUlHusnaViewModel
@@ -82,6 +82,22 @@ fun FavouritesScreen(
             )
         },
     ) { paddingValues ->
+        if (isEmpty) {
+            // Outside the grid, centred in the whole body. Inside it, as a full-span cell, it
+            // could only sit at the top: a lazy cell has no height to centre in.
+            NimazEmptyStateContainer(
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .padding(horizontal = NimazSpacing.Large, vertical = NimazSpacing.Small),
+            ) {
+                NimazEmptyState(
+                    title = stringResource(R.string.no_favorites_yet),
+                    message = stringResource(R.string.favourites_empty_message),
+                    icon = Icons.Filled.FavoriteBorder,
+                )
+            }
+            return@NimazScreenScaffold
+        }
         val scrollbarState = rememberLazyGridState()
         NimazScrollbarBox(
             state = scrollbarState,
@@ -100,23 +116,6 @@ fun FavouritesScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
             ) {
-                if (isEmpty) {
-                    // Spans both columns. Without this it lays out as a grid *cell* — a half-width
-                    // empty state hugging the left edge with dead space beside it, which reads as a
-                    // missing card rather than as "you have not starred anything".
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        NimazEmptyState(
-                            title = stringResource(R.string.no_favorites_yet),
-                            message = stringResource(R.string.favourites_empty_message),
-                            icon = Icons.Filled.FavoriteBorder,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 48.dp),
-                        )
-                    }
-                    return@LazyVerticalGrid
-                }
-
                 favouriteSection(
                     title = allahTitle,
                     items = allah.favorites,

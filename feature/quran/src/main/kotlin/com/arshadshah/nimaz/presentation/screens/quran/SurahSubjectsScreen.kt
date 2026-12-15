@@ -30,6 +30,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
@@ -94,26 +95,27 @@ fun SurahSubjectsScreen(
                 // No rows at all is not an empty search. Almost always it is an install whose
                 // artifact predates the thematic layer, which is a sentence about the install
                 // and not about the surah — so the two cases say different things.
-                state.subjects.isEmpty() -> NimazEmptyState(
-                    title = if (state.isAvailable) {
-                        stringResource(R.string.surah_subjects_none_title)
-                    } else {
-                        stringResource(R.string.quran_topics_unavailable_title)
-                    },
-                    message = if (state.isAvailable) {
-                        stringResource(R.string.surah_subjects_none)
-                    } else {
-                        stringResource(R.string.quran_topics_unavailable)
-                    },
-                    icon = Icons.Default.Category,
-                    // The way out, offered where the list would have been. Only where there is
-                    // an index to browse — on an install without one it is a button onto the
-                    // same sentence.
-                    actionLabel = stringResource(R.string.surah_subjects_browse_all)
-                        .takeIf { state.isAvailable },
-                    onAction = onBrowseAllSubjects.takeIf { state.isAvailable },
-                    modifier = Modifier.padding(20.dp),
-                )
+                state.subjects.isEmpty() -> NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+                    NimazEmptyState(
+                        title = if (state.isAvailable) {
+                            stringResource(R.string.surah_subjects_none_title)
+                        } else {
+                            stringResource(R.string.quran_topics_unavailable_title)
+                        },
+                        message = if (state.isAvailable) {
+                            stringResource(R.string.surah_subjects_none)
+                        } else {
+                            stringResource(R.string.quran_topics_unavailable)
+                        },
+                        icon = Icons.Default.Category,
+                        // The way out, offered where the list would have been. Only where there is
+                        // an index to browse — on an install without one it is a button onto the
+                        // same sentence.
+                        actionLabel = stringResource(R.string.surah_subjects_browse_all)
+                            .takeIf { state.isAvailable },
+                        onAction = onBrowseAllSubjects.takeIf { state.isAvailable },
+                    )
+                }
 
                 else -> {
                     // Filtering only where there is enough to lose something in. Under a
@@ -156,12 +158,13 @@ private fun SubjectList(
     onBrowseAllSubjects: () -> Unit,
 ) {
     if (subjects.isEmpty()) {
-        NimazEmptyState(
-            title = stringResource(R.string.quran_topics_no_results_title),
-            message = stringResource(R.string.surah_subjects_no_match, query, totalCount),
-            icon = Icons.Default.SearchOff,
-            modifier = Modifier.padding(20.dp),
-        )
+        NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+            NimazEmptyState(
+                title = stringResource(R.string.quran_topics_no_results_title),
+                message = stringResource(R.string.surah_subjects_no_match, query, totalCount),
+                icon = Icons.Default.SearchOff,
+            )
+        }
         return
     }
 
