@@ -2705,6 +2705,9 @@ major bump comes alone. None merges itself: each goes through the full gate abov
 PR that bumps Kotlin must bump KSP and the Compose compiler plugin with it (they move in
 lock-step), or it is closed and done by hand. `:core:rail` is vendored
 (`core/rail/RAIL_VERSION`): a Dependabot PR that touches it is closed and the fix made upstream.
+A Dependabot run sees only *Dependabot* secrets, so the content-repo App secrets must exist there
+too or `fetchNimazData` passes only on a Gradle-cache hit — see
+[`CONTENT_REPO_AUTH.md`](CONTENT_REPO_AUTH.md#dependabot).
 
 Requires JDK 21 and an Android SDK (compileSdk 37). Set `sdk.dir` in `local.properties` or
 `ANDROID_HOME`.
