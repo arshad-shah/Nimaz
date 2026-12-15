@@ -13,10 +13,8 @@ import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.presentation.components.molecules.indoPak16Page3
 import com.arshadshah.nimaz.presentation.screens.quran.QuranReaderScreen
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -49,7 +47,7 @@ class MushafLinePageFitTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns MutableStateFlow(
             QuranReaderUiState(
                 isLoading = false,
@@ -58,9 +56,7 @@ class MushafLinePageFitTest {
                 mushafPageLayoutCache = mapOf(3 to MushafPageLayout(page = 3, lines = indoPak16Page3)),
             )
         )
-        every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
         every { audioState } returns MutableStateFlow(AudioState())
-        every { homeState } returns MutableStateFlow(QuranHomeUiState())
     }
 
     /** Where a node really is, not clipped by the page it may be overflowing. */

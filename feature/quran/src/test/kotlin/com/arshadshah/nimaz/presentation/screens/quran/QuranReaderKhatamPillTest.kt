@@ -31,10 +31,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazAssistChipLeading
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPillFillTag
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBarActionsTag
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -90,7 +88,7 @@ class QuranReaderKhatamPillTest {
         translation = "verse $n",
     )
 
-    private fun viewModel(readingMode: ReadingMode, readAyahs: Int): QuranViewModel =
+    private fun viewModel(readingMode: ReadingMode, readAyahs: Int): QuranReaderViewModel =
         mockk(relaxed = true) {
             every { readerState } returns MutableStateFlow(
                 QuranReaderUiState(
@@ -101,9 +99,7 @@ class QuranReaderKhatamPillTest {
                     khatamReadAyahIds = (1..readAyahs).toSet(),
                 )
             )
-            every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
             every { audioState } returns MutableStateFlow(AudioState())
-            every { homeState } returns MutableStateFlow(QuranHomeUiState())
         }
 
     private val opened = mutableListOf<Long>()

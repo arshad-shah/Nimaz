@@ -14,7 +14,6 @@ import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.repository.QuranPlayback
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
-import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.google.common.truth.Truth.assertThat
@@ -35,7 +34,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 /**
  * What the reader writes on a verse: a note, a bookmark, a khatam mark — and the line layout the
@@ -52,7 +50,7 @@ import java.time.LocalDate
  * flat list), or the tick appears in the list and not on the page.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuranViewModelAnnotationTest {
+class QuranReaderViewModelAnnotationTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val telemetry = RecordingTelemetry()
@@ -138,13 +136,12 @@ class QuranViewModelAnnotationTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = QuranViewModel(
+    private fun viewModel() = QuranReaderViewModel(
         useCases,
         audioManager,
         settings,
         khatamUseCases,
         telemetry,
-        FakeTodayProvider(LocalDate.of(2026, 3, 1)),
         FakeStringProvider(),
     )
 
@@ -168,7 +165,7 @@ class QuranViewModelAnnotationTest {
         val created = slot<QuranBookmark>()
         coEvery { useCases.insertBookmark(capture(created)) } returns Unit
 
-        vm.onEvent(QuranEvent.SetAyahNote(2140, 18, 1, "worth returning to"))
+        vm.onEvent(QuranReaderEvent.SetAyahNote(2140, 18, 1, "worth returning to"))
         advanceUntilIdle()
 
         assertThat(created.captured.ayahId).isEqualTo(2140)
@@ -184,7 +181,7 @@ class QuranViewModelAnnotationTest {
         val updated = slot<QuranBookmark>()
         coEvery { useCases.updateBookmark(capture(updated)) } returns Unit
 
-        vm.onEvent(QuranEvent.SetAyahNote(2140, 18, 1, "worth returning to"))
+        vm.onEvent(QuranReaderEvent.SetAyahNote(2140, 18, 1, "worth returning to"))
         advanceUntilIdle()
 
         assertThat(updated.captured.id).isEqualTo(5)
@@ -200,7 +197,7 @@ class QuranViewModelAnnotationTest {
         val updated = slot<QuranBookmark>()
         coEvery { useCases.updateBookmark(capture(updated)) } returns Unit
 
-        vm.onEvent(QuranEvent.SetAyahNote(2140, 18, 1, "   "))
+        vm.onEvent(QuranReaderEvent.SetAyahNote(2140, 18, 1, "   "))
         advanceUntilIdle()
 
         assertThat(updated.captured.note).isNull()
@@ -211,7 +208,7 @@ class QuranViewModelAnnotationTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.SetAyahNote(2140, 18, 1, "a thought"))
+        vm.onEvent(QuranReaderEvent.SetAyahNote(2140, 18, 1, "a thought"))
         advanceUntilIdle()
 
         assertThat(telemetry.featureUsages.map { it.action }).contains("set_ayah_note")
@@ -252,7 +249,7 @@ class QuranViewModelAnnotationTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleBookmark(2141, 18, 2))
+        vm.onEvent(QuranReaderEvent.ToggleBookmark(2141, 18, 2))
 
         assertThat(vm.readerState.value.bookmarkedAyahIds).containsExactly(2141)
     }
@@ -260,10 +257,10 @@ class QuranViewModelAnnotationTest {
     @Test
     fun `toggling a bookmark flips both copies of the verse before the write lands`() = runTest {
         val vm = viewModel()
-        vm.onEvent(QuranEvent.LoadSurah(18))
+        vm.onEvent(QuranReaderEvent.LoadSurah(18))
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleBookmark(2141, 18, 2))
+        vm.onEvent(QuranReaderEvent.ToggleBookmark(2141, 18, 2))
 
         // Deliberately *before* advancing: the icon must change on the tap, not on the write.
         val state = vm.readerState.value
@@ -275,10 +272,10 @@ class QuranViewModelAnnotationTest {
     @Test
     fun `toggling a bookmark still writes it through`() = runTest {
         val vm = viewModel()
-        vm.onEvent(QuranEvent.LoadSurah(18))
+        vm.onEvent(QuranReaderEvent.LoadSurah(18))
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleBookmark(2141, 18, 2))
+        vm.onEvent(QuranReaderEvent.ToggleBookmark(2141, 18, 2))
         advanceUntilIdle()
 
         coVerify { useCases.toggleBookmark(2141, 18, 2) }
@@ -293,9 +290,9 @@ class QuranViewModelAnnotationTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.LoadMushafPageLayout(293))
+        vm.onEvent(QuranReaderEvent.LoadMushafPageLayout(293))
         advanceUntilIdle()
-        vm.onEvent(QuranEvent.LoadMushafPageLayout(293))
+        vm.onEvent(QuranReaderEvent.LoadMushafPageLayout(293))
         advanceUntilIdle()
 
         coVerify(exactly = 1) { useCases.getMushafPageLayout(293, any()) }
@@ -309,7 +306,7 @@ class QuranViewModelAnnotationTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.MarkSurahAsReadForKhatam(18))
+        vm.onEvent(QuranReaderEvent.MarkSurahAsReadForKhatam(18))
         advanceUntilIdle()
 
         coVerify(exactly = 0) { khatamUseCases.markSurahAsRead(any(), any()) }
@@ -321,7 +318,7 @@ class QuranViewModelAnnotationTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.MarkSurahAsReadForKhatam(18))
+        vm.onEvent(QuranReaderEvent.MarkSurahAsReadForKhatam(18))
         advanceUntilIdle()
 
         coVerify { khatamUseCases.markSurahAsRead(3, 18) }

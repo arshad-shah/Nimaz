@@ -10,7 +10,7 @@ import org.junit.Test
  * page 500 of the 847-page 13-line IndoPak are hundreds of ayahs apart, and Madani page 600
  * does not exist at all in the 548-page 16-line edition.
  *
- * `QuranViewModel.reloadReaderContent` re-issued `loadPage(target.number)` after a script
+ * `QuranReaderViewModel.reloadReaderContent` (then `QuranViewModel`'s) re-issued `loadPage(target.number)` after a script
  * change — the same integer, against the new edition. So changing the layout while reading
  * silently threw the reader to unrelated text, or to a page the edition does not have, which
  * loads nothing and renders blank.

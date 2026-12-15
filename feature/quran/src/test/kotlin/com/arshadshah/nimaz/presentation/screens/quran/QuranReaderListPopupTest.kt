@@ -15,10 +15,8 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.components.molecules.AYAH_POPUP_TAG
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -57,7 +55,7 @@ class QuranReaderListPopupTest {
         sajdaType = null, sajdaNumber = null, translation = "verse $number translated",
     )
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns MutableStateFlow(
             QuranReaderUiState(
                 isLoading = false,
@@ -66,9 +64,7 @@ class QuranReaderListPopupTest {
                 showTranslation = true,
             )
         )
-        every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
         every { audioState } returns MutableStateFlow(AudioState())
-        every { homeState } returns MutableStateFlow(QuranHomeUiState())
     }
 
     private var view: View? = null

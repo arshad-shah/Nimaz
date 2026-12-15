@@ -45,8 +45,8 @@ abstract class RepositoryModule {
     /**
      * The Quran playback seam. `QuranAudioManager` stays in `:app` — it is ExoPlayer-backed and
      * inseparable from `QuranAudioService`, whose notification uses `R.drawable.ic_stat_nimaz`
-     * and a content intent aimed at `MainActivity` — while `QuranViewModel` moved to
-     * `:feature:quran` in PR 19 of #551 and sees only the port.
+     * and a content intent aimed at `MainActivity` — while the Quran ViewModels moved to
+     * `:feature:quran` in PR 19 of #551 (split four ways since, #722) and see only the port.
      */
     // `QuranAudioManager` is annotated `@UnstableApi` because it holds an ExoPlayer; naming the
     // type in a binding is a use of that API even though nothing here touches media3.

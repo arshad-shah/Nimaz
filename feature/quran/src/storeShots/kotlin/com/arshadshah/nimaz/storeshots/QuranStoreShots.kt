@@ -12,9 +12,8 @@ import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.arshadshah.nimaz.presentation.screens.quran.QuranBrowseContent
 import com.arshadshah.nimaz.presentation.screens.quran.QuranReaderScreen
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseViewModel
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import io.mockk.coEvery
@@ -55,7 +54,7 @@ class QuranStoreShots(private val locale: String) {
         val page = QuranStoreData.page
         val reciting = page.first { it.surahNumber == 67 && it.ayahNumber == 2 }
         val mulk = surahs.first { it.number == 67 }
-        val viewModel: QuranViewModel = mockk(relaxed = true) {
+        val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
             every { readerState } returns MutableStateFlow(
                 QuranReaderUiState(
                     readingMode = ReadingMode.PAGE,
@@ -65,9 +64,9 @@ class QuranStoreShots(private val locale: String) {
                     pageCache = mapOf(QuranStoreData.PAGE to page),
                     mushafScript = MushafScript.MADANI,
                     pagination = pagination,
+                    surahs = surahs,
                 )
             )
-            every { homeState } returns MutableStateFlow(QuranHomeUiState(surahs = surahs, pagination = pagination))
             // Recitation under way: the verse being recited is the one highlighted on the page.
             every { audioState } returns MutableStateFlow(
                 AudioState(
