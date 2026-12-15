@@ -1127,7 +1127,7 @@ to say* is pinned above one row of controls (an outlined back icon beside the pr
 the words are never scrolled out of reach: it previews the step's main recitation — the first
 with audio, so the standing step leads with Al-Fatihah rather than the optional opening — with
 Listen, and opens every recitation, audio notes and sources in a `NimazBottomSheet`.
-The existing `NimazSegmentedControl` switches between male and female illustration sets without
+A `NimazOptionGroup` (Man / Woman) switches between male and female illustration sets without
 changing the lesson position, recitations or sequence. `SavedStateHandle` restores the explicit
 illustration choice; it is not a gender inference or a synced profile field. Clothing notes
 separate illustration choices from sourced requirements and disputed posture/coverage details.
@@ -1918,7 +1918,18 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       TalkBack hears one switch that says on or off, and the switch just renders state with its
       own semantics cleared; `enabled = false` disables the row's toggle too). It centralised
       the settings/notification toggles, the tasbih left-handed switch and the calendar preview.
-    - **any** mutually-exclusive inset row of cells — a value choice *or* a view switch — is
+    - **choosing a value** — a prayer's status, a fast, repeat and speed, a tafseer source, the
+      Learn to Pray figure — is `NimazOptionGroup(options = listOf(NimazOption(label, icon,
+      selectedTone, selectedColor)), selectedIndex, onSelect, size = …, width = …)`
+      (`components/atoms/NimazOptionGroup.kt`): connected buttons, neutral until chosen, the chosen
+      one **filled** in its own colour — teal by default, success green, warning amber, or a
+      domain colour such as the qada purple through `selectedColor` — so the colour also says what
+      was picked. **Tabs vs options is the owner's rule (#830): switching which content is shown is
+      the segmented control below; picking a value is the option group.** Before it the two looked
+      identical. `OptionGroupGuardTest` keeps the six value-picking files on it (§8, "Adopted so
+      far").
+    - **switching a tab** — a mutually-exclusive inset row of cells that changes which content is
+      shown — is
       `NimazSegmentedControl(options = listOf(NimazSegmentedOption(label, icon, selectedTone)),
       selectedIndex, onSelect, size = …, width = …, purpose = …)`
       (`components/atoms/NimazSegmentedControl.kt`). It is the **only** one; `NimazPillTabs` and
@@ -1966,8 +1977,23 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         down a touch (step 2). The tray, the lift and the label-only colour stay. The first pass
         cross-faded a fill and shadow *per cell*, and every switch flashed grey on the device: a
         fade to `Color.Transparent` (transparent black), a shadow showing through a half-faded fill,
-        and a grey press ripple. A single opaque pill has nothing to fade, so keep it single. The
-        stock `ButtonGroup` was rejected because it fills the selected button with colour.
+        and a grey press ripple. A single opaque pill has nothing to fade, so keep it single. It is
+        for **tabs only** now; values moved to `NimazOptionGroup` (below).
+      - **`NimazOptionGroup`** (new atom): choosing a value. Expressive's `ToggleButton` with
+        `ButtonGroupDefaults.connectedLeading/Middle/TrailingButtonShapes()` in a `Row` spaced by
+        `ConnectedSpaceBetween`; unselected buttons sit on `surfaceContainerHigh`, the chosen one
+        fills with its option's colour (the tone's text-safe `foreground`, or `selectedColor`) and
+        lays its label in `NimazPillDefaults.activeContentColor`, so it contrasts in both themes.
+        Each button is one radio-button node in a `selectableGroup` — the `ToggleButton`'s own
+        checkbox semantics are cleared, because "checked" describes a switch — at least 48 dp
+        tall; labels wrap to two lines and then shrink (`TextAutoSize`) rather than ellipsising,
+        which is what Malay's four prayer statuses at 360 dp need. Disabled fades the content and
+        keeps a faded fill on the chosen button. It replaced the segmented control on the six
+        value pickers — the prayer tracker's status picker, Home's (which had its own hand-rolled
+        chips and now matches the tracker: same labels, same colours), the fasting day card,
+        recitation repeat and speed, Learn to Pray's Man / Woman, and the tafseer source.
+        `OptionGroupGuardTest` fails if one of those files goes back to `NimazSegmentedControl`,
+        or if anything else calls `ToggleButton` raw.
       - **A segmented control in a horizontal scroll inside a padded list bleeds to the screen
         edges and puts the gutter back inside the scroll** (`SavedKindTabs`), or the scroll's
         clip slices the tray's rounded end off 20 dp short of the screen.
@@ -1993,8 +2019,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         the pill (next as the `PRIMARY` filled action) with the position as text underneath:
         a number among buttons read as something to tap. It reaches every reader bar, the
         hadith collection, Tasbih's controls and the verse popup.
-      - **Rejected:** the connected `ButtonGroup`. It fills the chosen button with colour, which
-        in light mode differs from every other selector in the app.
+      - **Reversed:** the connected `ButtonGroup` was first rejected because it fills the chosen
+        button with colour. That difference is now the point — the owner's decision is that a
+        value must not look like a tab — so it ships as `NimazOptionGroup`, for values only.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`
@@ -2386,7 +2413,8 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
 ### 8.3 Segmented control (`NimazSegmentedControl`) and tree rows (`NimazTreeRow`)
 
 - **`NimazSegmentedControl`** (atom, `components/atoms/NimazSegmentedControl.kt`) is the house
-  segmented control, and the app now has exactly one. It is a recessed `surfaceContainer` tray with
+  segmented control, and the app now has exactly one. **It is for tabs**; choosing a value is
+  `NimazOptionGroup` (§8, #830), and the `VALUE` purpose remains only for callers not yet moved. It is a recessed `surfaceContainer` tray with
   the selected cell **lifted** out of it as a raised `surface` pill. Deliberately not a
   filled-primary pill: several of these can appear on one screen, so spending the brand colour on
   every one of them leaves nothing left to mark the actual accent. The lift, not the hue, carries

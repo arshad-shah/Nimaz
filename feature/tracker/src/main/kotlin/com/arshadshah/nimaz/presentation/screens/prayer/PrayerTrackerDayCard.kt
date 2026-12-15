@@ -49,8 +49,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedOption
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOption
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroup
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.countdownText
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
@@ -383,9 +383,11 @@ private fun PrayerRow(
                 size = NimazBadgeSize.LARGE,
             )        },
     ) {
-        NimazSegmentedControl(
+        // A value, not a tab: the connected option buttons, the chosen one filled in its
+        // status colour (#830).
+        NimazOptionGroup(
             options = options.map { candidate ->
-                NimazSegmentedOption(
+                NimazOption(
                     label = candidate.pickerLabel(),
                     selectedTone = candidate.displayed().tone(),
                     // Made up is the qada purple, as its badge and dot are: by tone alone it
@@ -394,7 +396,7 @@ private fun PrayerRow(
                 )
             },
             selectedIndex = options.indexOfFirst { it.displayed() == status }.takeIf { it >= 0 },
-            // The control reports a tap even on the selected cell, which is how tap-to-clear
+            // The group reports a tap even on the selected button, which is how tap-to-clear
             // reaches us: choosing what you already chose withdraws the assertion.
             onSelect = { index ->
                 val chosen = options[index]

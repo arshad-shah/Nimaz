@@ -140,7 +140,7 @@ class HomePrayerCardTest {
 
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        composeRule.onNodeWithText(string(R.string.on_time)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.late)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.missed)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.made_up)).assertIsDisplayed()
@@ -181,7 +181,7 @@ class HomePrayerCardTest {
         render()
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        composeRule.onNodeWithText(string(R.string.on_time)).performClick()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).performClick()
         composeRule.onNodeWithText(string(R.string.missed)).performClick()
         composeRule.onNodeWithText(string(R.string.made_up)).performClick()
 
@@ -200,7 +200,7 @@ class HomePrayerCardTest {
 
         composeRule.onNodeWithText(PrayerType.ISHA.displayName).performClick()
 
-        composeRule.onNodeWithText(string(R.string.on_time)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).assertDoesNotExist()
     }
 
     @Test
@@ -209,7 +209,7 @@ class HomePrayerCardTest {
 
         composeRule.onNodeWithText(PrayerType.SUNRISE.displayName).performClick()
 
-        composeRule.onNodeWithText(string(R.string.on_time)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).assertDoesNotExist()
     }
 
     @Test
@@ -223,7 +223,7 @@ class HomePrayerCardTest {
         composeRule.onNodeWithText(PrayerType.FAJR.displayName).performClick()
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        composeRule.onAllNodesWithText(string(R.string.on_time)).fetchSemanticsNodes()
+        composeRule.onAllNodesWithText(string(R.string.prayer_picker_on_time)).fetchSemanticsNodes()
             .let { assertThat(it).hasSize(1) }
     }
 
@@ -232,11 +232,11 @@ class HomePrayerCardTest {
         render()
 
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
-        composeRule.onNodeWithText(string(R.string.on_time)).assertExists()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).assertExists()
 
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        composeRule.onNodeWithText(string(R.string.on_time)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.prayer_picker_on_time)).assertDoesNotExist()
     }
 
     /** The row opens a picker; a screen reader has to hear what a tap does and whether it is open. */
@@ -288,7 +288,7 @@ class HomePrayerCardTest {
         // The row's own badge also reads "On time", so match the option by its role.
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         fun option(id: Int) = composeRule.onNode(hasText(string(id)) and radio)
-        option(R.string.on_time).assertIsSelected()
+        option(R.string.prayer_picker_on_time).assertIsSelected()
         option(R.string.late).assertIsNotSelected()
         option(R.string.missed).assertIsNotSelected()
         option(R.string.made_up).assertIsNotSelected()
@@ -299,7 +299,7 @@ class HomePrayerCardTest {
         render()
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        for (label in listOf(R.string.on_time, R.string.late, R.string.missed, R.string.made_up)) {
+        for (label in listOf(R.string.prayer_picker_on_time, R.string.late, R.string.missed, R.string.made_up)) {
             val bounds = composeRule.onNodeWithText(string(label)).getUnclippedBoundsInRoot()
             assertThat((bounds.bottom - bounds.top).value).isAtLeast(48f)
         }

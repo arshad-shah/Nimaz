@@ -259,16 +259,15 @@ private fun PostureStage(
                             }
                         }
                         if (!state.complete) {
-                            NimazSegmentedControl(
+                            NimazOptionGroup(
                                 options = listOf(
-                                    NimazSegmentedOption(stringResource(R.string.learn_pray_man)),
-                                    NimazSegmentedOption(stringResource(R.string.learn_pray_woman)),
+                                    NimazOption(stringResource(R.string.learn_pray_man)),
+                                    NimazOption(stringResource(R.string.learn_pray_woman)),
                                 ),
                                 selectedIndex = state.figure.ordinal,
                                 onSelect = { onEvent(LearnPrayEvent.SelectFigure(PrayerFigure.entries[it])) },
-                                size = NimazSegmentedSize.SMALL,
-                                width = NimazSegmentedWidth.WRAP,
-                                purpose = NimazSegmentedPurpose.VIEW,
+                                size = NimazOptionGroupSize.SMALL,
+                                width = NimazOptionGroupWidth.WRAP,
                             )
                         }
                     }
