@@ -62,7 +62,7 @@ data class AyahSheetActions(
  * row also left about 64dp per label, which is where "Unbookmark" started ellipsising.
  *
  * "Mark read for khatam" is drawn only while a khatam is active, matching the gate
- * `QuranMushafPageBar` already applies to the page-level mark: most reading is not part of a
+ * the Mushaf's page-level khatam button already applies: most reading is not part of a
  * plan and should carry no tracking chrome.
  *
  * Bookmark and favourite are **toggles** showing their current state, so a reader can undo from

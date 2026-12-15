@@ -98,7 +98,13 @@ fun NavGraphBuilder.quranGraph(navController: NavController) {
                 navController.navigateFrom(backStackEntry, Route.QuranReader(nextSurah)) {
                     popUpTo<Route.QuranReader> { inclusive = true }
                 }
-            }
+            },
+            // Go to (or a page arrow) landing in another surah: the same hop, at a verse.
+            onNavigateToAyah = { surah, ayah ->
+                navController.navigateFrom(backStackEntry, Route.QuranReader(surah, ayah)) {
+                    popUpTo<Route.QuranReader> { inclusive = true }
+                }
+            },
         )
     }
 
