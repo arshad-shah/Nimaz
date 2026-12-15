@@ -36,6 +36,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults.sol
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.theme.NimazToneColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
 /**
@@ -133,8 +134,12 @@ object NimazBadgeDefaults {
         // `NimazColors.Success` / `Warning`, not the scheme's tertiary / secondary. Those are a
         // deep purple and the brand gold here, so a SUCCESS badge came out purple beside a
         // SUCCESS dot drawn green by `NimazToneColors`. One tone, one colour.
-        NimazTone.SUCCESS -> NimazColors.Success
-        NimazTone.WARNING -> NimazColors.Warning
+        //
+        // Delegated rather than copied: `NimazToneColors.foreground` resolves the light-mode ink
+        // (the 500s are ~2:1 as text on white and on their own SOFT tint), and a badge that kept
+        // its own copy of the 500 is how "On time" and "Not recorded" stayed unreadable after
+        // every other surface was fixed.
+        NimazTone.SUCCESS, NimazTone.WARNING -> NimazToneColors.foreground(tone)
         NimazTone.ERROR -> MaterialTheme.colorScheme.error
         NimazTone.TRANSPARENT -> LocalContentColor.current
     }

@@ -47,6 +47,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToStats = { navController.navigateFrom(backStackEntry, Route.PrayerStats) },
             onNavigateToQada = { navController.navigateFrom(backStackEntry, Route.QadaPrayers) },
+            onNavigateToLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
     }
 

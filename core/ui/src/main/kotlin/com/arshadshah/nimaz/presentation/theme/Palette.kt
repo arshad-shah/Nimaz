@@ -88,6 +88,7 @@ object NimazPalette {
     // ── Green / Emerald ───────────────────────────────────────────────────────
     val Green500 = Color(0xFF22C55E)
     val Green600 = Color(0xFF16A34A)
+    val Green800 = Color(0xFF166534)
     val Emerald300 = Color(0xFF34D399)
     val Emerald500 = Color(0xFF10B981)
     val Emerald600 = Color(0xFF059669)

@@ -336,7 +336,8 @@
     <string name="prayer_next_in">%1$s in %2$s</string>
     <string name="prayer_day_complete">Tag abgeschlossen</string>
     <string name="prayer_day_times_passed">Alle heutigen Gebetszeiten sind vorbei</string>
-    <string name="prayer_day_summary_past">Tag abgeschlossen · %1$d von %2$d gebetet</string>
+    <string name="prayer_day_past_hint">Tippe auf ein Gebet, um den Eintrag zu ändern</string>
+    <string name="prayer_picker_on_time">Pünktlich</string>
     <string name="prayer_day_upcoming">Bevorstehender Tag</string>
     <string name="prayer_day_no_schedule">Gebetszeiten nicht verfügbar</string>
     <string name="prayer_tracker_title">Gebets-Tracker</string>

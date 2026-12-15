@@ -1466,7 +1466,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       caller passes the times and the window as its `contentDescription`. A point may carry a
       **`status`** (`NimazStatusDotSpec`) — the tracker's on time / late / not recorded / upcoming
       — drawn as a `NimazStatusDot` under its time; when no point has one the dot row is not laid
-      out, so the strip is unchanged. Build points with **`prayerDayPoint(type, at, changed,
+      out, so the strip is unchanged. `showTimes = false` drops the printed times (they stay in the
+      spoken description): the Prayer Tracker's rows already print each time directly beneath it. Build points with **`prayerDayPoint(type, at, changed,
       status)`**, which owns the translated full/short names, both clock formats and the day
       fraction (`LocalTime.dayFraction()` in `:core:common`), rather than assembling a
       `NimazPrayerDayPoint` by hand. The Prayer Settings preview, the Prayer Times window card and
@@ -1959,7 +1960,19 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       how "recorded as not happening" is told apart from "no record at all" — an absent dot cannot
       make that distinction. `NimazLegendItem` and `NimazCalendar`'s day indicators both draw
       through it; `CalendarDayState.indicatorStyle` / `CalendarLegendItem.indicatorStyle` carry the
-      choice and default to `FILLED`.
+      choice and default to `FILLED`. A spec paints `NimazToneColors.fill(tone)`, unless it carries a
+      `color` — the escape hatch for a status whose colour is domain art rather than a tone. A
+      prayer status gets its whole spec from **`PrayerDisplayStatus.dotSpec()`**
+      (`presentation/model/PrayerDisplayStatus.kt`), never `NimazStatusDotSpec(status.tone(), …)`
+      by hand: **made up (`QADA`) is the qada purple** via `PrayerDisplayStatus.featureColor()`
+      (`StatusColors.QadaInk` on light, `QadaOnDark` on dark), because `ACCENT` (late) and
+      `PROMINENT` (made up) both resolve to primary and the two were indistinguishable.
+      `PrayerStatusBadge` paints the same colour. `NimazSegmentedOption` takes a tone, not a
+      colour, so a picker's selected "Made up" cell is still primary.
+    - a **section header** is `NimazSectionHeader(title, trailingText = …)`. `trailingText` is
+      metadata and draws in `onSurfaceVariant`; only the `showSeeAll` link is teal, because only it
+      is tappable. A tappable trailing action is `showSeeAll` or `trailingContent` with a real
+      button — never a teal `trailingText`.
     - a **saved-item row** (a bookmark, favourite, note, highlight or tafseer note shown in a
       list) is `SavedItemCard(title, timestamp, actions, onClick, badges = …, meta = …,
       arabicText = …, quote = …, note = …)` (`components/organisms/SavedItemCard.kt`,
@@ -2059,11 +2072,23 @@ is `scrim`**, which nothing reads and whose default (black) is correct.
 > When adding a theme value, check the other end: something must read it, and reading it must
 > change what is drawn.
 
-The atom layer resolves tone through **`NimazToneColors`** (`components/atoms/NimazToneColors.kt`),
-an `internal object` with `foreground(tone)` / `container(tone)` / `outline(tone)`. Use it in any
-new atom rather than writing another `when (tone)` block: `NimazBadgeDefaults` kept its copies
-private, and the failure mode of a second private copy is a `WARNING` that is amber in a badge and
-orange in a dot on the same screen, with neither file admitting the other exists.
+The atom layer resolves tone through **`NimazToneColors`** (`theme/NimazToneColors.kt`), with
+`foreground(tone)` / `container(tone)` / `outline(tone)` / `fill(tone)`. Use it in any new atom
+rather than writing another `when (tone)` block: `NimazBadgeDefaults` kept its copies private, and
+the failure mode of a second private copy is a `WARNING` that is amber in a badge and orange in a
+dot on the same screen, with neither file admitting the other exists.
+
+**`foreground` is text-safe; `fill` is for marks.** In light mode `SUCCESS` and `WARNING`
+foregrounds are the *ink* shades `NimazColors.SuccessInk` (green 800) and `WarningInk` (amber 800),
+not the 500s: Green 500 is 2.3:1 on white and Amber 500 2.2:1, under 2:1 on their own SOFT tint, so
+"On time", the outlined "Not recorded" badge, a selected "Fasted"/"Exempt" segment, the Iftar time
+and the streak badge were all unreadable. The inks are 6:1 or better on `surface`,
+`surfaceContainer` and the tone's own container. Dark mode keeps the 500s, which already pass.
+`fill(tone)` — what `NimazStatusDot` paints — uses the 600s in light mode (`SuccessFill` /
+`WarningFill`, 3:1+ non-text), so a "partial" dot stays orange beside the calendar's orange bar
+rather than turning brown. `NimazBadgeDefaults` delegates its `SUCCESS`/`WARNING` text colour to
+`foreground`. `NimazToneColorsContrastTest` pins 4.5:1 for every coloured tone's text (bare, on its
+container, SOFT and OUTLINED badge) and 3:1 for the fills, and pins dark mode unchanged.
 
 | Tone | Means | Card container | Badge `FILLED` / `SOFT` |
 |------|-------|----------------|-------------------------|
@@ -2071,8 +2096,8 @@ orange in a dot on the same screen, with neither file admitting the other exists
 | `MUTED` | quiet, recessed (inset notes, secondary detail) | `surfaceContainer` | `surfaceContainer` |
 | `ACCENT` | brand-tinted, draws the eye | `primaryContainer` | `primary` / `primaryContainer` |
 | `PROMINENT` | high-emphasis filled brand CTA | `primary` | `primary` / `primaryContainer` |
-| `SUCCESS` | completed / achieved (streaks, finished khatam) | `tertiaryContainer` | `tertiary` / `tertiaryContainer` |
-| `WARNING` | needs attention, not an error (missed prayer, qada due) | `secondaryContainer` | `secondary` / `secondaryContainer` |
+| `SUCCESS` | completed / achieved (streaks, finished khatam) | `tertiaryContainer` | `NimazColors.Success` / its 16% tint; text in `SuccessInk` on light |
+| `WARNING` | needs attention, not an error (missed prayer, qada due) | `secondaryContainer` | `NimazColors.Warning` / its 16% tint; text in `WarningInk` on light |
 | `ERROR` | destructive or failed | `errorContainer` | `error` / `errorContainer` |
 | `TRANSPARENT` | no container; the backdrop shows through (cards over art) | `Color.Transparent` | `Color.Transparent` |
 
@@ -2563,7 +2588,7 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 | 12 | Quran / 16-line Mushaf | **A raw page number is not equivalent across Mushaf editions.** A page `Int` means a different slice of the Quran in the 604-page Madani scheme vs. the 548-page IndoPak-16 scheme (unrelated pagination). In-app navigation is safe as of #325: "Continue reading" resolves by surah/ayah (`ContinueReadingCard.onClick` → `onNavigateToQuranAyah(lastSurah, lastAyah)`, `lastReadPage` is display-only), and every in-app page surface — the Page tab grid, its juz sections, the surah page ranges, the jump-to-page field and the reader's page content — now resolves through the active edition's `MushafPagination` rather than the Madani tables. The one real gap is `AnnouncementRoutes.parameterisedAnnouncementRoute`'s `quran/page/N` deep link: it validates against `MushafScript.MAX_TOTAL_PAGES` (now 847, the largest edition) and the reader then clamps to the active edition's count, so it can't crash, but a server-sent page deep link can land the reader on unrelated content if the user's active script differs from the one the link was authored against. Accepted as v1 scope — announcement payloads are first-party/curated, not user input. | If this becomes user-facing (e.g. shared deep links), anchor `quran/page/N` by surah/ayah instead of raw page, or tag the page number with its edition in the route. |
 
 | 13 | Quran / search | **An install made before the index shipped never gets one.** `createFromAsset` copies the artifact exactly once, and neither a Room migration nor a content patch can add a table — so the folded search index reaches fresh installs only. Those installs fall back to the `LIKE` queries, which is the search they already had: working for Latin scripts, empty for Arabic. The repositories ask `ContentSearchIndex.isAvailable()` rather than assuming, so nothing crashes and nothing lies. | Either build the index once in a background `WorkManager` job when it is missing (the folding is already in Kotlin; the cost is ~150k documents written off the critical path, and the reason the *previous* attempt failed was doing it synchronously at first launch), or accept that it lands with the next reinstall. Needs a decision, not just code. |
-| 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | Decide which side is canonical and converge, most likely by pointing `NimazBadgeDefaults` at `NimazToneColors` and deleting its private copies. Needs visual review of every badge, so it is not a mechanical change. |
+| 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | **Mostly converged.** Green/amber is canonical: `NimazBadgeDefaults`' `solid`/`container` use `NimazColors.Success`/`Warning`, and its `SUCCESS`/`WARNING` text colour now *delegates* to `NimazToneColors.foreground` (which resolves the light-mode ink — the prayer-tracker UX fix, with before/after renders of every badge tone). Remaining: delete the badge's private `solid`/`container` copies in favour of `NimazToneColors`. |
 
 > **Accepted patterns (NOT deviations):**
 > - **Mushaf editions and Quran translations shipped as seeded JSON assets, not in the prepackaged DB** (sub-task 2/7 of #263, extended when the catalogue grew to 4 editions + 15 translations) — **resolved at versionCode 385**. Each edition's glyph text + layout, and each translation's verses, were populated at runtime by `MushafLayoutSeeder` / `QuranTranslationSeeder` from `assets/quran/`, with the migrations creating only the empty tables. The alternative — regenerating `assets/database/nimaz_prepopulated.db` — was rejected at the time because it was a ~147 MB Git-LFS blob that `createFromAsset` copies **only on fresh install**, so baking the data in would (a) never reach existing installs and (b) grow the LFS asset by tens of MB. What dissolved the trade-off was the prepackaged DB ceasing to be a tracked blob: it is now a hash-pinned artifact fetched from **arshad-shah/nimaz-data**, regenerated per release, and `ContentPatchSeeder` carries corrections to existing installs. Both seeders and their ~30 MB of assets were retired (`docs/retirement.yaml`); `QuranRepositoryImpl` no longer seeds on read, and `seededTranslationId(...)` survives as `translationId(...)` for its catalogue normalisation alone. The line-accurate read path (`getMushafLayoutByPage` → `MushafLayoutMapper` → `MushafPageLayout` domain model → `GetMushafPageLayoutUseCase`) is unchanged and still keeps the layers clean. See `SUBSYSTEMS.md` §5/§7 and `DATA_RETIREMENT.md`.
