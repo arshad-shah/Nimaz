@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.data.sync
 
 import com.arshadshah.nimaz.data.local.user.CustomPresetDao
+import com.arshadshah.nimaz.data.local.user.QuranReadingDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUlHusnaDao
 import com.arshadshah.nimaz.data.local.database.dao.AsmaUnNabiDao
 import com.arshadshah.nimaz.data.local.database.dao.DuaDao
@@ -50,6 +51,7 @@ class SyncDataExporter @Inject constructor(
     private val locationDao: LocationDao,
     private val preferencesDataStore: PreferencesDataStore,
     private val customPresetDao: CustomPresetDao,
+    private val quranReadingDao: QuranReadingDao,
 ) {
     /**
      * Exports everything, reporting `(stepIndex, total, label)` as it goes.
@@ -95,6 +97,12 @@ class SyncDataExporter @Inject constructor(
                 it.currentKhatmaCount,
                 it.updatedAt
             )
+        }
+        val quranReadAyahs = quranReadingDao.allReadAyahs().map {
+            SyncQuranReadAyah(it.date, it.ayahId, it.surah, it.page, it.readAt, it.updatedAt)
+        }
+        val quranReadingDays = quranReadingDao.allDays().map {
+            SyncQuranReadingDay(it.date, it.seconds, it.updatedAt)
         }
 
         // Prayer & Fasting
@@ -368,6 +376,8 @@ class SyncDataExporter @Inject constructor(
             bookmarks = bookmarks,
             favorites = favorites,
             readingProgress = progress,
+            quranReadAyahs = quranReadAyahs,
+            quranReadingDays = quranReadingDays,
             prayerRecords = prayerRecords,
             fastRecords = fastRecords,
             makeupFasts = makeupFasts,

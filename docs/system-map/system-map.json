@@ -823,6 +823,27 @@
     "component": "SingletonComponent",
     "declaredIn": ":core:data",
     "dependsOn": [
+     "QuranReadingRepositoryImpl"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl"
+    ],
+    "diModule": "DataBindingsModule",
+    "file": "core/data/src/main/kotlin/com/arshadshah/nimaz/core/di/DataBindingsModule.kt",
+    "function": "bindQuranReadingRepository",
+    "implementation": "QuranReadingRepositoryImpl",
+    "implementationFqn": "com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "QuranReadingRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.QuranReadingRepository",
+    "typeText": "QuranReadingRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:data",
+    "dependsOn": [
      "QuranRepositoryImpl"
     ],
     "dependsOnFqn": [
@@ -838,6 +859,27 @@
     "type": "QuranRepository",
     "typeFqn": "com.arshadshah.nimaz.domain.repository.QuranRepository",
     "typeText": "QuranRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:data",
+    "dependsOn": [
+     "StatisticsRepositoryImpl"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl"
+    ],
+    "diModule": "DataBindingsModule",
+    "file": "core/data/src/main/kotlin/com/arshadshah/nimaz/core/di/DataBindingsModule.kt",
+    "function": "bindStatisticsRepository",
+    "implementation": "StatisticsRepositoryImpl",
+    "implementationFqn": "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "StatisticsRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+    "typeText": "StatisticsRepository",
     "via": "binds"
    },
    {
@@ -1401,6 +1443,27 @@
     ],
     "diModule": "DatabaseModule",
     "file": "core/database/src/main/kotlin/com/arshadshah/nimaz/core/di/DatabaseModule.kt",
+    "function": "provideQuranReadingDao",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "QuranReadingDao",
+    "typeFqn": "com.arshadshah.nimaz.data.local.user.QuranReadingDao",
+    "typeText": "QuranReadingDao",
+    "via": "factory"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:database",
+    "dependsOn": [
+     "NimazUserDatabase"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.local.user.NimazUserDatabase"
+    ],
+    "diModule": "DatabaseModule",
+    "file": "core/database/src/main/kotlin/com/arshadshah/nimaz/core/di/DatabaseModule.kt",
     "function": "provideReadingProgressDao",
     "implementation": null,
     "implementationFqn": null,
@@ -1430,6 +1493,27 @@
     "type": "SearchIndexDao",
     "typeFqn": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
     "typeText": "SearchIndexDao",
+    "via": "factory"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:database",
+    "dependsOn": [
+     "NimazUserDatabase"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.local.user.NimazUserDatabase"
+    ],
+    "diModule": "DatabaseModule",
+    "file": "core/database/src/main/kotlin/com/arshadshah/nimaz/core/di/DatabaseModule.kt",
+    "function": "provideStatisticsDao",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "StatisticsDao",
+    "typeFqn": "com.arshadshah.nimaz.data.local.user.StatisticsDao",
+    "typeText": "StatisticsDao",
     "via": "factory"
    },
    {
@@ -2225,6 +2309,27 @@
     "component": "SingletonComponent",
     "declaredIn": ":core:domain",
     "dependsOn": [
+     "QuranReadingRepository"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.domain.repository.QuranReadingRepository"
+    ],
+    "diModule": "UseCaseModule",
+    "file": "core/domain/src/main/kotlin/com/arshadshah/nimaz/core/di/UseCaseModule.kt",
+    "function": "provideQuranReadingUseCases",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "QuranReadingUseCases",
+    "typeFqn": "com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases",
+    "typeText": "QuranReadingUseCases",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:domain",
+    "dependsOn": [
      "QuranRepository"
     ],
     "dependsOnFqn": [
@@ -2240,6 +2345,31 @@
     "type": "QuranUseCases",
     "typeFqn": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
     "typeText": "QuranUseCases",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:domain",
+    "dependsOn": [
+     "StatisticsRepository",
+     "ZakatRepository",
+     "ZakatSettings"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+     "com.arshadshah.nimaz.domain.repository.ZakatRepository",
+     "com.arshadshah.nimaz.domain.repository.settings.ZakatSettings"
+    ],
+    "diModule": "UseCaseModule",
+    "file": "core/domain/src/main/kotlin/com/arshadshah/nimaz/core/di/UseCaseModule.kt",
+    "function": "provideStatisticsUseCases",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "StatisticsUseCases",
+    "typeFqn": "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+    "typeText": "StatisticsUseCases",
     "via": "constructor"
    },
    {
@@ -2519,12 +2649,32 @@
    },
    {
     "builtFrom": [
+     "QuranReadingRepository"
+    ],
+    "fqn": "com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases",
+    "module": ":core:domain",
+    "name": "QuranReadingUseCases",
+    "providedBy": "UseCaseModule.provideQuranReadingUseCases"
+   },
+   {
+    "builtFrom": [
      "QuranRepository"
     ],
     "fqn": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
     "module": ":core:domain",
     "name": "QuranUseCases",
     "providedBy": "UseCaseModule.provideQuranUseCases"
+   },
+   {
+    "builtFrom": [
+     "StatisticsRepository",
+     "ZakatRepository",
+     "ZakatSettings"
+    ],
+    "fqn": "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+    "module": ":core:domain",
+    "name": "StatisticsUseCases",
+    "providedBy": "UseCaseModule.provideStatisticsUseCases"
    },
    {
     "builtFrom": [
@@ -7461,6 +7611,10 @@
       "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.QuranReadingDao"
+     ],
+     [
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
      ],
@@ -7485,6 +7639,10 @@
       "com.arshadshah.nimaz.data.audio.QuranAudioManager"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.QuranReadingRepository",
+      "com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
      ],
@@ -7495,6 +7653,10 @@
      [
       "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
       "com.arshadshah.nimaz.domain.repository.KhatamRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases",
+      "com.arshadshah.nimaz.domain.repository.QuranReadingRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
@@ -7511,6 +7673,10 @@
      [
       "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
       "com.arshadshah.nimaz.domain.usecase.KhatamUseCases"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases"
      ],
      [
       "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
@@ -7587,6 +7753,12 @@
       "name": "BookmarkDao"
      },
      {
+      "id": "com.arshadshah.nimaz.data.local.user.QuranReadingDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QuranReadingDao"
+     },
+     {
       "id": "com.arshadshah.nimaz.data.local.user.ReadingProgressDao",
       "kind": "room",
       "module": ":core:database",
@@ -7597,6 +7769,12 @@
       "kind": "impl",
       "module": ":core:data",
       "name": "KhatamRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "QuranReadingRepositoryImpl"
      },
      {
       "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
@@ -7617,6 +7795,12 @@
       "name": "QuranPlayback"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranReadingRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranReadingRepository"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "kind": "port",
       "module": ":core:domain",
@@ -7633,6 +7817,12 @@
       "kind": "usecase",
       "module": ":core:domain",
       "name": "KhatamUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "QuranReadingUseCases"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
@@ -10082,6 +10272,10 @@
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataExporter",
+      "com.arshadshah.nimaz.data.local.user.QuranReadingDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.sync.SyncDataExporter",
       "com.arshadshah.nimaz.data.local.user.ReadingProgressDao"
      ],
      [
@@ -10131,6 +10325,10 @@
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
       "com.arshadshah.nimaz.data.local.user.ProgressDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.sync.SyncDataImporter",
+      "com.arshadshah.nimaz.data.local.user.QuranReadingDao"
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataImporter",
@@ -10319,6 +10517,12 @@
       "kind": "room",
       "module": ":core:database",
       "name": "ProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.QuranReadingDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QuranReadingDao"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.user.ReadingProgressDao",
@@ -11247,8 +11451,8 @@
    },
    "dir": "core/data",
    "kind": "core",
-   "ktFiles": 46,
-   "lines": 8571,
+   "ktFiles": 48,
+   "lines": 9019,
    "manifest": {
     "components": 0,
     "present": true
@@ -11270,8 +11474,8 @@
    },
    "dir": "core/database",
    "kind": "core",
-   "ktFiles": 48,
-   "lines": 6659,
+   "ktFiles": 51,
+   "lines": 7013,
    "manifest": {
     "components": 0,
     "present": false
@@ -11315,8 +11519,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 141,
-   "lines": 13466,
+   "ktFiles": 148,
+   "lines": 14047,
    "manifest": {
     "components": 0,
     "present": false
@@ -11533,7 +11737,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 94,
-   "lines": 24585,
+   "lines": 24732,
    "manifest": {
     "components": 0,
     "present": false
@@ -11577,7 +11781,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13283,
+   "lines": 13285,
    "manifest": {
     "components": 0,
     "present": false
@@ -11765,11 +11969,11 @@
     "views": 1
    },
    {
-    "entities": 15,
+    "entities": 17,
     "file": "core/database/src/main/kotlin/com/arshadshah/nimaz/data/local/user/NimazUserDatabase.kt",
     "module": ":core:database",
     "name": "NimazUserDatabase",
-    "version": 2,
+    "version": 3,
     "views": 0
    }
   ]

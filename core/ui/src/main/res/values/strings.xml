@@ -1683,6 +1683,8 @@
     <string name="sync_item_bookmarks">Bookmarks</string>
     <string name="sync_item_favorites">Favorites</string>
     <string name="sync_item_reading_progress">Reading progress</string>
+    <string name="sync_item_quran_read_ayahs">Qur\'an verses read</string>
+    <string name="sync_item_quran_reading_days">Qur\'an reading time</string>
     <string name="sync_item_prayer_records">Prayer records</string>
     <string name="sync_item_fast_records">Fasting records</string>
     <string name="sync_item_makeup_fasts">Makeup fasts</string>

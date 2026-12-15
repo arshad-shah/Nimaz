@@ -793,6 +793,8 @@ private fun syncCategoryLabel(key: String): String = stringResource(
         "bookmarks" -> R.string.sync_item_bookmarks
         "favorites" -> R.string.sync_item_favorites
         "readingProgress" -> R.string.sync_item_reading_progress
+        "quranReadAyahs" -> R.string.sync_item_quran_read_ayahs
+        "quranReadingDays" -> R.string.sync_item_quran_reading_days
         "prayerRecords" -> R.string.sync_item_prayer_records
         "fastRecords" -> R.string.sync_item_fast_records
         "makeupFasts" -> R.string.sync_item_makeup_fasts

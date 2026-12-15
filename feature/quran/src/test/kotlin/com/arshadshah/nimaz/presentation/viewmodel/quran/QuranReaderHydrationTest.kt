@@ -98,7 +98,7 @@ class QuranReaderHydrationTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeStringProvider())
+        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, mockk(relaxed = true), RecordingTelemetry(), FakeStringProvider())
 
     // R2 — the reader must open in the user's translation, once.
 
