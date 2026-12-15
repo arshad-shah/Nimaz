@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.MushafLine
 import com.arshadshah.nimaz.domain.model.MushafLineType
@@ -21,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.ceil
 
 /**
  * A word of a line-accurate page never wraps inside itself (#813).
@@ -105,13 +108,75 @@ class MushafWordNoWrapTest {
 
     @Test
     fun `a densest line carrying both signs fits the row it was sized for`() {
+        assertDenseLineFits()
+    }
+
+    @Test
+    fun `a densest line carrying the reader's marks as well still fits its row`() {
+        // #718 puts bookmark, favourite and note glyphs after a marked verse's end glyph, in the
+        // same row, so they are part of what the page is sized to fit. An ordinary line: the end
+        // glyph rides on its verse's last word and there are no ۩/ع signs, whose budgeted width
+        // would otherwise give the row slack that hides the marks.
+        val words = listOf(
+            "تَبٰرَكَ", "الَّذِیْ", "بِیَدِهِ", "الْمُلْكُ۟", "فَهُوَ", "عَلٰی", "كُلِّ", "شَیْءٍ",
+            "قَدِیْرُ۟", "الَّذِیْ", "خَلَقَ", "الْمَوْتَ۟", "وَالْحَیٰوةَ",
+        )
+        val verseOf = { i: Int -> if (i <= 3) 1 else if (i <= 8) 2 else 3 }
+        val everyMark = AyahMarkers(isBookmarked = true, isFavourite = true, hasNote = true)
+        composeRule.setThemedContent {
+            Box(Modifier.width(400.dp)) {
+                MushafLineLayout(
+                    lines = listOf(
+                        ayahLine(3, words, verseOf),
+                        ayahLine(4, listOf(REFERENCE_WORD)) { 8 },
+                    ),
+                    surahMap = emptyMap(),
+                    arabicFontSize = 28f,
+                    arabicFontFamily = IndoPakFontFamily,
+                    ayahMarkers = mapOf(1 to everyMark, 2 to everyMark, 3 to everyMark),
+                    onAyahClick = { _, _ -> },
+                )
+            }
+        }
+        assertEveryWordIsOneRow(drawnTexts())
+        assertNoWordGivenLessThanItsWidth()
+        val marks = composeRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+        ).fetchSemanticsNodes()
+        assertWithMessage("marks drawn").that(marks).hasSize(9)
+        assertWithMessage("marks squeezed").that(marks.map { it.boundsInRoot.width }.distinct())
+            .hasSize(1)
+    }
+
+    /**
+     * No word got less room than its own glyphs need. An overflowing row does not squeeze its
+     * last words to nothing: it hands them a little less than their natural width, which neither
+     * the no-width nor the overlap check can see.
+     */
+    private fun assertNoWordGivenLessThanItsWidth() {
+        val squeezed = composeRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))
+            .fetchSemanticsNodes()
+            .mapNotNull { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                val natural = results.firstOrNull()?.multiParagraph?.intrinsics?.maxIntrinsicWidth
+                    ?: return@mapNotNull null
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString("")
+                "$text (${node.boundsInRoot.width}px drawn, needs ${ceil(natural)}px)"
+                    .takeIf { node.boundsInRoot.width < ceil(natural) - 0.5f }
+            }
+        assertWithMessage("words given less than their natural width").that(squeezed).isEmpty()
+    }
+
+    private fun assertDenseLineFits() {
+        val rowWidth = 400f
         // Six short verses, each closing with ۩ and ع, sized so this line exactly fills the
         // width: the signs, and each word's padding, are part of what has to fit.
         val words = listOf(
             "الرَّحْمٰنِ", "۟", "السَّعِیْرِ", "۟", "الْمَصِیْرُ", "۟", "بِالْغَیْبِ", "۟",
             "یَخْشَوْنَ", "۟", "وَاَعْتَدْنَا", "۟", "فَكَذَّبْنَا",
         )
-        val rowWidth = 400f
         composeRule.setThemedContent {
             Box(Modifier.width(rowWidth.dp)) {
                 MushafLineLayout(
@@ -129,6 +194,7 @@ class MushafWordNoWrapTest {
         }
         val texts = drawnTexts()
         assertEveryWordIsOneRow(texts)
+        assertNoWordGivenLessThanItsWidth()
         // Nothing was pushed past the row's edge to make room.
         val placed = texts.map { it.second }
         assertWithMessage("leftmost text's left edge").that(placed.minOf { it.left }).isAtLeast(-0.5f)

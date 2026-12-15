@@ -202,7 +202,7 @@ fun MushafLineLayout(
         // the padding and the ۩/ع signs, and a whole line is shaped differently from its words
         // one by one, so a dense line could overflow the row it had been sized to fill — and the
         // row squeezed its last word until it wrapped (#813).
-        val lineWidths = remember(lines, lineSigns, arabicFontFamily, measurer, density) {
+        val lineWidths = remember(lines, lineSigns, ayahMarkers, arabicFontFamily, measurer, density) {
             val measured = HashMap<Pair<String, Float>, Int>()
             fun widthOf(text: String, size: Float) = measured.getOrPut(text to size) {
                 measurer.measure(
@@ -213,16 +213,28 @@ fun MushafLineLayout(
             val spacePx = widthOf(" ", REFERENCE_FONT_SIZE)
             val wordPaddingPx = with(density) { (WORD_PADDING * 2).roundToPx() }
             val signPaddingPx = with(density) { (SIGN_PADDING * 2).roundToPx() }
+            // The reader's marks (#718) sit in the row after a verse's end glyph, so they take
+            // room too: each icon is half the line's font size (scales), with the group's
+            // padding and the gaps between icons in dp (fixed). Left out, a marked verse on the
+            // binding line overflows its row and squeezes a word — the #813 failure again.
+            val markIconPx = with(density) { (REFERENCE_FONT_SIZE * MARK_ICON_SCALE).sp.toPx() }
+            val markGroupPaddingPx = with(density) { (MARK_GROUP_PADDING * 2).roundToPx() }
+            val markGapPx = with(density) { MARK_GAP.roundToPx() }
             lines.mapIndexedNotNull { index, line ->
                 if (line.type != MushafLineType.AYAH || line.words.isEmpty()) return@mapIndexedNotNull null
                 val signs = lineSigns[index]
+                val markGroups = line.words
+                    .filter { it.text.endsOfVerse() }
+                    .mapNotNull { ayahMarkers[it.ayahId]?.takeUnless { m -> m.isEmpty } }
                 MushafLineWidth(
                     scalablePx = line.words.sumOf { widthOf(it.text, REFERENCE_FONT_SIZE) } +
                         (line.words.size - 1) * spacePx +
-                        signs.sumOf { widthOf(it, REFERENCE_FONT_SIZE * SIGN_SCALE) },
+                        signs.sumOf { widthOf(it, REFERENCE_FONT_SIZE * SIGN_SCALE) } +
+                        (markGroups.sumOf { it.count } * markIconPx).toInt(),
                     // Each word and sign is a whole number of pixels wide at whatever size it is
                     // drawn: up to one more than its share of the scaled width.
-                    fixedPx = line.words.size * (wordPaddingPx + 1) + signs.size * (signPaddingPx + 1),
+                    fixedPx = line.words.size * (wordPaddingPx + 1) + signs.size * (signPaddingPx + 1) +
+                        markGroups.sumOf { markGroupPaddingPx + (it.count - 1) * markGapPx + it.count },
                 )
             }
         }
@@ -413,6 +425,11 @@ private const val SIGN_SCALE = 0.8f
 private val WORD_PADDING = 1.dp
 private val SIGN_PADDING = 2.dp
 
+/** The reader's marks (#718): icon size as a fraction of the line's font, and their dp spacing. */
+private const val MARK_ICON_SCALE = 0.5f
+private val MARK_GAP = 1.dp
+private val MARK_GROUP_PADDING = 2.dp
+
 /**
  * One ayah line's words as last laid out: the row's coordinates and each word's box within it,
  * by index. Held outside state — it changes on every scroll and is only read when a verse is
@@ -513,7 +530,7 @@ private fun MushafAyahLine(
     val bandCorner = with(LocalDensity.current) { 4.dp.toPx() }
     // The reader's marks scale with the page's text: half its size, as the ayah list's 14dp
     // glyphs are to its 28sp verse.
-    val markIconSize = with(LocalDensity.current) { (arabicFontSize * 0.5f).sp.toDp() }
+    val markIconSize = with(LocalDensity.current) { (arabicFontSize * MARK_ICON_SCALE).sp.toDp() }
 
     // Window Y of this line's centre, captured on layout, reported on tap for tooltip anchoring.
     var lineCenterWindowY by remember { mutableFloatStateOf(0f) }
@@ -638,8 +655,8 @@ private fun MushafAyahLine(
                         AyahSavedMarks(
                             markers = saved,
                             iconSize = markIconSize,
-                            spacing = 1.dp,
-                            modifier = Modifier.padding(horizontal = 2.dp),
+                            spacing = MARK_GAP,
+                            modifier = Modifier.padding(horizontal = MARK_GROUP_PADDING),
                         )
                     }
                 }
