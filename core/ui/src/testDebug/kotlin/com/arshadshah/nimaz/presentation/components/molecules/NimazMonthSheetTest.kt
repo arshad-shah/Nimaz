@@ -1,6 +1,7 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
@@ -102,6 +103,9 @@ class NimazMonthSheetTest {
             .performClick()
 
         assertThat(months).containsExactly(YearMonth.of(2026, 7))
+        // Greyed out, not a button that silently does nothing.
+        composeRule.onNodeWithContentDescription(context.getString(R.string.cd_next_month))
+            .assertIsNotEnabled()
     }
 
     @Test

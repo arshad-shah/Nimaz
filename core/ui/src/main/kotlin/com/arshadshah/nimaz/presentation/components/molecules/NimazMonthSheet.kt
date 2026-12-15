@@ -59,6 +59,7 @@ fun NimazMonthSheet(
             onNextMonth = {
                 if (displayedMonth < YearMonth.from(maxDate)) onMonthChange(displayedMonth.plusMonths(1))
             },
+            nextMonthEnabled = displayedMonth < YearMonth.from(maxDate),
             dayStateProvider = dayStateProvider,
             legendItems = legendItems,
             selectionStyle = SelectionStyle.BORDER,

@@ -1998,7 +1998,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       maxDate = today, onMonthChange, onDateSelected, onDismiss, dayStateProvider, legendItems,
       headerSubtitleText)` (`components/molecules/NimazMonthSheet.kt`): a `NimazCalendar` in a
       fully-open `NimazBottomSheet`, border selection, days after `maxDate` not pickable and no
-      paging past its month. The trackers open it from a top-bar `CalendarMonth` icon and from the
+      paging past its month (the next arrow greys out there, through
+      `NimazCalendar(nextMonthEnabled = …)`). The trackers open it from a top-bar `CalendarMonth` icon and from the
       week strip's header; the caller selects the day and closes the sheet. A month is a way to
       reach a day, not a section to scroll past under the day being logged.
     - a **status dot** is `NimazStatusDot(spec = NimazStatusDotSpec(tone, style), size = …)`, or the
