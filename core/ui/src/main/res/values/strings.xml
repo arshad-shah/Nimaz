@@ -1911,6 +1911,10 @@
     <string name="cd_collapse">Collapse</string>
     <string name="cd_expand">Expand</string>
     <string name="monthly_fast_length_format">%1$s fast</string>
+    <!-- A collapsed day in the monthly timetable: the first and last prayer of the day, "Fajr 6:14 AM · Isha 6:02 PM". Name, time, name, time. -->
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <!-- Today's row in the monthly timetable: the next prayer and its time, "Maghrib 4:07 PM next". -->
+    <string name="monthly_day_next_prayer_format">%1$s %2$s next</string>
     <string name="location_detecting_location">Detecting location…</string>
     <string name="location_use_current_location">Use current location</string>
     <string name="version_unknown">Unknown</string>

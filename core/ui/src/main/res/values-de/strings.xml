@@ -1508,6 +1508,8 @@
     <string name="fasting_event_mid_shaban_name">Mitte Sha\'ban</string>
     <string name="fasting_event_mid_shaban_description">15. Sha\'ban – empfohlenes Fasten</string>
     <string name="monthly_fast_length_format">%1$s-Fasten</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Als Nächstes: %1$s %2$s</string>
     <string name="location_detecting_location">Standort wird erkannt…</string>
     <string name="location_use_current_location">Aktuellen Standort verwenden</string>
     <string name="version_unknown">Unbekannt</string>

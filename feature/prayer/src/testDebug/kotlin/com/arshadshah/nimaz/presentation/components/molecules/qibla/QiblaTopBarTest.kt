@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.molecules.qibla
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,8 +18,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tests for [QiblaTopBar].
- * New design: title + location/accuracy subtitle + camera icon + calibrate icon.
+ * Tests for [QiblaTopBar] and [QiblaLocationLine].
+ *
+ * Since #783 the bar is the glass-pill `NimazTopAppBar` every tab uses — the "Qibla" title, a
+ * camera icon and a calibrate icon — and the location/accuracy line is content under the turn
+ * instruction, so the assertions on that text test [QiblaLocationLine] instead.
  */
 @RunWith(RobolectricTestRunner::class)
 class QiblaTopBarTest {
@@ -28,13 +33,7 @@ class QiblaTopBarTest {
     @Test
     fun rendersLocationNameWhenProvided() {
         composeRule.setThemedContent {
-            QiblaTopBar(
-                locationName = "London, UK",
-                accuracy = CompassAccuracy.HIGH,
-                isArMode = false,
-                onCameraToggle = {},
-                onCalibrate = {},
-            )
+            QiblaLocationLine(locationName = "London, UK", accuracy = CompassAccuracy.HIGH)
         }
         composeRule.onNodeWithText("London, UK").assertExists()
     }
@@ -42,13 +41,7 @@ class QiblaTopBarTest {
     @Test
     fun rendersAccuracyLabel() {
         composeRule.setThemedContent {
-            QiblaTopBar(
-                locationName = "London, UK",
-                accuracy = CompassAccuracy.MEDIUM,
-                isArMode = false,
-                onCameraToggle = {},
-                onCalibrate = {},
-            )
+            QiblaLocationLine(locationName = "London, UK", accuracy = CompassAccuracy.MEDIUM)
         }
         // Says what is medium: a bare "Medium" beside the place named nothing (#784).
         composeRule.onNodeWithText("Compass: Medium").assertExists()
@@ -59,16 +52,29 @@ class QiblaTopBarTest {
     @Config(qualifiers = "tr")
     fun accuracyLabelIsTranslated() {
         composeRule.setThemedContent {
-            QiblaTopBar(
-                locationName = "Dublin",
-                accuracy = CompassAccuracy.HIGH,
-                isArMode = false,
-                onCameraToggle = {},
-                onCalibrate = {},
-            )
+            QiblaLocationLine(locationName = "Dublin", accuracy = CompassAccuracy.HIGH)
         }
         composeRule.onNodeWithText("Pusula: Yüksek").assertExists()
         composeRule.onNodeWithText("High", substring = true).assertDoesNotExist()
+    }
+
+    /** #783: the bar is titled "Qibla" as a heading, and carries no location or accuracy text. */
+    @Test
+    fun barIsTheQiblaTitleWithoutTheLocationLine() {
+        composeRule.setThemedContent {
+            QiblaTopBar(isArMode = false, onCameraToggle = {}, onCalibrate = {})
+        }
+        composeRule.onNode(hasText("Qibla") and isHeading()).assertIsDisplayed()
+        composeRule.onNodeWithText("Compass:", substring = true).assertDoesNotExist()
+    }
+
+    /** A blank location still shows the accuracy — the line is never empty. */
+    @Test
+    fun locationLineWithoutAPlaceStillShowsTheAccuracy() {
+        composeRule.setThemedContent {
+            QiblaLocationLine(locationName = null, accuracy = CompassAccuracy.LOW)
+        }
+        composeRule.onNodeWithText("Compass: Low").assertExists()
     }
 
     @Test
@@ -76,8 +82,6 @@ class QiblaTopBarTest {
         var fired = false
         composeRule.setThemedContent {
             QiblaTopBar(
-                locationName = "London, UK",
-                accuracy = CompassAccuracy.HIGH,
                 isArMode = false,
                 onCameraToggle = { fired = true },
                 onCalibrate = {},
@@ -92,8 +96,6 @@ class QiblaTopBarTest {
         var fired = false
         composeRule.setThemedContent {
             QiblaTopBar(
-                locationName = null,
-                accuracy = CompassAccuracy.LOW,
                 isArMode = false,
                 onCameraToggle = {},
                 onCalibrate = { fired = true },
@@ -107,8 +109,6 @@ class QiblaTopBarTest {
     fun cameraButtonShowsBackLabelInArMode() {
         composeRule.setThemedContent {
             QiblaTopBar(
-                locationName = null,
-                accuracy = CompassAccuracy.HIGH,
                 isArMode = true,
                 onCameraToggle = {},
                 onCalibrate = {},

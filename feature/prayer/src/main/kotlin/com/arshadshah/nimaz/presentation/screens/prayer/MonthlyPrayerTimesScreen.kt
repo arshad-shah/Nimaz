@@ -62,6 +62,7 @@ import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.core.util.PrayerTimesPdfExporter
 import com.arshadshah.nimaz.core.common.formatClockTime
+import com.arshadshah.nimaz.core.common.nextPrayerIndexAt
 import com.arshadshah.nimaz.core.common.formatFastLength
 import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.domain.model.DayPrayerTimes
@@ -82,7 +83,10 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
+import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
+import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
+import kotlin.time.Instant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -380,6 +384,23 @@ private data class PrayerTimeEntry(
     val color: Color
 )
 
+/** The day's six instants in the card's order — Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha. */
+private fun DayPrayerTimes.instants(): List<Instant?> =
+    listOf(fajr, sunrise, dhuhr, asr, maghrib, isha)
+
+/**
+ * Which of [times] comes next at [now], as an index into [times], or -1 once every one has passed
+ * (or none could be computed). A day that has no time for one prayer still names the next one it
+ * does have. The choice itself is `nextPrayerIndexAt`, the clock Home's "next prayer" uses.
+ */
+internal fun nextPrayerIndexOf(times: List<Instant?>, now: Instant): Int {
+    val known = times.withIndex()
+        .mapNotNull { (index, time) -> time?.let { index to it } }
+        .sortedBy { it.second }
+    val next = nextPrayerIndexAt(known.map { it.second }, now)
+    return if (next < 0) -1 else known[next].first
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayPrayerCard(
@@ -422,6 +443,22 @@ private fun DayPrayerCard(
         )
     )
 
+    // The subtitle says the times people look up without opening the row (#788): the day's
+    // first and last prayer, or — on today's row — the next one, from the same clock Home uses.
+    // The Hijri date it used to repeat stays in the date tile.
+    val nextIndex = if (isToday) {
+        val now by rememberNow(TickResolution.MINUTES)
+        nextPrayerIndexOf(dayTimes.instants(), now)
+    } else -1
+    val subtitle = if (nextIndex >= 0) {
+        val next = prayers[nextIndex]
+        stringResource(R.string.monthly_day_next_prayer_format, next.name, next.time)
+    } else {
+        val fajr = prayers.first()
+        val isha = prayers.last()
+        stringResource(R.string.monthly_day_first_last_format, fajr.name, fajr.time, isha.name, isha.time)
+    }
+
     val hijri = UserHijriCalendar.hijriOf(dayTimes.date, hijriDayOffset)
     val event = IslamicEvents.events
         .filter { it.hijriMonth == hijri.month && it.hijriDay == hijri.day }
@@ -446,7 +483,7 @@ private fun DayPrayerCard(
                 date = dayTimes.date,
                 hijriDay = hijri.day,
                 hijriMonth = hijri.month,
-                hijriYear = hijri.year,
+                subtitle = subtitle,
                 event = event,
                 fast = fast,
                 isToday = isToday,
@@ -469,7 +506,7 @@ private fun DayMetaRow(
     date: LocalDate,
     hijriDay: Int,
     hijriMonth: Int,
-    hijriYear: Int,
+    subtitle: String,
     event: IslamicEvent?,
     fast: String?,
     isToday: Boolean,
@@ -485,7 +522,7 @@ private fun DayMetaRow(
         (if (isToday) stringResource(R.string.today) + " · " else "") + "$weekdayShort, ${date.dayOfMonth} $monthName"
     val fastLabel = fast?.let { stringResource(R.string.monthly_fast_length_format, it) }.orEmpty()
     val subLine = buildString {
-        append("$hijriDay ${HijriDateCalculator.getHijriMonthName(hijriMonth)} $hijriYear")
+        append(subtitle)
         if (fast != null) append(" · " + fastLabel)
     }
 

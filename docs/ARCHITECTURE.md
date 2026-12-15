@@ -1355,6 +1355,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   while there is nothing to act on (Saved with no bookmarks) still passes a lambda, and the empty
   pill drew a 4dp × 48dp sliver at the bar's end that read as a scrollbar thumb (#778,
   `TopAppBarTest`).
+- **Every bottom tab uses the same header: the glass-pill `NimazTopAppBar`** (#783). Quran and
+  More always did; Tasbih and Qibla had a segmented control and a flat title with a divider, so
+  moving between tabs changed the look four times. A tab's title is its tab name
+  (`nav_tab_*`) and its actions are `NimazIconButton`s in the actions pill — nothing else goes in
+  the bar. A control that changes the content (Tasbih's Beads/Classic switch) sits at the top of
+  the content; a status line (Qibla's location and compass accuracy, `QiblaLocationLine`) sits in
+  the content next to what it qualifies — under the turn instruction. Home is the one exception:
+  it has its own hero, and its scroll-in bar (`HomeDynamicTopBar`) becomes the same glass pill.
+  `TasbihScreenTest` and `QiblaTopBarTest` pin the title as a heading in the bar and the moved
+  controls below it.
 - **Components follow Atomic Design** (`atoms` → `molecules` → `organisms`). Reuse shared
   components (e.g. `NimazCard`, `NimazPrayerRow`, `NimazBackTopAppBar`,
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.
