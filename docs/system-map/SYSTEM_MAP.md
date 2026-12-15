@@ -13,7 +13,7 @@
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2115 | 0.80 | 0.80 | 0 |
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 45 | 8498 | 0.80 | 0.80 | 0 |
-| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6581 | 0.80 | 0.80 | — |
+| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 48 | 6659 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
 | `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 140 | 13365 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
