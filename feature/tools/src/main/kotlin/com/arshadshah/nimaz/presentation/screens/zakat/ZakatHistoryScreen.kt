@@ -56,7 +56,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazFab
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
@@ -81,7 +80,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 @Composable
 fun ZakatHistoryScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToCalculator: () -> Unit,
     viewModel: ZakatViewModel = hiltViewModel()
 ) {
     val historyState by viewModel.historyState.collectAsStateWithLifecycle()
@@ -116,17 +114,6 @@ fun ZakatHistoryScreen(
                 scrollBehavior = scrollBehavior
             )
         },
-        floatingActionButton = {
-            // Named while the list is at rest, folded to the icon once it scrolls under the bar.
-            NimazFab(
-                onClick = onNavigateToCalculator,
-                icon = Icons.Default.Add,
-                contentDescription = stringResource(R.string.cd_new_calculation),
-                label = stringResource(R.string.cd_new_calculation),
-                expanded = scrollBehavior.state.collapsedFraction < 0.5f,
-                containerColor = MaterialTheme.colorScheme.primary,
-            )
-        }
     ) { paddingValues ->
         val error = historyState.error
         if (error != null) {
@@ -148,8 +135,6 @@ fun ZakatHistoryScreen(
                 message = stringResource(R.string.zakat_history_empty_message),
                 icon = Icons.Default.History,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                actionLabel = stringResource(R.string.zakat_calculate),
-                onAction = onNavigateToCalculator,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)

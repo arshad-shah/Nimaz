@@ -1946,8 +1946,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         the plain ring. The experimental opt-in is confined to one private function.
       - **A floating action button is `NimazFab`** (step 2): Expressive's extended FAB, which
         names its action (`label`) and folds to the icon when `expanded` is false. The reader
-        shows it icon-only while reading and named at the surah's end, and Zakat history folds
-        it when its list scrolls under the bar. `FloatingActionButtonGuardTest` fails any raw
+        shows it icon-only while reading and named at the surah's end. Zakat history has **no**
+        FAB: it is reached only from the calculator, so a "new calculation" button there pushed
+        a second calculator and looped. `FloatingActionButtonGuardTest` fails any raw
         Material FAB outside the atom.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
