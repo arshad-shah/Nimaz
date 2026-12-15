@@ -372,7 +372,7 @@ inside a composable, which does not re-resolve across a configuration change) an
 `MissingTranslation` (a new string absent from a shipped locale). Neither breaks a build or a test.
 It is slow, and running it is still cheaper than a red `dev`.
 
-Requires JDK 21 + Android SDK (compileSdk 36); set `sdk.dir` in `local.properties` or
+Requires JDK 21 + Android SDK (compileSdk 37.2); set `sdk.dir` in `local.properties` or
 `ANDROID_HOME`. Develop on a feature branch; do not push to `dev` without explicit approval.
 
 ## Known deviations & cleanup backlog
