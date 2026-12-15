@@ -1509,7 +1509,10 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       are deprecated aliases), `size` is `SMALL`/`STANDARD`, `type` is `STANDARD` or `PILL`. A
       `QUIET` button's label is `onSurface`, not `onSurfaceVariant`: the grey one was 4.2:1 on its
       fill and made an enabled button look disabled (`NimazButtonQuietContrastTest`). `leadingIcon`,
-      `enabled`, `loading` and `fullWidth` round it out, plus a `colors` override for the rare
+      `enabled`, `loading` and `fullWidth` round it out, and `inline = true` makes a `TEXT`
+      button a link that sits in a run of text — its label on the same left edge as the text
+      above it, where a plain `TEXT` button indents it by its padding, and still 48dp tall
+      (`NimazButtonTest`); Statistics' "Still to make up" rows are the reference. Then there is a `colors` override for the rare
       call site whose colour no variant provides (a banner's CTA, say) — not a per-screen restyle. Icon-only buttons are `NimazIconButton`,
       which draws at its `size` but **always reserves a 48dp target in the layout** (U15) — a
       raw `IconButton` reserves 48dp, and Material only *extends* a smaller button's touch area

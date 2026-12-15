@@ -37,10 +37,6 @@ import javax.inject.Inject
 import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
 
-enum class FastingStatsPeriod {
-    THIS_MONTH, THIS_YEAR, ALL_TIME
-}
-
 @HiltViewModel
 class FastingViewModel @Inject constructor(
     private val fastingUseCases: FastingUseCases,
@@ -81,9 +77,6 @@ class FastingViewModel @Inject constructor(
     private val _makeupState = MutableStateFlow(MakeupFastsUiState())
     val makeupState: StateFlow<MakeupFastsUiState> = _makeupState.asStateFlow()
 
-    private val _statsState = MutableStateFlow(FastingStatsUiState())
-    val statsState: StateFlow<FastingStatsUiState> = _statsState.asStateFlow()
-
     private var calendarJob: Job? = null
     private var ramadanJob: Job? = null
     private var makeupPendingJob: Job? = null
@@ -96,7 +89,6 @@ class FastingViewModel @Inject constructor(
      * Tuesday's date.
      */
     private var selectedRecordJob: Job? = null
-    private var statsJob: Job? = null
     private var fidyaJob: Job? = null
 
     /**
@@ -122,7 +114,6 @@ class FastingViewModel @Inject constructor(
         loadCalendarMonth()
         loadMakeupFasts()
         observeCurrency()
-        loadStats()
     }
 
     /**
@@ -216,11 +207,9 @@ class FastingViewModel @Inject constructor(
                 payFidya(event.makeupFastId, event.amount)
             }
 
-            is FastingEvent.SetStatsPeriod -> setStatsPeriod(event.period)
             FastingEvent.LoadToday -> loadToday()
             FastingEvent.LoadRamadan -> loadRamadan()
             FastingEvent.LoadMakeupFasts -> loadMakeupFasts()
-            FastingEvent.LoadStats -> loadStats()
             is FastingEvent.UpdateMakeupFast -> updateMakeupFastRecord(event.makeupFast)
 
             is FastingEvent.SetFastStatus -> {
@@ -439,7 +428,6 @@ class FastingViewModel @Inject constructor(
         launchSafely(telemetry, DOMAIN, "complete_makeup_fast") {
             fastingUseCases.markMakeupFastCompleted(makeupFastId, clock.millis())
             loadMakeupFasts()
-            loadStats()
         }
     }
 
@@ -447,51 +435,6 @@ class FastingViewModel @Inject constructor(
         launchSafely(telemetry, DOMAIN, "pay_fidya") {
             fastingUseCases.markFidyaPaid(makeupFastId, amount)
             loadMakeupFasts()
-        }
-    }
-
-    private fun setStatsPeriod(period: FastingStatsPeriod) {
-        _statsState.update { it.copy(period = period, isLoading = true) }
-        loadStats()
-    }
-
-    private fun loadStats() {
-        val period = _statsState.value.period
-        val now = todayProvider.today()
-
-        val (startDate, endDate) = when (period) {
-            FastingStatsPeriod.THIS_MONTH -> now.withDayOfMonth(1) to now
-            FastingStatsPeriod.THIS_YEAR -> now.withDayOfYear(1) to now
-            FastingStatsPeriod.ALL_TIME -> now.minusYears(10) to now
-        }
-
-        val startEpoch = startDate.toUtcMidnightMillis()
-        val endEpoch = endDate.plusDays(1).toUtcMidnightMillis()
-
-        // Cancel-and-replace, with the captured period checked before the write — the same
-        // shape as PrayerTrackerViewModel.loadStats. Without it, a slow ALL_TIME read that
-        // finished after the user switched to THIS_MONTH overwrote the month's figures.
-        statsJob?.cancel()
-        statsJob = launchSafely(
-            telemetry,
-            DOMAIN,
-            "load_stats",
-            onFailure = { _statsState.update { it.copy(isLoading = false) } },
-        ) {
-            val stats = fastingUseCases.getFastingStats(startEpoch, endEpoch)
-            val ramadanCount = fastingUseCases.getRamadanFastedCount()
-            val voluntaryCount = fastingUseCases.getVoluntaryFastCount()
-
-            if (_statsState.value.period != period) return@launchSafely
-
-            _statsState.update {
-                it.copy(
-                    stats = stats,
-                    ramadanFastedCount = ramadanCount,
-                    voluntaryFastCount = voluntaryCount,
-                    isLoading = false
-                )
-            }
         }
     }
 
@@ -660,7 +603,6 @@ class FastingViewModel @Inject constructor(
     private fun refreshAfterWrite(date: LocalDate) {
         selectDate(date)
         loadCalendarMonth()
-        loadStats()
         loadRamadan()
         loadMakeupFasts()
     }

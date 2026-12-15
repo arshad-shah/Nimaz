@@ -7,7 +7,6 @@ import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.model.MakeupFast
 import com.arshadshah.nimaz.domain.model.MakeupFastReason
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
@@ -83,12 +82,6 @@ class FastingCorrectnessTest {
             updatedAt = 0L,
         )
 
-    private fun stats(total: Int) = FastingStats(
-        totalFasted = total, ramadanFasted = 0, voluntaryFasted = 0,
-        pendingMakeupCount = 0, totalFidyaPaid = 0.0,
-        currentStreak = 0, startDate = 0, endDate = 0,
-    )
-
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -97,9 +90,6 @@ class FastingCorrectnessTest {
         every { repository.getFastRecordsInRange(any(), any()) } returns flowOf(emptyList())
         every { repository.getPendingMakeupFasts() } returns flowOf(emptyList())
         every { repository.getAllMakeupFasts() } returns flowOf(emptyList())
-        coEvery { repository.getFastingStats(any(), any()) } returns stats(0)
-        coEvery { repository.getRamadanFastedCount() } returns 0
-        coEvery { repository.getVoluntaryFastCount() } returns 0
         coEvery { repository.getTotalFidyaPaid() } returns 0.0
         coEvery { repository.getMakeupFastCountForDate(any()) } returns 0
     }
@@ -267,29 +257,6 @@ class FastingCorrectnessTest {
         val state = vm.trackerState.value
         assertThat(state.selectedDate).isEqualTo(tuesday)
         assertThat(state.selectedRecord).isNull()
-    }
-
-    @Test
-    fun `a slow stats read for an abandoned period cannot overwrite the current one`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        // ALL_TIME is the slow one; THIS_MONTH answers at once.
-        coEvery { repository.getFastingStats(any(), any()) } coAnswers {
-            if (vm.statsState.value.period == FastingStatsPeriod.ALL_TIME) {
-                delay(5_000)
-                stats(999)
-            } else {
-                stats(3)
-            }
-        }
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.ALL_TIME))
-        dispatcher.scheduler.runCurrent()
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.THIS_MONTH))
-        advanceUntilIdle()
-
-        assertThat(vm.statsState.value.period).isEqualTo(FastingStatsPeriod.THIS_MONTH)
-        assertThat(vm.statsState.value.stats?.totalFasted).isEqualTo(3)
     }
 
     // ── 10. The reason is a key, not English ────────────────────────────

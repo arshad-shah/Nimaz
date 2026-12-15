@@ -14,7 +14,6 @@ import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.model.MakeupFast
 import com.arshadshah.nimaz.domain.model.MakeupFastStatus
 import com.arshadshah.nimaz.domain.repository.FastingRepository
@@ -68,13 +67,6 @@ class FastingViewModelTest {
         every { repository.getFastRecordsInRange(any(), any()) } returns flowOf(emptyList())
         every { repository.getPendingMakeupFasts() } returns flowOf(emptyList())
         every { repository.getAllMakeupFasts() } returns flowOf(emptyList())
-        coEvery { repository.getFastingStats(any(), any()) } returns FastingStats(
-            totalFasted = 0, ramadanFasted = 0, voluntaryFasted = 0,
-            pendingMakeupCount = 0, totalFidyaPaid = 0.0,
-            currentStreak = 0, startDate = 0, endDate = 0
-        )
-        coEvery { repository.getRamadanFastedCount() } returns 0
-        coEvery { repository.getVoluntaryFastCount() } returns 0
         coEvery { repository.getTotalFidyaPaid() } returns 0.0
     }
 
@@ -224,21 +216,6 @@ class FastingViewModelTest {
 
         val state = viewModel.calendarState.value
         assertThat(state.records).hasSize(2)
-    }
-
-    // ── Stats period ────────────────────────────────────────────────
-
-    @Test
-    fun `SetStatsPeriod updates period and reloads stats`() = runTest {
-        viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.ALL_TIME))
-        advanceUntilIdle()
-
-        val state = viewModel.statsState.value
-        assertThat(state.period).isEqualTo(FastingStatsPeriod.ALL_TIME)
-        assertThat(state.isLoading).isFalse()
     }
 
     // ── The selected day is a real day, not a relabelled today ──────

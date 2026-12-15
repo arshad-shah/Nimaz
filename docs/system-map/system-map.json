@@ -11695,7 +11695,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 148,
-   "lines": 14048,
+   "lines": 14025,
    "manifest": {
     "components": 0,
     "present": false
@@ -11762,7 +11762,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 168,
-   "lines": 33953,
+   "lines": 33976,
    "manifest": {
     "components": 0,
     "present": false
@@ -11978,7 +11978,7 @@
    "dir": "feature/stats",
    "kind": "feature",
    "ktFiles": 4,
-   "lines": 919,
+   "lines": 921,
    "manifest": {
     "components": 0,
     "present": false
@@ -12020,7 +12020,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 33,
-   "lines": 9173,
+   "lines": 9104,
    "manifest": {
     "components": 0,
     "present": false

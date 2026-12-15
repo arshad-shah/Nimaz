@@ -58,7 +58,6 @@ class FastingPrayerSettingsTest {
         Dispatchers.setMain(dispatcher)
         fasting = mockk(relaxed = true)
         settings = mockk(relaxed = true)
-        coEvery { fasting.getVoluntaryFastCount() } returns 0
         coEvery { fasting.getTotalFidyaPaid() } returns 0.0
         every { settings.use24HourFormat } returns flowOf(true)
     }
