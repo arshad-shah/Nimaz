@@ -16,11 +16,10 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -54,17 +53,13 @@ class QuranReaderActionsTest {
     val composeRule = createComponentComposeRule()
 
     private val readerState = MutableStateFlow(QuranReaderUiState(isLoading = false))
-    private val bookmarksState = MutableStateFlow(QuranBookmarksUiState())
     private val audioState = MutableStateFlow(AudioState())
-    private val homeState = MutableStateFlow(QuranHomeUiState())
-    private val events = mutableListOf<QuranEvent>()
+    private val events = mutableListOf<QuranReaderEvent>()
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns this@QuranReaderActionsTest.readerState
-        every { bookmarksState } returns this@QuranReaderActionsTest.bookmarksState
         every { audioState } returns this@QuranReaderActionsTest.audioState
-        every { homeState } returns this@QuranReaderActionsTest.homeState
-        every { onEvent(any()) } answers { events += firstArg<QuranEvent>() }
+        every { onEvent(any()) } answers { events += firstArg<QuranReaderEvent>() }
     }
 
     private val cave = Surah(
@@ -179,7 +174,7 @@ class QuranReaderActionsTest {
         composeRule.onNodeWithText("verse 2 translated").performClick()
         composeRule.onNodeWithContentDescription(str(R.string.ayah_action_play_from_here)).performClick()
 
-        assertThat(events.filterIsInstance<QuranEvent.PlayAyahAudio>().single().ayahNumber).isEqualTo(2)
+        assertThat(events.filterIsInstance<QuranReaderEvent.PlayAyahAudio>().single().ayahNumber).isEqualTo(2)
     }
 
     @Test
@@ -202,7 +197,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithText(str(R.string.ayah_action_play_from_here)).performClick()
 
-        val played = events.filterIsInstance<QuranEvent.PlayAyahAudio>().single()
+        val played = events.filterIsInstance<QuranReaderEvent.PlayAyahAudio>().single()
         assertThat(played.ayahGlobalId).isEqualTo(18_001)
         assertThat(played.ayahNumber).isEqualTo(1)
     }
@@ -215,7 +210,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithText(str(R.string.ayah_action_bookmark)).performClick()
 
-        assertThat(events.filterIsInstance<QuranEvent.ToggleBookmark>().single().ayahId)
+        assertThat(events.filterIsInstance<QuranReaderEvent.ToggleBookmark>().single().ayahId)
             .isEqualTo(18_001)
     }
 
@@ -227,7 +222,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithText(str(R.string.ayah_action_favourite)).performClick()
 
-        assertThat(events.filterIsInstance<QuranEvent.ToggleFavorite>().single().ayahId)
+        assertThat(events.filterIsInstance<QuranReaderEvent.ToggleFavorite>().single().ayahId)
             .isEqualTo(18_001)
     }
 
@@ -265,7 +260,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithText(str(R.string.ayah_action_mark_read)).performClick()
 
-        assertThat(events.filterIsInstance<QuranEvent.ToggleKhatamAyah>().single().ayahId)
+        assertThat(events.filterIsInstance<QuranReaderEvent.ToggleKhatamAyah>().single().ayahId)
             .isEqualTo(18_001)
     }
 
@@ -289,7 +284,7 @@ class QuranReaderActionsTest {
             .onFirst()
             .performClick()
 
-        assertThat(events.filterIsInstance<QuranEvent.ToggleKhatamAyah>()).isNotEmpty()
+        assertThat(events.filterIsInstance<QuranReaderEvent.ToggleKhatamAyah>()).isNotEmpty()
     }
 
     // ---- The recitation ----
@@ -329,7 +324,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_next_ayah_audio)).performClick()
 
-        assertThat(events).contains(QuranEvent.NextAyahAudio)
+        assertThat(events).contains(QuranRecitationEvent.NextAyahAudio)
     }
 
     @Test
@@ -340,7 +335,7 @@ class QuranReaderActionsTest {
 
         composeRule.onNodeWithContentDescription(str(R.string.cd_pause)).performClick()
 
-        assertThat(events).contains(QuranEvent.PauseAudio)
+        assertThat(events).contains(QuranRecitationEvent.PauseAudio)
     }
 
     // ---- Notes ----

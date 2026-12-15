@@ -260,7 +260,7 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
     Partially mitigated: the read is now a one-off (`loadPreviewLocation`) rather than being repeated
     inside the preview's 1-second refresh loop, which was constructing the class and re-reading the
     DataStore file every second. The per-tick `buildWidgetPreviewData` is now pure.
-- [ ] **Audio managers expose data-layer `AudioState`.** `QuranViewModel` surfaces
+- [ ] **Audio managers expose data-layer `AudioState`.** `QuranReaderViewModel` (and `QuranRecitationViewModel`) surfaces
   `audioManager.state` to the UI. This is an **accepted pattern** for playback features (see
   `ARCHITECTURE.md` §9). `QaidaReaderViewModel` no longer does: it injects the `QaidaPlayback`
   port, whose `QaidaAudioState` is a `:core:domain` model, and imports nothing from `data.*`.
@@ -268,7 +268,7 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   `SettingsViewModel.adhanAudioManager` were public `val`s, so the accepted "forward the engine's
   flow" pattern had in fact handed screens `play`, `stop`, `setReciter` and `downloadAdhan` —
   and `SelectReciterScreen` used it.~~ **Resolved.** Both are `private`; previewing a reciter is
-  `QuranEvent.PreviewReciter` and the adhan screen reads three named `StateFlow`s.
+  `QuranReaderEvent.PreviewReciter` and the adhan screen reads three named `StateFlow`s.
   **Detect a regression:**
   `grep -rn "val \(audioManager\|adhanAudioManager\)" app/src/main --include='*ViewModel.kt'`
   — every match must be `private val`.
@@ -301,6 +301,16 @@ This one is **pervasive and lower priority** — listed so it's tracked, not bec
   either rethrows `CancellationException` first or wraps only non-suspending code.
 - [ ] **God ViewModels / mega-state:** a single VM owning many unrelated `StateFlow`s is fine for
   distinct sub-screens (house style), but watch for one VM serving several *features*.
+- [x] ~~**One ViewModel resolved by several destinations.** `QuranViewModel` was the
+  `hiltViewModel()` of the Quran home, Browse, the reader and the surah info sheet; since that
+  scopes per back-stack entry, every reader push started the home's verse of the day and khatam
+  card, and the home carried the reader's page cache and audio.~~ **Resolved** (#722): one
+  ViewModel per destination — `QuranHomeViewModel`, `QuranReaderViewModel`,
+  `SurahInfoViewModel`, `QuranRecitationViewModel` — sharing helpers in
+  `QuranViewModelSupport.kt`, never each other. **Detect a regression:** for each `*ViewModel`
+  type, `grep -rln ": <Name> = hiltViewModel()" --include='*Screen*.kt' --include='*Host.kt'
+  feature` — more than one destination resolving the same type is the smell; check the state
+  each reads is really one surface's.
 - [ ] **`!!` and unsafe casts** on domain/data boundaries — prefer safe mapping + defaults (see
   the `runCatching { … }.getOrDefault(…)` enum mapping in `ZakatRepositoryImpl`).
 - [ ] **Mapping duplicated across VMs:** if two ViewModels both map the same entity→UI shape,

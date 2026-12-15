@@ -95,7 +95,7 @@ import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBrowseViewModel
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationViewModel
 
 /** Between the parts of a meta line — punctuation, not prose, so it is not translated. */
 private const val MetaSeparator = " · "
@@ -162,7 +162,7 @@ fun QuranBrowseScreen(
     showPlayer: Boolean = true,
     viewModel: QuranBrowseViewModel = hiltViewModel(),
     /** The recitation the player reports on and controls; surah info's "Listen" starts it. */
-    quranViewModel: QuranViewModel = hiltViewModel(),
+    quranViewModel: QuranRecitationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 

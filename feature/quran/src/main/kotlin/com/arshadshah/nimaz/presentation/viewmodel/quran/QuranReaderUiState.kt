@@ -3,57 +3,17 @@ package com.arshadshah.nimaz.presentation.viewmodel.quran
 import androidx.compose.ui.text.font.FontFamily
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.AyahTheme
-import com.arshadshah.nimaz.domain.model.Khatam
-import com.arshadshah.nimaz.domain.model.KhatamInsights
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
-import com.arshadshah.nimaz.domain.model.QuranBookmark
 import com.arshadshah.nimaz.domain.model.QuranTranslation
-import com.arshadshah.nimaz.domain.model.ReadingProgress
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.model.TranslationLanguage
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
 
-data class QuranHomeUiState(
-    val surahs: List<Surah> = emptyList(),
-    val readingProgress: ReadingProgress? = null,
-    val activeKhatam: Khatam? = null,
-    val activeKhatamInsights: KhatamInsights? = null,
-    val khatamReadAyahIds: Set<Int> = emptySet(),
-    val completedKhatamCount: Int = 0,
-    val verseOfTheDay: Ayah? = null,
-    /**
-     * Language of the translation [verseOfTheDay] was fetched with, so its line is drawn in the
-     * right face and direction (Urdu is Nastaliq, RTL; see
-     * [com.arshadshah.nimaz.presentation.theme.asTranslationText]).
-     */
-    val verseOfTheDayLanguage: TranslationLanguage = TranslationLanguage.ENGLISH,
-    // The active Mushaf edition, so the Page tab's jump-to-page validates against the right
-    // page count (604 Uthmani vs 548 IndoPak-16, #270).
-    val mushafScript: MushafScript = MushafScript.DEFAULT,
-    /**
-     * The active edition's page↔ayah mapping (#325). Drives the Page tab's tile count, its
-     * juz sections, the surah→page badges and khatam page progress, so all of them reflow
-     * when the Mushaf layout setting changes instead of staying pinned to the Madani 604.
-     */
-    val pagination: MushafPagination = MushafPagination.fallback(MushafScript.DEFAULT),
-    /**
-     * Whether this install's artifact carries the thematic layer, so the home screen offers a
-     * way into it only where there is something behind the offer. False between the migration
-     * that creates the tables and the schemaVersion 24 release that fills them.
-     */
-    val hasThematicContent: Boolean = false,
-    /**
-     * Surah number → how many rukūʿ it has, for surah info's tiles. Loaded the first time surah
-     * info opens; empty until then, or on a device whose structure table has not been filled.
-     */
-    val rukuCounts: Map<Int, Int> = emptyMap(),
-    /** The surahs with a verse of prostration, for surah info's Sajdah chip. */
-    val sajdahSurahs: Set<Int> = emptySet(),
-    val isLoading: Boolean = true,
-)
+/** How the reader is walking the Quran: one surah, one juz, or page by page. */
+enum class ReadingMode { SURAH, JUZ, PAGE }
 
 data class QuranReaderUiState(
     val readingMode: ReadingMode = ReadingMode.SURAH,
@@ -110,6 +70,13 @@ data class QuranReaderUiState(
      * ayah when its page is fetched, so a page already in [pageCache] kept the old answer.
      */
     val bookmarkedAyahIds: Set<Int> = emptySet(),
+    /**
+     * The surah list, for the names the reader prints — its title, the khatam pill, the ayah
+     * sheets and the audio bar all label a verse by its surah. Before #722 the reader read this
+     * off the shared ViewModel's *home* state, which is why it is the one piece of the home
+     * surface the reader still collects.
+     */
+    val surahs: List<Surah> = emptyList(),
 ) {
     /** Whether to render stored line-accurate pages instead of flowing ayahs into a page. */
     val useLineAccurateLayout: Boolean get() = mushafScript.isLineAccurate
@@ -132,8 +99,3 @@ data class QuranReaderUiState(
     /** Number of pages in the active edition — the pager/nav bounds source of truth. */
     val totalPages: Int get() = pagination.totalPages
 }
-
-data class QuranBookmarksUiState(
-    val bookmarks: List<QuranBookmark> = emptyList(),
-    val isLoading: Boolean = true
-)

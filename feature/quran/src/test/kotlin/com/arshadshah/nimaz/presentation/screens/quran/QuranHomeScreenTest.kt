@@ -14,7 +14,7 @@ import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
 import com.google.common.truth.Truth.assertThat
@@ -51,7 +51,7 @@ class QuranHomeScreenTest {
     private val homeState = MutableStateFlow(QuranHomeUiState(isLoading = false))
     private val bookmarksState = MutableStateFlow(QuranBookmarksUiState())
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranHomeViewModel = mockk(relaxed = true) {
         every { this@mockk.homeState } returns this@QuranHomeScreenTest.homeState
         every { this@mockk.bookmarksState } returns this@QuranHomeScreenTest.bookmarksState
     }

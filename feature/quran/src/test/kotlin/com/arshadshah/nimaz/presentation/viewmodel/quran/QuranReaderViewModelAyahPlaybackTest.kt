@@ -4,7 +4,6 @@ import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.core.text.FakeStringProvider
 import com.arshadshah.nimaz.domain.repository.AyahAudioItem
 import com.arshadshah.nimaz.domain.repository.QuranPlayback
-import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
@@ -31,7 +30,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 /**
  * Playing from one verse — the reader's ayah tooltip and the sheet and audio bar that reach the
@@ -50,7 +48,7 @@ import java.time.LocalDate
  * can account for it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuranViewModelAyahPlaybackTest {
+class QuranReaderViewModelAyahPlaybackTest {
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -125,13 +123,12 @@ class QuranViewModelAyahPlaybackTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = QuranViewModel(
+    private fun viewModel() = QuranReaderViewModel(
         useCases,
         audioManager,
         settingsRepository,
         khatamUseCases,
         RecordingTelemetry(),
-        FakeTodayProvider(LocalDate.now()),
         FakeStringProvider(),
     )
 
@@ -152,11 +149,11 @@ class QuranViewModelAyahPlaybackTest {
     @Test
     fun `a verse on the page plays from its surah, not just the page`() = runTest(dispatcher) {
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadPage(104))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(104))
         advanceUntilIdle()
 
         viewModel.onEvent(
-            QuranEvent.PlayAyahAudio(ayahGlobalId = 104, surahNumber = SURAH, ayahNumber = 4)
+            QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 104, surahNumber = SURAH, ayahNumber = 4)
         )
         advanceUntilIdle()
 
@@ -174,13 +171,13 @@ class QuranViewModelAyahPlaybackTest {
     @Test
     fun `a verse the reader's list does not hold plays from its own surah`() = runTest(dispatcher) {
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadPage(4))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(4))
         advanceUntilIdle()
 
         // The dead button: verse 107 is on screen — the right page of a spread, or a
         // line-accurate page drawn ahead of its ayah fetch — and is not in `ayahs`.
         viewModel.onEvent(
-            QuranEvent.PlayAyahAudio(ayahGlobalId = 107, surahNumber = SURAH, ayahNumber = 7)
+            QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 107, surahNumber = SURAH, ayahNumber = 7)
         )
         advanceUntilIdle()
 
@@ -198,11 +195,11 @@ class QuranViewModelAyahPlaybackTest {
     @Test
     fun `a verse its surah cannot account for still plays on its own`() = runTest(dispatcher) {
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadPage(4))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(4))
         advanceUntilIdle()
 
         viewModel.onEvent(
-            QuranEvent.PlayAyahAudio(ayahGlobalId = 9999, surahNumber = SURAH, ayahNumber = 99)
+            QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 9999, surahNumber = SURAH, ayahNumber = 99)
         )
         advanceUntilIdle()
 
@@ -214,11 +211,11 @@ class QuranViewModelAyahPlaybackTest {
     fun `without its surah a verse on the page still plays from the page`() = runTest(dispatcher) {
         every { useCases.getSurahWithAyahs(SURAH, any()) } returns flowOf(null)
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadPage(107))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(107))
         advanceUntilIdle()
 
         viewModel.onEvent(
-            QuranEvent.PlayAyahAudio(ayahGlobalId = 107, surahNumber = SURAH, ayahNumber = 7)
+            QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 107, surahNumber = SURAH, ayahNumber = 7)
         )
         advanceUntilIdle()
 

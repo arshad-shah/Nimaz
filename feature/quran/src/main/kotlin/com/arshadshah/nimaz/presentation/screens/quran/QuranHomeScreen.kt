@@ -60,7 +60,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.VerseOfTheDayCard
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBar
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -89,7 +89,7 @@ fun QuranHomeScreen(
     onNavigateToTopics: () -> Unit = {},
     onNavigateToQuranAyah: (Int, Int) -> Unit = { surah, _ -> onNavigateToSurah(surah) },
     onNavigateToKhatam: () -> Unit = {},
-    viewModel: QuranViewModel = hiltViewModel()
+    viewModel: QuranHomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.homeState.collectAsStateWithLifecycle()
     val bookmarksState by viewModel.bookmarksState.collectAsStateWithLifecycle()

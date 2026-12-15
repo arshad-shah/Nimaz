@@ -25,7 +25,7 @@
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3427 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 6 | 755 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5660 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 86 | 24258 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24580 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2412 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13280 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2103 | 0.80 | 0.75 | — |
@@ -609,7 +609,12 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
           - `SearchIndexDao` [room · :core:database]
         - `QuranDao` [room · :core:database]
         - `ReadingProgressDao` [room · :core:database]
-- **`QuranTopicsViewModel`** — screens: `QuranTopicDetailScreen`, `QuranTopicsScreen`, `SurahSubjectsScreen`
+- **`QuranHomeViewModel`** — screens: `QuranHomeScreen`
+  - `KhatamUseCases` [usecase · :core:domain]
+    - `KhatamRepository` [port · :core:domain]
+      - `KhatamRepositoryImpl` [impl · :core:data]
+        - `KhatamDao` [room · :core:database]
+        - `QuranDao` [room · :core:database]
   - `QuranPreferences` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `QuranUseCases` [usecase · :core:domain]
@@ -618,9 +623,11 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `BookmarkDao` [room · :core:database]
         - `ContentSearchIndex` [engine · :core:database]
           - `SearchIndexDao` [room · :core:database]
-        - `QuranDao` [room · :core:database]
+        - `QuranDao` [room · :core:database] ↑
         - `ReadingProgressDao` [room · :core:database]
-- **`QuranViewModel`** — screens: `BrowseRecitationPlayer`, `QuranBrowseScreen`, `QuranHomeScreen`, `QuranReaderScreen`, `SurahInfoSheetHost`
+  - `TodayProvider` [port · :core:domain]
+    - `SystemTodayProvider` [impl · :core:domain]
+- **`QuranReaderViewModel`** — screens: `QuranReaderScreen`
   - `KhatamUseCases` [usecase · :core:domain]
     - `KhatamRepository` [port · :core:domain]
       - `KhatamRepositoryImpl` [impl · :core:data]
@@ -643,8 +650,49 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `QuranUseCases` [usecase · :core:domain]
     - `QuranRepository` [port · :core:domain] ↑
-  - `TodayProvider` [port · :core:domain]
-    - `SystemTodayProvider` [impl · :core:domain]
+- **`QuranRecitationViewModel`** — screens: `BrowseRecitationPlayer`, `QuranBrowseScreen`
+  - `QuranPlayback` [port · :core:domain]
+    - `QuranAudioManager` [impl · :app]
+      - `NextSurahPlaylistSource` [port · :app]
+        - `QuranNextSurahPlaylistSource` [impl · :app]
+          - `QuranRepository` [port · :core:domain]
+            - `QuranRepositoryImpl` [impl · :core:data]
+              - `BookmarkDao` [room · :core:database]
+              - `ContentSearchIndex` [engine · :core:database]
+                - `SearchIndexDao` [room · :core:database]
+              - `QuranDao` [room · :core:database]
+              - `ReadingProgressDao` [room · :core:database]
+      - `RecitationMediaSources` [port · :app]
+        - `CachedRecitationMediaSources` [impl · :app]
+- **`QuranTopicsViewModel`** — screens: `QuranTopicDetailScreen`, `QuranTopicsScreen`, `SurahSubjectsScreen`
+  - `QuranPreferences` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `QuranUseCases` [usecase · :core:domain]
+    - `QuranRepository` [port · :core:domain]
+      - `QuranRepositoryImpl` [impl · :core:data]
+        - `BookmarkDao` [room · :core:database]
+        - `ContentSearchIndex` [engine · :core:database]
+          - `SearchIndexDao` [room · :core:database]
+        - `QuranDao` [room · :core:database]
+        - `ReadingProgressDao` [room · :core:database]
+- **`SurahInfoViewModel`** — screens: `SurahInfoSheetHost`
+  - `QuranPlayback` [port · :core:domain]
+    - `QuranAudioManager` [impl · :app]
+      - `NextSurahPlaylistSource` [port · :app]
+        - `QuranNextSurahPlaylistSource` [impl · :app]
+          - `QuranRepository` [port · :core:domain]
+            - `QuranRepositoryImpl` [impl · :core:data]
+              - `BookmarkDao` [room · :core:database]
+              - `ContentSearchIndex` [engine · :core:database]
+                - `SearchIndexDao` [room · :core:database]
+              - `QuranDao` [room · :core:database]
+              - `ReadingProgressDao` [room · :core:database]
+      - `RecitationMediaSources` [port · :app]
+        - `CachedRecitationMediaSources` [impl · :app]
+  - `QuranPreferences` [port · :core:domain]
+    - `PreferencesDataStore` [datastore · :core:datastore]
+  - `QuranUseCases` [usecase · :core:domain]
+    - `QuranRepository` [port · :core:domain] ↑
 - **`SurahThematicViewModel`** — screens: `SurahBackgroundScreen`, `SurahInfoSheetHost`, `SurahPassagesScreen`
   - `QuranPreferences` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]

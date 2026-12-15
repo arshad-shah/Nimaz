@@ -17,10 +17,9 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -57,17 +56,13 @@ class QuranReaderScreenRenderTest {
     val composeRule = createComponentComposeRule()
 
     private val readerState = MutableStateFlow(QuranReaderUiState(isLoading = false))
-    private val bookmarksState = MutableStateFlow(QuranBookmarksUiState())
     private val audioState = MutableStateFlow(AudioState())
-    private val homeState = MutableStateFlow(com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState())
-    private val events = mutableListOf<QuranEvent>()
+    private val events = mutableListOf<QuranReaderEvent>()
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns this@QuranReaderScreenRenderTest.readerState
-        every { bookmarksState } returns this@QuranReaderScreenRenderTest.bookmarksState
         every { audioState } returns this@QuranReaderScreenRenderTest.audioState
-        every { homeState } returns this@QuranReaderScreenRenderTest.homeState
-        every { onEvent(any()) } answers { events += firstArg<QuranEvent>() }
+        every { onEvent(any()) } answers { events += firstArg<QuranReaderEvent>() }
     }
 
     private val cave = Surah(
@@ -133,7 +128,7 @@ class QuranReaderScreenRenderTest {
 
         render(surahNumber = 18)
 
-        assertThat(events).contains(QuranEvent.LoadSurah(18))
+        assertThat(events).contains(QuranReaderEvent.LoadSurah(18))
     }
 
     @Test
@@ -147,8 +142,8 @@ class QuranReaderScreenRenderTest {
 
         render(surahNumber = null, juzNumber = 15)
 
-        assertThat(events).contains(QuranEvent.LoadJuz(15))
-        assertThat(events.filterIsInstance<QuranEvent.LoadSurah>()).isEmpty()
+        assertThat(events).contains(QuranReaderEvent.LoadJuz(15))
+        assertThat(events.filterIsInstance<QuranReaderEvent.LoadSurah>()).isEmpty()
     }
 
     @Test
@@ -162,7 +157,7 @@ class QuranReaderScreenRenderTest {
 
         render(surahNumber = null, pageNumber = 293)
 
-        assertThat(events).contains(QuranEvent.LoadPage(293))
+        assertThat(events).contains(QuranReaderEvent.LoadPage(293))
     }
 
     // ---- What it puts in the header ----

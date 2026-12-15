@@ -11,22 +11,16 @@ import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.core.monitoring.launchSafely
 import com.arshadshah.nimaz.core.monitoring.traceFirstEmission
 import com.arshadshah.nimaz.core.text.StringProvider
-import com.arshadshah.nimaz.domain.time.TodayProvider
 import com.arshadshah.nimaz.domain.model.AudioState
 import com.arshadshah.nimaz.domain.repository.QuranPlayback
-import com.arshadshah.nimaz.domain.model.Khatam
 import com.arshadshah.nimaz.domain.model.KhatamDetailSnapshot
-import com.arshadshah.nimaz.domain.model.KhatamStatus
-import com.arshadshah.nimaz.domain.model.MushafPagination
 import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.QuranBookmark
-import com.arshadshah.nimaz.domain.model.QuranTranslation
-import com.arshadshah.nimaz.domain.model.SurahInfo
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.arshadshah.nimaz.presentation.theme.QuranArabicFont
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel.Companion.PAGE_JOB_WINDOW
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel.Companion.PAGE_JOB_WINDOW
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -36,13 +30,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
@@ -50,10 +42,20 @@ import kotlin.math.abs
 import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
 
-enum class ReadingMode { SURAH, JUZ, PAGE }
-
+/**
+ * The Quran reader: the surah, juz or page on screen, its caches, the recitation, and the notes,
+ * bookmarks, favourites and khatam marks for what is open.
+ *
+ * Split out of `QuranViewModel` (#722). That one class was resolved by four destinations, so
+ * every reader push started nine collectors — three of them for the Quran tab's verse of the
+ * day and khatam card, which the reader never shows — and the home tab carried the reader's
+ * page cache and audio machinery in return. The reader now starts only what it renders:
+ * the surah names, the bookmark and favourite streams, the active edition's pagination, the
+ * reader settings and the active khatam. `QuranHomeViewModel`, `SurahInfoViewModel` and
+ * `QuranRecitationViewModel` hold the rest; what they share is in `QuranViewModelSupport.kt`.
+ */
 @HiltViewModel
-class QuranViewModel @Inject constructor(
+class QuranReaderViewModel @Inject constructor(
     private val quranUseCases: QuranUseCases,
     // The `:core:domain` port, not `QuranAudioManager` — that class is ExoPlayer- and
     // notification-bound and stays in `:app`. See `QuranPlayback`.
@@ -61,7 +63,6 @@ class QuranViewModel @Inject constructor(
     private val quranSettings: QuranPreferences,
     private val khatamUseCases: KhatamUseCases,
     private val telemetry: Telemetry,
-    private val todayProvider: TodayProvider,
     private val strings: StringProvider,
     /**
      * The wall clock, injected (`TimeModule` binds `SystemZoneClock`, which follows time-zone changes) so a test can fix
@@ -71,17 +72,8 @@ class QuranViewModel @Inject constructor(
     private val clock: Clock = SystemZoneClock,
 ) : ViewModel() {
 
-    private val _homeState = MutableStateFlow(QuranHomeUiState())
-    val homeState: StateFlow<QuranHomeUiState> = _homeState.asStateFlow()
-
     private val _readerState = MutableStateFlow(QuranReaderUiState())
     val readerState: StateFlow<QuranReaderUiState> = _readerState.asStateFlow()
-
-    private val _bookmarksState = MutableStateFlow(QuranBookmarksUiState())
-    val bookmarksState: StateFlow<QuranBookmarksUiState> = _bookmarksState.asStateFlow()
-
-    private val _surahInfo = MutableStateFlow<SurahInfo?>(null)
-    val surahInfo: StateFlow<SurahInfo?> = _surahInfo.asStateFlow()
 
     val audioState: StateFlow<AudioState> = audioManager.audioState
 
@@ -123,14 +115,8 @@ class QuranViewModel @Inject constructor(
 
     private var readerTarget: ReaderTarget? = null
 
-    /**
-     * Khatams this instance has already asked to complete.
-     *
-     * `activeKhatamStream` re-emits on any change to the khatam or its read ayahs, and the
-     * completion branch is evaluated on every one — so without this, an emission arriving
-     * before the completed flag comes back round called `completeKhatam` again.
-     */
-    private val completedKhatamIds = mutableSetOf<Long>()
+    /** Finishes the active khatam once every verse in it is read; see [KhatamAutoCompleter]. */
+    private val khatamCompleter = KhatamAutoCompleter(khatamUseCases)
 
     /**
      * The in-flight collector for the *single-target* reading modes (surah, juz). Each load
@@ -161,8 +147,7 @@ class QuranViewModel @Inject constructor(
     private val pageJobs = mutableMapOf<Int, Job>()
 
     /**
-     * Active khatam plus everything derived from it, as one stream shared by the reader
-     * and home.
+     * Active khatam plus everything derived from it.
      *
      * MUST stay declared above `init`: property initialisers run in declaration order, so
      * a field declared below `init` is still null when `init` starts these collectors —
@@ -184,40 +169,37 @@ class QuranViewModel @Inject constructor(
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     init {
-        loadSurahs()
-        loadReadingProgress()
+        loadSurahNames()
         loadBookmarks()
         loadFavoriteAyahIds()
         observeMushafPagination()
-        loadVerseOfTheDay()
         observeQuranSettings()
         observeActiveKhatam()
-        observeActiveKhatamForHome()
     }
 
-    fun onEvent(event: QuranEvent) {
+    fun onEvent(event: QuranReaderEvent) {
         when (event) {
-            is QuranEvent.LoadSurah -> {
+            is QuranReaderEvent.LoadSurah -> {
                 if (isLiveTarget(ReaderTarget.Surah(event.surahNumber))) return
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_surah")
                 loadSurah(event.surahNumber)
             }
             // Only `LoadSurah` was logged, so the reader's usage read as "everyone browses by
             // surah" — which is what you see when the other two ways in are not counted.
-            is QuranEvent.LoadJuz -> {
+            is QuranReaderEvent.LoadJuz -> {
                 if (isLiveTarget(ReaderTarget.Juz(event.juzNumber))) return
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_juz")
                 loadJuz(event.juzNumber)
             }
 
-            is QuranEvent.LoadPage -> {
+            is QuranReaderEvent.LoadPage -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_page")
                 loadPage(event.pageNumber)
             }
 
-            is QuranEvent.PrefetchPage -> loadPage(event.pageNumber, makeActive = false)
-            is QuranEvent.LoadMushafPageLayout -> loadMushafPageLayout(event.pageNumber)
-            is QuranEvent.ToggleBookmark -> {
+            is QuranReaderEvent.PrefetchPage -> loadPage(event.pageNumber, makeActive = false)
+            is QuranReaderEvent.LoadMushafPageLayout -> loadMushafPageLayout(event.pageNumber)
+            is QuranReaderEvent.ToggleBookmark -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "toggle_bookmark")
                 toggleBookmark(
                     event.ayahId,
@@ -226,7 +208,7 @@ class QuranViewModel @Inject constructor(
                 )
             }
 
-            is QuranEvent.ToggleFavorite -> {
+            is QuranReaderEvent.ToggleFavorite -> {
                 telemetry.featureUsed(
                     AppAnalytics.Feature.QURAN,
                     AppAnalytics.Action.TOGGLE_FAVORITE
@@ -238,7 +220,7 @@ class QuranViewModel @Inject constructor(
                 )
             }
 
-            is QuranEvent.UpdateReadingPosition -> updateReadingPosition(
+            is QuranReaderEvent.UpdateReadingPosition -> updateReadingPosition(
                 event.surah,
                 event.ayah,
                 event.page,
@@ -246,7 +228,7 @@ class QuranViewModel @Inject constructor(
                 event.saveNow,
             )
 
-            QuranEvent.ToggleTranslation -> {
+            QuranReaderEvent.ToggleTranslation -> {
                 // Flipped inside the update so the read and the write are one operation. Read
                 // first and `observeQuranSettings` — which writes the same field from its own
                 // coroutine — can land between them, and the toggle then writes a value derived
@@ -264,11 +246,11 @@ class QuranViewModel @Inject constructor(
             }
 
             // Deliberately unlogged: no screen emits this. The analytics that used to sit here
-            // reported zero for "surah audio played" while `PlaySurahFromInfo` below — the branch
-            // the play button actually reaches — recorded nothing. A dashboard reading zero for a
+            // reported zero for "surah audio played" while `PlaySurahFromInfo` — the branch the
+            // play button actually reaches, now `SurahInfoViewModel`'s — recorded nothing. A dashboard reading zero for a
             // thing users do daily is worse than no dashboard. The unreachable *handler* is #357's
             // wire-or-delete call, not this layer's.
-            is QuranEvent.PlayAyahAudio -> {
+            is QuranReaderEvent.PlayAyahAudio -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "play_ayah_audio")
                 playAyahAudio(
                     event.ayahGlobalId,
@@ -277,57 +259,15 @@ class QuranViewModel @Inject constructor(
                 )
             }
 
-            is QuranEvent.PreviewReciter -> {
+            is QuranReaderEvent.PreviewReciter -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "preview_reciter")
                 audioManager.setReciter(event.reciterId, restartIfPlaying = false)
                 playAyahAudio(ayahGlobalId = 1, surahNumber = 1, ayahNumber = 1)
             }
 
-            is QuranEvent.SeekAudioTo -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_seek")
-                // Whole-surah coordinates: the rail measures the recitation, not the file the
-                // player happens to be on. The manager has been able to do this since the
-                // playlist work; only the UI never offered it.
-                audioManager.seekToTotal(event.positionMs.coerceAtLeast(0L))
-            }
+            // The transport controls, shared with the Browse recitation bar.
+            is QuranRecitationEvent -> audioManager.handle(event, telemetry)
 
-            QuranEvent.NextAyahAudio -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_next_ayah")
-                audioManager.skipToNext()
-            }
-
-            QuranEvent.PreviousAyahAudio -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_previous_ayah")
-                audioManager.skipToPrevious()
-            }
-
-            is QuranEvent.SetRecitationRepeat -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_repeat")
-                audioManager.setRepeat(event.repeat)
-            }
-
-            is QuranEvent.SetPlaybackSpeed -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_speed")
-                audioManager.setSpeed(event.speed)
-            }
-
-            is QuranEvent.SetFollowAlong -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "audio_follow_along")
-                audioManager.setFollowAlong(event.enabled)
-            }
-
-            QuranEvent.PauseAudio -> audioManager.togglePlayPause()
-            QuranEvent.ResumeAudio -> audioManager.togglePlayPause()
-            QuranEvent.StopAudio -> audioManager.stop()
-            is QuranEvent.PlaySurahFromInfo -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "play_surah_audio")
-                playSurahFromInfo(event.surahNumber)
-            }
-
-            is QuranEvent.LoadSurahInfo -> {
-                telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_surah_info")
-                loadSurahInfo(event.surahNumber)
-            }
             // Khatam marking is the app's core engagement loop — a reader working through a
             // whole Qur'an — and not one of its events was recorded, so the loop the feature
             // exists for was invisible while `toggle_bookmark` was counted.
@@ -338,22 +278,22 @@ class QuranViewModel @Inject constructor(
             // `markAyahsRead`/`unmarkAyahRead` for exactly the same effect. Instrumenting them
             // would have produced two more metrics that read zero for ever, which is the
             // defect this issue is about.
-            is QuranEvent.SetAyahNote -> {
+            is QuranReaderEvent.SetAyahNote -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "set_ayah_note")
                 setAyahNote(event)
             }
 
-            is QuranEvent.ToggleKhatamAyah -> {
+            is QuranReaderEvent.ToggleKhatamAyah -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "khatam_toggle_ayah")
                 toggleKhatamAyah(event.ayahId)
             }
 
-            is QuranEvent.MarkSurahAsReadForKhatam -> {
+            is QuranReaderEvent.MarkSurahAsReadForKhatam -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "khatam_mark_surah")
                 markSurahAsReadForKhatam(event.surahNumber)
             }
 
-            is QuranEvent.TogglePageKhatam -> {
+            is QuranReaderEvent.TogglePageKhatam -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "khatam_toggle_page")
                 togglePageKhatam(event.ayahIds)
             }
@@ -440,8 +380,6 @@ class QuranViewModel @Inject constructor(
                         mushafScript = mushafScript
                     )
                 }
-                _homeState.update { it.copy(mushafScript = mushafScript) }
-
                 if (translationChanged || scriptChanged) {
                     // The queries take the translator id and script as parameters captured at
                     // subscription, so an already-running collector keeps serving the old
@@ -456,10 +394,6 @@ class QuranViewModel @Inject constructor(
                     reloadReaderContent(
                         repaginateFrom = previousScript.takeIf { scriptChanged }
                     )
-                }
-                if (translationChanged) {
-                    // The home verse of the day is a one-shot read of the same preference.
-                    loadVerseOfTheDay()
                 }
             }
         }
@@ -532,72 +466,6 @@ class QuranViewModel @Inject constructor(
         val tajweedUnderline: Boolean,
         val mushafScript: MushafScript
     )
-
-    /**
-     * The surah-info read in flight, cancelled and replaced (§4.1), and the surah it is for.
-     *
-     * The load was a bare launch: open surah 2's info, back out, open surah 3's, and whichever
-     * read finished last won — so surah 3's sheet could show surah 2's description. Cancelling
-     * stops a superseded read at its next suspension point; the captured number covers the
-     * window after the last one, where cancellation can no longer reach.
-     */
-    private var surahInfoJob: Job? = null
-    private var requestedSurahInfo: Int? = null
-
-    private fun loadSurahInfo(surahNumber: Int) {
-        surahInfoJob?.cancel()
-        if (requestedSurahInfo != surahNumber) _surahInfo.value = null
-        requestedSurahInfo = surahNumber
-        surahInfoJob = launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surah_info") {
-            val info = quranUseCases.getSurahInfo(surahNumber)
-            if (requestedSurahInfo == surahNumber) _surahInfo.value = info
-        }
-        loadSurahStructure()
-    }
-
-    private var surahStructureJob: Job? = null
-
-    /**
-     * The rukūʿ counts and the surahs with a verse of prostration — surah info's tiles and
-     * Sajdah chip. Once per ViewModel, on the first surah info opened: two small queries that
-     * nothing else on the Quran tab needs.
-     */
-    private fun loadSurahStructure() {
-        if (surahStructureJob != null) return
-        surahStructureJob = launchSafely(
-            telemetry,
-            AppAnalytics.Feature.QURAN,
-            "load_surah_structure"
-        ) {
-            val rukus = quranUseCases.getSurahRukuCounts().firstOrNull().orEmpty()
-            val sajdahs = quranUseCases.getSajdaAyahs().firstOrNull().orEmpty()
-                .map { it.surahNumber }
-                .toSet()
-            _homeState.update { it.copy(rukuCounts = rukus, sajdahSurahs = sajdahs) }
-        }
-    }
-
-    private fun playSurahFromInfo(surahNumber: Int) {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "play_surah_from_info") {
-            quranUseCases.getSurahWithAyahs(surahNumber, translatorId())
-                .first()?.let { surahWithAyahs ->
-                    val audioItems = surahWithAyahs.ayahs.map { ayah ->
-                        AyahAudioItem(
-                            ayahGlobalId = ayah.id,
-                            surahNumber = ayah.surahNumber,
-                            ayahNumber = ayah.ayahNumber
-                        )
-                    }
-                    // SurahInfoScreen always plays full surah continuously
-                    audioManager.setContinuousPlayback(true)
-                    audioManager.playSurah(
-                        surahNumber,
-                        surahWithAyahs.surah.nameEnglish,
-                        audioItems
-                    )
-                }
-        }
-    }
 
     private fun playSurahAudio(surahNumber: Int, surahName: String) {
         val ayahs = _readerState.value.ayahs.ifEmpty {
@@ -688,47 +556,28 @@ class QuranViewModel @Inject constructor(
         return audioManager.playFromAyah(ayahGlobalId, audioItems, title)
     }
 
-    private fun loadSurahs() {
+    /**
+     * The surah list, for the names the reader labels verses with. Collected directly rather
+     * than through `stateIn(…, emptyList())`, as the home list is, so there is no seed to
+     * publish before Room has produced a row.
+     */
+    private fun loadSurahNames() {
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surahs") {
-            val thematic = quranUseCases.hasThematicContent()
-            _homeState.update { it.copy(hasThematicContent = thematic) }
-        }
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_surahs") {
-            // Collected directly. Wrapping it in `stateIn(…, emptyList())` first published the
-            // seed — surahs = [], isLoading = false — before Room had produced a row, so the
-            // list rendered its "nothing here" state for a frame on every cold open.
             quranUseCases.getSurahList()
-                .collect { surahs ->
-                    _homeState.update { state ->
-                        state.copy(surahs = surahs, isLoading = false)
-                    }
-                }
+                .collect { surahs -> _readerState.update { it.copy(surahs = surahs) } }
         }
     }
 
     /**
-     * Keeps the page↔ayah mapping in step with the Mushaf layout setting (#325).
-     *
-     * Switching editions repaginates the whole Quran, so this re-derives the mapping rather
-     * than leaving the Page tab and khatam page progress on the Madani 604. The fallback is
-     * published first so the default edition renders immediately while the real ranges load
-     * (for the 16-line edition that load also triggers its one-time seeding).
+     * Keeps the reader's page↔ayah mapping in step with the Mushaf layout setting (#325). The
+     * pager's bounds read off it, so it must not be left on the declared count once the real
+     * ranges are in. See [mushafPaginationUpdates].
      */
     private fun observeMushafPagination() {
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "observe_mushaf_pagination") {
-            quranSettings.quranMushafScript
-                .map { MushafScript.fromName(it) }
-                .distinctUntilChanged()
-                .collect { script ->
-                    val fallback = MushafPagination.fallback(script)
-                    _homeState.update { it.copy(pagination = fallback) }
-                    _readerState.update { it.copy(pagination = fallback) }
-                    val pagination = quranUseCases.getMushafPagination(script)
-                    _homeState.update { it.copy(pagination = pagination) }
-                    // The reader's pager bounds read off this too, so it must not be left on
-                    // the declared count once the real ranges are in.
-                    _readerState.update { it.copy(pagination = pagination) }
-                }
+            mushafPaginationUpdates(quranSettings, quranUseCases).collect { (_, pagination) ->
+                _readerState.update { it.copy(pagination = pagination) }
+            }
         }
     }
 
@@ -740,8 +589,8 @@ class QuranViewModel @Inject constructor(
      * lands, which is after DataStore's first read and so generally *after* the screen has
      * already asked for a surah. Reading it off the state handed every non-default user English
      * first, then `translationChanged` re-issued the entire query: a visible flash **and** a
-     * wasted full-surah read on every reader open. [loadVerseOfTheDay] already resolved the
-     * preference this way; the reader paths did not.
+     * wasted full-surah read on every reader open. The home verse of the day already resolved
+     * the preference this way; the reader paths did not.
      */
     private suspend fun translatorId(): String = quranSettings.quranTranslatorId.first()
 
@@ -753,36 +602,12 @@ class QuranViewModel @Inject constructor(
     private suspend fun mushafScript(): MushafScript =
         MushafScript.fromName(quranSettings.quranMushafScript.first())
 
-    private fun loadVerseOfTheDay() {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_verse_of_the_day") {
-            val translatorId = translatorId()
-            val epochDay = todayProvider.today().toEpochDay()
-            val verse = quranUseCases.getVerseOfTheDay(epochDay, translatorId)
-            _homeState.update {
-                it.copy(
-                    verseOfTheDay = verse,
-                    verseOfTheDayLanguage = QuranTranslation.fromId(translatorId).language,
-                )
-            }
-        }
-    }
-
-    private fun loadReadingProgress() {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_reading_progress") {
-            quranUseCases.getReadingProgress()
-                .collect { progress ->
-                    _homeState.update { it.copy(readingProgress = progress) }
-                }
-        }
-    }
-
     private fun loadBookmarks() {
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "load_bookmarks") {
             quranUseCases.getBookmarks()
                 .collect { bookmarks ->
-                    _bookmarksState.update { it.copy(bookmarks = bookmarks, isLoading = false) }
                     // The annotated subset, for the reader's note editor. Derived from the
-                    // stream the bookmarks screen already collects rather than a second query.
+                    // bookmark stream rather than a second query.
                     val notes = bookmarks
                         .mapNotNull { bm ->
                             bm.note?.takeIf { it.isNotBlank() }?.let { bm.ayahId to it }
@@ -1020,7 +845,7 @@ class QuranViewModel @Inject constructor(
      * such thing as a note without a mark — and a reader writing one is telling us the verse
      * matters, which is the same statement a bookmark makes.
      */
-    private fun setAyahNote(event: QuranEvent.SetAyahNote) {
+    private fun setAyahNote(event: QuranReaderEvent.SetAyahNote) {
         launchBestEffort(telemetry, AppAnalytics.Feature.QURAN, "set_ayah_note") {
             val existing = quranUseCases.getBookmarks().first()
                 .firstOrNull { it.ayahId == event.ayahId }
@@ -1114,16 +939,6 @@ class QuranViewModel @Inject constructor(
 
     private var positionSaveJob: Job? = null
 
-    /**
-     * Active khatam plus its read-ayah set, as one stream shared by the reader and home.
-     *
-     * Previously each caller nested `observeReadAyahIds(...).collect` *inside*
-     * `observeActiveKhatam().collect`. The inner collect on a Room Flow never returns, so
-     * the outer flow could never process a second emission — switching the active khatam
-     * left both surfaces pinned to the first khatam's ayahs until the process restarted.
-     * [flatMapLatest] cancels the inner subscription when the active khatam changes.
-     */
-
     private fun observeActiveKhatam() {
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "observe_active_khatam") {
             activeKhatamStream.collect { snapshot ->
@@ -1133,40 +948,7 @@ class QuranViewModel @Inject constructor(
                         khatamReadAyahIds = snapshot?.readAyahIds ?: emptySet(),
                     )
                 }
-                val khatam = snapshot?.khatam
-                // `activeKhatamStream` re-emits on any row change in the khatam or its read
-                // ayahs, and this branch is reached on every one of them. Without a guard,
-                // completing a khatam that does not immediately leave "active" — or any
-                // unrelated re-emission afterwards — called `completeKhatam` again, and again.
-                // The id set is per-ViewModel and only grows, which is all that is needed:
-                // finishing is a one-way transition and a fresh instance re-reads the flag.
-                if (khatam != null &&
-                    khatam.status != KhatamStatus.COMPLETED &&
-                    khatam.id !in completedKhatamIds &&
-                    snapshot.readAyahIds.size >= Khatam.TOTAL_QURAN_AYAHS
-                ) {
-                    completedKhatamIds += khatam.id
-                    khatamUseCases.completeKhatam(khatam.id)
-                }
-            }
-        }
-    }
-
-    private fun observeActiveKhatamForHome() {
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "observe_active_khatam_for_home") {
-            activeKhatamStream.collect { snapshot ->
-                _homeState.update {
-                    it.copy(
-                        activeKhatam = snapshot?.khatam,
-                        activeKhatamInsights = snapshot?.insights,
-                        khatamReadAyahIds = snapshot?.readAyahIds ?: emptySet(),
-                    )
-                }
-            }
-        }
-        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "observe_active_khatam_for_home") {
-            khatamUseCases.observeCompletedKhatams().collect { completed ->
-                _homeState.update { it.copy(completedKhatamCount = completed.size) }
+                khatamCompleter.onSnapshot(snapshot)
             }
         }
     }
