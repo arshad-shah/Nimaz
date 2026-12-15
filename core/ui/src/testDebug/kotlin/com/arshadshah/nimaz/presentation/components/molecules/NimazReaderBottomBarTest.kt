@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillSize
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -194,7 +195,7 @@ class NimazReaderBottomBarTest {
     }
 
     @Test
-    fun `the arrows are the pill's height and share its centre line`() {
+    fun `the arrows sit inside the pill, as tall as its actions and on their centre line`() {
         composeRule.setThemedContent {
             NimazReaderBottomBar(
                 currentPage = 1,
@@ -207,12 +208,17 @@ class NimazReaderBottomBarTest {
                 NimazPillActionButton(Icons.Default.Share, "Share", {})
             }
         }
-        val pill = composeRule.onNodeWithContentDescription("Share").getUnclippedBoundsInRoot()
+        // One floating toolbar (#830): the arrows are pill buttons beside the actions, not
+        // pill-height circles either side of it.
+        val action = composeRule.onNodeWithContentDescription("Share").getUnclippedBoundsInRoot()
         val prev = composeRule.onNodeWithContentDescription("Previous page")
-        prev.assertHeightIsEqualTo(60.dp)
-        composeRule.onNodeWithContentDescription("Next page").assertHeightIsEqualTo(60.dp)
+        prev.assertHeightIsEqualTo(NimazPillSize.REGULAR.button)
+        composeRule.onNodeWithContentDescription("Next page").assertHeightIsEqualTo(NimazPillSize.REGULAR.button)
         val arrow = prev.getUnclippedBoundsInRoot()
-        // The button's centre is the pill's centre, the pill padding being even.
-        assertThat((arrow.top + arrow.bottom) / 2).isEqualTo((pill.top + pill.bottom) / 2)
+        assertThat((arrow.top + arrow.bottom) / 2).isEqualTo((action.top + action.bottom) / 2)
+        // Previous, then the actions, then next: the arrows bracket what the caller supplied.
+        val next = composeRule.onNodeWithContentDescription("Next page").getUnclippedBoundsInRoot()
+        assertThat(arrow.right).isAtMost(action.left)
+        assertThat(next.left).isAtLeast(action.right)
     }
 }

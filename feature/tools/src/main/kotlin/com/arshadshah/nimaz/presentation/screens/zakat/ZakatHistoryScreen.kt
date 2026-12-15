@@ -64,6 +64,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.ZakatSummaryHero
@@ -130,15 +131,14 @@ fun ZakatHistoryScreen(
                 modifier = Modifier.padding(paddingValues),
             )
         } else if (historyState.history.isEmpty() && !historyState.isLoading) {
-            NimazEmptyState(
-                title = stringResource(R.string.no_zakat_history),
-                message = stringResource(R.string.zakat_history_empty_message),
-                icon = Icons.Default.History,
-                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            )
+            NimazEmptyStateContainer(modifier = Modifier.padding(paddingValues)) {
+                NimazEmptyState(
+                    title = stringResource(R.string.no_zakat_history),
+                    message = stringResource(R.string.zakat_history_empty_message),
+                    icon = Icons.Default.History,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             val scrollbarState = rememberLazyListState()
             NimazScrollbarBox(

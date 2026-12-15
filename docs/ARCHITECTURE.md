@@ -1970,6 +1970,20 @@ with no label and a touch target under 48dp fail the lane we already run. It can
         FAB: it is reached only from the calculator, so a "new calculation" button there pushed
         a second calculator and looped. `FloatingActionButtonGuardTest` fails any raw
         Material FAB outside the atom.
+      - **`NimazProgressTrack`**: MEDIUM and THICK bars wave gently (`LinearWavyProgressIndicator`,
+        the ring's long wavelength). THIN bars and the gradient strip stay flat, and a caller
+        whose bars measure quantities rather than progress passes `wave = false` (the Quran
+        topic chart).
+      - **`NimazPlayPauseButton`**: the player's one big control, round while paused and a soft
+        square while playing, springing between them. It is a plain button, not Material's
+        toggle, so TalkBack keeps saying "Play"/"Pause". Every player uses it.
+      - **`NimazActionPill`** is the floating toolbar's container (its colour token, a full pill,
+        no outline), measured as before. **`NimazReaderBottomBar`** holds its arrows *inside*
+        the pill (next as the `PRIMARY` filled action) with the position as text underneath:
+        a number among buttons read as something to tap. It reaches every reader bar, the
+        hadith collection, Tasbih's controls and the verse popup.
+      - **Rejected:** the connected `ButtonGroup`. It fills the chosen button with colour, which
+        in light mode differs from every other selector in the app.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`
