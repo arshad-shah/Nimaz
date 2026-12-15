@@ -214,6 +214,7 @@ fun QiblaScreen(
                         rotationToQibla = state.rotationToQibla,
                         isCompassReady = state.isCompassReady,
                         compassAccuracy = state.compassData.accuracy,
+                        locationName = chrome.locationName,
                         cameraPreview = cameraPreview,
                         modifier = Modifier.fillMaxSize()
                     )

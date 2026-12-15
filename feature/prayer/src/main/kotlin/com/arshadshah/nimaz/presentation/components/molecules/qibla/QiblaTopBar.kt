@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +78,8 @@ fun QiblaLocationLine(
     locationName: String?,
     accuracy: CompassAccuracy,
     modifier: Modifier = Modifier,
+    /** The text's colour: the surface's muted ink by default, white over AR's camera feed. */
+    textColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val accuracyDotColor = when (accuracy) {
         CompassAccuracy.UNRELIABLE, CompassAccuracy.LOW -> MaterialTheme.colorScheme.error
@@ -95,7 +98,7 @@ fun QiblaLocationLine(
             Text(
                 text = locationName,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -112,7 +115,7 @@ fun QiblaLocationLine(
             // about what was high (#784).
             text = stringResource(R.string.compass_accuracy_short, accuracyLabel),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = textColor,
         )
     }
 }
