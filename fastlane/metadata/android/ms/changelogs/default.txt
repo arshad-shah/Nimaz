@@ -1,9 +1,8 @@
 Apa yang baharu:
 
-• Satu rupa yang jelas untuk setiap senarai pilihan.
-• Panduan baharu: cara waktu solat dikira, tetapan anda ditanda.
-• Tetapan solat: jalur siang dengan waktu hari ini. Carian lokasi menemui bandar tanpa talian.
-• Al-Quran: semak ikut juzuk, pemain ringkas, serlahan ayat dan kemajuan khatam lebih jelas.
-• Tasbih: untaian 33 biji. Qaida: pelajaran baharu dengan bintang.
-• Zakat menyimpan mata wang setiap kiraan, dengan Buat Asal.
-• Banyak pembaikan dan kebolehcapaian.
+• Pembaca Al-Quran baharu: ayat lebih jelas, tajuk surah gaya Mushaf, bar halaman dan juzuk, serta Pergi ke surah, halaman atau juzuk.
+• Statistik: solat, puasa, Al-Quran, tasbih dsb., mingguan, bulanan, tahunan atau semua.
+• Penjejak solat dan puasa baharu: leret ikut minggu, ketik untuk sebulan.
+• Bacaan Al-Quran anda kini direkodkan, juga di luar khatam.
+• Audio bermula lebih pantas dengan baki masa tepat. Nota tafsir lebih mudah.
+• Pembaikan azan, pemberitahuan dan widget.

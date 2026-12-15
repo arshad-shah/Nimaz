@@ -1,9 +1,8 @@
 Yenilikler:
 
-• Seçim yaptığınız her liste için tek ve net bir görünüm.
-• Yeni rehber: namaz vakitleri nasıl hesaplanır, ayarlarınız işaretli.
-• Namaz ayarları: bugünün vakitleriyle gün ışığı şeridi. Konum araması şehirleri çevrimdışı bulur.
-• Kur'an: cüze göre gezinme, ince oynatıcı, daha net ayet vurgusu ve hatim ilerlemesi.
-• Tesbih: gerçek 33 taneli tesbih. Kaide: yıldız kazanılan yeni dersler.
-• Zekât her hesabın para birimini korur, Geri Al ile.
-• Birçok düzeltme ve erişilebilirlik.
+• Yeni Kur'an okuyucu: daha net ayetler, Mushaf tarzı sure başlıkları, sayfa ve cüz çubuğu, sureye, sayfaya veya cüze Git.
+• İstatistikler: namaz, oruç, Kur'an, tesbih ve fazlası; haftalık, aylık, yıllık veya tümü.
+• Yeni namaz ve oruç takibi: haftayı kaydırın, ayı tek dokunuşla görün.
+• Kur'an okumalarınız artık kaydediliyor, hatim dışında da.
+• Tilavet daha hızlı başlıyor, kalan süre doğru. Daha kolay tefsir notları.
+• Ezan, bildirim ve widget düzeltmeleri.

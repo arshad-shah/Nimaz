@@ -1,9 +1,8 @@
 Nouveautés :
 
-• Un style clair pour chaque liste de choix.
-• Nouveau guide : le calcul des heures de prière, vos réglages indiqués.
-• Heures de prière sur une bande de jour. La recherche trouve les villes hors ligne.
-• Coran : parcourir par juz, lecteur compact, surlignage et progression du khatm plus clairs.
-• Tasbih : un vrai chapelet de 33 grains. Qaida : leçons refaites avec étoiles.
-• Zakat garde la devise de chaque calcul, avec Annuler.
-• Nombreuses corrections et accessibilité.
+• Nouveau lecteur du Coran : versets plus clairs, en-têtes de sourate du Mushaf, barre page et juz, « Aller à » sourate, page ou juz.
+• Statistiques : prières, jeûnes, Coran, tasbih et plus, par semaine, mois, année ou total.
+• Nouveau suivi prière et jeûne : la semaine d'un geste, le mois d'un toucher.
+• Votre lecture du Coran est enregistrée, même hors khatm.
+• Récitation plus rapide, temps restant juste. Notes de tafsir plus simples.
+• Corrections : adhan, notifications, widgets.
