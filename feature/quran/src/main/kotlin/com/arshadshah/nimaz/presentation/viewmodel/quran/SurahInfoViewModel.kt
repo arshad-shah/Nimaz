@@ -127,7 +127,8 @@ class SurahInfoViewModel @Inject constructor(
                         AyahAudioItem(
                             ayahGlobalId = ayah.id,
                             surahNumber = ayah.surahNumber,
-                            ayahNumber = ayah.ayahNumber
+                            ayahNumber = ayah.ayahNumber,
+                            textLength = ayah.textArabic.length,
                         )
                     }
                     // SurahInfoScreen always plays full surah continuously

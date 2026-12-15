@@ -11179,7 +11179,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 33,
-   "lines": 6815,
+   "lines": 6853,
    "manifest": {
     "components": 8,
     "present": true
@@ -11316,7 +11316,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 141,
-   "lines": 13459,
+   "lines": 13466,
    "manifest": {
     "components": 0,
     "present": false
@@ -11533,7 +11533,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 94,
-   "lines": 24585,
+   "lines": 24588,
    "manifest": {
     "components": 0,
     "present": false
