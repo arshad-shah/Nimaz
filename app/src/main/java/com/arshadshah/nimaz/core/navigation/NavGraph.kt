@@ -47,6 +47,7 @@ import com.arshadshah.nimaz.presentation.screens.prayer.prayerGraph
 import com.arshadshah.nimaz.presentation.screens.quran.quranGraph
 import com.arshadshah.nimaz.presentation.screens.search.searchGraph
 import com.arshadshah.nimaz.presentation.screens.settings.settingsGraph
+import com.arshadshah.nimaz.presentation.screens.stats.statsGraph
 import com.arshadshah.nimaz.presentation.screens.tools.toolsGraph
 import com.arshadshah.nimaz.presentation.screens.tracker.trackerGraph
 import com.arshadshah.nimaz.presentation.theme.isTablet
@@ -177,6 +178,7 @@ fun NavGraph(
             calendarGraph(navController)
             searchGraph(navController)
             toolsGraph(navController)
+            statsGraph(navController)
             aboutGraph(navController)
             settingsGraph(navController)
         }

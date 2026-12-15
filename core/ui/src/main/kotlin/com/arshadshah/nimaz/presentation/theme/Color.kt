@@ -47,6 +47,21 @@ object NimazColors {
     // ── Semantic / categorical accents used across feature screens ────────────
     val Success = P.Green500
     val Warning = P.Amber500
+
+    /**
+     * [Success] and [Warning] as **text or a hairline on a light surface**. Green 500 is 2.3:1 on
+     * white and Amber 500 2.2:1 (under 2:1 on their own 16% tint, which is where a SOFT badge puts
+     * them), so "On time", "Not recorded" and a selected "Fasted" segment were unreadable in light
+     * mode. These hold the hue at 6:1 or better on white, on `surfaceContainer`, and on the tone's
+     * own tint. Dark mode keeps the 500s, which already pass there. Resolved per theme by
+     * `NimazToneColors.foreground` — read that, not these, from a component.
+     */
+    val SuccessInk = P.Green800
+    val WarningInk = P.Amber800
+
+    /** [Success]/[Warning] as a small non-text mark on a light surface (3:1+). See `NimazToneColors.fill`. */
+    val SuccessFill = P.Green600
+    val WarningFill = P.Amber600
     val Info = P.Blue500
     val InfoSoft = P.BlueSoft
     val Emerald = P.Emerald500
@@ -187,6 +202,13 @@ object NimazColors {
         val JamaahInk = P.MatBlueInk
         val MissedInk = P.MatRedInk
         val QadaInk = P.MatPurpleInk
+
+        /**
+         * [Qada] as text on a **dark** surface. Material purple is 2.8:1 on the dark card; this
+         * is 6:1. The light-theme pairing is [QadaInk]. Resolved per theme by
+         * `PrayerDisplayStatus.featureColor()`.
+         */
+        val QadaOnDark = P.Purple400
     }
 
     // ── Fasting ───────────────────────────────────────────────────────────────

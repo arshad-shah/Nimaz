@@ -225,6 +225,9 @@ import com.arshadshah.nimaz.domain.usecase.UpdateReadingPositionUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionCountUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionTargetUseCase
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
+import com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases
+import com.arshadshah.nimaz.domain.usecase.RecordQuranReadingUseCase
+import com.arshadshah.nimaz.domain.repository.QuranReadingRepository
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForDateUseCase
@@ -234,6 +237,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.arshadshah.nimaz.domain.repository.StatisticsRepository
+import com.arshadshah.nimaz.domain.repository.settings.ZakatSettings
+import com.arshadshah.nimaz.domain.usecase.StatisticsUseCases
+import com.arshadshah.nimaz.domain.usecase.ObserveActivitySummaryUseCase
+import com.arshadshah.nimaz.domain.usecase.ObservePrayerDaysUseCase
 
 /**
  * Every `XxxUseCases` aggregate, provided beside the use cases themselves.
@@ -549,6 +557,25 @@ object UseCaseModule {
             deleteCalculation = DeleteCalculationUseCase(repository)
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideQuranReadingUseCases(
+        repository: QuranReadingRepository
+    ): QuranReadingUseCases = QuranReadingUseCases(
+        recordReading = RecordQuranReadingUseCase(repository),
+    )
+
+    @Provides
+    @Singleton
+    fun provideStatisticsUseCases(
+        repository: StatisticsRepository,
+        zakatRepository: ZakatRepository,
+        zakatSettings: ZakatSettings,
+    ): StatisticsUseCases = StatisticsUseCases(
+        observeSummary = ObserveActivitySummaryUseCase(repository, zakatRepository, zakatSettings),
+        observePrayerDays = ObservePrayerDaysUseCase(repository),
+    )
 
     @Provides
     @Singleton

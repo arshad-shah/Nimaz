@@ -326,10 +326,8 @@
     <string name="widget_hijri_calendar_description">Affiche le calendrier hégirien complet du mois avec les événements du jour</string>
     <string name="prayer_status_not_recorded">Non enregistrée</string>
     <string name="prayer_recorded_count_format">%1$d sur %2$d enregistrées</string>
-    <string name="back_to_today">Retour à aujourd\'hui</string>
     <string name="prayer_not_recorded_note">L\'heure de cette prière est passée sans qu\'aucune information n\'ait été enregistrée. Elle n\'est pas comptée comme manquée tant que vous ne le précisez pas.</string>
     <string name="prayer_unrecorded_banner_action">Vérifier</string>
-    <string name="prayer_month_section">Votre mois</string>
     <plurals name="prayer_complete_days">
         <item quantity="one">%1$d jour complet</item>
         <item quantity="other">%1$d jours complets</item>
@@ -345,7 +343,8 @@
     <string name="prayer_next_in">%1$s dans %2$s</string>
     <string name="prayer_day_complete">Journée terminée</string>
     <string name="prayer_day_times_passed">Toutes les heures de prière d’aujourd’hui sont passées</string>
-    <string name="prayer_day_summary_past">Journée terminée · %1$d sur %2$d effectuées</string>
+    <string name="prayer_day_past_hint">Touchez une prière pour modifier son enregistrement</string>
+    <string name="prayer_picker_on_time">À l\'heure</string>
     <string name="prayer_day_upcoming">Journée à venir</string>
     <string name="prayer_day_no_schedule">Horaires de prière indisponibles</string>
     <string name="prayer_tracker_title">Suivi de prière</string>
@@ -576,7 +575,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Jeûne</string>
-    <string name="fasting_current">ACTUEL</string>
     <string name="fasting_ramadan_day">Ramadan - Jour %1$d</string>
     <string name="fasting_fasted">Jeûné</string>
     <string name="fasting_missed">Manqué</string>
@@ -790,7 +788,6 @@
     <string name="cd_play">Lire</string>
     <string name="cd_notes">Notes</string>
     <string name="cd_next_page">Page suivante</string>
-    <string name="cd_new_calculation">Nouveau calcul</string>
     <string name="cd_increase">Augmenter</string>
     <string name="cd_history">Historique</string>
     <string name="cd_dismiss">Ignorer</string>
@@ -1030,6 +1027,8 @@
     <string name="quran_ayah_topics">Thèmes</string>
     <string name="quran_continue_next_surah">Continuer vers la sourate suivante</string>
     <string name="quran_mark_all_read">Marquer tous les versets de cette sourate comme lus</string>
+    <string name="quran_fab_mark_read">Marquer comme lu</string>
+    <string name="quran_fab_next_surah">Sourate suivante</string>
     <string name="no_ayahs_found">Aucun verset trouvé.</string>
     <string name="no_chapters_found">Aucun chapitre trouvé</string>
     <string name="prayer_fajr">Fajr</string>
@@ -1240,6 +1239,8 @@
     <string name="sync_item_bookmarks">Marque-pages</string>
     <string name="sync_item_favorites">Favoris</string>
     <string name="sync_item_reading_progress">Progression de lecture</string>
+    <string name="sync_item_quran_read_ayahs">Versets du Coran lus</string>
+    <string name="sync_item_quran_reading_days">Temps de lecture du Coran</string>
     <string name="sync_item_prayer_records">Registres de prières</string>
     <string name="sync_item_fast_records">Registres de jeûne</string>
     <string name="sync_item_makeup_fasts">Jeûnes de rattrapage</string>
@@ -1886,7 +1887,6 @@
     <string name="fasting_makeup_owed">Dû</string>
     <string name="fasting_makeup_settled">Réglé</string>
     <string name="fasting_this_day">Ce jour</string>
-    <string name="fasting_back_to_today">Revenir à aujourd\'hui</string>
     <string name="fasting_seg_fasted">Jeûné</string>
     <string name="fasting_seg_not_fasting">Pas de jeûne</string>
     <string name="fasting_seg_exempt">Dispensé</string>
@@ -1901,7 +1901,6 @@
     <string name="fasting_why_exempt">Pourquoi dispensé ?</string>
     <string name="fasting_note_title">Note</string>
     <string name="fasting_note_hint">Que s\'est-il passé ce jour-là ?</string>
-    <string name="fasting_log_this_fast">Enregistrer ce jeûne</string>
     <string name="fasting_coming_up">À venir</string>
     <string name="fasting_your_month">Votre mois</string>
     <string name="fasting_sunnah_virtuous">Sunna et jours méritoires</string>
@@ -2190,4 +2189,127 @@
     <string name="nav_tab_home">Accueil</string>
     <string name="nav_tab_tasbih">Tasbih</string>
     <string name="nav_tab_qibla">Qibla</string>
+    <string name="stats_range_week">Semaine</string>
+    <string name="stats_range_month">Mois</string>
+    <string name="stats_range_year">Année</string>
+    <string name="stats_range_all">Depuis le début</string>
+    <string name="stats_range_label">Période</string>
+    <string name="stats_range_dates">%1$s – %2$s</string>
+    <string name="stats_range_since">Depuis le %1$s</string>
+    <string name="stats_area_prayer">Prière</string>
+    <string name="stats_area_fasting">Jeûne</string>
+    <string name="stats_area_quran">Coran</string>
+    <string name="stats_area_tasbih">Tasbih</string>
+    <string name="stats_area_saved">Enregistré</string>
+    <string name="stats_area_learning">Apprentissage</string>
+    <string name="stats_area_zakat">Zakat</string>
+    <string name="stats_open_area">Ouvrir les statistiques : %1$s</string>
+    <string name="stats_nothing_in_range">Rien d\'enregistré sur cette période</string>
+    <string name="stats_empty_title">Rien d\'enregistré pour l\'instant</string>
+    <string name="stats_empty_message">Vos chiffres apparaîtront ici à mesure que vous suivez vos prières, jeûnes, lectures du Coran et dhikr.</string>
+    <string name="stats_empty_action">Ouvrir le suivi des prières</string>
+    <string name="stats_area_empty">Rien n\'a encore été enregistré ici.</string>
+    <string name="stats_footer">Les rubriques que vous n\'avez pas encore utilisées n\'apparaissent pas ici. Tout est calculé sur ce téléphone et rien n\'est envoyé.</string>
+    <string name="stats_error">Impossible de charger les statistiques.</string>
+    <plurals name="stats_prayer_headline">
+        <item quantity="one">%1$d prière accomplie sur %2$d enregistrée</item>
+        <item quantity="many">%1$d prières accomplies sur %2$d enregistrées</item>
+        <item quantity="other">%1$d prières accomplies sur %2$d enregistrées</item>
+    </plurals>
+    <string name="stats_made_up">Rattrapée</string>
+    <string name="stats_not_prayed">Non accomplie</string>
+    <plurals name="stats_days_all_five">
+        <item quantity="one">%1$d jour avec les cinq prières</item>
+        <item quantity="many">%1$d jours avec les cinq prières</item>
+        <item quantity="other">%1$d jours avec les cinq prières</item>
+    </plurals>
+    <plurals name="stats_unrecorded">
+        <item quantity="one">%1$d heure de prière non enregistrée</item>
+        <item quantity="many">%1$d heures de prière non enregistrées</item>
+        <item quantity="other">%1$d heures de prière non enregistrées</item>
+    </plurals>
+    <string name="stats_in_congregation">%1$d accomplies en assemblée</string>
+    <string name="stats_still_to_make_up">Reste à rattraper : %1$d</string>
+    <string name="stats_by_prayer">Par prière</string>
+    <string name="stats_day_by_day">Jour par jour</string>
+    <string name="stats_status_not_recorded">Non enregistrée</string>
+    <plurals name="stats_fasts_kept">
+        <item quantity="one">%1$d jeûne accompli</item>
+        <item quantity="many">%1$d jeûnes accomplis</item>
+        <item quantity="other">%1$d jeûnes accomplis</item>
+    </plurals>
+    <string name="stats_fast_ramadan">Ramadan</string>
+    <string name="stats_fast_voluntary">Surérogatoire</string>
+    <string name="stats_fast_makeup">Rattrapage</string>
+    <string name="stats_fast_expiation">Expiation</string>
+    <string name="stats_fast_vow">Vœu</string>
+    <string name="stats_fast_excused">Dispensé</string>
+    <string name="stats_fast_not_fasted">Non jeûné</string>
+    <string name="stats_fasts_kept_label">Jeûnés</string>
+    <string name="stats_makeup_owed">Jeûnes à rattraper : %1$d</string>
+    <string name="stats_makeup_kept">Jeûnes rattrapés</string>
+    <string name="stats_fidya_paid">Fidya payée</string>
+    <string name="stats_ramadans">Ramadan par année</string>
+    <string name="stats_ramadan_row">%1$d jeûnés · %2$d dispensés · %3$d non jeûnés</string>
+    <string name="stats_by_type">Par type</string>
+    <plurals name="stats_verses_read_headline">
+        <item quantity="one">%1$d verset lu</item>
+        <item quantity="many">%1$d versets lus</item>
+        <item quantity="other">%1$d versets lus</item>
+    </plurals>
+    <string name="stats_verses_read">Versets lus</string>
+    <string name="stats_reading_time">Temps de lecture</string>
+    <string name="stats_days_reading">Jours de lecture</string>
+    <string name="stats_surahs">Sourates</string>
+    <string name="stats_khatam_marked">Versets cochés dans un khatm</string>
+    <string name="stats_khatams_completed">Khatms terminés</string>
+    <string name="stats_khatam_progress">%1$s · %2$d %%</string>
+    <string name="stats_khatam_title">Khatm</string>
+    <string name="stats_reading_note">Un verset ne compte comme lu que s\'il reste à l\'écran assez longtemps pour être lu. Les versets cochés dans un khatm sont affichés à part.</string>
+    <string name="stats_duration_minutes">%1$d min</string>
+    <string name="stats_duration_hours">%1$d h %2$d min</string>
+    <plurals name="stats_dhikr_headline">
+        <item quantity="one">%1$d dhikr compté</item>
+        <item quantity="many">%1$d dhikr comptés</item>
+        <item quantity="other">%1$d dhikr comptés</item>
+    </plurals>
+    <string name="stats_dhikr_count">Dhikr comptés</string>
+    <string name="stats_sessions">Séances</string>
+    <string name="stats_top_dhikr">Les plus récités</string>
+    <string name="stats_free_counter">Compteur libre</string>
+    <plurals name="stats_saved_headline">
+        <item quantity="one">%1$d élément enregistré</item>
+        <item quantity="many">%1$d éléments enregistrés</item>
+        <item quantity="other">%1$d éléments enregistrés</item>
+    </plurals>
+    <string name="stats_saved_all_time">Compté depuis le début, quelle que soit la période.</string>
+    <string name="stats_saved_verses">Versets</string>
+    <string name="stats_saved_verse_notes">Notes sur des versets</string>
+    <string name="stats_saved_hadith">Hadiths</string>
+    <string name="stats_saved_duas">Douas</string>
+    <string name="stats_saved_names">Noms</string>
+    <string name="stats_saved_prophets">Prophètes</string>
+    <string name="stats_saved_tafseer_highlights">Surlignages de tafsir</string>
+    <string name="stats_saved_tafseer_notes">Notes de tafsir</string>
+    <string name="stats_qaida_lessons">%1$d leçons de Qaida terminées sur %2$d</string>
+    <plurals name="stats_qaida_stars">
+        <item quantity="one">%1$d étoile obtenue</item>
+        <item quantity="many">%1$d étoiles obtenues</item>
+        <item quantity="other">%1$d étoiles obtenues</item>
+    </plurals>
+    <plurals name="stats_zakat_headline">
+        <item quantity="one">%1$d calcul</item>
+        <item quantity="many">%1$d calculs</item>
+        <item quantity="other">%1$d calculs</item>
+    </plurals>
+    <string name="stats_zakat_paid">Payée</string>
+    <string name="stats_zakat_unpaid">Pas encore marquées payées : %1$d</string>
+    <string name="stats_zakat_none_paid">Rien de marqué payé sur cette période</string>
+    <string name="more_statistics_subtitle">Prière, jeûne, Coran et plus</string>
+    <string name="more_pin_statistics">Statistiques</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Ouvrir le mois</string>
+    <string name="tracker_earlier_week">Semaine précédente</string>
+    <string name="tracker_later_week">Semaine suivante</string>
+    <string name="fasting_islamic_calendar_row">Tous les jours méritoires et les événements</string>
 </resources>

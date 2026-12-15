@@ -17,6 +17,14 @@ import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 
+/**
+ * A section's title row.
+ *
+ * @param trailingText a static note on the right ("12 complete days"). Drawn in
+ *   `onSurfaceVariant`, not the primary colour, because it is not tappable — teal is reserved for
+ *   the [showSeeAll] link, which is. For a tappable trailing action use [showSeeAll] or
+ *   [trailingContent] with a real button.
+ */
 @Composable
 fun NimazSectionHeader(
     title: String,
@@ -50,10 +58,12 @@ fun NimazSectionHeader(
                 modifier = Modifier.clickable(onClick = onSeeAllClick)
             )
 
+            // Metadata, not a link: no click action, so not the primary teal "See all" uses.
+            // Painting a plain count in the link colour invited taps that did nothing.
             trailingText != null -> Text(
                 text = trailingText,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

@@ -1,31 +1,17 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import android.content.res.Configuration
-import com.arshadshah.nimaz.presentation.theme.NimazLayout
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
@@ -33,12 +19,12 @@ import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.core.common.formatDayMonth
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
+import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
@@ -52,6 +38,9 @@ import java.time.temporal.TemporalAdjusters
  *
  * @param whenLabel already resolved to "Today" / "Tomorrow" / "in 4 days" / a date, because the
  *   phrasing needs `stringResource` and this is built inside composition anyway.
+ * @param canLog whether the day has arrived. Only then is the row a control: tapping it selects
+ *   the day, and the day card is where it is logged. A future day is a reminder with nothing to
+ *   tap — an older card logged next Monday as fasted from a tap, with no way back.
  */
 data class ComingUpFast(
     val whenLabel: String,
@@ -59,6 +48,7 @@ data class ComingUpFast(
     val why: String,
     val date: LocalDate,
     val isLogged: Boolean,
+    val canLog: Boolean,
 )
 
 /**
@@ -170,6 +160,7 @@ fun rememberComingUpFasts(
                 why = sunnahDesc,
                 date = nextMonday,
                 isLogged = nextMonday in fastedDates,
+                canLog = !nextMonday.isAfter(today),
             )
         )
         add(
@@ -179,6 +170,7 @@ fun rememberComingUpFasts(
                 why = sunnahDesc,
                 date = nextThursday,
                 isLogged = nextThursday in fastedDates,
+                canLog = !nextThursday.isAfter(today),
             )
         )
         add(
@@ -188,6 +180,7 @@ fun rememberComingUpFasts(
                 why = ayyamDesc,
                 date = ayyamDate,
                 isLogged = ayyamDate in fastedDates,
+                canLog = !ayyamDate.isAfter(today),
             )
         )
         islamicFasts.forEach { (name, date, why) ->
@@ -203,6 +196,7 @@ fun rememberComingUpFasts(
                     why = why,
                     date = date,
                     isLogged = date in fastedDates,
+                    canLog = !date.isAfter(today),
                 )
             )
         }
@@ -228,138 +222,100 @@ private fun nextAyyamAlBeed(today: LocalDate): LocalDate {
 
 private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 
-/** Fixed width so the cards peek — a row of equal cards that fills the screen looks like a list. */
-private val ComingUpCardWidth = 172.dp
-
 /**
- * The upcoming fasts as a horizontally scrolling row.
+ * The upcoming fasts as a short list, with the Islamic calendar as its last row.
  *
- * Was a vertical list folded behind a "Go deeper" row. Sideways and always visible, because these
- * are the days someone opens this screen to plan for, and a list that has to be revealed first is
- * a list most people never see.
+ * Was a sideways row of cards that cut its third card off at the screen's edge, and whose
+ * today's card logged the fast — a second way to do what the day card above already does. These
+ * are reminders now: a row for a day that has arrived selects it, so the day card shows it and is
+ * where it is logged; a day still to come is a plain row with nothing to tap. "Logged" is said
+ * once, as a badge. The rest of the year's virtuous days are one tap away in the calendar.
+ *
+ * @param limit how many fasts to list; the calendar row holds the rest.
  */
 @Composable
-fun ComingUpRow(
+fun ComingUpList(
     fasts: List<ComingUpFast>,
-    onLogFast: (LocalDate) -> Unit,
+    onSelectDay: (LocalDate) -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter),
+    limit: Int = ComingUpLimit,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items(fasts, key = { it.name + it.date }) { fast ->
-            ComingUpCard(fast = fast, onClick = { onLogFast(fast.date) })
+    NimazMenuGroup(modifier = modifier) {
+        fasts.take(limit).forEach { fast ->
+            NimazMenuItem(
+                title = fast.name,
+                subtitle = "${fast.whenLabel} · ${fast.why}",
+                subtitleMaxLines = 2,
+                icon = if (fast.isLogged) Icons.Default.Check else Icons.Default.Star,
+                // NimazColors.Success, not colorScheme.tertiary: this theme's tertiary is a deep
+                // purple, and "Logged" has to match the green the day card uses for the same fact.
+                iconTint = if (fast.isLogged) NimazColors.Success else MaterialTheme.colorScheme.primary,
+                onClick = if (fast.canLog) ({ onSelectDay(fast.date) }) else null,
+                trailing = if (fast.isLogged) {
+                    {
+                        NimazBadge(
+                            text = stringResource(R.string.fasting_logged),
+                            tone = NimazTone.SUCCESS,
+                            size = NimazBadgeSize.SMALL,
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
+            NimazMenuDivider()
         }
+        NimazMenuItem(
+            title = stringResource(R.string.islamic_calendar),
+            subtitle = stringResource(R.string.fasting_islamic_calendar_row),
+            icon = Icons.Default.CalendarMonth,
+            iconTint = MaterialTheme.colorScheme.primary,
+            onClick = onOpenCalendar,
+        )
     }
 }
 
-@Composable
-private fun ComingUpCard(
-    fast: ComingUpFast,
-    onClick: () -> Unit,
-) {
-    NimazCard(
-        onClick = onClick,
-        modifier = Modifier.width(ComingUpCardWidth),
-        style = NimazCardStyle.ELEVATED,
-        shape = RoundedCornerShape(16.dp),
-        tone = NimazTone.NEUTRAL,
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = fast.whenLabel.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = fast.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = fast.why,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = 2,
-                maxLines = 2,
-            )
-            Spacer(modifier = Modifier.height(9.dp))
-            NimazDivider(alpha = 0.5f)
-            Spacer(modifier = Modifier.height(9.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NimazIcon(
-                    imageVector = if (fast.isLogged) Icons.Default.Check else Icons.Default.Add,
-                    contentDescription = null,
-                    size = NimazIconSize.SMALL,
-                    // NimazColors.Success, not colorScheme.tertiary: this theme's tertiary is
-                    // a deep purple, and "Logged" has to match the green the day card and the
-                    // calendar legend both use for the same fact.
-                    tint = if (fast.isLogged) {
-                        NimazColors.Success
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (fast.isLogged) {
-                        stringResource(R.string.fasting_logged)
-                    } else {
-                        stringResource(R.string.fasting_log_this_fast)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (fast.isLogged) {
-                        NimazColors.Success
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
-}
+/** How many upcoming fasts the list shows before handing over to the calendar. */
+private const val ComingUpLimit = 3
 
 // ==================== PREVIEWS ====================
 
 @Composable
 private fun ComingUpShowcase() {
     val today = LocalDate.of(2026, 8, 13)
-    ComingUpRow(
+    ComingUpList(
         fasts = listOf(
-            ComingUpFast("Today", "Thursday fast", "Weekly sunnah", today, isLogged = false),
+            ComingUpFast(
+                "Today", "Thursday fast", "Weekly sunnah", today,
+                isLogged = true, canLog = true,
+            ),
             ComingUpFast(
                 "Mon 17 Aug", "Monday fast", "Weekly sunnah",
-                today.plusDays(4), isLogged = true
+                today.plusDays(4), isLogged = false, canLog = false,
             ),
             ComingUpFast(
                 "In 4 days", "Ayyām al-Bīḍ", "13th, 14th and 15th of the lunar month",
-                today.plusDays(4), isLogged = false
+                today.plusDays(4), isLogged = false, canLog = false,
             ),
         ),
-        onLogFast = {},
-        modifier = Modifier.padding(vertical = 16.dp),
+        onSelectDay = {},
+        onOpenCalendar = {},
+        modifier = Modifier.padding(16.dp),
     )
 }
 
-@Preview(showBackground = true, widthDp = 400, name = "ComingUpRow — Light")
+@Preview(showBackground = true, widthDp = 400, name = "ComingUpList — Light")
 @Composable
-private fun ComingUpRowLightPreview() {
+private fun ComingUpListLightPreview() {
     NimazTheme(themeMode = ThemeMode.LIGHT) { ComingUpShowcase() }
 }
 
 @Preview(
-    showBackground = true, widthDp = 400, name = "ComingUpRow — Dark",
+    showBackground = true, widthDp = 400, name = "ComingUpList — Dark",
     uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL
 )
 @Composable
-private fun ComingUpRowDarkPreview() {
+private fun ComingUpListDarkPreview() {
     NimazTheme(themeMode = ThemeMode.DARK) { ComingUpShowcase() }
 }

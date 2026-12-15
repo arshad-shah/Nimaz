@@ -117,7 +117,7 @@ class QuranReaderViewModelPageLoadTest {
     }
 
     private fun viewModel() =
-        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeStringProvider())
+        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, mockk(relaxed = true), RecordingTelemetry(), FakeStringProvider())
 
     private fun ayahOnPage(page: Int) = Ayah(
         id = page,

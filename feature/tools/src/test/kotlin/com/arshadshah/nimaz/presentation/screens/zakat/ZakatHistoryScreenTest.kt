@@ -60,7 +60,6 @@ class ZakatHistoryScreenTest {
     private val state = MutableStateFlow(ZakatHistoryUiState(isLoading = false))
     private val events = mutableListOf<ZakatEvent>()
     private var backs = 0
-    private var calculatorOpens = 0
 
     private val viewModel: ZakatViewModel = mockk(relaxed = true) {
         every { historyState } returns this@ZakatHistoryScreenTest.state
@@ -77,7 +76,6 @@ class ZakatHistoryScreenTest {
         composeRule.setThemedContent {
             ZakatHistoryScreen(
                 onNavigateBack = { backs++ },
-                onNavigateToCalculator = { calculatorOpens++ },
                 viewModel = viewModel,
             )
         }
@@ -109,29 +107,17 @@ class ZakatHistoryScreenTest {
     )
 
     @Test
-    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun `on a phone, scrolled to the end, the new-calculation button covers no card action`() {
-        // Three cards, the last unpaid, as in the render: its Mark as paid button sits in the
-        // card's bottom-right corner, exactly where the + button floats. (Delete used to sit
-        // there too; it is in the swipe tray now.)
-        state.value = ZakatHistoryUiState(
-            isLoading = false,
-            history = listOf(
-                entry(id = 1, isPaid = true, paidAt = marchTwentieth),
-                entry(id = 2, isPaid = true, paidAt = marchTwentieth),
-                entry(id = 3),
-            ),
-        )
+    fun `history offers no way into a second calculator`() {
+        // History is reached only from the calculator. A "new calculation" button here (and the
+        // empty state's "Calculate") pushed another calculator on top, whose History icon pushed
+        // another history: a loop the user could only leave by backing through every copy.
+        state.value = ZakatHistoryUiState(isLoading = false, history = listOf(entry(id = 1)))
         render()
+        composeRule.onNodeWithText(str(R.string.zakat_calculate)).assertDoesNotExist()
 
-        repeat(6) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        state.value = ZakatHistoryUiState(isLoading = false)
         composeRule.waitForIdle()
-
-        val fab = composeRule.onNodeWithContentDescription(str(R.string.cd_new_calculation))
-            .fetchSemanticsNode().boundsInRoot
-        composeRule.onAllNodesWithText(str(R.string.zakat_mark_as_paid)).fetchSemanticsNodes().forEach {
-            assertThat(it.boundsInRoot.overlaps(fab)).isFalse()
-        }
+        composeRule.onNodeWithText(str(R.string.zakat_calculate)).assertDoesNotExist()
     }
 
     // ------------------------------------------------------------------
@@ -139,26 +125,12 @@ class ZakatHistoryScreenTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `with nothing recorded the screen invites a first calculation`() {
+    fun `with nothing recorded the screen says how history fills up`() {
         state.value = ZakatHistoryUiState(isLoading = false)
         render()
 
         composeRule.onNodeWithText(str(R.string.no_zakat_history)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.zakat_history_empty_message)).assertIsDisplayed()
-        // The empty state carries the way out. Without it the screen is a dead end reached from a
-        // top-bar icon, with only Back to leave by.
-        composeRule.onNodeWithText(str(R.string.zakat_calculate)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `the empty state's action opens the calculator`() {
-        state.value = ZakatHistoryUiState(isLoading = false)
-        render()
-
-        composeRule.onNodeWithText(str(R.string.zakat_calculate)).performClick()
-        composeRule.waitForIdle()
-
-        assertThat(calculatorOpens).isEqualTo(1)
     }
 
     @Test
@@ -476,19 +448,6 @@ class ZakatHistoryScreenTest {
     // ------------------------------------------------------------------
     // Getting in and out
     // ------------------------------------------------------------------
-
-    @Test
-    fun `the FAB opens the calculator`() {
-        state.value = ZakatHistoryUiState(history = listOf(entry()), isLoading = false)
-        render()
-
-        composeRule.onNodeWithContentDescription(str(R.string.cd_new_calculation)).performClick()
-        composeRule.waitForIdle()
-
-        assertThat(calculatorOpens).isEqualTo(1)
-        // Navigation, not an event — the destination decision stays out of the ViewModel.
-        assertThat(events).isEmpty()
-    }
 
     @Test
     fun `back leaves the history`() {

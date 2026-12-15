@@ -59,4 +59,22 @@ class CalendarDateUtilsTest {
         assertThat(YearMonth.of(2026, 1).formatDefault()).isEqualTo("January 2026")
         assertThat(YearMonth.of(2026, 12).formatDefault()).isEqualTo("December 2026")
     }
+
+    @Test
+    fun `a week inside one month is named by that month`() {
+        assertThat(gregorianSpanLabel(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 17), java.util.Locale.UK))
+            .isEqualTo("December 2026")
+    }
+
+    @Test
+    fun `a week across two months of one year names both, with the year once`() {
+        assertThat(gregorianSpanLabel(LocalDate.of(2026, 11, 28), LocalDate.of(2026, 12, 4), java.util.Locale.UK))
+            .isEqualTo("Nov – Dec 2026")
+    }
+
+    @Test
+    fun `a week across the new year names both years`() {
+        assertThat(gregorianSpanLabel(LocalDate.of(2026, 12, 29), LocalDate.of(2027, 1, 4), java.util.Locale.UK))
+            .isEqualTo("Dec 2026 – Jan 2027")
+    }
 }

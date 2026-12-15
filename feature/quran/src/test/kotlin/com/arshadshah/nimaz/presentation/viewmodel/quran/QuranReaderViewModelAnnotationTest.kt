@@ -141,6 +141,7 @@ class QuranReaderViewModelAnnotationTest {
         audioManager,
         settings,
         khatamUseCases,
+        mockk(relaxed = true),
         telemetry,
         FakeStringProvider(),
     )

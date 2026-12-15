@@ -1394,6 +1394,26 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       content someone is reading — that case is a `SECTION`/`INLINE` error or a `NimazBanner`;
       and **all three take the scaffold's `paddingValues`**, because they fill and centre, so
       omitting it centres them against the window and tucks them under the top bar.
+    - **a screen-level empty state is centred in the space the list would have filled — never
+      left at the top.** `NimazEmptyState` is a card that wraps its content, so on its own it
+      sits wherever its parent puts the first child, which was right under the top bar on every
+      screen that had one. Two helpers in `components/molecules/NimazEmptyStatePlacement.kt`
+      own the placement:
+      `NimazEmptyStateContainer(modifier) { NimazEmptyState(…) }` anywhere that is not a lazy
+      list — the scaffold content (pass `paddingValues`), or a `Column` below a search field or
+      tabs, where it takes the *remaining* height — and scrolls rather than clips when that is
+      shorter than the card (landscape, the keyboard up); and
+      `nimazEmptyStateItem(listState) { NimazEmptyState(…) }` in place of
+      `item { NimazEmptyState(…) }` in a `LazyColumn`. A lazy item has no height constraint to
+      centre in, so the helper reads its own offset from `listState.layoutInfo` and fills the
+      viewport *below* the items before it: a search field, tabs or a summary card above stay at
+      the top and the empty list does not become scrollable; when they leave less room than the
+      card needs, it keeps its natural height. Lazy **grids** render the container *instead of*
+      the grid when empty (`CatalogList`, `FavouritesScreen`). The card's own design does not
+      change — only where it sits. The exception is a small empty state that belongs to one
+      section of a screen (inside a card, under one heading among several): that stays a bare
+      `NimazEmptyState`, and inside a lazy item it carries an `// empty-state: inline` comment.
+      `LazyColumnEmptyStateGuardTest` fails on a bare `NimazEmptyState` in a lazy `item {}`.
       A failing `UiState` carries `error: UiError?`
       (`presentation/viewmodel/UiError.kt`) and never a raw `String`: the copy is a `@StringRes`
       so it is translated, and the exception's text goes in `details`, which the component hides
@@ -1466,7 +1486,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       caller passes the times and the window as its `contentDescription`. A point may carry a
       **`status`** (`NimazStatusDotSpec`) — the tracker's on time / late / not recorded / upcoming
       — drawn as a `NimazStatusDot` under its time; when no point has one the dot row is not laid
-      out, so the strip is unchanged. Build points with **`prayerDayPoint(type, at, changed,
+      out, so the strip is unchanged. `showTimes = false` drops the printed times (they stay in the
+      spoken description): the Prayer Tracker's rows already print each time directly beneath it. Build points with **`prayerDayPoint(type, at, changed,
       status)`**, which owns the translated full/short names, both clock formats and the day
       fraction (`LocalTime.dayFraction()` in `:core:common`), rather than assembling a
       `NimazPrayerDayPoint` by hand. The Prayer Settings preview, the Prayer Times window card and
@@ -1533,6 +1554,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       standalone names, the grid starts on the locale's first day of week (Monday in de/fr/tr/
       id/ms, Sunday in en-US), the default title is the localised month, and the grid is capped
       at 480dp (`NimazCalendarDefaults.MaxWidth`) and centred, so tablet cells stay ~64dp.
+      **A month's summary goes in `headerSubtitleText`** ("3 fasted", drawn under the month name in
+      the calendar's own subtitle style), never in a `NimazSectionHeader` stacked above the
+      calendar — that gave the fasting tracker two headings per month. `headerSubtitle` (a slot)
+      stays for non-text subtitles such as the Islamic calendar's Arabic month names, and wins if
+      both are passed. A tracker's month uses `selectionStyle = SelectionStyle.BORDER`: the
+      default filled selection beside today's filled cell reads as two near-identical squares in
+      dark mode.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
@@ -1775,7 +1803,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `NimazChoiceList`. `subtitleStyle` exists for rows whose subtitle is a **non-Latin
       endonym** — see the typography bullet below. (`NimazMenuSelectionStyle` and
       `selectionRole`, the two earlier ways a menu row showed a choice, were removed with the
-      choice card.)
+      choice card.) `onClick = null` makes a **display row** — no click action, no chevron — for a
+      list where only some rows lead anywhere (the fasting tracker's coming-up list: a day that
+      has arrived selects it, a day still ahead is a reminder).
     - a `NimazMenuItem`'s **`trailing` content (a status badge, a count) never squeezes the
       title into a mid-word break.** The title has priority for width; when its longest word and
       the trailing content cannot share a line, the trailing content moves under the title.
@@ -1898,7 +1928,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`FILL` → equal shares of the row, `WRAP` → each cell sized to its label, for a control
       sharing a row or scrolling horizontally). Each cell owns the tone it takes when selected (a
       fasting day wants green for "fasted" and amber for "exempt"); plain labels go through
-      `listOf("A", "B").asSegments()`. `selectedIndex` is **nullable** — "nothing chosen yet" is a
+      `listOf("A", "B").asSegments()`; a cell whose selected colour no tone gives (the qada
+      purple) passes `selectedColor`. `selectedIndex` is **nullable** — "nothing chosen yet" is a
       real state that a `NimazSwitch` cannot express, which is why it replaced one on the fasting
       screen — and an index outside the list selects nothing too, rather than crashing. `onSelect`
       fires even for the already-selected cell so a caller can implement tap-to-clear; a control
@@ -1928,6 +1959,42 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `MaterialExpressiveTheme`/`MotionScheme`, no Expressive colour schemes or shape tokens, no
       Expressive top bars (the glass-pill `NimazTopAppBar` stays), and never an Expressive
       component called raw from a screen. Each step ships with before/after renders.
+      Adopted so far:
+      - **`NimazProgressRing`**: the wavy arc (step 1, above).
+      - **`NimazSegmentedControl`**: one white pill that slides between cells on
+        `MaterialTheme.motionScheme.defaultSpatialSpec()`, and a pressed cell's content springs
+        down a touch (step 2). The tray, the lift and the label-only colour stay. The first pass
+        cross-faded a fill and shadow *per cell*, and every switch flashed grey on the device: a
+        fade to `Color.Transparent` (transparent black), a shadow showing through a half-faded fill,
+        and a grey press ripple. A single opaque pill has nothing to fade, so keep it single. The
+        stock `ButtonGroup` was rejected because it fills the selected button with colour.
+      - **A segmented control in a horizontal scroll inside a padded list bleeds to the screen
+        edges and puts the gutter back inside the scroll** (`SavedKindTabs`), or the scroll's
+        clip slices the tray's rounded end off 20 dp short of the screen.
+      - **`NimazLoadingState`**: the contained morphing `LoadingIndicator` (the owner's pick of
+        three: a teal medallion) for FULLSCREEN/SECTION spinners of 32 dp or more. It cycles an
+        eight-point star, an octagon and a sixteen-point shamsa. Inline and small spinners keep
+        the plain ring. The experimental opt-in is confined to one private function.
+      - **A floating action button is `NimazFab`** (step 2): Expressive's extended FAB, which
+        names its action (`label`) and folds to the icon when `expanded` is false. The reader
+        shows it icon-only while reading and named at the surah's end. Zakat history has **no**
+        FAB: it is reached only from the calculator, so a "new calculation" button there pushed
+        a second calculator and looped. `FloatingActionButtonGuardTest` fails any raw
+        Material FAB outside the atom.
+      - **`NimazProgressTrack`**: MEDIUM and THICK bars wave gently (`LinearWavyProgressIndicator`,
+        the ring's long wavelength). THIN bars and the gradient strip stay flat, and a caller
+        whose bars measure quantities rather than progress passes `wave = false` (the Quran
+        topic chart).
+      - **`NimazPlayPauseButton`**: the player's one big control, round while paused and a soft
+        square while playing, springing between them. It is a plain button, not Material's
+        toggle, so TalkBack keeps saying "Play"/"Pause". Every player uses it.
+      - **`NimazActionPill`** is the floating toolbar's container (its colour token, a full pill,
+        no outline), measured as before. **`NimazReaderBottomBar`** holds its arrows *inside*
+        the pill (next as the `PRIMARY` filled action) with the position as text underneath:
+        a number among buttons read as something to tap. It reaches every reader bar, the
+        hadith collection, Tasbih's controls and the verse popup.
+      - **Rejected:** the connected `ButtonGroup`. It fills the chosen button with colour, which
+        in light mode differs from every other selector in the app.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`
@@ -1940,6 +2007,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       length** — a clip buffering, an answer on its way — is the progress-less overload,
       `NimazProgressLine(modifier, contentDescription)`: the same thickness and colours with a
       sweeping segment, reported as an indeterminate range.
+    - **parts of a whole in one bar** — on time, late, made up and not prayed; fasted, excused and
+      not fasted — is `NimazStackedBar(segments = listOf(NimazBarSegment(value, color, label)))`
+      (`components/atoms/NimazStackedBar.kt`), with `NimazLegendItem`s in the same colours beside
+      it. Each part's width is its share of the sum, a zero part takes no space, and an empty bar
+      draws only the track. Not `NimazProgressTrack`: there every bar has one filled part and a
+      remainder, where here every part means something. It speaks as one node, each part's label
+      and value in order, unless `contentDescription` is given.
     - a **labelled span with a "now" marker** — two named, differently-tinted ends and a position
       between them — is `NimazWindowTrack(startLabel, startValue, endLabel, endValue,
       progress = …)` (`components/atoms/NimazWindowTrack.kt`). Deliberately not `NimazProgressTrack`
@@ -1947,19 +2021,50 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       whole band and draws no marker, which is the rendering for any day that is not today. Pass
       `contentDescription` to make it speak as one sentence — four unlabelled text nodes read as
       noise.
-    - a **week strip** is `NimazDayRail(days = listOf(NimazDayRailItem(weekdayLabel, dayLabel,
-      marker, isToday, enabled, contentDescription)), selectedIndex, onSelect)`
-      (`components/atoms/NimazDayRail.kt`). Labels arrive pre-formatted — the rail knows nothing
-      about dates or locales. A `Row`, not a `LazyRow`; the marker slot is always occupied so the
-      rail does not reflow as records load. `contentDescription` is **required** per item: a rail
-      of seven bare numbers is unusable with a screen reader.
+    - a **week strip** is `NimazWeekStrip(anchor = today, selectedDate, onSelect, item = { date ->
+      NimazDayRailItem(…) }, onOpenMonth, onVisibleDaysChange)`
+      (`components/molecules/NimazWeekStrip.kt`) — what both trackers put above their day card.
+      Seven days that **end on today**, paging back a week at a time (a swipe, or the ‹ › buttons,
+      which TalkBack and switch access need); the header names the week's Gregorian month span
+      with the Hijri span under it (`subtitle` replaces that line — the fasting tracker says
+      "Ramadan - Day 12" there), is a button into the month when `onOpenMonth` is set, and shows a
+      **Today pill** whenever the selection or the page has left today. Which days a page holds is
+      `weekStripPage(anchor, page)` (`foundation/calendar/WeekStripPage.kt`); never a centred
+      window, which drew disabled future days, nor a Monday-anchored week, which put the same days
+      in two weeks over a locale-first-day month grid. `onVisibleDaysChange` reports the settled
+      page so a ViewModel loads exactly the records it draws (`FastingEvent.ShowDays`; the prayer
+      tracker widens its `LoadHistory`). Each cell is a `NimazDayRail` item: labels arrive
+      pre-formatted, the marker slot is always occupied so the row does not reflow as records load,
+      and `contentDescription` is **required** — seven bare numbers are unusable with a screen
+      reader. `NimazDayRail` itself is the one-row primitive underneath; a screen wants the strip.
+    - a **month you pick a day from** is `NimazMonthSheet(isVisible, displayedMonth, selectedDate,
+      maxDate = today, onMonthChange, onDateSelected, onDismiss, dayStateProvider, legendItems,
+      headerSubtitleText)` (`components/molecules/NimazMonthSheet.kt`): a `NimazCalendar` in a
+      fully-open `NimazBottomSheet`, border selection, days after `maxDate` not pickable and no
+      paging past its month (the next arrow greys out there, through
+      `NimazCalendar(nextMonthEnabled = …)`). The trackers open it from a top-bar `CalendarMonth` icon and from the
+      week strip's header; the caller selects the day and closes the sheet. A month is a way to
+      reach a day, not a section to scroll past under the day being logged.
     - a **status dot** is `NimazStatusDot(spec = NimazStatusDotSpec(tone, style), size = …)`, or the
       `color =` overload for callers already holding a resolved `Color`
       (`components/atoms/NimazStatusDot.kt`). `NimazStatusDotStyle.OUTLINED` draws a ring, which is
       how "recorded as not happening" is told apart from "no record at all" — an absent dot cannot
       make that distinction. `NimazLegendItem` and `NimazCalendar`'s day indicators both draw
       through it; `CalendarDayState.indicatorStyle` / `CalendarLegendItem.indicatorStyle` carry the
-      choice and default to `FILLED`.
+      choice and default to `FILLED`. A spec paints `NimazToneColors.fill(tone)`, unless it carries a
+      `color` — the escape hatch for a status whose colour is domain art rather than a tone. A
+      prayer status gets its whole spec from **`PrayerDisplayStatus.dotSpec()`**
+      (`presentation/model/PrayerDisplayStatus.kt`), never `NimazStatusDotSpec(status.tone(), …)`
+      by hand: **made up (`QADA`) is the qada purple** via `PrayerDisplayStatus.featureColor()`
+      (`StatusColors.QadaInk` on light, `QadaOnDark` on dark), because `ACCENT` (late) and
+      `PROMINENT` (made up) both resolve to primary and the two were indistinguishable.
+      `PrayerStatusBadge` paints the same colour, and so does the tracker picker's selected "Made
+      up" cell: `NimazSegmentedOption(selectedColor = …)` overrides the tone's foreground for a
+      cell whose colour is domain art, and is `null` everywhere else.
+    - a **section header** is `NimazSectionHeader(title, trailingText = …)`. `trailingText` is
+      metadata and draws in `onSurfaceVariant`; only the `showSeeAll` link is teal, because only it
+      is tappable. A tappable trailing action is `showSeeAll` or `trailingContent` with a real
+      button — never a teal `trailingText`.
     - a **saved-item row** (a bookmark, favourite, note, highlight or tafseer note shown in a
       list) is `SavedItemCard(title, timestamp, actions, onClick, badges = …, meta = …,
       arabicText = …, quote = …, note = …)` (`components/organisms/SavedItemCard.kt`,
@@ -2059,11 +2164,23 @@ is `scrim`**, which nothing reads and whose default (black) is correct.
 > When adding a theme value, check the other end: something must read it, and reading it must
 > change what is drawn.
 
-The atom layer resolves tone through **`NimazToneColors`** (`components/atoms/NimazToneColors.kt`),
-an `internal object` with `foreground(tone)` / `container(tone)` / `outline(tone)`. Use it in any
-new atom rather than writing another `when (tone)` block: `NimazBadgeDefaults` kept its copies
-private, and the failure mode of a second private copy is a `WARNING` that is amber in a badge and
-orange in a dot on the same screen, with neither file admitting the other exists.
+The atom layer resolves tone through **`NimazToneColors`** (`theme/NimazToneColors.kt`), with
+`foreground(tone)` / `container(tone)` / `outline(tone)` / `fill(tone)`. Use it in any new atom
+rather than writing another `when (tone)` block: `NimazBadgeDefaults` kept its copies private, and
+the failure mode of a second private copy is a `WARNING` that is amber in a badge and orange in a
+dot on the same screen, with neither file admitting the other exists.
+
+**`foreground` is text-safe; `fill` is for marks.** In light mode `SUCCESS` and `WARNING`
+foregrounds are the *ink* shades `NimazColors.SuccessInk` (green 800) and `WarningInk` (amber 800),
+not the 500s: Green 500 is 2.3:1 on white and Amber 500 2.2:1, under 2:1 on their own SOFT tint, so
+"On time", the outlined "Not recorded" badge, a selected "Fasted"/"Exempt" segment, the Iftar time
+and the streak badge were all unreadable. The inks are 6:1 or better on `surface`,
+`surfaceContainer` and the tone's own container. Dark mode keeps the 500s, which already pass.
+`fill(tone)` — what `NimazStatusDot` paints — uses the 600s in light mode (`SuccessFill` /
+`WarningFill`, 3:1+ non-text), so a "partial" dot stays orange beside the calendar's orange bar
+rather than turning brown. `NimazBadgeDefaults` delegates its `SUCCESS`/`WARNING` text colour to
+`foreground`. `NimazToneColorsContrastTest` pins 4.5:1 for every coloured tone's text (bare, on its
+container, SOFT and OUTLINED badge) and 3:1 for the fills, and pins dark mode unchanged.
 
 | Tone | Means | Card container | Badge `FILLED` / `SOFT` |
 |------|-------|----------------|-------------------------|
@@ -2071,8 +2188,8 @@ orange in a dot on the same screen, with neither file admitting the other exists
 | `MUTED` | quiet, recessed (inset notes, secondary detail) | `surfaceContainer` | `surfaceContainer` |
 | `ACCENT` | brand-tinted, draws the eye | `primaryContainer` | `primary` / `primaryContainer` |
 | `PROMINENT` | high-emphasis filled brand CTA | `primary` | `primary` / `primaryContainer` |
-| `SUCCESS` | completed / achieved (streaks, finished khatam) | `tertiaryContainer` | `tertiary` / `tertiaryContainer` |
-| `WARNING` | needs attention, not an error (missed prayer, qada due) | `secondaryContainer` | `secondary` / `secondaryContainer` |
+| `SUCCESS` | completed / achieved (streaks, finished khatam) | `tertiaryContainer` | `NimazColors.Success` / its 16% tint; text in `SuccessInk` on light |
+| `WARNING` | needs attention, not an error (missed prayer, qada due) | `secondaryContainer` | `NimazColors.Warning` / its 16% tint; text in `WarningInk` on light |
 | `ERROR` | destructive or failed | `errorContainer` | `error` / `errorContainer` |
 | `TRANSPARENT` | no container; the backdrop shows through (cards over art) | `Color.Transparent` | `Color.Transparent` |
 
@@ -2563,7 +2680,7 @@ Device review must cover playback, TalkBack, 200% fonts, rotation, light/dark an
 | 12 | Quran / 16-line Mushaf | **A raw page number is not equivalent across Mushaf editions.** A page `Int` means a different slice of the Quran in the 604-page Madani scheme vs. the 548-page IndoPak-16 scheme (unrelated pagination). In-app navigation is safe as of #325: "Continue reading" resolves by surah/ayah (`ContinueReadingCard.onClick` → `onNavigateToQuranAyah(lastSurah, lastAyah)`, `lastReadPage` is display-only), and every in-app page surface — the Page tab grid, its juz sections, the surah page ranges, the jump-to-page field and the reader's page content — now resolves through the active edition's `MushafPagination` rather than the Madani tables. The one real gap is `AnnouncementRoutes.parameterisedAnnouncementRoute`'s `quran/page/N` deep link: it validates against `MushafScript.MAX_TOTAL_PAGES` (now 847, the largest edition) and the reader then clamps to the active edition's count, so it can't crash, but a server-sent page deep link can land the reader on unrelated content if the user's active script differs from the one the link was authored against. Accepted as v1 scope — announcement payloads are first-party/curated, not user input. | If this becomes user-facing (e.g. shared deep links), anchor `quran/page/N` by surah/ayah instead of raw page, or tag the page number with its edition in the route. |
 
 | 13 | Quran / search | **An install made before the index shipped never gets one.** `createFromAsset` copies the artifact exactly once, and neither a Room migration nor a content patch can add a table — so the folded search index reaches fresh installs only. Those installs fall back to the `LIKE` queries, which is the search they already had: working for Latin scripts, empty for Arabic. The repositories ask `ContentSearchIndex.isAvailable()` rather than assuming, so nothing crashes and nothing lies. | Either build the index once in a background `WorkManager` job when it is missing (the folding is already in Kotlin; the cost is ~150k documents written off the critical path, and the reason the *previous* attempt failed was doing it synchronously at first launch), or accept that it lands with the next reinstall. Needs a decision, not just code. |
-| 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | Decide which side is canonical and converge, most likely by pointing `NimazBadgeDefaults` at `NimazToneColors` and deleting its private copies. Needs visual review of every badge, so it is not a mechanical change. |
+| 16 | Design system | **The app disagrees with itself about what `SUCCESS` and `WARNING` look like.** `NimazBadgeDefaults` maps them onto `colorScheme.tertiary` / `secondary`, which in this theme are **deep purple** and **brand gold**. `NimazSwitch` maps `SUCCESS` onto the green `NimazColors.Success`. `NimazToneColors` (the atom-layer resolver) takes the green/amber side, so the fasting screen's "Fasted" control matches its calendar legend. This was caught on an emulator after every gate passed green — a purple "Fasted" pill beside a green "Fasted" legend dot, which no test asserts about. | **Mostly converged.** Green/amber is canonical: `NimazBadgeDefaults`' `solid`/`container` use `NimazColors.Success`/`Warning`, and its `SUCCESS`/`WARNING` text colour now *delegates* to `NimazToneColors.foreground` (which resolves the light-mode ink — the prayer-tracker UX fix, with before/after renders of every badge tone). Remaining: delete the badge's private `solid`/`container` copies in favour of `NimazToneColors`. |
 
 > **Accepted patterns (NOT deviations):**
 > - **Mushaf editions and Quran translations shipped as seeded JSON assets, not in the prepackaged DB** (sub-task 2/7 of #263, extended when the catalogue grew to 4 editions + 15 translations) — **resolved at versionCode 385**. Each edition's glyph text + layout, and each translation's verses, were populated at runtime by `MushafLayoutSeeder` / `QuranTranslationSeeder` from `assets/quran/`, with the migrations creating only the empty tables. The alternative — regenerating `assets/database/nimaz_prepopulated.db` — was rejected at the time because it was a ~147 MB Git-LFS blob that `createFromAsset` copies **only on fresh install**, so baking the data in would (a) never reach existing installs and (b) grow the LFS asset by tens of MB. What dissolved the trade-off was the prepackaged DB ceasing to be a tracked blob: it is now a hash-pinned artifact fetched from **arshad-shah/nimaz-data**, regenerated per release, and `ContentPatchSeeder` carries corrections to existing installs. Both seeders and their ~30 MB of assets were retired (`docs/retirement.yaml`); `QuranRepositoryImpl` no longer seeds on read, and `seededTranslationId(...)` survives as `translationId(...)` for its catalogue normalisation alone. The line-accurate read path (`getMushafLayoutByPage` → `MushafLayoutMapper` → `MushafPageLayout` domain model → `GetMushafPageLayoutUseCase`) is unchanged and still keeps the layers clean. See `SUBSYSTEMS.md` §5/§7 and `DATA_RETIREMENT.md`.
@@ -2724,8 +2841,9 @@ Requires JDK 21 and an Android SDK (compileSdk 37.2 — the `platforms;android-3
 
 ### Modules
 
-Twenty-one modules plus `:baselineprofile` — the finished state of #551 (seven `:core:*`,
-twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar library:
+Twenty-two modules plus `:baselineprofile` — the finished state of #551 (seven `:core:*`,
+twelve `:feature:*` and `:app`), `:core:rail`, the vendored scrollbar library, and
+`:feature:stats`, the first feature module written as one rather than extracted:
 
 | Module | Plugin | What it holds |
 |---|---|---|
@@ -2749,6 +2867,7 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` at the time (Home no longer uses either; `PrayerTimeCard` has since been deleted). |
 | **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
 | **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and ten Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
+| **`:feature:stats`** | `nimaz.android.feature` | The Statistics page — `StatisticsScreen`, its area cards and details, `StatsGraph` and `StatisticsViewModel`. **Its own module because it reads six product areas** (prayer, fasting, Qur'an, tasbih, saved, learning, plus zakat), and putting it in any one of their modules would have made that feature the owner of the others' figures. It sees none of their code: every figure comes from `StatisticsUseCases` in `:core:domain`, whose repository runs read-only aggregate SQL in `:core:database`'s `StatisticsDao`. One route, `Route.Statistics(area, range)`, is both the summary and each area's detail, so a tracker can open the page on its own area knowing only a key. |
 | **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
 | **`:baselineprofile`** | `com.android.test` | Generates `app/src/main/baseline-prof.txt`. Nothing depends on it at runtime and no product code lives there. |
 

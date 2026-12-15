@@ -1,10 +1,9 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
+import androidx.compose.runtime.getValue
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Schedule
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,18 +36,12 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.core.common.countdownOf
 import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
+import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazChip
-import com.arshadshah.nimaz.presentation.components.atoms.NimazChipVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
@@ -60,15 +55,18 @@ import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.components.atoms.countdownText
 import com.arshadshah.nimaz.presentation.components.atoms.rememberCountdownTo
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDayRail
+import com.arshadshah.nimaz.presentation.components.molecules.NimazWeekStrip
+import com.arshadshah.nimaz.presentation.components.molecules.weekStripHijriLabel
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDayRailItem
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.FastingTrackerUiState
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.time.temporal.TemporalAdjusters
 
 /** Placeholder for a time the schedule has not produced yet. */
 private const val NO_TIME = "--:--"
@@ -94,21 +92,22 @@ private val SegmentStatuses = listOf(
  * representation: the switch showed it as explicitly not fasting, which is a claim the user never
  * made. The three-way control has a fourth state — none selected — for exactly that.
  *
- * @param ramadanDay day number when the selected date falls in Ramadan, else `null`. It takes the
- *   slot the "back to today" button would use, because inside Ramadan the day number is the fact
- *   worth showing.
+ * The Ramadan day number is **not** badged here: the week strip's header says "Ramadan - Day 12".
+ * Nor is "Back to today": that is the strip's Today pill, in the same place on both trackers.
+ *
+ * Everything under the control is a design-system row, not a chip: the exemption reason (tap to
+ * change it, rather than re-tapping the already-selected "Exempt" cell) and the note (shown, not
+ * just accepted — a saved note used to vanish behind an "Add a note" that never changed).
+ *
  * @param onSetStatus raised for the first two cells. The third opens [onOpenExemption] instead —
  *   an exemption without a reason is not worth recording.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FastingDayCard(
     state: FastingTrackerUiState,
-    ramadanDay: Int?,
     onSetStatus: (FastStatus) -> Unit,
     onOpenExemption: () -> Unit,
     onOpenNote: () -> Unit,
-    onBackToToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NimazCard(
@@ -117,59 +116,66 @@ fun FastingDayCard(
         shape = RoundedCornerShape(20.dp),
         tone = NimazTone.NEUTRAL,
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            DayHeader(
-                date = state.selectedDate,
-                ramadanDay = ramadanDay,
-                showBackToToday = !state.isSelectedToday,
-                onBackToToday = onBackToToday,
-            )
+        // Side padding is the menu row's, so the rows below line up with the header and the
+        // control rather than sitting a few dp in from them.
+        Column(modifier = Modifier.padding(top = 18.dp, bottom = 6.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = NimazMenuDefaults.RowHorizontalPadding),
+            ) {
+                DayHeader(date = state.selectedDate)
 
-            Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-            FastingWindow(state = state)
+                FastingWindow(state = state)
 
-            Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-            Text(
-                text = stringResource(R.string.fasting_this_day).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(9.dp))
+                Text(
+                    text = stringResource(R.string.fasting_this_day).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(9.dp))
 
-            NimazSegmentedControl(
-                options = listOf(
-                    NimazSegmentedOption(
-                        label = stringResource(R.string.fasting_seg_fasted),
-                        icon = Icons.Default.Check,
-                        selectedTone = NimazTone.SUCCESS,
+                NimazSegmentedControl(
+                    options = listOf(
+                        NimazSegmentedOption(
+                            label = stringResource(R.string.fasting_seg_fasted),
+                            icon = Icons.Default.Check,
+                            selectedTone = NimazTone.SUCCESS,
+                        ),
+                        NimazSegmentedOption(
+                            label = stringResource(R.string.fasting_seg_not_fasting),
+                            icon = Icons.Default.Clear,
+                            selectedTone = NimazTone.NEUTRAL,
+                        ),
+                        NimazSegmentedOption(
+                            label = stringResource(R.string.fasting_seg_exempt),
+                            icon = Icons.Default.Shield,
+                            selectedTone = NimazTone.WARNING,
+                        ),
                     ),
-                    NimazSegmentedOption(
-                        label = stringResource(R.string.fasting_seg_not_fasting),
-                        icon = Icons.Default.Clear,
-                        selectedTone = NimazTone.NEUTRAL,
-                    ),
-                    NimazSegmentedOption(
-                        label = stringResource(R.string.fasting_seg_exempt),
-                        icon = Icons.Default.Shield,
-                        selectedTone = NimazTone.WARNING,
-                    ),
-                ),
-                selectedIndex = state.selectedRecord?.status?.segmentIndex(),
-                onSelect = { index ->
-                    val status = SegmentStatuses[index]
-                    if (status == FastStatus.EXEMPTED) onOpenExemption() else onSetStatus(status)
-                },
-            )
+                    selectedIndex = state.selectedRecord?.status?.segmentIndex(),
+                    onSelect = { index ->
+                        val status = SegmentStatuses[index]
+                        if (status == FastStatus.EXEMPTED) onOpenExemption() else onSetStatus(status)
+                    },
+                    // A day that has not come yet can be looked at, not logged.
+                    enabled = !state.isSelectedFuture,
+                )
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            DayFooter(
-                record = state.selectedRecord,
-                onOpenNote = onOpenNote,
-            )
+            if (!state.isSelectedFuture) {
+                Spacer(modifier = Modifier.height(8.dp))
+                DayDetails(
+                    record = state.selectedRecord,
+                    onOpenExemption = onOpenExemption,
+                    onOpenNote = onOpenNote,
+                )
+            } else {
+                Spacer(modifier = Modifier.height(12.dp))
+            }
         }
     }
 }
@@ -182,48 +188,22 @@ private fun FastStatus.segmentIndex(): Int = when (this) {
 }
 
 @Composable
-private fun DayHeader(
-    date: LocalDate,
-    ramadanDay: Int?,
-    showBackToToday: Boolean,
-    onBackToToday: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = date.formatWeekdayDayMonth(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            // A fast is a Hijri-calendar act: "13 Sha'ban" is what says *which* recommended fast
-            // a day is, and the Gregorian line above cannot.
-            val hijri = remember(date) { HijriDateCalculator.toHijri(date) }
-            Text(
-                text = hijri.formatted(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        when {
-            ramadanDay != null -> NimazBadge(
-                text = stringResource(R.string.fasting_ramadan_day, ramadanDay),
-                tone = NimazTone.ACCENT,
-                size = NimazBadgeSize.SMALL,
-            )
-
-            showBackToToday -> NimazButton(
-                text = stringResource(R.string.fasting_back_to_today),
-                onClick = onBackToToday,
-                variant = NimazButtonVariant.TEXT,
-                size = NimazButtonSize.SMALL,
-            )
-        }
+private fun DayHeader(date: LocalDate) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = date.formatWeekdayDayMonth(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        // A fast is a Hijri-calendar act: "13 Sha'ban" is what says *which* recommended fast
+        // a day is, and the Gregorian line above cannot.
+        val hijri = remember(date) { HijriDateCalculator.toHijri(date) }
+        Text(
+            text = hijri.formatted(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -325,87 +305,118 @@ private fun FastingWindow(state: FastingTrackerUiState) {
     }
 }
 
-/** The chips under the control: what is on file for this day, and the way to add to it. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * What is on file for the day beyond its status: the exemption reason and the note.
+ *
+ * Rows, not chips. The reason and "Owed" were disabled `ASSIST` chips — greyed out, low
+ * contrast, and reading as controls that were switched off. Changing the reason meant re-tapping
+ * the "Exempt" cell that was already selected. Now the reason is one row that opens the exemption
+ * sheet, and the note is one row that shows the note and opens the note sheet.
+ */
 @Composable
-private fun DayFooter(
+private fun DayDetails(
     record: FastRecord?,
+    onOpenExemption: () -> Unit,
     onOpenNote: () -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        when {
-            record == null -> NimazChip(
-                text = stringResource(R.string.fasting_not_logged_yet),
-                onClick = {},
-                variant = NimazChipVariant.ASSIST,
-                enabled = false,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val isExempt = record?.status == FastStatus.EXEMPTED ||
+            record?.status == FastStatus.MAKEUP_DUE
+        if (record != null && isExempt) {
+            val owed = record.status == FastStatus.MAKEUP_DUE
+            val reason = record.exemptionReason
+            NimazMenuItem(
+                // The reason leads; "owed" is its consequence. A day with no reason on file (an
+                // owed day from before reasons were asked) leads with the debt instead, and an
+                // exempt one with OTHER — the label the sheet saves for an unanswered "why".
+                title = when {
+                    reason != null -> stringResource(reason.labelRes())
+                    owed -> stringResource(R.string.fasting_owed_make_up_later)
+                    else -> stringResource(ExemptionReason.OTHER.labelRes())
+                },
+                subtitle = if (owed && reason != null) {
+                    stringResource(R.string.fasting_owed_make_up_later)
+                } else {
+                    null
+                },
+                icon = Icons.Default.Shield,
+                // The calendar legend's colours for the same two facts, so the row and the dot
+                // under the day agree.
+                iconTint = if (owed) {
+                    NimazColors.FastingColors.Makeup
+                } else {
+                    NimazColors.FastingColors.Exempted
+                },
+                trailingIcon = Icons.Outlined.Edit,
+                onClick = onOpenExemption,
             )
-
-            else -> {
-                record.exemptionReason?.let { reason ->
-                    NimazChip(
-                        text = stringResource(reason.labelRes()),
-                        onClick = {},
-                        variant = NimazChipVariant.ASSIST,
-                        enabled = false,
-                    )
-                }
-                if (record.status == FastStatus.MAKEUP_DUE) {
-                    NimazChip(
-                        text = stringResource(R.string.fasting_owed_make_up_later),
-                        onClick = {},
-                        variant = NimazChipVariant.ASSIST,
-                        enabled = false,
-                    )
-                }
-            }
+            NimazMenuDivider()
         }
 
-        NimazButton(
-            text = stringResource(R.string.fasting_add_note),
+        val note = record?.note?.takeIf { it.isNotBlank() }
+        NimazMenuItem(
+            title = if (note != null) {
+                stringResource(R.string.edit_note)
+            } else {
+                stringResource(R.string.fasting_add_note)
+            },
+            subtitle = note,
+            subtitleMaxLines = NOTE_PREVIEW_LINES,
+            icon = Icons.AutoMirrored.Filled.Notes,
+            iconTint = MaterialTheme.colorScheme.primary,
+            trailingIcon = if (note != null) Icons.Outlined.Edit else Icons.Default.Add,
             onClick = onOpenNote,
-            variant = NimazButtonVariant.TEXT,
-            size = NimazButtonSize.SMALL,
         )
     }
 }
 
+/** A note longer than this is cut with an ellipsis on the card; the sheet holds all of it. */
+private const val NOTE_PREVIEW_LINES = 3
+
 /**
- * The week rail above the day card.
+ * The tracker's week: seven days ending on today ([NimazWeekStrip]), a dot per logged day.
  *
- * Reads [FastingTrackerUiState.weekRecords] rather than the calendar month's records, because a
- * week that straddles the first of a month is half missing from a single-month query.
+ * Reads [FastingTrackerUiState.weekRecords] — the strip's own visible days, which the ViewModel
+ * loads from [onVisibleDaysChange] — rather than the calendar month's records, because a week
+ * that straddles the first of a month is half missing from a single-month query.
  *
- * @param today used to decide which cells are in the future; supplied rather than read from the
- *   clock so the rail cannot disagree with the ViewModel about what day it is.
+ * @param today the strip's anchor; supplied rather than read from the clock so the strip cannot
+ *   disagree with the ViewModel about what day it is.
+ * @param ramadanDay today's day of Ramadan, or `null` outside it. On the page that holds today
+ *   it replaces the Hijri months as the header's second line — "Ramadan - Day 12" — which is the
+ *   one place the screen says it.
  */
 @Composable
-fun FastingWeekRail(
+fun FastingWeekStrip(
     state: FastingTrackerUiState,
     today: LocalDate,
+    ramadanDay: Int?,
     onSelectDate: (LocalDate) -> Unit,
+    onOpenMonth: () -> Unit,
+    onVisibleDaysChange: (List<LocalDate>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val weekStart = remember(state.selectedDate) {
-        state.selectedDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    }
     val statusByDate = remember(state.weekRecords) {
         state.weekRecords.associate { record ->
             LocalDate.ofEpochDay(record.date / MILLIS_PER_DAY) to record.status
         }
     }
-    val days = (0..6).map { weekStart.plusDays(it.toLong()) }
+    val ramadanText = ramadanDay?.let { stringResource(R.string.fasting_ramadan_day, it) }
 
-    // Not `Locale.getDefault()`: that reads no observable state, so the rail's weekday initials
+    // Not `Locale.getDefault()`: that reads no observable state, so the strip's weekday initials
     // would keep the old language after a locale change until something else recomposed it.
     val locale = LocalLocale.current.platformLocale
 
-    NimazDayRail(
-        days = days.map { date ->
+    NimazWeekStrip(
+        anchor = today,
+        selectedDate = state.selectedDate,
+        onSelect = onSelectDate,
+        onOpenMonth = onOpenMonth,
+        onVisibleDaysChange = onVisibleDaysChange,
+        subtitle = { days ->
+            if (ramadanText != null && today in days) ramadanText else weekStripHijriLabel(days)
+        },
+        item = { date ->
             NimazDayRailItem(
                 weekdayLabel = date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
                 dayLabel = date.dayOfMonth.toString(),
@@ -416,8 +427,6 @@ fun FastingWeekRail(
                 contentDescription = date.formatWeekdayDayMonth(),
             )
         },
-        selectedIndex = days.indexOf(state.selectedDate).takeIf { it >= 0 },
-        onSelect = { onSelectDate(days[it]) },
         modifier = modifier,
     )
 }
@@ -470,11 +479,9 @@ private fun FastingDayCardShowcase() {
                 isSelectedToday = true,
                 isLoading = false,
             ),
-            ramadanDay = null,
             onSetStatus = {},
             onOpenExemption = {},
             onOpenNote = {},
-            onBackToToday = {},
         )
         FastingDayCard(
             state = FastingTrackerUiState(
@@ -483,11 +490,9 @@ private fun FastingDayCardShowcase() {
                 isSelectedToday = false,
                 isLoading = false,
             ),
-            ramadanDay = null,
             onSetStatus = {},
             onOpenExemption = {},
             onOpenNote = {},
-            onBackToToday = {},
         )
     }
 }
@@ -505,22 +510,4 @@ private fun FastingDayCardLightPreview() {
 @Composable
 private fun FastingDayCardDarkPreview() {
     NimazTheme(themeMode = ThemeMode.DARK) { FastingDayCardShowcase() }
-}
-
-@Preview(showBackground = true, widthDp = 400, name = "FastingWeekRail — Light")
-@Composable
-private fun FastingWeekRailPreview() {
-    val today = LocalDate.of(2026, 8, 13)
-    NimazTheme(themeMode = ThemeMode.LIGHT) {
-        FastingWeekRail(
-            state = FastingTrackerUiState(
-                selectedDate = today,
-                isSelectedToday = true,
-                isLoading = false,
-            ),
-            today = today,
-            onSelectDate = {},
-            modifier = Modifier.padding(16.dp),
-        )
-    }
 }

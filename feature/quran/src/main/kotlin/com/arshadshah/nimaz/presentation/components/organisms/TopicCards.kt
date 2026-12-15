@@ -411,6 +411,8 @@ fun SurahDistribution(
                     size = NimazProgressSize.MEDIUM,
                     modifier = Modifier.weight(1f),
                     contentDescription = "${group.surahName}: ${group.citations.size}",
+                    // A chart of counts, not progress toward anything: it stays flat.
+                    wave = false,
                 )
                 Text(
                     text = formatCount(group.citations.size),

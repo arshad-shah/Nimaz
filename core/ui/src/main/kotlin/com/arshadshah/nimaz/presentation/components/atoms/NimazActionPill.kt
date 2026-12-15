@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +19,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,6 +72,12 @@ enum class NimazPillActionStyle {
      * the pill has none.
      */
     DESTRUCTIVE,
+
+    /**
+     * The pill's main action, always filled in the primary colour: the reader bar's "next".
+     * At most one per pill — two filled buttons cancel each other out.
+     */
+    PRIMARY,
 }
 
 /** The pill's size, read by the buttons inside it so a caller sets it once. */
@@ -96,12 +103,15 @@ fun NimazActionPill(
     shadowElevation: Dp = 0.dp,
     content: @Composable RowScope.() -> Unit
 ) {
+    // Material 3 Expressive (#830): the floating toolbar's container — its colour token, a full
+    // pill, no outline. Material's HorizontalFloatingToolbar itself is not used because it brings
+    // its own height and padding, and every pill here is measured (a REGULAR pill is exactly
+    // 60dp, the reader arrows' size); the look comes over, the measurements stay ours.
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = FloatingToolbarDefaults.standardFloatingToolbarColors().toolbarContainerColor,
         shadowElevation = shadowElevation,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         CompositionLocalProvider(LocalNimazPillSize provides size) {
             Row(
@@ -140,9 +150,10 @@ fun NimazPillActionButton(
     activeContentColor: Color = Color.Unspecified,
     toggle: Boolean = false,
     style: NimazPillActionStyle = NimazPillActionStyle.DEFAULT,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val filled = active && style == NimazPillActionStyle.DEFAULT
+    val filled = (active && style == NimazPillActionStyle.DEFAULT) || style == NimazPillActionStyle.PRIMARY
     val fill by animateColorAsState(
         targetValue = if (filled) activeColor else activeColor.copy(alpha = 0f),
         animationSpec = tween(200),
@@ -163,15 +174,16 @@ fun NimazPillActionButton(
 
     val interaction = if (toggle) {
         Modifier
-            .toggleable(value = active, role = Role.Switch, onValueChange = { onClick() })
+            .toggleable(value = active, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
             .semantics { stateDescription = stateLabel }
     } else {
-        Modifier.clickable(role = Role.Button, onClick = onClick)
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
 
     Box(
         modifier = modifier
             .size(LocalNimazPillSize.current.button)
+            .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
             .background(fill, CircleShape)
             .then(interaction),
@@ -246,3 +258,6 @@ private fun NimazActionPillPreview() {
         }
     }
 }
+
+/** Material 3's disabled-content alpha, as `NimazButton` uses. */
+private const val DisabledAlpha = 0.38f

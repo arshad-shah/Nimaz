@@ -78,11 +78,9 @@ class FastingWindowTest {
                         isSelectedToday = isSelectedToday,
                         isLoading = false,
                     ),
-                    ramadanDay = null,
                     onSetStatus = {},
                     onOpenExemption = {},
                     onOpenNote = {},
-                    onBackToToday = {},
                 )
             }
         }

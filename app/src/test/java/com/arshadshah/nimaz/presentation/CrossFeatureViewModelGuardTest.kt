@@ -120,6 +120,7 @@ class CrossFeatureViewModelGuardTest {
             "settings" to "settings",
             "location" to "settings",
             "home" to "home",
+            "stats" to "stats",
         )
 
         /** `…/feature/<module>/src/…` — the module a source file lives in. */

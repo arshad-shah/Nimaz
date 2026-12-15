@@ -2,8 +2,6 @@ package com.arshadshah.nimaz.presentation.screens.bookmarks
 
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.annotation.StringRes
@@ -42,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +68,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoic
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
@@ -297,12 +298,10 @@ fun SavedScreen(
 
             // Centred and wrapping its content, as Khatam's is. The card took `fillMaxSize`, so
             // the message sat at the top of a white card running to the bottom of the screen.
-            state.allBookmarks.isEmpty() -> Box(
+            state.allBookmarks.isEmpty() -> NimazEmptyStateContainer(
                 modifier = Modifier
-                    .fillMaxSize()
                     .padding(paddingValues)
                     .padding(20.dp),
-                contentAlignment = Alignment.Center,
             ) {
                 NimazEmptyState(
                     title = stringResource(R.string.no_bookmarks_yet),
@@ -323,7 +322,7 @@ fun SavedScreen(
                     LazyColumn(
                         state = scrollbarState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = SavedListGutter, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -356,14 +355,14 @@ fun SavedScreen(
                         }
 
                         if (state.filteredBookmarks.isEmpty()) {
-                            item {
+                            // Centred in the space under the search field and tabs, which stay put.
+                            nimazEmptyStateItem(scrollbarState) {
                                 NimazEmptyState(
                                     title = stringResource(R.string.bookmarks_no_matches),
                                     message = stringResource(R.string.bookmarks_no_matches_hint),
                                     icon = Icons.Default.Bookmark,
                                     iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                                         .copy(alpha = 0.5f),
-                                    modifier = Modifier.padding(vertical = 32.dp)
                                 )
                             }
                         }
@@ -461,9 +460,26 @@ private fun SavedKindTabs(
         },
         width = NimazSegmentedWidth.WRAP,
         purpose = NimazSegmentedPurpose.VIEW,
-        modifier = modifier.horizontalScroll(rememberScrollState())
+        // The list pads its items by [SavedListGutter], so a scroll row inside it ends 20 dp short
+        // of the screen and sliced the tray's rounded end off mid-cell. The row bleeds out to both
+        // screen edges instead and puts the gutter back *inside* the scroll: at rest the tray
+        // starts where every other row does, and its end always has the same 20 dp of air — it
+        // fits on a 411 dp phone, and on a narrower one (or in German) it scrolls rather than
+        // being cut.
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val bleed = SavedListGutter.roundToPx()
+                val width = constraints.maxWidth + bleed * 2
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+            }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = SavedListGutter)
     )
 }
+
+/** The Saved list's side gutter, shared by the list and the tab row that bleeds through it. */
+private val SavedListGutter = 20.dp
 
 /**
  * The corpus rows for the app-bar menu: every type, each with its count.

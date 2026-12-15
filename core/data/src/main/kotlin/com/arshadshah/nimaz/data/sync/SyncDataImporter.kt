@@ -22,6 +22,9 @@ import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
 import com.arshadshah.nimaz.data.local.database.entity.FastRecordEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamAyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamDailyLogEntity
+import com.arshadshah.nimaz.data.local.user.QuranReadAyahEntity
+import com.arshadshah.nimaz.data.local.user.QuranReadingDao
+import com.arshadshah.nimaz.data.local.user.QuranReadingDayEntity
 import com.arshadshah.nimaz.data.local.database.entity.KhatamEntity
 import com.arshadshah.nimaz.data.local.database.entity.LocationEntity
 import com.arshadshah.nimaz.data.local.database.entity.MakeupFastEntity
@@ -74,6 +77,7 @@ class SyncDataImporter @Inject constructor(
     private val locationDao: LocationDao,
     private val preferencesDataStore: PreferencesDataStore,
     private val customPresetDao: CustomPresetDao,
+    private val quranReadingDao: QuranReadingDao,
 ) {
     /**
      * Every step in order. Not one transaction: each step is its own (see the class KDoc), and
@@ -100,6 +104,7 @@ class SyncDataImporter @Inject constructor(
         importBookmarks(payload.bookmarks)
         importFavorites(payload.favorites)
         importReadingProgress(payload.readingProgress)
+        importQuranReadingLog(payload.quranReadAyahs, payload.quranReadingDays)
     }
 
     suspend fun importPrayerData(payload: SyncPayload) = transaction.run {
@@ -253,6 +258,41 @@ class SyncDataImporter @Inject constructor(
                     updatedAt = incoming.updatedAt
                 )
             )
+        }
+    }
+
+    /**
+     * The reading log merges as a **union** of verses and the **larger** of two times per day.
+     *
+     * A verse read on a day is a fact either phone can know, so both sides' rows are kept and a
+     * verse already logged keeps its own first time. Seconds are not like that: two phones that
+     * each read for ten minutes on the same day may have been one session seen twice (a re-sync of
+     * the same payload) or two sessions — the payload cannot tell. Adding would double-count every
+     * repeated sync; the larger of the two never over-counts, which is the side a record of
+     * worship should err on.
+     */
+    private suspend fun importQuranReadingLog(
+        ayahs: List<SyncQuranReadAyah>,
+        days: List<SyncQuranReadingDay>,
+    ) {
+        if (ayahs.isNotEmpty()) {
+            quranReadingDao.insertReadAyahs(
+                ayahs.map {
+                    QuranReadAyahEntity(it.date, it.ayahId, it.surah, it.page, it.readAt, it.updatedAt)
+                }
+            )
+        }
+        for (day in days) {
+            val local = quranReadingDao.getDay(day.date)
+            if (local == null || day.seconds > local.seconds) {
+                quranReadingDao.upsertDay(
+                    QuranReadingDayEntity(
+                        date = day.date,
+                        seconds = day.seconds,
+                        updatedAt = maxOf(day.updatedAt, local?.updatedAt ?: 0L),
+                    )
+                )
+            }
         }
     }
 

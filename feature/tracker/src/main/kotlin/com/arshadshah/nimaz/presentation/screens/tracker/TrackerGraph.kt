@@ -47,6 +47,7 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToStats = { navController.navigateFrom(backStackEntry, Route.PrayerStats) },
             onNavigateToQada = { navController.navigateFrom(backStackEntry, Route.QadaPrayers) },
+            onNavigateToLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
     }
 
@@ -71,24 +72,30 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     taggedComposable<Route.FastingHome>(ScreenTags.FastingHome) { backStackEntry ->
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 
     taggedComposable<Route.FastingTracker>(ScreenTags.FastingTracker) { backStackEntry ->
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 
     taggedComposable<Route.FastingStats>(ScreenTags.FastingStats) { backStackEntry ->
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToCalendar = { navController.navigateFrom(backStackEntry, Route.IslamicCalendar) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 

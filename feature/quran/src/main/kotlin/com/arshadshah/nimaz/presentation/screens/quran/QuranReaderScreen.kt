@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -39,6 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import com.arshadshah.nimaz.domain.reading.VisibleAyah
+import com.arshadshah.nimaz.domain.reading.QuranReadingDetector
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,6 +83,7 @@ import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFab
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
@@ -217,6 +224,7 @@ fun QuranReaderScreen(
     // Save reading position when leaving the screen
     DisposableEffect(Unit) {
         onDispose {
+            viewModel.onEvent(QuranReaderEvent.ReaderPaused)
             val ayahs = when (state.readingMode) {
                 ReadingMode.SURAH -> state.surahWithAyahs?.ayahs ?: emptyList()
                 ReadingMode.JUZ, ReadingMode.PAGE -> state.ayahs
@@ -564,6 +572,38 @@ fun QuranReaderScreen(
         displayAyahs.find { it.id == audioState.currentAyahId }
     } else null
 
+    // The Qur'an reading log: report the verses on screen, in reading order, whenever they change.
+    // Which of them were *read* is the detector's decision (time on screen, in the foreground), not
+    // this one's — a verse that scrolls past is reported and then never credited.
+    val readingLogAyahs by rememberUpdatedState(
+        newValue = {
+            if (pagerState != null) {
+                val rightPage = if (isDualPageMode) pagerState.settledPage * 2 + 1 else pagerState.settledPage + 1
+                val pages = if (isDualPageMode) listOf(rightPage, rightPage + 1) else listOf(rightPage)
+                pages.flatMap { page ->
+                    if (state.useLineAccurateLayout) {
+                        state.mushafPageLayoutCache[page]
+                            ?.let { buildOrderedPageAyahsFromLayout(it, ayahById) }
+                            .orEmpty()
+                    } else {
+                        state.pageCache[page].orEmpty()
+                    }
+                }
+            } else {
+                readingLogVisibleListAyahs(listState.layoutInfo, displayAyahs)
+            }
+        }
+    )
+    LaunchedEffect(Unit) {
+        snapshotFlow { readingLogAyahs() }
+            .distinctUntilChangedBy { ayahs -> ayahs.map { it.id } }
+            .collect { ayahs ->
+                viewModel.onEvent(QuranReaderEvent.VisibleAyahsChanged(ayahs.map { it.toVisibleAyah() }))
+            }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.onEvent(QuranReaderEvent.ReaderPaused) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onEvent(QuranReaderEvent.ReaderResumed) }
+
     val currentReaderAyah = playingAyah ?: when {
         pagerState != null -> currentPageAyahsForAudio.firstOrNull()
         displayAyahs.isNotEmpty() -> displayAyahs[
@@ -866,28 +906,29 @@ fun QuranReaderScreen(
                 val allRead = surahAyahIds.isNotEmpty() &&
                         surahAyahIds.all { it in state.khatamReadAyahIds }
 
+                // Icon-only while reading, so it covers less of the Arabic; named once the reader
+                // reaches the surah's end, which is when marking it or moving on is the next step.
+                val atSurahEnd by remember { derivedStateOf { !listState.canScrollForward } }
                 when {
-                    !allRead -> FloatingActionButton(
+                    !allRead -> NimazFab(
                         onClick = {
                             viewModel.onEvent(
                                 QuranReaderEvent.MarkSurahAsReadForKhatam(khatamSurah.surah.number)
                             )
                         },
-                    ) {
-                        NimazIcon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = stringResource(R.string.quran_mark_all_read),
-                        )
-                    }
+                        icon = Icons.Filled.CheckCircle,
+                        contentDescription = stringResource(R.string.quran_mark_all_read),
+                        label = stringResource(R.string.quran_fab_mark_read),
+                        expanded = atSurahEnd,
+                    )
 
-                    khatamSurah.surah.number < 114 -> FloatingActionButton(
+                    khatamSurah.surah.number < 114 -> NimazFab(
                         onClick = { onNavigateToNextSurah(khatamSurah.surah.number + 1) },
-                    ) {
-                        NimazIcon(
-                            imageVector = NimazIcons.Next,
-                            contentDescription = stringResource(R.string.quran_continue_next_surah),
-                        )
-                    }
+                        icon = NimazIcons.Next,
+                        contentDescription = stringResource(R.string.quran_continue_next_surah),
+                        label = stringResource(R.string.quran_fab_next_surah),
+                        expanded = atSurahEnd,
+                    )
                 }
             }
         },
@@ -1769,3 +1810,32 @@ internal fun buildOrderedPageAyahsFromLayout(
     }
     return result
 }
+
+/**
+ * The verses of the verse list that are really on screen, top to bottom, for the reading log.
+ *
+ * A verse counts when at least half of it is visible — or, for a verse taller than the screen,
+ * when it fills at least half of the screen. The banner and anything else that is not a verse
+ * (their keys are not verse ids) are left out.
+ */
+internal fun readingLogVisibleListAyahs(layoutInfo: LazyListLayoutInfo, ayahs: List<Ayah>): List<Ayah> {
+    if (ayahs.isEmpty()) return emptyList()
+    val byId = ayahs.associateBy { it.id }
+    val start = layoutInfo.viewportStartOffset
+    val end = layoutInfo.viewportEndOffset
+    val viewport = (end - start).coerceAtLeast(1)
+    return layoutInfo.visibleItemsInfo.mapNotNull { item ->
+        val ayah = byId[item.key as? Int ?: return@mapNotNull null] ?: return@mapNotNull null
+        val shown = minOf(item.offset + item.size, end) - maxOf(item.offset, start)
+        ayah.takeIf { shown * 2 >= minOf(item.size, viewport) }
+    }
+}
+
+/** A verse as the reading detector sees it: its letters set how long it takes to read. */
+internal fun Ayah.toVisibleAyah(): VisibleAyah = VisibleAyah(
+    id = id,
+    surah = surahNumber,
+    page = pageNumber,
+    letters = QuranReadingDetector.arabicLetterCount(textArabic),
+)
+

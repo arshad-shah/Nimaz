@@ -38,6 +38,28 @@ class NimazSegmentedControlTest {
     }
 
     @Test
+    fun `an option carries no colour of its own unless given one`() {
+        assertThat(NimazSegmentedOption("Any").selectedColor).isNull()
+        val purple = androidx.compose.ui.graphics.Color(0xFF7B1FA2)
+        assertThat(NimazSegmentedOption("Made up", selectedColor = purple).selectedColor).isEqualTo(purple)
+    }
+
+    @Test
+    fun `a selected option with its own colour still reports itself as selected`() {
+        composeRule.setThemedContent {
+            NimazSegmentedControl(
+                options = listOf(
+                    NimazSegmentedOption("Late"),
+                    NimazSegmentedOption("Made up", selectedColor = androidx.compose.ui.graphics.Color(0xFF7B1FA2)),
+                ),
+                selectedIndex = 1,
+                onSelect = {},
+            )
+        }
+        composeRule.onNodeWithText("Made up").assertIsSelected()
+    }
+
+    @Test
     fun `an option defaults to the accent tone`() {
         assertThat(NimazSegmentedOption("Any").selectedTone).isEqualTo(NimazTone.ACCENT)
     }

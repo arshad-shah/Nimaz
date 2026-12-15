@@ -96,9 +96,17 @@ import java.time.format.TextStyle
  * @param showNavigation Whether to show the month navigation header.
  * @param headerTitle Custom title text. Defaults to "Month Year" format.
  * @param headerSubtitle Optional subtitle composable below the title (e.g., Arabic month name).
+ * @param headerSubtitleText Optional plain-text subtitle below the title, drawn in the
+ *   calendar's own subtitle style — a month's summary such as "3 fasted". Prefer this to a
+ *   hand-styled `Text` in [headerSubtitle], so every screen's month header reads the same and a
+ *   screen never needs a second section header above the calendar to say it. Ignored when
+ *   [headerSubtitle] is given.
  * @param selectionStyle How the selected date is visually indicated.
  * @param headerAlignment Horizontal placement of the title block in the navigation
  *   header. Defaults to [com.arshadshah.nimaz.presentation.foundation.calendar.CalendarHeaderAlignment.START] (the original layout).
+ * @param nextMonthEnabled `false` greys the next-month button out — for a calendar that does not
+ *   page past a bound (the trackers' month sheet stops at today's month), so the button is
+ *   visibly unavailable rather than one that does nothing.
  */
 @Composable
 fun NimazCalendar(
@@ -114,7 +122,9 @@ fun NimazCalendar(
     headerTitle: String? = null,
     headerSubtitle: (@Composable () -> Unit)? = null,
     selectionStyle: SelectionStyle = SelectionStyle.BACKGROUND,
-    headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START
+    headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START,
+    headerSubtitleText: String? = null,
+    nextMonthEnabled: Boolean = true,
 ) {
     // The shared ticker's date, not `remember { LocalDate.now() }`: read once, the "today" ring
     // stayed on the day the calendar was opened, so one left open past midnight marked yesterday.
@@ -131,10 +141,13 @@ fun NimazCalendar(
         if (showNavigation) {
             CalendarNavigationHeader(
                 title = headerTitle ?: displayedMonth.formatDefault(locale),
-                subtitle = headerSubtitle,
+                subtitle = headerSubtitle ?: headerSubtitleText?.let { text ->
+                    @Composable { CalendarHeaderSubtitleText(text) }
+                },
                 alignment = headerAlignment,
                 onPrevious = onPreviousMonth,
-                onNext = onNextMonth
+                onNext = onNextMonth,
+                nextEnabled = nextMonthEnabled,
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -267,7 +280,8 @@ private fun CalendarNavigationHeader(
     alignment: CalendarHeaderAlignment,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    nextEnabled: Boolean = true,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -289,7 +303,7 @@ private fun CalendarNavigationHeader(
                     R.string.cd_previous_month,
                     onPrevious
                 )
-                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext)
+                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext, nextEnabled)
             }
 
             CalendarHeaderAlignment.CENTER -> {
@@ -306,7 +320,7 @@ private fun CalendarNavigationHeader(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
-                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext)
+                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext, nextEnabled)
             }
 
             CalendarHeaderAlignment.END -> {
@@ -316,7 +330,7 @@ private fun CalendarNavigationHeader(
                     R.string.cd_previous_month,
                     onPrevious
                 )
-                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext)
+                NavButton(NavArrowDirection.NEXT, R.string.cd_next_month, onNext, nextEnabled)
                 HeaderTitleBlock(
                     title = title,
                     subtitle = subtitle,
@@ -352,6 +366,16 @@ private fun HeaderTitleBlock(
     }
 }
 
+/** The calendar's own subtitle style, for [NimazCalendar]'s `headerSubtitleText`. */
+@Composable
+private fun CalendarHeaderSubtitleText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /**
  * Month-navigation arrow. Delegates to the shared [NimazNavArrowButton] so the
  * calendar header reads the same as every other prev/next control (issue #227).
@@ -360,12 +384,14 @@ private fun HeaderTitleBlock(
 private fun NavButton(
     direction: NavArrowDirection,
     contentDescriptionRes: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     NimazNavArrowButton(
         direction = direction,
         onClick = onClick,
         contentDescription = stringResource(contentDescriptionRes),
+        enabled = enabled,
         size = 44.dp
     )
 }

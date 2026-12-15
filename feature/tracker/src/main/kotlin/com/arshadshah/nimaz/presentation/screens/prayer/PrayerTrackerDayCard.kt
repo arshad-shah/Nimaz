@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -24,12 +26,14 @@ import com.arshadshah.nimaz.core.common.countdownOf
 import com.arshadshah.nimaz.core.common.dayFraction
 import com.arshadshah.nimaz.core.common.formatClock
 import com.arshadshah.nimaz.core.common.formatFullDate
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerTimes
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.model.PrayerDisplayStatus
-import com.arshadshah.nimaz.presentation.model.dotStyle
+import com.arshadshah.nimaz.presentation.model.dotSpec
+import com.arshadshah.nimaz.presentation.model.featureColor
 import com.arshadshah.nimaz.presentation.model.isDone
 import com.arshadshah.nimaz.presentation.model.tone
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
@@ -47,7 +51,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedOption
-import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.countdownText
 import com.arshadshah.nimaz.presentation.components.molecules.NimazAccordion
@@ -73,6 +76,8 @@ private val PICKER_STATUSES = listOf(
  *
  * @param expandedPrayer the one open row, or `null`. Hoisted so exactly one can be open — see
  *   [NimazAccordion]'s hoisted overload.
+ * @param onSetLocation opens the Location screen. Offered when there are no [times]: without a
+ *   location there is no schedule, and the card used to say so with no way to fix it.
  */
 @Composable
 fun PrayerTrackerDayCard(
@@ -84,7 +89,7 @@ fun PrayerTrackerDayCard(
     expandedPrayer: PrayerName?,
     onExpandedChange: (PrayerName?) -> Unit,
     onSetStatus: (PrayerName, PrayerStatus?) -> Unit,
-    onBackToToday: () -> Unit,
+    onSetLocation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val use24Hour = LocalUse24HourFormat.current
@@ -92,11 +97,13 @@ fun PrayerTrackerDayCard(
     val doneCount = TRACKED_PRAYERS.count { statuses[it]?.isDone() == true }
 
     NimazCard(style = NimazCardStyle.FILLED, modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
+        // 16dp, not 18: the prayer rows below are NimazAccordion headers, which inset their
+        // content 16dp, and the header sat 2dp out of line with every row under it.
+        Column(modifier = Modifier.padding(top = CardInset)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = CardInset),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
@@ -105,6 +112,14 @@ fun PrayerTrackerDayCard(
                         text = selectedDate.formatFullDate(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                    // The Hijri date, as the fasting card has under its own: the two trackers' day
+                    // cards read the same way, and a prayer day is a Hijri day too.
+                    val hijri = remember(selectedDate) { HijriDateCalculator.toHijri(selectedDate) }
+                    Text(
+                        text = hijri.formatted(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(
                         modifier = Modifier.padding(top = 6.dp),
@@ -139,14 +154,6 @@ fun PrayerTrackerDayCard(
                         )
                     }
                 }
-                if (!isToday) {
-                    NimazButton(
-                        text = stringResource(R.string.back_to_today),
-                        onClick = onBackToToday,
-                        variant = NimazButtonVariant.TEXT,
-                        size = NimazButtonSize.SMALL,
-                    )
-                }
             }
 
             DayLede(
@@ -154,7 +161,8 @@ fun PrayerTrackerDayCard(
                 times = times,
                 now = now,
                 doneCount = doneCount,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                onSetLocation = onSetLocation,
+                modifier = Modifier.padding(horizontal = CardInset, vertical = 10.dp),
             )
 
             if (times != null) {
@@ -170,7 +178,7 @@ fun PrayerTrackerDayCard(
                         doneCount,
                         TRACKED_PRAYERS.size,
                     ),
-                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp),
+                    modifier = Modifier.padding(start = CardInset, end = CardInset, top = 8.dp),
                 )
             }
 
@@ -217,6 +225,7 @@ private fun DayLede(
     times: PrayerTimes?,
     now: LocalDateTime,
     doneCount: Int,
+    onSetLocation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val today = now.toLocalDate()
@@ -248,31 +257,42 @@ private fun DayLede(
             }
         }
 
-        selectedDate.isBefore(today) -> stringResource(
-            R.string.prayer_day_summary_past,
-            doneCount,
-            TRACKED_PRAYERS.size,
-        )
+        // Never "complete" unless it is, and never the count again: "3 of 5 recorded" is the
+        // line directly above. This used to read "Day complete · 3 of 5 prayed" under it.
+        selectedDate.isBefore(today) ->
+            if (doneCount >= TRACKED_PRAYERS.size) stringResource(R.string.prayer_day_complete)
+            else stringResource(R.string.prayer_day_past_hint)
 
         else -> stringResource(R.string.prayer_day_upcoming)
     }
 
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NimazIcon(
-            imageVector = Icons.Default.Schedule,
-            contentDescription = null,
-            size = NimazIconSize.SMALL,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NimazIcon(
+                imageVector = Icons.Default.Schedule,
+                contentDescription = null,
+                size = NimazIconSize.SMALL,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // No schedule means no location. Saying "Prayer times unavailable" and stopping there
+        // left the user nowhere to go; the Location screen is the one thing that fixes it.
+        if (times == null && !selectedDate.isAfter(today)) {
+            NimazButton(
+                text = stringResource(R.string.location_set_prompt),
+                onClick = onSetLocation,
+                variant = NimazButtonVariant.TONAL,
+                size = NimazButtonSize.SMALL,
+                leadingIcon = Icons.Default.LocationOn,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
     }
 }
 
@@ -310,7 +330,7 @@ private fun DayTimeline(
         prayerDayPoint(
             type = PrayerType.valueOf(prayer.name),
             at = at.toLocalTime(),
-            status = status?.let { NimazStatusDotSpec(it.tone(), it.dotStyle()) },
+            status = status?.dotSpec(),
         )
     }
     val spoken = points.zip(day) { point, (_, _, status) ->
@@ -331,6 +351,9 @@ private fun DayTimeline(
             stringResource(R.string.prayer_strip_times_cd, spoken.joinToString("; ")),
         nowPosition = if (isToday) now.toLocalTime().dayFraction() else null,
         window = window,
+        // The rows directly below print every time; the strip printing them too said each one
+        // twice. It keeps the names, the sky and the status dots, and still speaks the times.
+        showTimes = false,
         modifier = modifier,
     )
 }
@@ -365,6 +388,9 @@ private fun PrayerRow(
                 NimazSegmentedOption(
                     label = candidate.pickerLabel(),
                     selectedTone = candidate.displayed().tone(),
+                    // Made up is the qada purple, as its badge and dot are: by tone alone it
+                    // resolved to primary, the same as Late beside it.
+                    selectedColor = candidate.displayed().featureColor(),
                 )
             },
             selectedIndex = options.indexOfFirst { it.displayed() == status }.takeIf { it >= 0 },
@@ -397,9 +423,15 @@ private fun PrayerStatus.displayed(): PrayerDisplayStatus = when (this) {
 
 @Composable
 private fun PrayerStatus.pickerLabel(): String = when (this) {
-    PrayerStatus.PRAYED -> stringResource(R.string.on_time)
+    // Its own string, not `on_time`: four cells share the card's width, and Malay's "Tepat pada
+    // masa" truncated to "Tepat pa…". The picker sits under a row that already names the prayer,
+    // so the short form loses nothing.
+    PrayerStatus.PRAYED -> stringResource(R.string.prayer_picker_on_time)
     PrayerStatus.LATE -> stringResource(R.string.late)
     PrayerStatus.MISSED -> stringResource(R.string.missed)
     PrayerStatus.QADA -> stringResource(R.string.made_up)
     PrayerStatus.PENDING, PrayerStatus.NOT_PRAYED -> stringResource(R.string.prayer_status_not_recorded)
 }
+
+/** The card's own inset — the same 16dp [NimazAccordion] gives its header row. */
+private val CardInset = 16.dp

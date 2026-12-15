@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.NimazGridCells
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -17,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.components.molecules.NamesAccent
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
 import com.arshadshah.nimaz.presentation.viewmodel.content.CatalogEvent
@@ -59,6 +58,22 @@ fun <T : Any> CatalogList(
 
     val displayList = state.filteredItems
 
+    // Outside the grid: a lazy cell has no height to centre in, so an empty state inside one sat
+    // at the top of the screen.
+    if (displayList.isEmpty()) {
+        NimazEmptyStateContainer(
+            modifier = modifier.padding(horizontal = NimazSpacing.Large, vertical = NimazSpacing.Small),
+        ) {
+            NimazEmptyState(
+                title = emptyMessage,
+                message = "",
+                icon = Icons.Filled.Favorite,
+                iconTint = accent.contentTint,
+            )
+        }
+        return
+    }
+
     // One list type for both shapes. A `LazyVerticalGrid` of one column lays out the same as a
     // `LazyColumn`, so the row and grid catalogues share every other behaviour — padding,
     // spacing, keys — rather than being two lists that drift apart.
@@ -81,22 +96,6 @@ fun <T : Any> CatalogList(
             horizontalArrangement = Arrangement.spacedBy(NimazSpacing.Small),
         ) {
             items(items = displayList, key = itemKey) { item -> card(item) }
-
-            if (displayList.isEmpty()) {
-                // Spans every column: an empty state indented into one half of a two-column grid
-                // reads as a cell rather than as the answer to "there is nothing here".
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    NimazEmptyState(
-                        title = emptyMessage,
-                        message = "",
-                        icon = Icons.Filled.Favorite,
-                        iconTint = accent.contentTint,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                    )
-                }
-            }
         }
     }
 }

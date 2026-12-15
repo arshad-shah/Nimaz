@@ -137,6 +137,12 @@ The eighteen modules that came out of it, and what each one owns:
   caught five PRs in a row: widget strings, about strings, these components, four content
   components, and `PrayerTimeCard`/`PrayerSkyScene`).
 
+- **`:feature:stats`** (`feature/stats/`) — the Statistics page: one route,
+  `Route.Statistics(area, range)`, that is both the summary and each area's detail. Not part of
+  #551 — the first feature module written as one. It reads every area through
+  `StatisticsUseCases`, never another feature's code, so nothing it shows is owned by the feature
+  that records it.
+
 - **`:feature:home`** (`feature/home/`) — the Home screen: `HomeScreen`, `HomeGraph`, the
   `HomeViewModel` trio and ten Home organisms. **The twelfth feature module, and the one #551
   stopped short of** — nothing pinned it to `:app`, so extracting it needed no unpicking at all,
@@ -339,6 +345,7 @@ The obligations, in short:
 ./gradlew :feature:prayer:check       # prayer times, qibla, night worship
 ./gradlew :feature:settings:check     # settings, location, sync
 ./gradlew :feature:home:check         # the Home screen
+./gradlew :feature:stats:check        # the Statistics page
 ./gradlew :app:jacocoTestReport --dry-run   # see below — seconds, and catches a whole class of red CI
 ./gradlew lintDebug                   # SLOW and CI-blocking — every module, not just :app
 python3 scripts/check_docs.py         # docs still describe the code (no toolchain needed)

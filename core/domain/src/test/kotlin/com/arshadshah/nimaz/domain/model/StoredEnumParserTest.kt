@@ -133,6 +133,15 @@ class StoredEnumParserTest {
         ),
         Parser("PinnedShortcut", PinnedShortcut.entries, { it.key }, { PinnedShortcut.fromKey(it) }, null),
         Parser(
+            "StatsRangeKind", StatsRangeKind.entries, { it.name }, { StatsRangeKind.fromName(it) },
+            StatsRangeKind.MONTH, StatsRangeKind.MONTH, { StatsRangeKind.fromName(it) },
+        ),
+        // A route argument, written lowercase by the announcement keys (`prayer/stats`).
+        Parser(
+            "StatsArea", StatsArea.entries, { it.name.lowercase() }, { StatsArea.fromKey(it) },
+            null, null, { StatsArea.fromKey(it) },
+        ),
+        Parser(
             "LocationPickerTab", LocationPickerTab.entries, { it.name }, { LocationPickerTab.fromName(it) },
             LocationPickerTab.DEFAULT, LocationPickerTab.DEFAULT, { LocationPickerTab.fromName(it) },
         ),

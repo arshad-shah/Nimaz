@@ -44,7 +44,7 @@ destinations, and none of them should need the `NavHost`.
 |---|---|---|
 | `core/navigation/Routes.kt` | the `Route` sealed interface — every destination that exists | `NAV-01`, `NAV-02` |
 | `core/navigation/NavGraph.kt` | the `NavHost` and the app shell — **no destinations since PR 12** | — |
-| `presentation/screens/<feature>/<Feature>Graph.kt` × 11 | the destinations, one extension per feature | `NAV-03`, `NAV-04` |
+| `presentation/screens/<feature>/<Feature>Graph.kt` × 12 | the destinations, one extension per feature | `NAV-03`, `NAV-04` |
 | `core/navigation/ScreenTags.kt` | the stable test tag per destination | `NAV-05` |
 | `core/navigation/AnnouncementRoutes.kt` + `HelpDeepLink.kt` | the two **external** entry grammars | `NAV-06` … `NAV-10` |
 | `core/navigation/TopLevelNavigation.kt` | `asTab` / `navigateFromOutside` / `navigateInApp` — a link to a tab switches tabs | `TopLevelNavigation*Test` |
@@ -91,7 +91,8 @@ app; it never stores an announcement from them, and follows only the route of th
 destinations, which meant **every screen in the app was reachable from one file**. No feature could
 move into its own module while that was true, because `:app` would have had to import from all
 eleven feature modules at once. PR 12 of #551 split it; the file is now 281 lines holding the
-`NavHost`, the navigation-suite shell and eleven calls:
+`NavHost`, the navigation-suite shell and eleven calls — twelve since `:feature:stats` added
+`statsGraph`:
 
 | graph | destinations |  | graph | destinations |
 |---|---:|---|---|---:|
@@ -100,7 +101,7 @@ eleven feature modules at once. PR 12 of #551 split it; the file is now 281 line
 | `settingsGraph` | 20 | | `toolsGraph` | 2 |
 | `trackerGraph` | 14 | | `calendarGraph` | 2 |
 | `prayerGraph` | 5 | | `onboardingGraph` | 1 |
-| | | | `homeGraph` | 1 |
+| `statsGraph` | 1 | | `homeGraph` | 1 |
 
 > Five of these rows were wrong until #625 — `quranGraph` and `contentGraph` were listed as 21,
 > `settingsGraph` as 16, `trackerGraph` as 11 and `prayerGraph` as 8. The **total** was right, which
@@ -277,7 +278,7 @@ flowchart LR
 
 All routes live in `core/navigation/Routes.kt` and are wired in the eleven feature graph
 extensions (`NavGraph.kt` calls them; it registers nothing itself)
-(96 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
+(97 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
 Every route below also has a `ScreenTags` entry of the same name.
 
 ### 3.1 Bottom navigation (`BottomNavDestination`)
@@ -468,6 +469,11 @@ active state updates, so marks are not accidentally attributed to a different pl
 | `SearchSettings` | — | SearchSettingsScreen — consent + configuration for the opt-in AI search (see [`ai-ask-with-proof.md`](ai-ask-with-proof.md)) |
 | `AllBookmarks` | — | BookmarksScreen |
 | `Onboarding` | — | OnboardingScreen — five pages: Welcome, Prayer Times, Learn to Pray, Progress, Setup. The system back gesture returns to the previous page; Skip jumps to Setup; Let's begin on Setup completes once. |
+
+### 3.15 Statistics
+| Route | Args | Screen |
+|-------|------|--------|
+| `Statistics` | `area: String? = null`, `range: String? = null` | StatisticsScreen (`:feature:stats`) — read-only figures from every area the user records in, over a rolling window (7, 30 or 365 days, or all time; 30 by default). With no `area` it is the summary, one card per area ever used; with `area` (`StatsArea` key, lowercase: `prayer`, `fasting`, `quran`, `tasbih`, `saved`, `learning`, `zakat`) it is that area's detail. An unknown key opens the summary. `range` is a `StatsRangeKind` name, so a summary card opens its detail on the window the summary was showing. Reached from the first row of More › Daily practice and the `statistics` pinned shortcut |
 
 ---
 

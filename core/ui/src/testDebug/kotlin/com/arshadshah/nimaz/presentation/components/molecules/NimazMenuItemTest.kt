@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -76,6 +77,26 @@ class NimazMenuItemTest {
         composeRule.onNodeWithText("Disabled Item").assertExists()
         composeRule.onNodeWithText("Disabled Item").performClick()
         assertThat(clicked).isFalse()
+    }
+
+    @Test
+    fun `a display row can still carry trailing content`() {
+        composeRule.setThemedContent {
+            NimazMenuItem(
+                title = "Thursday",
+                onClick = null,
+                trailing = { androidx.compose.material3.Text("Logged") },
+            )
+        }
+        composeRule.onNodeWithText("Logged").assertExists()
+    }
+
+    @Test
+    fun `a row with no onClick is a display row, with no click action`() {
+        composeRule.setThemedContent {
+            NimazMenuItem(title = "Next Monday", subtitle = "Weekly sunnah", onClick = null)
+        }
+        composeRule.onNodeWithText("Next Monday").assertHasNoClickAction()
     }
 
     @Test

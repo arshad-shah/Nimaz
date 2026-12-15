@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.arshadshah.nimaz.presentation.components.atoms.rememberToday
 import android.content.res.Configuration
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
@@ -8,27 +10,21 @@ import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,22 +37,16 @@ import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.core.common.formatCurrency
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
-import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconContainerShape
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconType
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.RamadanBanner
 import com.arshadshah.nimaz.presentation.components.molecules.RamadanCountdownCard
-import com.arshadshah.nimaz.presentation.components.molecules.calendar.NimazCalendar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMonthSheet
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
+import com.arshadshah.nimaz.presentation.viewmodel.tracker.FastingTrackerUiState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarDayState
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarLegendItem
@@ -80,7 +70,11 @@ internal val GreenAccent = NimazColors.Success
  * How close Ramadan has to be before the countdown card appears.
  *
  * Named because two things must agree about it — the card's gate here, and the fact that during
- * Ramadan the banner takes over instead. The failure mode of disagreement is both showing at once.
+ * Ramadan the progress card takes the same slot instead. Both showing at once is what the
+ * `else if` below prevents.
+ *
+ * The countdown sits **below** the day card, and is a compact row rather than a hero: thirty days
+ * out it led the screen as a large purple "25 days" and pushed the day being logged off the top.
  */
 private const val RamadanCardWindowDays = 30
 
@@ -90,8 +84,10 @@ private const val RamadanCardWindowDays = 30
  * The screen this replaces was a tab row over a `LazyColumn`, with the month calendar and the
  * recommended fasts folded behind a "Go deeper" menu group. Three mechanisms — tabs, expanders and
  * a menu — for a screen with five things on it. Everything is now simply on the screen, in the
- * order someone reads it: what Ramadan is doing, which day you are looking at, that day, the
- * month around it, what is coming, and what you owe.
+ * order someone reads it: the week (and, in Ramadan, which day of it this is), that day, the
+ * season — Ramadan's progress, or how far off it is in the month before — what is coming, and
+ * what you owe. The month is a sheet, one tap away in the top bar or the week's header; it is a
+ * way to reach a day, not a section to scroll past. This is the prayer tracker's skeleton too.
  *
  * Make-up fasts moved out entirely, to [Route.MakeupFasts][com.arshadshah.nimaz.core.navigation.Route.MakeupFasts].
  */
@@ -99,8 +95,8 @@ private const val RamadanCardWindowDays = 30
 @Composable
 fun FastTrackerScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToCalendar: () -> Unit,
     onNavigateToMakeup: () -> Unit,
+    onNavigateToIslamicCalendar: () -> Unit,
     viewModel: FastingViewModel = hiltViewModel()
 ) {
     val state by viewModel.trackerState.collectAsStateWithLifecycle()
@@ -113,8 +109,9 @@ fun FastTrackerScreen(
     // `state.selectedRecord`, so the sheets never hold a second copy of the day.
     var exemptionSheetOpen by rememberSaveable { mutableStateOf(false) }
     var noteSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var monthSheetOpen by rememberSaveable { mutableStateOf(false) }
 
-    // "Today" is whatever the ViewModel is anchored to. Reading the clock here would let the rail
+    // "Today" is whatever the ViewModel is anchored to. Reading the clock here would let the strip
     // and the ViewModel disagree about the date across midnight.
     val clockToday by rememberToday()
     val today = if (state.isSelectedToday) state.selectedDate else clockToday
@@ -145,7 +142,14 @@ fun FastTrackerScreen(
         topBar = {
             NimazBackTopAppBar(
                 title = stringResource(R.string.fasting_title),
-                onBackClick = onNavigateBack
+                onBackClick = onNavigateBack,
+                actions = {
+                    NimazIconButton(
+                        onClick = { monthSheetOpen = true },
+                        icon = Icons.Default.CalendarMonth,
+                        contentDescription = stringResource(R.string.tracker_open_month),
+                    )
+                },
             )
         }
     ) { paddingValues ->
@@ -160,19 +164,44 @@ fun FastTrackerScreen(
                 state = scrollbarState,
                 // Capped and centred on a tablet (U9).
                 modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
-                contentPadding = PaddingValues(vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                // The gutter is the list's, not each item's: the prayer tracker does the same, so
+                // the two trackers' cards sit on the same 16 dp lines.
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                item {
+                    FastingWeekStrip(
+                        state = state,
+                        today = today,
+                        ramadanDay = ramadanState.currentDay.takeIf { ramadanState.isRamadan },
+                        onSelectDate = { viewModel.onEvent(FastingEvent.SelectDate(it)) },
+                        onOpenMonth = { monthSheetOpen = true },
+                        onVisibleDaysChange = { viewModel.onEvent(FastingEvent.ShowDays(it)) },
+                    )
+                }
+
+                item {
+                    FastingDayCard(
+                        state = state,
+                        onSetStatus = {
+                            viewModel.onEvent(FastingEvent.SetFastStatus(state.selectedDate, it))
+                        },
+                        onOpenExemption = { exemptionSheetOpen = true },
+                        onOpenNote = { noteSheetOpen = true },
+                    )
+                }
+
+                // The season slot, under the day card: Ramadan's progress during it, the
+                // countdown in the month before. Never both -- see RamadanCardWindowDays.
                 if (ramadanState.isRamadan) {
                     item {
                         RamadanBanner(
                             fastedDays = ramadanState.fastedDays,
                             totalDays = ramadanState.fastedDays +
                                     ramadanState.missedDays + ramadanState.remainingDays,
-                            currentDay = ramadanState.currentDay,
+                            hijriYear = remember(today) { HijriDateCalculator.toHijri(today).year },
                             missedDays = ramadanState.missedDays,
                             remainingDays = ramadanState.remainingDays,
-                            modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                         )
                     }
                 } else if (ramadanState.daysUntilRamadan <= RamadanCardWindowDays) {
@@ -181,71 +210,8 @@ fun FastTrackerScreen(
                             RamadanCountdownCard(
                                 daysAway = ramadanState.daysUntilRamadan,
                                 startsOn = startsOn,
-                                modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                             )
                         }
-                    }
-                }
-
-                item {
-                    FastingWeekRail(
-                        state = state,
-                        today = today,
-                        onSelectDate = { viewModel.onEvent(FastingEvent.SelectDate(it)) },
-                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
-                    )
-                }
-
-                item {
-                    FastingDayCard(
-                        state = state,
-                        ramadanDay = ramadanState.currentDay.takeIf { ramadanState.isRamadan },
-                        onSetStatus = {
-                            viewModel.onEvent(FastingEvent.SetFastStatus(state.selectedDate, it))
-                        },
-                        onOpenExemption = { exemptionSheetOpen = true },
-                        onOpenNote = { noteSheetOpen = true },
-                        onBackToToday = { viewModel.onEvent(FastingEvent.SelectDate(today)) },
-                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
-                    )
-                }
-
-                item {
-                    Column(modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter)) {
-                        NimazSectionHeader(
-                            title = stringResource(R.string.fasting_your_month),
-                            trailingText = stringResource(
-                                R.string.fasting_fasted_count,
-                                calendarState.records.count { it.status == FastStatus.FASTED },
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FastingCalendarSection(
-                            records = calendarState.records,
-                            selectedDate = state.selectedDate,
-                            selectedMonth = calendarState.selectedMonth,
-                            selectedYear = calendarState.selectedYear,
-                            onPreviousMonth = {
-                                val month = if (calendarState.selectedMonth == 1) 12
-                                else calendarState.selectedMonth - 1
-                                val year = if (calendarState.selectedMonth == 1)
-                                    calendarState.selectedYear - 1 else calendarState.selectedYear
-                                viewModel.onEvent(FastingEvent.SelectMonth(month, year))
-                            },
-                            onNextMonth = {
-                                val month = if (calendarState.selectedMonth == 12) 1
-                                else calendarState.selectedMonth + 1
-                                val year = if (calendarState.selectedMonth == 12)
-                                    calendarState.selectedYear + 1 else calendarState.selectedYear
-                                viewModel.onEvent(FastingEvent.SelectMonth(month, year))
-                            },
-                            // Selects the day rather than opening a sheet. The day card below is
-                            // where a day is edited now, so a calendar tap answers "show me that
-                            // day" — the question a calendar tap actually asks.
-                            onSelectDate = { viewModel.onEvent(FastingEvent.SelectDate(it)) },
-                            showRamadanIndicators = ramadanState.isRamadan,
-                        )
                     }
                 }
 
@@ -254,23 +220,21 @@ fun FastTrackerScreen(
                         NimazSectionHeader(
                             title = stringResource(R.string.fasting_coming_up),
                             trailingText = stringResource(R.string.fasting_sunnah_virtuous),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        ComingUpRow(
+                        ComingUpList(
                             fasts = rememberComingUpFasts(
-                                records = calendarState.records,
+                                records = knownRecords(
+                                    calendarRecords = calendarState.records,
+                                    state = state,
+                                ),
                                 daysUntilAyyamAlBeed = ramadanState.daysUntilAyyamAlBeed,
                                 today = today,
                             ),
-                            onLogFast = { date ->
-                                viewModel.onEvent(FastingEvent.SelectDate(date))
-                                viewModel.onEvent(
-                                    FastingEvent.SetFastStatus(date, FastStatus.FASTED)
-                                )
-                            },
+                            // Selects the day; the day card above is where it is logged.
+                            onSelectDay = { viewModel.onEvent(FastingEvent.SelectDate(it)) },
+                            onOpenCalendar = onNavigateToIslamicCalendar,
                         )
                     }
                 }
@@ -281,19 +245,61 @@ fun FastTrackerScreen(
                         fidyaPaid = makeupState.totalFidyaPaid,
                         currency = makeupState.currency,
                         onClick = onNavigateToMakeup,
-                        modifier = Modifier.padding(horizontal = NimazLayout.ScreenGutter),
                     )
                 }
             }
         }
     }
+
+    FastingMonthSheet(
+        isVisible = monthSheetOpen,
+        fastedCount = calendarState.records.count { it.status == FastStatus.FASTED },
+        records = calendarState.records,
+        selectedDate = state.selectedDate,
+        selectedMonth = calendarState.selectedMonth,
+        selectedYear = calendarState.selectedYear,
+        today = today,
+        onMonthChange = { month ->
+            viewModel.onEvent(FastingEvent.SelectMonth(month.monthValue, month.year))
+        },
+        // Selects the day and closes: the day card is where a day is edited, so a calendar tap
+        // answers "show me that day" -- the question a calendar tap actually asks.
+        onSelectDate = { date ->
+            viewModel.onEvent(FastingEvent.SelectDate(date))
+            monthSheetOpen = false
+        },
+        onDismiss = { monthSheetOpen = false },
+        showRamadanIndicators = ramadanState.isRamadan,
+    )
+}
+
+/**
+ * Every record the screen holds, one per day, for the coming-up list's "Logged" state.
+ *
+ * The calendar's month alone is not enough: page it to another month and today's card would read
+ * "Log this fast" over a day already logged — and its tap, a toggle, would then *clear* the log.
+ * The week strip's days and the selected day's own record are laid over it, the selected record last
+ * because it is the one read fresh for that day.
+ */
+internal fun knownRecords(
+    calendarRecords: List<FastRecord>,
+    state: FastingTrackerUiState,
+): List<FastRecord> {
+    val byDay = LinkedHashMap<Long, FastRecord>()
+    (calendarRecords + state.weekRecords).forEach { byDay[it.date / MILLIS_PER_DAY] = it }
+    val selectedDay = state.selectedDate.toEpochDay()
+    if (!state.isLoading) {
+        state.selectedRecord?.let { byDay[selectedDay] = it } ?: byDay.remove(selectedDay)
+    }
+    return byDay.values.toList()
 }
 
 /**
  * The way through to the make-up screen, and a report of what is waiting there.
  *
- * `NimazCard(onClick = …)` rather than a `Modifier.clickable` wrapper: a wrapping clickable paints
- * a sharp-cornered ripple that ignores the card's radius (ARCHITECTURE §8).
+ * A [NimazMenuItem] in a [NimazMenuGroup], the way the prayer tracker's Qada row is built — not a
+ * hand-rolled card with its own icon box, title and badge. The count is said **once**, in the
+ * subtitle ("3 still to make up"); a badge repeating the same number beside it said it twice.
  */
 @Composable
 private fun MakeupFastsRow(
@@ -303,90 +309,44 @@ private fun MakeupFastsRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NimazCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        style = NimazCardStyle.ELEVATED,
-        shape = RoundedCornerShape(20.dp),
-        tone = NimazTone.NEUTRAL,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NimazIcon(
-                imageVector = Icons.Default.Restore,
-                contentDescription = null,
-                type = NimazIconType.CONTAINED,
-                containerShape = NimazIconContainerShape.ROUNDED_SQUARE,
-                tint = OrangeAccent,
-                containerColor = OrangeAccent.copy(alpha = 0.14f),
-                containerSize = 44.dp,
-                iconSize = 22.dp,
-                cornerRadius = 14.dp,
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.fasting_row_makeup),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                // Only the paid figure, and only once nothing is outstanding — the mapper decides
-                // which of the two facts the row leads with, and returns null when neither is
-                // worth saying. A row with nothing true to report gets no second line at all
-                // rather than a dash.
-                FastingSubtitles.makeup(
-                    pending = pendingCount,
-                    fidyaPaid = fidyaPaid.takeIf { it > 0.0 }
-                        ?.let { formatCurrency(it, currency) },
-                ).resolve()?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (pendingCount > 0) {
-                NimazBadge(
-                    text = pendingCount.toString(),
-                    tone = NimazTone.WARNING,
-                    size = NimazBadgeSize.SMALL,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            NimazIcon(
-                imageVector = NimazIcons.Forward,
-                contentDescription = null,
-                size = NimazIconSize.SMALL,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    NimazMenuGroup(modifier = modifier) {
+        NimazMenuItem(
+            title = stringResource(R.string.fasting_row_makeup),
+            // Only the paid figure, and only once nothing is outstanding — the mapper decides
+            // which of the two facts the row leads with, and returns null when neither is worth
+            // saying. A row with nothing true to report gets no second line at all.
+            subtitle = FastingSubtitles.makeup(
+                pending = pendingCount,
+                fidyaPaid = fidyaPaid.takeIf { it > 0.0 }?.let { formatCurrency(it, currency) },
+            ).resolve(),
+            icon = Icons.Default.Restore,
+            iconTint = OrangeAccent,
+            onClick = onClick,
+        )
     }
 }
 
 /**
- * The month grid, with a dot per logged day.
+ * The month, in a sheet ([NimazMonthSheet]), with a dot per logged day.
  *
  * `NOT_FASTED` draws a **ring**: an absent dot already means "no record", so a filled dot for
  * "recorded as not fasted" would make the two indistinguishable.
  */
 @Composable
-private fun FastingCalendarSection(
+private fun FastingMonthSheet(
+    isVisible: Boolean,
+    fastedCount: Int,
     records: List<FastRecord>,
     selectedDate: LocalDate,
     selectedMonth: Int,
     selectedYear: Int,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
+    today: LocalDate,
+    onMonthChange: (YearMonth) -> Unit,
     onSelectDate: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
     showRamadanIndicators: Boolean = true,
-    modifier: Modifier = Modifier
 ) {
-    // Follows midnight rather than staying on the day the screen opened (P9).
-    val today by rememberToday()
+    if (!isVisible) return
     val displayedMonth = remember(selectedMonth, selectedYear) {
         YearMonth.of(selectedYear, selectedMonth)
     }
@@ -422,13 +382,15 @@ private fun FastingCalendarSection(
         )
     }
 
-    NimazCalendar(
+    NimazMonthSheet(
+        isVisible = true,
         displayedMonth = displayedMonth,
         selectedDate = selectedDate,
+        maxDate = today,
+        onMonthChange = onMonthChange,
         onDateSelected = onSelectDate,
-        onPreviousMonth = onPreviousMonth,
-        onNextMonth = onNextMonth,
-        modifier = modifier,
+        onDismiss = onDismiss,
+        headerSubtitleText = stringResource(R.string.fasting_fasted_count, fastedCount),
         dayStateProvider = { date ->
             if (date.monthValue == selectedMonth && date.year == selectedYear) {
                 val record = recordMap[date]

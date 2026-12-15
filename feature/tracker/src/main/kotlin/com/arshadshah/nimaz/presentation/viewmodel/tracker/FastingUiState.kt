@@ -30,10 +30,10 @@ data class FastingTrackerUiState(
      */
     val selectedRecord: FastRecord? = null,
     /**
-     * Records for the Monday–Sunday containing [selectedDate].
+     * Records for the seven days the week strip shows (its settled page, `FastingEvent.ShowDays`).
      *
      * Not derivable from `FastingCalendarUiState.records`: that query covers one calendar month,
-     * and a week straddling a month boundary is half missing from it.
+     * and a window straddling a month boundary is half missing from it.
      */
     val weekRecords: List<FastRecord> = emptyList(),
     /**
@@ -46,6 +46,11 @@ data class FastingTrackerUiState(
     val selectedIftarAt: kotlin.time.Instant? = null,
     /** Whether [selectedDate] is today — decides whether the window draws a "now" marker. */
     val isSelectedToday: Boolean = true,
+    /**
+     * Whether [selectedDate] is after today. A future day can be looked at — the calendar lets
+     * you pick one to see its fasting window — but not logged: nothing about it has happened.
+     */
+    val isSelectedFuture: Boolean = false,
     val isLoading: Boolean = true,
 ) {
     /**

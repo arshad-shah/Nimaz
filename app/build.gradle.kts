@@ -154,8 +154,8 @@ android {
         // pushes the change back to dev (with a bypass GitHub App token) after a successful
         // deploy, so the committed baseline stays in sync for the next build.
 
-        versionCode = 517
-        versionName = "3.0.212"
+        versionCode = 524
+        versionName = "3.0.219"
 
         // Custom runner swaps in HiltTestApplication so instrumented tests run on
         // the full Hilt graph without NimazApp's Firebase / AppInitializer / device
@@ -372,6 +372,9 @@ dependencies {
     // Zakat, and the Islamic calendar (#566). Both extracted with nothing to unpick.
     implementation(project(":feature:tools"))
     implementation(project(":feature:calendar"))
+    // The central Statistics page: read-only figures from every area the user records in. Its
+    // own module because it reads six product areas, and none of them should own the others'.
+    implementation(project(":feature:stats"))
     // Library search and the opt-in Ask-with-Proof screen (#567). The Worker client itself is in
     // `:core:data`; nothing network-facing lives in the feature module.
     implementation(project(":feature:search"))
@@ -584,6 +587,7 @@ tasks.withType<Test>().configureEach {
         "prayerSources" to "feature/prayer/src/main/kotlin/com/arshadshah/nimaz/presentation",
         "settingsSources" to "feature/settings/src/main/kotlin/com/arshadshah/nimaz/presentation",
         "homeSources" to "feature/home/src/main/kotlin/com/arshadshah/nimaz/presentation",
+        "statsSources" to "feature/stats/src/main/kotlin/com/arshadshah/nimaz/presentation",
     ).forEach { (name, path) ->
         inputs.dir(rootProject.layout.projectDirectory.dir(path))
             .withPropertyName(name)
@@ -615,6 +619,7 @@ tasks.withType<Test>().configureEach {
         "prayerModuleSources" to "feature/prayer/src/main",
         "settingsModuleSources" to "feature/settings/src/main",
         "homeModuleSources" to "feature/home/src/main",
+        "statsModuleSources" to "feature/stats/src/main",
     ).forEach { (name, path) ->
         inputs.dir(rootProject.layout.projectDirectory.dir(path))
             .withPropertyName(name)
@@ -1061,6 +1066,21 @@ val coverageModules = listOf(
     CoverageModule(
         gradlePath = ":feature:about",
         projectDir = rootProject.layout.projectDirectory.dir("feature/about"),
+        testTask = "testDebugUnitTest",
+        classesGlobs = listOf(
+            "intermediates/built_in_kotlinc/debug/**/classes/**",
+            "tmp/kotlin-classes/debug/**",
+        ),
+        execGlobs = listOf(
+            "jacoco/testDebugUnitTest.exec",
+            "outputs/unit_test_code_coverage/**/*.exec",
+        ),
+        sourceDir = "src/main/kotlin",
+        packageRoot = "com/arshadshah/nimaz/presentation",
+    ),
+    CoverageModule(
+        gradlePath = ":feature:stats",
+        projectDir = rootProject.layout.projectDirectory.dir("feature/stats"),
         testTask = "testDebugUnitTest",
         classesGlobs = listOf(
             "intermediates/built_in_kotlinc/debug/**/classes/**",

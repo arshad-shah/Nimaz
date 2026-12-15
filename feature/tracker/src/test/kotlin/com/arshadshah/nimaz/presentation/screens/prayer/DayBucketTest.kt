@@ -91,4 +91,56 @@ class DayBucketTest {
 
         assertThat(statuses.bucket()).isEqualTo(DayBucket.ALL_UNRECORDED)
     }
+
+    /** #4: a day in progress is judged on what is due, not on prayers whose time hasn't come. */
+    @Test
+    fun `today with every passed prayer done is all done so far, not partial`() {
+        val statuses = day(
+            fajr = PrayerDisplayStatus.PRAYED,
+            dhuhr = PrayerDisplayStatus.LATE,
+            asr = PrayerDisplayStatus.UPCOMING,
+            maghrib = PrayerDisplayStatus.UPCOMING,
+            isha = PrayerDisplayStatus.UPCOMING,
+        )
+
+        assertThat(statuses.bucket()).isEqualTo(DayBucket.ALL_DONE)
+    }
+
+    @Test
+    fun `today with a passed prayer unrecorded is still partial`() {
+        val statuses = day(
+            fajr = PrayerDisplayStatus.PRAYED,
+            dhuhr = PrayerDisplayStatus.NOT_RECORDED,
+            asr = PrayerDisplayStatus.UPCOMING,
+            maghrib = PrayerDisplayStatus.UPCOMING,
+            isha = PrayerDisplayStatus.UPCOMING,
+        )
+
+        assertThat(statuses.bucket()).isEqualTo(DayBucket.PARTIAL)
+    }
+
+    @Test
+    fun `a day with nothing due yet has no bucket`() {
+        val statuses = day(
+            fajr = PrayerDisplayStatus.UPCOMING,
+            dhuhr = PrayerDisplayStatus.UPCOMING,
+            asr = PrayerDisplayStatus.UPCOMING,
+            maghrib = PrayerDisplayStatus.UPCOMING,
+            isha = PrayerDisplayStatus.UPCOMING,
+        )
+
+        assertThat(statuses.bucket()).isNull()
+    }
+
+    /** #5: the days before tracking began are not "unrecorded". */
+    @Test
+    fun `a day before the first record predates tracking`() {
+        val first = java.time.LocalDate.of(2026, 12, 10)
+
+        assertThat(first.minusDays(1).predatesTracking(first)).isTrue()
+        assertThat(first.predatesTracking(first)).isFalse()
+        assertThat(first.plusDays(1).predatesTracking(first)).isFalse()
+        // No record at all: nothing has been tracked, so nothing is unrecorded.
+        assertThat(first.predatesTracking(null)).isTrue()
+    }
 }

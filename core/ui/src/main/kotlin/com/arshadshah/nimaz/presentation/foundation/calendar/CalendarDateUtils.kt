@@ -42,6 +42,25 @@ internal fun YearMonth.formatDefault(locale: Locale = Locale.getDefault()): Stri
     return "$monthName $year"
 }
 
+/**
+ * The Gregorian month or months a span of days covers, in [locale]: "December 2026" inside one
+ * month, "Nov – Dec 2026" across two, "Dec 2026 – Jan 2027" across a new year. Abbreviated only
+ * when it spans, so the common case reads in full and the long case still fits beside a week
+ * strip's buttons. The Hijri counterpart is `HijriDateCalculator.spanLabel`.
+ */
+internal fun gregorianSpanLabel(first: LocalDate, last: LocalDate, locale: Locale): String {
+    val from = YearMonth.from(first)
+    val to = YearMonth.from(last)
+    if (from == to) return from.formatDefault(locale)
+    fun short(m: YearMonth) = m.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+        .replaceFirstChar { it.titlecase(locale) }
+    return if (from.year == to.year) {
+        "${short(from)} – ${short(to)} ${to.year}"
+    } else {
+        "${short(from)} ${from.year} – ${short(to)} ${to.year}"
+    }
+}
+
 /** The seven days of a week in display order, starting on [firstDayOfWeek]. */
 internal fun weekOrder(firstDayOfWeek: DayOfWeek): List<DayOfWeek> =
     List(7) { firstDayOfWeek.plus(it.toLong()) }
