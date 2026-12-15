@@ -220,10 +220,15 @@ jobs:
           echo "name=$name"   >> "$GITHUB_OUTPUT"
           echo "code=$code"   >> "$GITHUB_OUTPUT"
           echo "tag=v$name"   >> "$GITHUB_OUTPUT"
-          echo "Released versionName=$name versionCode=$code -> tag v$name"
+          # The notes Play received: the per-upload file deploy_internal generated, or
+          # default.txt if generation fell back (see write_release_notes in the Fastfile).
+          notes="fastlane/metadata/android/en-US/changelogs/$code.txt"
+          [ -f "$notes" ] || notes="fastlane/metadata/android/en-US/changelogs/default.txt"
+          echo "notes=$notes" >> "$GITHUB_OUTPUT"
+          echo "Released versionName=$name versionCode=$code -> tag v$name, notes $notes"
 
       # Tag the bump commit (its tree holds exactly the published version) with
-      # an annotated tag whose message is the Play Store changelog, giving an
+      # an annotated tag whose message is this upload's release notes, giving an
       # auditable point that maps a git commit to a Play Store release. Skipped
       # if the tag already exists (e.g. a re-run with no fresh bump).
       - name: Create and push release tag
@@ -231,7 +236,7 @@ jobs:
         if: github.event_name == 'push'
         run: |
           tag="${{ steps.version.outputs.tag }}"
-          notes="fastlane/metadata/android/en-US/changelogs/default.txt"
+          notes="${{ steps.version.outputs.notes }}"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
             echo "Tag $tag already exists on origin; skipping tag + GitHub release."
             echo "created=false" >> "$GITHUB_OUTPUT"
@@ -265,8 +270,8 @@ jobs:
           cp "$apk" "release-artifacts/Nimaz-v${v}.apk"
           ls -la release-artifacts
 
-      # Publish a GitHub release on the new tag: same changelog text shown on the
-      # Play Store, with the signed .aab (the store upload) and a signed .apk
+      # Publish a GitHub release on the new tag: the same release notes Play
+      # received for this versionCode, with the signed .aab (the store upload) and a signed .apk
       # (sideloadable) attached.
       - name: Create GitHub release
         if: steps.tag.outputs.created == 'true'
@@ -274,7 +279,7 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Nimaz ${{ steps.version.outputs.tag }}
-          body_path: fastlane/metadata/android/en-US/changelogs/default.txt
+          body_path: ${{ steps.version.outputs.notes }}
           files: |
             release-artifacts/Nimaz-v${{ steps.version.outputs.name }}.aab
             release-artifacts/Nimaz-v${{ steps.version.outputs.name }}.apk
