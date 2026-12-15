@@ -99,7 +99,6 @@ class SearchViewModelTest {
         coVerify { searchLibrary.byTerms(listOf("patience", "sabr"), any()) }
     }
 
-<<<<<<< HEAD
     private fun ayah(id: Int) = QuranSearchResult(
         ayah = mockk<Ayah> { every { this@mockk.id } returns id },
         surahName = "",
@@ -177,7 +176,8 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         assertThat(shownKeys(vm)).containsExactly("quran:2826")
-=======
+    }
+
     // ── route-scoped input is applied once per entry (#719) ───────────────────
     // The screen sends both from composition-keyed effects, and the composition is rebuilt on
     // Back from a result and on rotation while this ViewModel lives on.
@@ -221,7 +221,6 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 2) { searchLibrary.byTerms(listOf("sabr"), any()) }
->>>>>>> fix/filters-worship
     }
 
     /**

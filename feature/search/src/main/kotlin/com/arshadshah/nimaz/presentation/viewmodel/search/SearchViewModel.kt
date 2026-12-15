@@ -141,14 +141,10 @@ class SearchViewModel @Inject constructor(
                 clearRecentSearches()
             }
 
-<<<<<<< HEAD
-            is SearchEvent.ApplyAiTerms -> applyAiTerms(event.terms, event.question)
-=======
             is SearchEvent.ApplyAiTerms -> if (event.answerSeq != appliedAnswerSeq) {
                 appliedAnswerSeq = event.answerSeq
-                applyAiTerms(event.terms)
+                applyAiTerms(event.terms, event.question)
             }
->>>>>>> fix/filters-worship
         }
     }
 
