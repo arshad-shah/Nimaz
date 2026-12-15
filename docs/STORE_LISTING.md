@@ -1,18 +1,30 @@
-# Nimaz — Store listing screenshots
+# Nimaz — Store listing and release notes
 
 > **Owns:** the Play Store phone screenshots in `fastlane/metadata/android/<locale>/images/phoneScreenshots/`,
 > the feature graphics in `fastlane/metadata/android/<locale>/images/featureGraphic.png`, the
 > app icon (launcher and store), and the pipeline that regenerates them: the `src/storeShots` render classes, the
-> `-PstoreShots` gate in build-logic, and `scripts/store_screenshots/`.
+> `-PstoreShots` gate in build-logic, and `scripts/store_screenshots/`. Also the per-upload
+> release notes ("What's new") — `fastlane/release_notes.rb`, its call in the Fastfile, and the
+> `changelogs/` folders it writes into (§6).
 > **Update when:** you change which screens are on the listing, their captions, the frame or
 > feature-graphic design,
-> the locales the listing ships in, how the renders are gated, or the limits the listing text is
-> checked against.
+> the locales the listing ships in, how the renders are gated, the limits the listing text is
+> checked against, or how a deploy's release notes are chosen, worded or published.
 > **Verified by:** review only — the renders are deliberately outside every test task and CI lane.
 > Look at the contact sheets before committing new images.
-> The listing **text** is checked in CI by `scripts/check_store_listing.py` (§5).
+> The listing **text** is checked in CI by `scripts/check_store_listing.py` (§5); the release-notes
+> generator by `ruby fastlane/release_notes_spec.rb` in the PR checks (§6).
 > **Related:** [`TESTING.md`](TESTING.md) for the unit-test suites the renders stay out of,
 > [`FONT_LICENSES.md`](FONT_LICENSES.md) for the fonts the captions are set in.
+
+## Contents
+
+1. [Regenerating the screenshots](#1-regenerating-the-screenshots)
+2. [How it works](#2-how-it-works)
+3. [Screens and captions](#3-screens-and-captions)
+4. [Feature graphic and app icon](#4-feature-graphic-and-app-icon)
+5. [Listing text limits](#5-listing-text-limits)
+6. [Release notes for each upload](#6-release-notes-for-each-upload)
 
 ---
 
@@ -120,7 +132,7 @@ on white, so it does not use the icon background.
 ## 5. Listing text limits
 
 `scripts/check_store_listing.py` checks every locale's `title.txt` (30), `short_description.txt`
-(80) and `full_description.txt` (4,000) against Google Play's limits, and the title and short
+(80), `full_description.txt` (4,000) and every `changelogs/*.txt` (500) against Google Play's limits, and the title and short
 description for price or promotion words ("free", "ad-free", "best", "#1", "download now"). It runs
 in the *Docs match the code* workflow, which also triggers on `fastlane/metadata/**`.
 
@@ -129,3 +141,40 @@ every section icon in the full descriptions (🕌 📖 🔍 …) — counts as t
 characters with fourteen such icons is 4,002 to Play. Because `upload_to_play_store` sends the AAB,
 the text and every image as one edit, that one over-long description rejected the whole deploy,
 release included (fr-FR, December 2026). Keep each full description comfortably under the limit.
+
+## 6. Release notes for each upload
+
+Play shows testers the "What's new" text of the exact versionCode they installed. `supply` (what
+`upload_to_play_store` runs) reads it per locale from `changelogs/<versionCode>.txt` and falls back
+to that locale's `changelogs/default.txt`. Until December 2026 no numbered file ever existed, so
+every internal upload carried the hand-written `default.txt` — the same list for weeks of builds.
+
+Now the deploy lanes write one. `build_and_sign_apk_or_aab` in `fastlane/Fastfile`, right after the
+version bump, calls `write_release_notes`, which runs `fastlane/release_notes.rb`:
+
+| Step | What it does |
+|---|---|
+| Baseline | The newest `chore(release): bump version…` commit on `HEAD`'s first-parent line (excluding `HEAD`). Both `deploy.yml` and `internal_testing.yml` push one after each successful upload (`deploy.yml` also tags it `v<versionName>`), so it marks the previous upload. Fallback: the newest `v*` tag, then the last 20 commits. No manual tag is needed. |
+| Changes | Each first-parent commit after the baseline. A `Merge pull request #N` contributes its PR title, which is in the merge body. Other commits contribute their subject, and a branch build walks its own commits. `Merge branch …` syncs and Dependabot merges are skipped. |
+| Filter | `feat` → **New**, `fix` → **Fixed**, and everything else (`refactor`, `perf`, untyped titles) → **Changed**. Dropped: `chore`, `docs`, `ci`, `test`, `build`, `style`, any `deps`/`ci`/`docs` scope, and `Bump x from a to b`. A release with nothing left says *"Maintenance build: dependency updates and internal improvements, with no user-facing changes."* |
+| Wording | The type is removed and the scope becomes a label (`fix(adhan): …` → `Adhan: …`). `(#123)` references are removed, and each bullet is cut at 90 characters. |
+| Limit | 500 UTF-16 units, the way Play counts. A bullet that does not fit is skipped and counted in a final *"…and N more changes."* line. |
+| Output | `<versionCode>.txt` in **every** locale directory, with the same English text in each. supply falls back only to that locale's own `default.txt`, so an `en-US`-only file would leave German, Arabic and other testers reading the stale translated list. Current English is more useful than an out-of-date translation for a test build. |
+
+The numbered files are gitignored (`.gitignore`, `changelogs/[0-9]*.txt`). They exist only for the
+upload. After the upload, `deploy.yml` reuses the en-US file as the `v<versionName>` tag message and
+the GitHub release body, and `internal_testing.yml` prints it in the run summary. Generation never
+fails a deploy: on any error the lane warns, and Play gets `default.txt` as it did before.
+
+`default.txt` is still the hand-written, translated text, but now Play gets it only when no numbered
+file exists, such as after a generation error or a manual `fastlane supply` run. Promoting an
+internal build in the Play Console starts from the generated English notes, so write the
+store-facing text there when you promote.
+
+Dry run against real history (no Play access, no writes):
+
+```bash
+ruby fastlane/release_notes.rb                                   # previous upload → HEAD
+ruby fastlane/release_notes.rb --from <bump-sha> --to <bump-sha> --name 3.0.212
+ruby fastlane/release_notes_spec.rb                              # the spec PR checks run
+```

@@ -1,3 +1,6 @@
+# Generates the per-upload "What's new" text; see the file for how and why.
+require File.expand_path("release_notes", __dir__)
+
 default_platform(:android)
 
 platform :android do
@@ -180,8 +183,27 @@ platform :android do
     UI.success("Bumped versionCode #{baseline_code} -> #{new_code}, versionName #{baseline_name} -> #{new_name}")
   end
 
+  # Writes `changelogs/<versionCode>.txt` into every locale for the version just bumped to, so
+  # the upload carries notes describing this build rather than the static `default.txt` (which
+  # supply only falls back to when the numbered file is absent). The files are gitignored: they
+  # exist for this upload, and deploy.yml reuses the en-US one for the tag and GitHub release.
+  #
+  # Never fails the deploy. A build with stale notes is still a build; a deploy that dies over its
+  # notes is not — so on any error Play gets `default.txt`, exactly as before this existed.
+  def write_release_notes
+    gradle = File.read(File.expand_path("../app/build.gradle.kts", __dir__), encoding: "UTF-8")
+    code = gradle[/versionCode\s*=\s*(\d+)/, 1]
+    name = gradle[/versionName\s*=\s*"([^"]+)"/, 1]
+    text = ReleaseNotes.generate(to: "HEAD", version_name: name)
+    paths = ReleaseNotes.write(File.expand_path("metadata/android", __dir__), code, text)
+    UI.success("Release notes for versionCode #{code} written to #{paths.length} locales:\n#{text}")
+  rescue StandardError => e
+    UI.important("Could not generate release notes (#{e.message}); Play gets default.txt.")
+  end
+
   private_lane :build_and_sign_apk_or_aab do
     fetch_and_increment_build_number
+    write_release_notes
 
     signing_props = {
       "android.injected.signing.store.file" => ENV["KEYSTORE_FILE"],
