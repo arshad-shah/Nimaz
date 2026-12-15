@@ -2878,6 +2878,13 @@
    "from": ":app",
    "scope": "main",
    "testFixtures": false,
+   "to": ":feature:stats"
+  },
+  {
+   "configuration": "implementation",
+   "from": ":app",
+   "scope": "main",
+   "testFixtures": false,
    "to": ":feature:tools"
   },
   {
@@ -3436,6 +3443,55 @@
   {
    "configuration": "testImplementation",
    "from": ":feature:settings",
+   "scope": "test",
+   "testFixtures": true,
+   "to": ":core:ui"
+  },
+  {
+   "configuration": "implementation",
+   "from": ":feature:stats",
+   "scope": "main",
+   "testFixtures": false,
+   "to": ":core:common"
+  },
+  {
+   "configuration": "testImplementation",
+   "from": ":feature:stats",
+   "scope": "test",
+   "testFixtures": true,
+   "to": ":core:common"
+  },
+  {
+   "configuration": "implementation",
+   "from": ":feature:stats",
+   "scope": "main",
+   "testFixtures": false,
+   "to": ":core:domain"
+  },
+  {
+   "configuration": "testImplementation",
+   "from": ":feature:stats",
+   "scope": "test",
+   "testFixtures": true,
+   "to": ":core:domain"
+  },
+  {
+   "configuration": "implementation",
+   "from": ":feature:stats",
+   "scope": "main",
+   "testFixtures": false,
+   "to": ":core:navigation"
+  },
+  {
+   "configuration": "implementation",
+   "from": ":feature:stats",
+   "scope": "main",
+   "testFixtures": false,
+   "to": ":core:ui"
+  },
+  {
+   "configuration": "testImplementation",
+   "from": ":feature:stats",
    "scope": "test",
    "testFixtures": true,
    "to": ":core:ui"
@@ -10665,6 +10721,126 @@
     "viewModel": "ZakatSettingsViewModel"
    }
   ],
+  ":feature:stats": [
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QaidaDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.StatisticsDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.ZakatRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.ZakatDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+      "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.ZakatRepository",
+      "com.arshadshah.nimaz.data.repository.ZakatRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.ZakatSettings",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+      "com.arshadshah.nimaz.domain.repository.StatisticsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+      "com.arshadshah.nimaz.domain.repository.ZakatRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+      "com.arshadshah.nimaz.domain.repository.settings.ZakatSettings"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.stats.StatisticsViewModel",
+      "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases"
+     ]
+    ],
+    "file": "feature/stats/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/stats/StatisticsViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.stats.StatisticsViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.QaidaDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QaidaDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.ZakatDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ZakatDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.StatisticsDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "StatisticsDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "StatisticsRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.ZakatRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "ZakatRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "StatisticsRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.ZakatRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "ZakatRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.ZakatSettings",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "ZakatSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "StatisticsUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.stats.StatisticsViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:stats",
+      "name": "StatisticsViewModel"
+     }
+    ],
+    "screens": [
+     "StatisticsScreen"
+    ],
+    "viewModel": "StatisticsViewModel"
+   }
+  ],
   ":feature:tools": [
    {
     "edges": [
@@ -11383,7 +11559,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 33,
-   "lines": 6853,
+   "lines": 6855,
    "manifest": {
     "components": 8,
     "present": true
@@ -11520,7 +11696,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 148,
-   "lines": 14047,
+   "lines": 14048,
    "manifest": {
     "components": 0,
     "present": false
@@ -11543,7 +11719,7 @@
    "dir": "core/navigation",
    "kind": "core",
    "ktFiles": 9,
-   "lines": 1066,
+   "lines": 1078,
    "manifest": {
     "components": 0,
     "present": false
@@ -11586,8 +11762,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 167,
-   "lines": 33863,
+   "ktFiles": 168,
+   "lines": 33953,
    "manifest": {
     "components": 0,
     "present": false
@@ -11610,7 +11786,7 @@
    "dir": "feature/about",
    "kind": "feature",
    "ktFiles": 27,
-   "lines": 4366,
+   "lines": 4379,
    "manifest": {
     "components": 0,
     "present": false
@@ -11797,6 +11973,27 @@
   {
    "conditionalPlugins": [],
    "coverage": {
+    "branchFloor": 0.6,
+    "lineFloor": 0.8
+   },
+   "dir": "feature/stats",
+   "kind": "feature",
+   "ktFiles": 4,
+   "lines": 919,
+   "manifest": {
+    "components": 0,
+    "present": false
+   },
+   "namespace": "com.arshadshah.nimaz.feature.stats",
+   "path": ":feature:stats",
+   "plugins": [
+    "nimaz.android.feature",
+    "jacoco"
+   ]
+  },
+  {
+   "conditionalPlugins": [],
+   "coverage": {
     "branchFloor": 0.75,
     "lineFloor": 0.8
    },
@@ -11926,6 +12123,13 @@
    },
    {
     "bareComposable": 0,
+    "file": "feature/stats/src/main/kotlin/com/arshadshah/nimaz/presentation/screens/stats/StatsGraph.kt",
+    "function": "statsGraph",
+    "module": ":feature:stats",
+    "registrations": 1
+   },
+   {
+    "bareComposable": 0,
     "file": "feature/tools/src/main/kotlin/com/arshadshah/nimaz/presentation/screens/tools/ToolsGraph.kt",
     "function": "toolsGraph",
     "module": ":feature:tools",
@@ -11939,8 +12143,8 @@
     "registrations": 14
    }
   ],
-  "registrations": 96,
-  "routes": 96,
+  "registrations": 97,
+  "routes": 97,
   "routesFile": "core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt"
  },
  "schemaVersion": 1,
