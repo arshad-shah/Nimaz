@@ -66,9 +66,10 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 
 /**
- * The Qaida journey: a "Keep going" card that opens where the child left off, then the course
- * map — every lesson a big medallion with its title and stars; locked lessons say what unlocks
- * them. Settings open as a sheet.
+ * The Qaida journey: a "Keep going" card that opens where the child left off — once the course
+ * is finished, or once that lesson is far enough down the path to be off the first screen
+ * ([showKeepGoing]) — then the course map: every lesson a big medallion with its title and stars;
+ * locked lessons say what unlocks them. Settings open as a sheet.
  *
  * On an expanded window (840dp and up) this is list-detail: the journey on the left and the open
  * lesson on the right, opening on the lesson to keep going with.
@@ -136,6 +137,23 @@ internal fun keepGoingTarget(
         ?: course.lessons.firstOrNull { QaidaProgressRules.reviewOpen(it.stars, it.completedAt, now, zone) }
         ?: course.lessons.lastOrNull()
 
+/**
+ * The path index from which the current lesson's node starts below the fold on a phone: the hero
+ * and its button cover the first one and a half nodes, so without the hero lessons 1–3 are all on
+ * the first screen, and their own node and "You are here" label already say what the hero would.
+ */
+internal const val KEEP_GOING_FIRST_INDEX = 3
+
+/**
+ * Whether the "Keep going" hero is drawn (#787): always once the course is finished — it carries
+ * the "review" message — and otherwise only when the lesson it opens is fourth or later on the
+ * path. A fixed index rather than measuring the node: the path is a plain `Column`, and measuring
+ * would make the hero appear or vanish after the first frame.
+ */
+internal fun showKeepGoing(course: QaidaCourseProgress, target: QaidaLessonState): Boolean =
+    course.nextLessonId == null ||
+        course.lessons.indexOfFirst { it.lesson.id == target.lesson.id } >= KEEP_GOING_FIRST_INDEX
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QaidaJourney(
@@ -179,7 +197,7 @@ private fun QaidaJourney(
                 return@Column
             }
             val target = keepGoingTarget(cp)
-            if (target != null) {
+            if (target != null && showKeepGoing(cp, target)) {
                 KeepGoingCard(
                     state = target,
                     courseDone = cp.nextLessonId == null,

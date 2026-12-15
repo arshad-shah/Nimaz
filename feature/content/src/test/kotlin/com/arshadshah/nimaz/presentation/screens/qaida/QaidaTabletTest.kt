@@ -45,7 +45,12 @@ class QaidaTabletTest {
     fun `the journey and the lesson to keep going with are both on screen`() {
         composeRule.setThemedContent { QaidaHomeScreen({}, { navigated += it }, {}, h.viewModel) }
 
-        composeRule.onNodeWithText(context.getString(FeatureR.string.qaida_keep_going)).assertExists()
+        // Lesson 2 is near the top of the path, so its node marks it rather than the "Keep going"
+        // hero, which waits for lesson 4 (#787).
+        val two = context.getString(QaidaCopy.lessonTitleRes(2)!!)
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.qaida_a11y_lesson_current_format, 2, two)
+        ).assertExists()
         composeRule.onNodeWithText(context.getString(FeatureR.string.qaida_line_label, 1)).assertExists()
         assertThat(h.events).contains(QaidaReaderEvent.SelectLesson(2))
         assertThat(navigated).isEmpty()
