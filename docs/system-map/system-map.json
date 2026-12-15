@@ -209,27 +209,6 @@
     "component": "SingletonComponent",
     "declaredIn": ":app",
     "dependsOn": [
-     "HttpAyahAudioDownloader"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
-    ],
-    "diModule": "RepositoryModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/RepositoryModule.kt",
-    "function": "bindAyahAudioDownloader",
-    "implementation": "HttpAyahAudioDownloader",
-    "implementationFqn": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
-    "kind": "binds",
-    "qualifier": null,
-    "type": "AyahAudioDownloader",
-    "typeFqn": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-    "typeText": "AyahAudioDownloader",
-    "via": "binds"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
      "QuranNextSurahPlaylistSource"
     ],
     "dependsOnFqn": [
@@ -308,6 +287,27 @@
     "type": "QuranPlayback",
     "typeFqn": "com.arshadshah.nimaz.domain.repository.QuranPlayback",
     "typeText": "QuranPlayback",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":app",
+    "dependsOn": [
+     "CachedRecitationMediaSources"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
+    ],
+    "diModule": "RepositoryModule",
+    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/RepositoryModule.kt",
+    "function": "bindRecitationMediaSources",
+    "implementation": "CachedRecitationMediaSources",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "RecitationMediaSources",
+    "typeFqn": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+    "typeText": "RecitationMediaSources",
     "via": "binds"
    },
    {
@@ -4115,7 +4115,7 @@
      ],
      [
       "com.arshadshah.nimaz.domain.worship.NextWorshipResolver",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.worship.NextWorshipResolver",
@@ -5611,7 +5611,7 @@
      ],
      [
       "com.arshadshah.nimaz.domain.worship.NextWorshipResolver",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.worship.NextWorshipResolver",
@@ -5905,11 +5905,31 @@
     "edges": [
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.LocationDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.PrayerDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.repository.DeviceLocationRepository",
@@ -5928,6 +5948,10 @@
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.SettingsRepository",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
@@ -5940,6 +5964,10 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
+      "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase",
       "com.arshadshah.nimaz.domain.repository.settings.LocationSettings"
      ],
@@ -5950,6 +5978,10 @@
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
       "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
@@ -6010,6 +6042,24 @@
       "name": "AndroidPowerSettings"
      },
      {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.LocationDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "LocationDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.PrayerDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "PrayerDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "PrayerRepositoryImpl"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator",
       "kind": "engine",
       "module": ":core:domain",
@@ -6040,6 +6090,12 @@
       "name": "PrayerAlarmScheduler"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerRepository"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.SettingsRepository",
       "kind": "port",
       "module": ":core:domain",
@@ -6056,6 +6112,18 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "LocationSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
+      "kind": "impl",
+      "module": ":core:domain",
+      "name": "SystemTodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TodayProvider"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.notification.ChangeLocationUseCase",
@@ -6751,7 +6819,7 @@
     "edges": [
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
@@ -6768,6 +6836,26 @@
      [
       "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.LocationDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.PrayerDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
@@ -6794,6 +6882,10 @@
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
      ],
@@ -6804,6 +6896,10 @@
      [
       "com.arshadshah.nimaz.domain.repository.settings.KhatamReminderSettings",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
@@ -6824,6 +6920,10 @@
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
       "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
@@ -6868,6 +6968,18 @@
       "name": "KhatamDao"
      },
      {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.LocationDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "LocationDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.PrayerDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "PrayerDao"
+     },
+     {
       "id": "com.arshadshah.nimaz.data.local.database.dao.QuranDao",
       "kind": "room",
       "module": ":core:database",
@@ -6904,6 +7016,12 @@
       "name": "KhatamRepositoryImpl"
      },
      {
+      "id": "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "PrayerRepositoryImpl"
+     },
+     {
       "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
       "kind": "impl",
       "module": ":core:data",
@@ -6928,6 +7046,12 @@
       "name": "PrayerAlarmScheduler"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerRepository"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
       "kind": "port",
       "module": ":core:domain",
@@ -6944,6 +7068,18 @@
       "kind": "port",
       "module": ":core:domain",
       "name": "KhatamReminderSettings"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
+      "kind": "impl",
+      "module": ":core:domain",
+      "name": "SystemTodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TodayProvider"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
@@ -7231,24 +7367,24 @@
    {
     "edges": [
      [
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
-     ],
-     [
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource"
-     ],
-     [
-      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader"
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranAudioManager",
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
      ],
      [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
+     ],
+     [
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
      ],
      [
       "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
@@ -7337,16 +7473,10 @@
       "name": "PreferencesDataStore"
      },
      {
-      "id": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "kind": "port",
-      "module": ":app",
-      "name": "AyahAudioDownloader"
-     },
-     {
-      "id": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
       "kind": "impl",
       "module": ":app",
-      "name": "HttpAyahAudioDownloader"
+      "name": "CachedRecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
@@ -7365,6 +7495,12 @@
       "kind": "impl",
       "module": ":app",
       "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
@@ -8573,7 +8709,7 @@
     "edges": [
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
@@ -8646,6 +8782,10 @@
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
       "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
@@ -8881,15 +9021,11 @@
     "edges": [
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
-     ],
-     [
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
      ],
      [
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
@@ -8897,15 +9033,19 @@
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranAudioManager",
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader"
+      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranAudioManager",
-      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
      ],
      [
       "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
@@ -9021,6 +9161,10 @@
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
@@ -9102,16 +9246,10 @@
       "name": "AdhanAudioManager"
      },
      {
-      "id": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "kind": "port",
-      "module": ":app",
-      "name": "AyahAudioDownloader"
-     },
-     {
-      "id": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
       "kind": "impl",
       "module": ":app",
-      "name": "HttpAyahAudioDownloader"
+      "name": "CachedRecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
@@ -9130,6 +9268,12 @@
       "kind": "impl",
       "module": ":app",
       "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.LocationDao",
@@ -9349,11 +9493,31 @@
     "edges": [
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
-      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler",
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.LocationDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.PrayerDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.repository.SettingsRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
      ],
      [
       "com.arshadshah.nimaz.data.sync.SyncDataExporter",
@@ -9504,12 +9668,24 @@
       "com.arshadshah.nimaz.core.util.PrayerNotificationScheduler"
      ],
      [
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl"
+     ],
+     [
       "com.arshadshah.nimaz.domain.repository.SettingsRepository",
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
+      "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
+     ],
+     [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
       "com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
+      "com.arshadshah.nimaz.domain.repository.PrayerRepository"
      ],
      [
       "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
@@ -9674,6 +9850,12 @@
       "name": "TasbihSessionDao"
      },
      {
+      "id": "com.arshadshah.nimaz.data.repository.PrayerRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "PrayerRepositoryImpl"
+     },
+     {
       "id": "com.arshadshah.nimaz.data.sync.NearbyConnectionsManager",
       "kind": "network",
       "module": ":core:data",
@@ -9710,10 +9892,28 @@
       "name": "PrayerAlarmScheduler"
      },
      {
+      "id": "com.arshadshah.nimaz.domain.repository.PrayerRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "PrayerRepository"
+     },
+     {
       "id": "com.arshadshah.nimaz.domain.repository.SettingsRepository",
       "kind": "port",
       "module": ":core:domain",
       "name": "SettingsRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
+      "kind": "impl",
+      "module": ":core:domain",
+      "name": "SystemTodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TodayProvider"
      },
      {
       "id": "com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase",
@@ -10489,8 +10689,8 @@
    },
    "dir": "app",
    "kind": "app",
-   "ktFiles": 32,
-   "lines": 6839,
+   "ktFiles": 33,
+   "lines": 6815,
    "manifest": {
     "components": 8,
     "present": true
@@ -10538,7 +10738,7 @@
    "dir": "core/common",
    "kind": "core",
    "ktFiles": 18,
-   "lines": 2152,
+   "lines": 2216,
    "manifest": {
     "components": 0,
     "present": true
@@ -10559,7 +10759,7 @@
    "dir": "core/data",
    "kind": "core",
    "ktFiles": 46,
-   "lines": 8570,
+   "lines": 8571,
    "manifest": {
     "components": 0,
     "present": true
@@ -10581,8 +10781,8 @@
    },
    "dir": "core/database",
    "kind": "core",
-   "ktFiles": 47,
-   "lines": 6550,
+   "ktFiles": 48,
+   "lines": 6659,
    "manifest": {
     "components": 0,
     "present": false
@@ -10626,8 +10826,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 140,
-   "lines": 13368,
+   "ktFiles": 141,
+   "lines": 13459,
    "manifest": {
     "components": 0,
     "present": false
@@ -10694,7 +10894,7 @@
    "dir": "core/ui",
    "kind": "core",
    "ktFiles": 161,
-   "lines": 32731,
+   "lines": 32752,
    "manifest": {
     "components": 0,
     "present": false
@@ -10759,7 +10959,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 74,
-   "lines": 11004,
+   "lines": 11022,
    "manifest": {
     "components": 0,
     "present": false
@@ -10823,7 +11023,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 28,
-   "lines": 5606,
+   "lines": 5646,
    "manifest": {
     "components": 0,
     "present": false
@@ -10843,8 +11043,8 @@
    },
    "dir": "feature/quran",
    "kind": "feature",
-   "ktFiles": 85,
-   "lines": 23897,
+   "ktFiles": 86,
+   "lines": 24258,
    "manifest": {
     "components": 0,
     "present": false
@@ -10867,7 +11067,7 @@
    "dir": "feature/search",
    "kind": "feature",
    "ktFiles": 9,
-   "lines": 2371,
+   "lines": 2412,
    "manifest": {
     "components": 0,
     "present": false
@@ -10888,7 +11088,7 @@
    "dir": "feature/settings",
    "kind": "feature",
    "ktFiles": 43,
-   "lines": 13274,
+   "lines": 13280,
    "manifest": {
     "components": 0,
     "present": false
@@ -10931,7 +11131,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10216,
+   "lines": 10250,
    "manifest": {
     "components": 0,
     "present": false
@@ -10951,8 +11151,8 @@
    },
    "dir": "feature/widget",
    "kind": "feature",
-   "ktFiles": 39,
-   "lines": 3750,
+   "ktFiles": 38,
+   "lines": 3783,
    "manifest": {
     "components": 7,
     "present": true

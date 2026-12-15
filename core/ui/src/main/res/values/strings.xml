@@ -1860,6 +1860,8 @@
     <string name="cd_mark_page_unread">Mark page as unread</string>
     <string name="cd_page_unread">Page not read</string>
     <string name="quran_page_marked_unread">Page marked as unread</string>
+    <string name="quran_audio_verse_skipped">Couldn\'t load verse %1$d. Skipped to the next one.</string>
+    <string name="quran_audio_verse_failed">Couldn\'t load verse %1$d. Check your connection, then press play to try again.</string>
     <string name="picker_no_matches">No matches</string>
     <plurals name="qaida_a11y_stars_format"><item quantity="one">%1$d of %2$d star</item><item quantity="other">%1$d of %2$d stars</item></plurals>
     <string name="qaida_a11y_letter_format">Letter %1$s</string>
@@ -1909,6 +1911,10 @@
     <string name="cd_collapse">Collapse</string>
     <string name="cd_expand">Expand</string>
     <string name="monthly_fast_length_format">%1$s fast</string>
+    <!-- A collapsed day in the monthly timetable: the first and last prayer of the day, "Fajr 6:14 AM · Isha 6:02 PM". Name, time, name, time. -->
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <!-- Today's row in the monthly timetable: the next prayer and its time, "Maghrib 4:07 PM next". -->
+    <string name="monthly_day_next_prayer_format">%1$s %2$s next</string>
     <string name="location_detecting_location">Detecting location…</string>
     <string name="location_use_current_location">Use current location</string>
     <string name="version_unknown">Unknown</string>

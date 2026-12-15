@@ -788,7 +788,9 @@ class QuranViewModel @Inject constructor(
                             bm.note?.takeIf { it.isNotBlank() }?.let { bm.ayahId to it }
                         }
                         .toMap()
-                    _readerState.update { it.copy(ayahNotes = notes) }
+                    // And every marked verse, for the Mushaf pages' markers (#718).
+                    val marked = bookmarks.mapTo(HashSet()) { it.ayahId }
+                    _readerState.update { it.copy(ayahNotes = notes, bookmarkedAyahIds = marked) }
                 }
         }
     }
@@ -1070,7 +1072,18 @@ class QuranViewModel @Inject constructor(
             val updatedAyahs = state.ayahs.map { a ->
                 if (a.id == ayahId) a.copy(isBookmarked = !a.isBookmarked) else a
             }
-            state.copy(surahWithAyahs = updatedSurah, ayahs = updatedAyahs)
+            // The Mushaf pages read this set rather than the ayah copies above, so it flips too;
+            // the bookmark stream then confirms it once the write lands.
+            val marked = if (ayahId in state.bookmarkedAyahIds) {
+                state.bookmarkedAyahIds - ayahId
+            } else {
+                state.bookmarkedAyahIds + ayahId
+            }
+            state.copy(
+                surahWithAyahs = updatedSurah,
+                ayahs = updatedAyahs,
+                bookmarkedAyahIds = marked,
+            )
         }
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "toggle_bookmark") {
             quranUseCases.toggleBookmark(ayahId, surahNumber, ayahNumber)

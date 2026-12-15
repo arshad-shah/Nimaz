@@ -19,6 +19,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaCalibra
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaCompassWidget
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaFactsRow
 import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaInstructionRow
+import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaLocationLine
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.currentWindowSizeClass
 import com.arshadshah.nimaz.presentation.theme.isCompact
@@ -26,8 +27,9 @@ import com.arshadshah.nimaz.presentation.theme.isCompact
 /**
  * The themed compass view: the rotating [QiblaCompassWidget], [QiblaInstructionRow],
  * [QiblaFactsRow], and [QiblaCalibrationBanner]. Responsive — a single column on
- * phones, a compass-left / info-right split on tablets. The location lives in the
- * top bar, so it is not repeated here.
+ * phones, a compass-left / info-right split on tablets. The location and compass accuracy
+ * ([QiblaLocationLine]) sit under the turn instruction; they were the top bar's subtitle until
+ * the tabs moved to one glass-pill header (#783).
  */
 @Composable
 fun CompassQiblaView(
@@ -40,6 +42,7 @@ fun CompassQiblaView(
     hasQiblaInfo: Boolean,
     onCalibrate: () -> Unit,
     modifier: Modifier = Modifier,
+    locationName: String? = null,
 ) {
     val needsCalibration = accuracy == CompassAccuracy.UNRELIABLE || accuracy == CompassAccuracy.LOW
     val compact = currentWindowSizeClass().isCompact
@@ -61,6 +64,8 @@ fun CompassQiblaView(
                     isCompassReady = isCompassReady,
                 )
             }
+            Spacer(Modifier.height(4.dp))
+            QiblaLocationLine(locationName = locationName, accuracy = accuracy)
 
             Spacer(Modifier.height(8.dp))
 
@@ -129,6 +134,9 @@ fun CompassQiblaView(
                         currentAzimuth = animatedAzimuth,
                         isCompassReady = isCompassReady,
                     )
+                }
+                QiblaLocationLine(locationName = locationName, accuracy = accuracy)
+                if (hasQiblaInfo) {
                     QiblaFactsRow(
                         qiblaBearing = qiblaBearing,
                         currentAzimuth = animatedAzimuth,
@@ -157,6 +165,7 @@ private fun CompassQiblaViewPhonePreview() {
             rotationToQibla = 12f,
             isCompassReady = true,
             accuracy = CompassAccuracy.HIGH,
+            locationName = "County Dublin",
             hasQiblaInfo = true,
             onCalibrate = {}
         )

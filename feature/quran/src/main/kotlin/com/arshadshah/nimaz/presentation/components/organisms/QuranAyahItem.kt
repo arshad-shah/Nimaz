@@ -23,10 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,6 +48,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.toSize
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
+import com.arshadshah.nimaz.presentation.components.molecules.AyahSavedMarks
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -74,7 +73,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.QuranVerseText
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
@@ -231,10 +229,12 @@ internal fun AyahItem(
                     // on the row to say you had — so a reader scrolling back could not find their
                     // own marks without opening every verse. Not buttons: 14dp glyphs, tapped
                     // through to the same sheet as the rest of the row.
-                    SavedMarks(
-                        isBookmarked = ayah.isBookmarked,
-                        isFavourite = isFavorite,
-                        hasNote = hasNote,
+                    AyahSavedMarks(
+                        AyahMarkers(
+                            isBookmarked = ayah.isBookmarked,
+                            isFavourite = isFavorite,
+                            hasNote = hasNote,
+                        )
                     )
                     if (isKhatamMode) {
                         NimazIconButton(
@@ -443,53 +443,6 @@ internal fun AyahItem(
  * hizb quarter, a verse opening a rukūʿ, and khatam (read-tracking) mode. Rendered
  * for both themes below.
  */
-/**
- * Bookmark, heart, note — whichever of them apply, in the colours the ayah sheet uses.
- *
- * Glyphs rather than the filled circles the sheet draws: this sits beside a verse number in a
- * reading column, and three more tinted circles per row is the permanent action pill coming
- * back by another route.
- */
-@Composable
-private fun SavedMarks(
-    isBookmarked: Boolean,
-    isFavourite: Boolean,
-    hasNote: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    if (!isBookmarked && !isFavourite && !hasNote) return
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isBookmarked) {
-            NimazIcon(
-                imageVector = Icons.Filled.Bookmark,
-                contentDescription = stringResource(R.string.ayah_action_bookmark),
-                tint = NimazColors.QuranColors.BookmarkPrimary,
-                iconSize = 14.dp,
-            )
-        }
-        if (isFavourite) {
-            NimazIcon(
-                imageVector = Icons.Filled.Favorite,
-                contentDescription = stringResource(R.string.ayah_action_favourite),
-                tint = NimazPalette.Red500,
-                iconSize = 14.dp,
-            )
-        }
-        if (hasNote) {
-            NimazIcon(
-                imageVector = Icons.Filled.EditNote,
-                contentDescription = stringResource(R.string.ayah_action_note),
-                tint = NimazPalette.Violet500,
-                iconSize = 14.dp,
-            )
-        }
-    }
-}
-
 @Composable
 private fun AyahItemShowcase() {
     val baseArabic =

@@ -8,6 +8,7 @@ sealed interface TasbihEvent {
     /**
      * Start counting a preset known only by id — `Route.TasbihCounter(presetId)`, reached from an
      * announcement (`tasbih/counter/{presetId}`). An id with no preset leaves the counter as it is.
+     * Applied once per id per entry: re-sending it on Back or rotation is ignored (#719).
      */
     data class OpenPreset(val presetId: Long) : TasbihEvent
     data class SetTargetCount(val count: Int) : TasbihEvent

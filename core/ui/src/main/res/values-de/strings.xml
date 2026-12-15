@@ -1453,6 +1453,8 @@
     <string name="cd_mark_page_unread">Seite als ungelesen markieren</string>
     <string name="cd_page_unread">Seite nicht gelesen</string>
     <string name="quran_page_marked_unread">Seite als ungelesen markiert</string>
+    <string name="quran_audio_verse_skipped">Vers %1$d konnte nicht geladen werden. Weiter mit dem nächsten.</string>
+    <string name="quran_audio_verse_failed">Vers %1$d konnte nicht geladen werden. Prüfe deine Verbindung und tippe auf Wiedergabe, um es erneut zu versuchen.</string>
     <string name="cd_collapse">Einklappen</string>
     <string name="cd_expand">Ausklappen</string>
     <string name="picker_no_matches">Keine Treffer</string>
@@ -1506,6 +1508,8 @@
     <string name="fasting_event_mid_shaban_name">Mitte Sha\'ban</string>
     <string name="fasting_event_mid_shaban_description">15. Sha\'ban – empfohlenes Fasten</string>
     <string name="monthly_fast_length_format">%1$s-Fasten</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Als Nächstes: %1$s %2$s</string>
     <string name="location_detecting_location">Standort wird erkannt…</string>
     <string name="location_use_current_location">Aktuellen Standort verwenden</string>
     <string name="version_unknown">Unbekannt</string>

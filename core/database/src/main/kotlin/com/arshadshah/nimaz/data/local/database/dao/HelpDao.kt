@@ -32,8 +32,21 @@ interface HelpDao {
     @Query("SELECT * FROM help_string WHERE owner_type = :ownerType AND owner_id IN (:ownerIds)")
     fun getStringsFor(ownerType: String, ownerIds: List<String>): Flow<List<HelpStringEntity>>
 
-    // Search: match localized text in the requested language; caller adds EN fallback rows.
-    @Query("SELECT * FROM help_string WHERE lang_code = :lang AND value LIKE '%' || :query || '%'")
-    fun searchStrings(lang: String, query: String): Flow<List<HelpStringEntity>>
+    /**
+     * Search: match localized text in the requested language; caller adds EN fallback rows.
+     *
+     * [query] is what the person typed, matched as a literal substring. It goes through
+     * [escapeLike] first because `%` and `_` are `LIKE` wildcards: unescaped, `100%` matched every
+     * string holding `100` (#734, `HelpDaoTest`).
+     */
+    fun searchStrings(lang: String, query: String): Flow<List<HelpStringEntity>> =
+        searchStringsLike(lang, escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchStrings] instead. */
+    @Query(
+        "SELECT * FROM help_string WHERE lang_code = :lang " +
+            "AND value LIKE '%' || :pattern || '%' ESCAPE '\\'"
+    )
+    fun searchStringsLike(lang: String, pattern: String): Flow<List<HelpStringEntity>>
 
 }

@@ -232,6 +232,32 @@ class QuranViewModelAnnotationTest {
     // ---- Bookmarks ----
 
     @Test
+    fun `the reader's bookmarked verses follow the bookmark stream`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertThat(vm.readerState.value.bookmarkedAyahIds).isEmpty()
+
+        // A bookmark added anywhere — the list, the popup, the bookmarks screen — lands here.
+        bookmarks.value = listOf(bookmark(2141, note = null))
+        advanceUntilIdle()
+        assertThat(vm.readerState.value.bookmarkedAyahIds).containsExactly(2141)
+
+        bookmarks.value = emptyList()
+        advanceUntilIdle()
+        assertThat(vm.readerState.value.bookmarkedAyahIds).isEmpty()
+    }
+
+    @Test
+    fun `toggling a bookmark marks the verse for the Mushaf page before the write lands`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(QuranEvent.ToggleBookmark(2141, 18, 2))
+
+        assertThat(vm.readerState.value.bookmarkedAyahIds).containsExactly(2141)
+    }
+
+    @Test
     fun `toggling a bookmark flips both copies of the verse before the write lands`() = runTest {
         val vm = viewModel()
         vm.onEvent(QuranEvent.LoadSurah(18))

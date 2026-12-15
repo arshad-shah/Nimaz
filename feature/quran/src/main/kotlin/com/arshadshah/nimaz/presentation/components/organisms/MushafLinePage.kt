@@ -23,6 +23,7 @@ import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.MushafLineType
 import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTooltip
 import com.arshadshah.nimaz.presentation.components.molecules.MushafDivisionMarks
 import com.arshadshah.nimaz.presentation.components.molecules.MushafLineLayout
@@ -71,6 +72,13 @@ fun MushafLinePage(
     onTafseerClick: (Ayah) -> Unit = {},
     /** The popup's More: open the full verse sheet for this verse. */
     onMoreClick: (Ayah) -> Unit = {},
+    /**
+     * The reader's marks by ayah id, drawn beside each verse's end marker (#718), and the
+     * popup's bookmark state. `null` when the host tracks none: no marks, and the popup falls
+     * back to the [Ayah]'s own flag — which is stamped when the page is fetched, so a host that
+     * can toggle bookmarks should pass this.
+     */
+    ayahMarkers: Map<Int, AyahMarkers>? = null,
 ) {
     // The popup and its actions — shared with MushafPage, which draws a different page and means
     // the same thing by a tap.
@@ -160,6 +168,7 @@ fun MushafLinePage(
                     followHighlight = followHighlight,
                     selectedAyahId = actions.tooltipAyah?.id,
                     divisionMarks = { divisionMarks[it] ?: MushafDivisionMarks.NONE },
+                    ayahMarkers = ayahMarkers.orEmpty(),
                     onAyahClick = { ayahId, tap ->
                         resolveAyah(ayahId)?.let { ayah -> page.show(ayah, tap) }
                     },
@@ -174,6 +183,7 @@ fun MushafLinePage(
             onShareClick = onShareClick,
             onTafseerClick = onTafseerClick,
             onMoreClick = onMoreClick,
+            isBookmarked = { ayah -> ayahMarkers.isBookmarked(ayah) },
         )
     }
 }

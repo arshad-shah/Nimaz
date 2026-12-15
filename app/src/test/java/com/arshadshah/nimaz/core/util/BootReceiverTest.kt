@@ -868,22 +868,15 @@ class BootReceiverTest {
             every { worshipReminderOffset(any(), any()) } returns MutableStateFlow(0)
             every { worshipReminderMode(any(), any()) } returns MutableStateFlow("after_isha")
         }
-        val realScheduler = PrayerNotificationScheduler(
-            context,
-            com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator(),
-            settings,
-        ) { clock }
+        val prayers = com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository()
+        val realScheduler = PrayerNotificationScheduler(context, prayers, settings) { clock }
         kotlinx.coroutines.runBlocking {
             realScheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5074,
-                longitude = -0.1278,
+                // London on MWL/Standard, no adjustments — the fake's default snapshot.
+                calculationSettings = com.arshadshah.nimaz.domain.usecase.prayerCalculationSettings(),
                 notificationsEnabled = true,
                 enabledPrayers = null,
                 preReminders = emptyMap(),
-                calculationMethod = com.arshadshah.nimaz.domain.model.CalculationMethod.MUSLIM_WORLD_LEAGUE,
-                asrCalculation = com.arshadshah.nimaz.domain.model.AsrCalculation.STANDARD,
-                highLatitudeRule = null,
-                adjustments = emptyMap(),
                 fridayReminderEnabled = false,
                 fridayReminderMinutes = 30,
             )

@@ -1430,6 +1430,8 @@
     <string name="cd_mark_page_unread">Tanda halaman sebagai belum dibaca</string>
     <string name="cd_page_unread">Halaman belum dibaca</string>
     <string name="quran_page_marked_unread">Halaman ditanda belum dibaca</string>
+    <string name="quran_audio_verse_skipped">Ayat %1$d tidak dapat dimuatkan. Beralih ke ayat seterusnya.</string>
+    <string name="quran_audio_verse_failed">Ayat %1$d tidak dapat dimuatkan. Semak sambungan anda, kemudian tekan main untuk cuba lagi.</string>
     <string name="cd_collapse">Kuncupkan</string>
     <string name="cd_expand">Kembangkan</string>
     <string name="picker_no_matches">Tiada padanan</string>
@@ -1479,6 +1481,8 @@
     <string name="fasting_event_mid_shaban_name">Nisfu Sya\'ban</string>
     <string name="fasting_event_mid_shaban_description">15 Sya\'ban - puasa yang digalakkan</string>
     <string name="monthly_fast_length_format">puasa %1$s</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Seterusnya: %1$s %2$s</string>
     <string name="location_detecting_location">Mengesan Lokasi…</string>
     <string name="location_use_current_location">Guna Lokasi Semasa</string>
     <string name="version_unknown">Tidak diketahui</string>

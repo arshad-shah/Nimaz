@@ -72,7 +72,7 @@ class NextPrayerWidgetDataSource @Inject constructor(
         // it by wall clock, so entries that have already passed simply never get picked.
         val schedule = todaysPrayers + tomorrowsFirst
 
-        val next = schedule.firstOrNull { it.epochMillis > now.toEpochMilliseconds() }
+        val next = schedule.getOrNull(schedule.nextIndexAt(now.toEpochMilliseconds()))
             ?: return NextPrayerData(
                 // Nothing computable — a bad location, say. Name the prayer anyway rather than
                 // rendering an empty widget: "Fajr —" reads as "not known yet", an empty box

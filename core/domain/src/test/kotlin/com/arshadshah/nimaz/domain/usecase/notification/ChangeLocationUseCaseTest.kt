@@ -4,6 +4,8 @@ import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.settings.LocationSettings
+import com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository
+import com.arshadshah.nimaz.domain.usecase.prayerCalculationSettings
 import io.mockk.every
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -21,11 +23,17 @@ import org.junit.Test
  *
  * The location and the alarm settings are one DataStore behind two interfaces, so the fake
  * settings here share one [MutableStateFlow]: a write through [LocationSettings] is what the
- * reschedule reads back through [SettingsRepository], exactly as on a device.
+ * reschedule reads back through [SettingsRepository], exactly as on a device. The prayer
+ * repository's resolved settings — what the reschedule computes alarms from since #717 — are
+ * updated by the same write, as `observeCalculationSettings` re-emits on a device.
  */
 class ChangeLocationUseCaseTest {
 
     private val stored = MutableStateFlow(prefs(latitude = 51.5074, longitude = -0.1278, name = "London"))
+
+    private val prayers = FakePrayerTimetableRepository(
+        prayerCalculationSettings(latitude = 51.5074, longitude = -0.1278, name = "London"),
+    )
 
     private val locationSettings = object : LocationSettings {
         override val latitude: Flow<Double> = stored.map { it.latitude }
@@ -34,6 +42,7 @@ class ChangeLocationUseCaseTest {
         override val userPreferences: Flow<UserPreferences> = stored
         override suspend fun updateLocation(latitude: Double, longitude: Double, name: String) {
             stored.update { it.copy(latitude = latitude, longitude = longitude, locationName = name) }
+            prayers.setSettings(prayerCalculationSettings(latitude, longitude, name))
         }
     }
 
@@ -63,7 +72,7 @@ class ChangeLocationUseCaseTest {
 
     private val useCase = ChangeLocationUseCase(
         locationSettings,
-        RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined),
+        RescheduleNotificationsUseCase(settings, prayers, scheduler, kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
     @Test
@@ -72,15 +81,12 @@ class ChangeLocationUseCaseTest {
 
         coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 41.0082,
-                longitude = 28.9784,
+                calculationSettings = match {
+                    it.location.latitude == 41.0082 && it.location.longitude == 28.9784
+                },
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )
@@ -88,15 +94,10 @@ class ChangeLocationUseCaseTest {
         // And nothing for London.
         coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5074,
-                longitude = any(),
+                calculationSettings = match { it.location.latitude == 51.5074 },
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )

@@ -7,7 +7,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
+import com.arshadshah.nimaz.domain.model.resolveLocation
+import com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
@@ -56,6 +59,10 @@ class PrayerNotificationSchedulerTest {
     // A real calculator, not a stub: a stub returning invented instants would let a wrong-day
     // or wrong-order bug straight through, and this is the one place the two meet.
     private val calculator = PrayerTimeCalculator()
+
+    // What the scheduler computes through since #717 — the repository Home and the widgets use.
+    // Real astronomy behind it; the settings it is handed are the ones each test passes.
+    private val prayers = FakePrayerTimetableRepository()
 
     // A fixed "now", not the wall clock. Every alarm the scheduler arms is "the next one after
     // now", so against the real clock this class tested a different scheduler depending on the
@@ -119,7 +126,7 @@ class PrayerNotificationSchedulerTest {
     }
 
     private fun scheduler() =
-        PrayerNotificationScheduler(context, calculator, settings) { clock }
+        PrayerNotificationScheduler(context, prayers, settings) { clock }
 
     private fun schedule(
         latitude: Double = LONDON_LAT,
@@ -131,21 +138,34 @@ class PrayerNotificationSchedulerTest {
         fridayReminderMinutes: Int = 30,
         target: PrayerNotificationScheduler = scheduler(),
         highLatitudeRule: HighLatitudeRule? = null,
+        adjustments: Map<PrayerType, Int> = emptyMap(),
     ) = kotlinx.coroutines.runBlocking {
         target.scheduleTodaysPrayerNotifications(
-        latitude = latitude,
-        longitude = longitude,
-        notificationsEnabled = notificationsEnabled,
-        enabledPrayers = enabledPrayers,
-        preReminders = preReminders,
+            calculationSettings = calculationSettings(latitude, longitude, highLatitudeRule, adjustments),
+            notificationsEnabled = notificationsEnabled,
+            enabledPrayers = enabledPrayers,
+            preReminders = preReminders,
+            fridayReminderEnabled = fridayReminderEnabled,
+            fridayReminderMinutes = fridayReminderMinutes,
+        )
+    }
+
+    /**
+     * Settings as `observeCalculationSettings()` resolves them: an unset (0, 0) becomes the
+     * flagged fallback city, which is how "no location" reaches the scheduler now.
+     */
+    private fun calculationSettings(
+        latitude: Double = LONDON_LAT,
+        longitude: Double = LONDON_LON,
+        highLatitudeRule: HighLatitudeRule? = null,
+        adjustments: Map<PrayerType, Int> = emptyMap(),
+    ) = PrayerCalculationSettings(
+        location = resolveLocation(latitude, longitude, "London"),
         calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
         asrCalculation = AsrCalculation.STANDARD,
         highLatitudeRule = highLatitudeRule,
-        adjustments = emptyMap(),
-        fridayReminderEnabled = fridayReminderEnabled,
-        fridayReminderMinutes = fridayReminderMinutes,
-        )
-    }
+        adjustments = adjustments,
+    )
 
     private fun scheduledAlarms() = shadowOf(alarmManager).scheduledAlarms
 
@@ -321,7 +341,7 @@ class PrayerNotificationSchedulerTest {
     @Test
     fun `with exact alarms denied, scheduling falls back to inexact alarms instead of stopping`() {
         val (deniedContext, inexact) = exactAlarmsDenied()
-        val target = PrayerNotificationScheduler(deniedContext, calculator, settings) { clock }
+        val target = PrayerNotificationScheduler(deniedContext, prayers, settings) { clock }
 
         // Before: the first setExactAndAllowWhileIdle threw, and nothing after it was armed —
         // not the other prayers, and not the midnight re-arm that keeps the chain alive.
@@ -389,6 +409,60 @@ class PrayerNotificationSchedulerTest {
         assertThat(expected).hasSize(5)
         assertThat(scheduledTriggers().map { it.withSecond(0).withNano(0) })
             .containsAtLeastElementsIn(expected)
+    }
+
+    /**
+     * #717: the alarms and the timetable are one computation. Every adjusted prayer's alarm
+     * lands on the instant `getDaySchedule` — what Home and the widgets show — gives it, to the
+     * millisecond, so the adhan cannot fire at a different minute from the one on screen.
+     */
+    @Test
+    fun `each prayer alarm fires at the adjusted time the timetable shows`() {
+        val adjustments = mapOf(
+            PrayerType.FAJR to 7,
+            PrayerType.DHUHR to -3,
+            PrayerType.ASR to 11,
+            PrayerType.MAGHRIB to 4,
+            PrayerType.ISHA to 9,
+        )
+        schedule(adjustments = adjustments)
+
+        val shown = prayers.getDaySchedule(
+            LocalDate.now(clock),
+            calculationSettings(adjustments = adjustments),
+        ).filter { it.type != PrayerType.SUNRISE }.map { it.time.toEpochMilliseconds() }
+        assertThat(shown).hasSize(5)
+        assertThat(scheduledAlarms().map { it.triggerAtTime }).containsAtLeastElementsIn(shown)
+    }
+
+    /**
+     * #717: the Tahajjud reminder is timed from the night between the **adjusted** Maghrib and
+     * the **adjusted** next Fajr. The scheduler used to ask the calculator for the night window
+     * without the adjustments, so a reader who moved both by half an hour saw the moved times
+     * on Home while the Tahajjud alarm still described the astronomical night.
+     */
+    @Test
+    fun `the Tahajjud reminder is timed from the adjusted night`() {
+        worshipEnabled.getValue(WorshipReminderType.TAHAJJUD.key).value = true
+        val adjustments = mapOf(PrayerType.MAGHRIB to 30, PrayerType.FAJR to 30)
+
+        schedule(adjustments = adjustments)
+
+        val eventAt = scheduledAlarms()
+            .map { shadowOf(it.operation).savedIntent }
+            .single { it.action == PrayerNotificationScheduler.ACTION_WORSHIP_REMINDER }
+            .getStringExtra(PrayerNotificationScheduler.EXTRA_WORSHIP_EVENT_TIME)
+            .let(LocalDateTime::parse)
+        fun lastThird(settings: PrayerCalculationSettings, night: LocalDate) =
+            prayers.getSunnahNightTimes(night, settings).lastThirdOfTheNight.let {
+                java.time.Instant.ofEpochMilli(it.toEpochMilliseconds())
+                    .atZone(ZoneId.systemDefault()).toLocalDateTime()
+            }
+        val today = LocalDate.now(clock)
+        val nights = listOf(today.minusDays(1), today)
+
+        assertThat(eventAt).isIn(nights.map { lastThird(calculationSettings(adjustments = adjustments), it) })
+        assertThat(eventAt).isNotIn(nights.map { lastThird(calculationSettings(), it) })
     }
 
     @Test
@@ -756,7 +830,7 @@ class PrayerNotificationSchedulerTest {
             LocalDate.of(2026, 6, 21).atTime(0, 1).atZone(london).toInstant(),
             london,
         )
-        val target = PrayerNotificationScheduler(context, calculator, settings) { justAfterMidnight }
+        val target = PrayerNotificationScheduler(context, prayers, settings) { justAfterMidnight }
         schedule(
             target = target,
             enabledPrayers = setOf(PrayerType.ISHA),

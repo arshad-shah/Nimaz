@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,6 +94,12 @@ fun EventCard(
     onClickLabel: String? = null,
     onDismiss: (() -> Unit)? = null,
     fillHeight: Boolean = false,
+    /**
+     * Drawn over the icon well, in the well's own coordinates — so it follows the well to the
+     * other end in RTL and moves with any change to the card's padding. The worship card's
+     * progress arc is the one user; it used to guess the well's position from outside (#806).
+     */
+    iconDecoration: (DrawScope.() -> Unit)? = null,
 ) {
     // Relabel the click action Material's Card(onClick) already installs, so screen readers
     // announce the destination instead of just "button". Applied only when both are present.
@@ -127,6 +135,14 @@ fun EventCard(
                     ) {
                         NimazIcon(
                             imageVector = icon,
+                            modifier = if (iconDecoration != null) {
+                                Modifier.drawWithContent {
+                                    drawContent()
+                                    iconDecoration()
+                                }
+                            } else {
+                                Modifier
+                            },
                             contentDescription = null,
                             type = NimazIconType.CONTAINED,
                             containerShape = NimazIconContainerShape.ROUNDED_SQUARE,

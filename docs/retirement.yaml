@@ -225,6 +225,52 @@ entries:
       app/src (true) or docs — docs/superpowers/ and docs/nimaz-pro-*.md still mention it, but
       those are historical design records and are meant to.
 
+  - id: tasbih-default-seeder
+    status: pending
+    summary: >
+      Delete TasbihRepository.seedMissingDefaults / initializeDefaultPresets, their use cases, the
+      TasbihViewModel seed step and the tasbih_preset_seed_version preference, so nothing is
+      written to the content database at runtime (arshad-shah/Nimaz#710).
+    retire_when:
+      min_prod_version_code: 512
+      because: >
+        The seeder inserts DefaultTasbihPresets the artifact lacks into tasbih_presets in the
+        content database, by name, with fresh autoincrement ids. ContentArtifactInstaller replaces
+        that database on every content release and the per-install seed flag stops it running
+        again, so the rows vanish and the sessions and favourites keyed on their ids are
+        orphaned. It cannot simply go: the artifact pinned at 511 (data-v13) lacks seven of the
+        defaults, and deleting the seeder would take those adhkar from every install. The real
+        gate is content-side, not a version: the first release whose data.lock.json pins an
+        artifact carrying them. Retire in that same release, as content-patch-seeder was — the
+        replace delivers the artifact's rows to every upgrader, so there is nothing to overlap.
+        512 is only the floor (the first build after this entry); see held_because.
+    blocked_by: []
+    steps:
+      - Confirm the pinned artifact carries every DefaultTasbihPresets.addedDefaults dhikr
+        (TasbihDefaultsMatchShippedDbTest fails with an empty "seeded" list when it does).
+      - Delete seedMissingDefaults and initializeDefaultPresets from TasbihRepository and
+        TasbihRepositoryImpl, SeedMissingDefaultsUseCase and its UseCaseModule wiring, and the
+        seed step plus LATEST_PRESET_SEED_VERSION in TasbihViewModel.
+      - Delete DefaultTasbihPresets' seeding role (and the object, if nothing else reads it), and
+        the tests that pin it, TasbihDefaultsMatchShippedDbTest included.
+      - Retire the tasbih_preset_seed_version key (PreferencesDataStore, PreferenceCodec,
+        preference-keys.golden, with a retired-preference-keys.txt entry).
+    verify:
+      - ./gradlew :app:compileDebugKotlin
+      - ./gradlew :core:data:testDebugUnitTest :feature:tracker:testDebugUnitTest :core:datastore:check
+      - test -z "$(grep -rn 'seedMissingDefaults' core feature app/src/main)"
+    held_because: >
+      Not actionable on a version number alone. data-v13 ships ten presets; the seven it lacks
+      are "La ilaha illallahu wahdah", "Asbahna wa asbahal-mulku lillah", "Bismillahilladhi la
+      yadurr", "Radeetu billahi Rabba", "Amsayna wa amsal-mulku lillah", "A'udhu
+      bikalimatillahit-tammat" and "Allahumma bika amsayna" (text, target and category in
+      DefaultTasbihPresets). arshad-shah/nimaz-data must add them to tasbih_presets first, and
+      should give its rows 6-10 a category (they ship NULL, so they appear under no filter).
+      Their ids there will differ from the ones the seeder assigned on each device, so sessions
+      recorded against a seeded preset keep their presetName but lose the link — the same loss
+      every content release already causes today. Do not perform the steps before the artifact
+      carries them.
+
   - id: git-history-purge
     status: pending
     summary: Rewrite git history to drop nimaz-pro-data/ and every .db blob (~576 MB -> ~30 MB).

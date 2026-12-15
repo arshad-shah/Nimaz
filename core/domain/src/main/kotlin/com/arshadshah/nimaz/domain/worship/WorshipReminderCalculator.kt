@@ -159,18 +159,20 @@ class WorshipReminderCalculator {
                 )
 
             // Two modes (#309): after Isha (default) → Isha + offset; or before Fajr → Fajr − offset.
-            // eventAt is the next Fajr either way so the card can show "Fajr in …".
+            // eventAt is the Fajr that ends the night either way, so the card can show "Fajr in …".
+            // After Isha that is the *next* day's Fajr: `t.fajr` is the morning before this day's
+            // Isha, which put the event ~15 h before its trigger — the card read it as passed and
+            // drew nothing, and Home re-resolved every second until Isha (#806). Before Fajr,
+            // `t.fajr` is right: that occurrence is anchored on the morning it leads.
             //
-            // DELIBERATE DEVIATION from patch 02's window table: Witr is left *instantaneous*
-            // (no windowEnd). Its `eventAt` is the same calendar day's Fajr (the morning *before*
-            // that day's Isha) — the pre-existing eventAt/triggerAt inconsistency the brief scopes
-            // OUT of this fix. A night window (isha → nextFajr) laid over that decoupled eventAt
-            // would mark an already-spent morning occurrence "active" all evening, surfacing the
-            // wrong Witr. Windowing Witr correctly requires first fixing its eventAt — tracked as
-            // follow-up. Until then it keeps its pre-window behaviour (a pre-fajr lead-up reminder).
+            // Still instantaneous (no window): whether the card should count down to Fajr, or
+            // open a "now" window from Isha as Taraweeh does, is an open owner decision (#806).
             WorshipReminderType.WITR ->
                 if (witrBeforeFajr) occ(t.fajr.minusMinutes(offsetMinutes.toLong()), t.fajr)
-                else occ(t.isha.plusMinutes(offsetMinutes.toLong()), t.fajr)
+                else occ(
+                    t.isha.plusMinutes(offsetMinutes.toLong()),
+                    nextFajr() ?: t.fajr.plusDays(1),
+                )
 
             WorshipReminderType.SUHOOR -> {
                 if (hijri?.isRamadan != true) return null

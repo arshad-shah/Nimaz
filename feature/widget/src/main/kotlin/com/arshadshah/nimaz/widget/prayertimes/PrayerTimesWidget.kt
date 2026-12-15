@@ -37,11 +37,9 @@ import com.arshadshah.nimaz.widget.core.WidgetError
 import com.arshadshah.nimaz.widget.core.WidgetLoading
 import com.arshadshah.nimaz.widget.core.WidgetPalette
 import com.arshadshah.nimaz.widget.core.WidgetWorkReceiver
-import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.widget.WidgetUpdateScheduler
 import com.arshadshah.nimaz.widget.core.WidgetCard
 import com.arshadshah.nimaz.widget.core.WidgetMessageBox
-import com.arshadshah.nimaz.widget.core.nextPrayerIndex
 import com.arshadshah.nimaz.presentation.foundation.tokens.prayerShortName
 
 class PrayerTimesWidget : GlanceAppWidget() {
@@ -103,16 +101,11 @@ private fun PrayerTimesSuccessContent(
     // its countdown are derived live from the wall clock at render time (the widget redraws
     // every minute), so the highlight never lags behind the refresh worker.
     val context = LocalContext.current
-    val cells = listOf(
-        Triple(PrayerType.FAJR, data.fajrTime, data.fajrEpochMillis),
-        Triple(PrayerType.DHUHR, data.dhuhrTime, data.dhuhrEpochMillis),
-        Triple(PrayerType.ASR, data.asrTime, data.asrEpochMillis),
-        Triple(PrayerType.MAGHRIB, data.maghribTime, data.maghribEpochMillis),
-        Triple(PrayerType.ISHA, data.ishaTime, data.ishaEpochMillis),
-    ).map { (type, time, epoch) ->
+    val times = listOf(data.fajrTime, data.dhuhrTime, data.asrTime, data.maghribTime, data.ishaTime)
+    val cells = data.prayerInstants().zip(times) { (type, epoch), time ->
         Triple(context.prayerShortName(type.displayName), time, epoch)
     }
-    val nextIndex = nextPrayerIndex(cells.map { it.third }, System.currentTimeMillis())
+    val nextIndex = data.nextPrayerIndex(System.currentTimeMillis())
 
     val nextCell = cells.getOrNull(nextIndex)
     val liveCountdown = nextCell?.third

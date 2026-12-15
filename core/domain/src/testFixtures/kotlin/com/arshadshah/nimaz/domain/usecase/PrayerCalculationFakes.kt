@@ -87,6 +87,7 @@ class FakePrayerTimetableRepository(
             calculationMethod = settings.calculationMethod,
             asrCalculation = settings.asrCalculation,
             highLatitudeRule = settings.highLatitudeRule,
+            adjustments = settings.adjustments,
         )
         return SunnahNightTimes(sunnah.middleOfTheNight, sunnah.lastThirdOfTheNight)
     }

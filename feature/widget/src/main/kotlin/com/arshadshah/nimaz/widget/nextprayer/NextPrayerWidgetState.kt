@@ -1,7 +1,11 @@
 package com.arshadshah.nimaz.widget.nextprayer
 
-import com.arshadshah.nimaz.widget.core.nextPrayerIndex
+import com.arshadshah.nimaz.core.common.NextPrayerRules
+import com.arshadshah.nimaz.core.common.PrayerSlot
+import com.arshadshah.nimaz.core.common.nextPrayerIndexAt
+import com.arshadshah.nimaz.domain.model.PrayerType
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 sealed interface NextPrayerWidgetState {
@@ -82,7 +86,7 @@ data class NextPrayerData(
  * and named Fajr rather than render an empty widget.
  */
 fun NextPrayerData.nextEntry(nowMillis: Long): NextPrayerEntry {
-    val index = nextPrayerIndex(schedule.map { it.epochMillis }, nowMillis)
+    val index = schedule.nextIndexAt(nowMillis)
     return schedule.getOrNull(index) ?: NextPrayerEntry(
         prayerName = prayerName,
         prayerTime = prayerTime,
@@ -91,3 +95,24 @@ fun NextPrayerData.nextEntry(nowMillis: Long): NextPrayerEntry {
     )
 }
 
+
+/**
+ * The index in this schedule of the prayer the Next Prayer widget names at [nowMillis], or `-1`.
+ *
+ * The app's one "which prayer is next" rule under [NextPrayerRules.NextPrayerWidget]: Sunrise
+ * counts — "Sunrise in 20 min" is what a reader still inside Fajr wants — and after Isha it rolls
+ * to tomorrow's first prayer, which the schedule carries flagged [NextPrayerEntry.isTomorrow].
+ * Used both by the worker, to pick the flat fields, and at render time, so the two cannot apply
+ * different rules.
+ */
+fun List<NextPrayerEntry>.nextIndexAt(nowMillis: Long): Int = nextPrayerIndexAt(
+    map { entry ->
+        PrayerSlot(
+            at = Instant.fromEpochMilliseconds(entry.epochMillis),
+            type = PrayerType.entries.firstOrNull { it.displayName == entry.prayerName },
+            isTomorrow = entry.isTomorrow,
+        )
+    },
+    Instant.fromEpochMilliseconds(nowMillis),
+    NextPrayerRules.NextPrayerWidget,
+)

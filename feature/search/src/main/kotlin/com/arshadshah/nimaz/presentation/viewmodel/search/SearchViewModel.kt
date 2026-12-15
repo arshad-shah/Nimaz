@@ -87,6 +87,16 @@ class SearchViewModel @Inject constructor(
      */
     private var filterChosenForThisScreen = false
 
+    /** The route's scope has been applied for this entry; a re-sent one is ignored (#719). */
+    private var entryFilterApplied = false
+
+    /**
+     * The AI answer whose terms last drove the list. The screen re-sends them whenever its
+     * composition is rebuilt, and re-applying would replace the results for whatever the
+     * reader has typed since with the old answer's (#719).
+     */
+    private var appliedAnswerSeq: Int? = null
+
     init {
         // Best effort: without the stored default the screen simply opens on "All".
         launchBestEffort(telemetry, DOMAIN, "default_scope") {
@@ -109,6 +119,11 @@ class SearchViewModel @Inject constructor(
                 setFilter(event.filter)
             }
 
+            is SearchEvent.ApplyEntryFilter -> if (!entryFilterApplied) {
+                entryFilterApplied = true
+                onEvent(SearchEvent.SetFilter(event.filter))
+            }
+
             is SearchEvent.SelectRecentSearch -> selectRecentSearch(event.query)
             is SearchEvent.RemoveRecentSearch -> {
                 telemetry.featureUsed(DOMAIN, "remove_recent")
@@ -126,7 +141,10 @@ class SearchViewModel @Inject constructor(
                 clearRecentSearches()
             }
 
-            is SearchEvent.ApplyAiTerms -> applyAiTerms(event.terms, event.question)
+            is SearchEvent.ApplyAiTerms -> if (event.answerSeq != appliedAnswerSeq) {
+                appliedAnswerSeq = event.answerSeq
+                applyAiTerms(event.terms, event.question)
+            }
         }
     }
 

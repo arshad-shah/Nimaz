@@ -12,6 +12,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performTouchInput
@@ -87,6 +89,11 @@ class TasbihScreenTest {
             if (event is TasbihEvent.SelectPreset) {
                 this@TasbihScreenTest.counterState.value =
                     this@TasbihScreenTest.counterState.value.copy(selectedPreset = event.preset)
+            }
+            // ...and the frame follow the Beads/Classic switch.
+            if (event is TasbihEvent.SetCounterStyle) {
+                this@TasbihScreenTest.counterState.value =
+                    this@TasbihScreenTest.counterState.value.copy(counterStyle = event.style)
             }
         }
     }
@@ -172,6 +179,39 @@ class TasbihScreenTest {
         assertThat(events).containsExactly(
             TasbihEvent.SetCounterStyle(TasbihCounterStyle.CLASSIC)
         )
+    }
+
+    /**
+     * #783: the header is the glass-pill bar every tab uses, titled "Tasbih", and the
+     * Beads/Classic switch moved out of it to the top of the content. Moving it must not stop it
+     * switching: a tap on Beads turns the frame into beads (its palette action appears), and a tap
+     * on Classic turns it back.
+     */
+    @Test
+    fun `the header is the Tasbih title bar and the mode switch under it still switches`() {
+        setContent()
+
+        val title = composeRule.onNode(
+            hasText(string(R.string.nav_tab_tasbih)) and isHeading()
+        ).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val switch = composeRule.onNodeWithTag(TasbihTags.ModeSwitch).getUnclippedBoundsInRoot()
+        val dhikr = composeRule.onNodeWithTag(TasbihTags.DhikrHeader).getUnclippedBoundsInRoot()
+        assertThat(switch.top.value).isAtLeast(title.bottom.value)
+        assertThat(switch.bottom.value).isAtMost(dhikr.top.value)
+
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
+            .assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.tasbih_mode_beads)).performClick()
+        composeRule.waitForIdle()
+        assertThat(counterState.value.counterStyle).isEqualTo(TasbihCounterStyle.BEADS)
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText(string(R.string.tasbih_mode_classic)).performClick()
+        composeRule.waitForIdle()
+        assertThat(counterState.value.counterStyle).isEqualTo(TasbihCounterStyle.CLASSIC)
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
+            .assertDoesNotExist()
     }
 
     @Test

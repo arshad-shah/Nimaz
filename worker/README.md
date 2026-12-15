@@ -245,7 +245,8 @@ gateway. Note on caching: `cache_read_input_tokens` in the header is expected
 to be 0 for now — Haiku 4.5 only caches prefixes ≥ 4096 tokens and this
 capability's prompt + tool schema is well below that, so `cache_control` is
 currently inert (it engages automatically if the prompt grows). CI runs this
-same check after every deploy (`smoke-test` job in `worker_deploy.yml`).
+same check after every deploy (`smoke-test` job in `worker_deploy.yml`) against
+the staging Worker, which has no Play Integrity credentials (see Deploy).
 
 Health check:
 
@@ -268,10 +269,16 @@ the test.
 ## Deploy
 
 CI (`.github/workflows/worker_deploy.yml`) deploys on push to `dev` touching
-`worker/**`. Manual deploy:
+`worker/**`, twice: production (`ai.arshadshah.com`) and the staging Worker
+`nimaz-ai-staging` (`env.staging` in `wrangler.jsonc`, workers.dev only). The
+live smoke test runs against staging: it has no `GOOGLE_SERVICE_ACCOUNT_JSON`,
+so its empty `integrityToken` fails open there, while production rejects it
+with 403 (#816). Never put that secret on staging. Setup:
+`docs/ai-ask-with-proof.md` §1a. Manual deploy:
 
 ```bash
-npx wrangler deploy
+npx wrangler deploy --env=""        # production
+npx wrangler deploy --env staging   # staging
 ```
 
 ## Adding a new capability

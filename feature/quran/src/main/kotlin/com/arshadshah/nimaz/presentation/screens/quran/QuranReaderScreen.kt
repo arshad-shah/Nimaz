@@ -87,6 +87,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.rememberNimazPagerStat
 import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.AyahActionSheet
 import com.arshadshah.nimaz.presentation.components.molecules.AyahSheetActions
+import com.arshadshah.nimaz.presentation.components.molecules.ayahMarkersOf
 import com.arshadshah.nimaz.presentation.components.molecules.MushafPageBar
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
@@ -173,6 +174,25 @@ fun QuranReaderScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val pageUnmarkedMessage = stringResource(R.string.quran_page_marked_unread)
     val undoLabel = stringResource(R.string.undo)
+    // A verse the recitation could not load (#714). The stream reports it rather than dropping
+    // it in silence: skipped, or stopped on it until play is pressed again. Keyed on the
+    // occurrence so the same verse failing twice is said twice.
+    val failedAyah = audioState.failedAyah
+    val failedAyahMessage = failedAyah?.let {
+        stringResource(
+            if (it.skipped) R.string.quran_audio_verse_skipped else R.string.quran_audio_verse_failed,
+            it.ayahNumber,
+        )
+    }
+    // Seeded with the failure already in the state, so coming back to the reader does not
+    // replay a snackbar about a verse that failed before it was opened.
+    var lastAnnouncedFailure by rememberSaveable { mutableIntStateOf(failedAyah?.occurrence ?: 0) }
+    LaunchedEffect(failedAyah?.occurrence) {
+        val occurrence = failedAyah?.occurrence ?: return@LaunchedEffect
+        if (occurrence <= lastAnnouncedFailure || failedAyahMessage == null) return@LaunchedEffect
+        lastAnnouncedFailure = occurrence
+        snackbarHostState.showSnackbar(failedAyahMessage)
+    }
     var savedListIndex by rememberSaveable { mutableIntStateOf(0) }
     var savedListOffset by rememberSaveable { mutableIntStateOf(0) }
     var pendingScrollRestore by rememberSaveable { mutableStateOf(false) }
@@ -1345,7 +1365,9 @@ fun QuranReaderScreen(
             ),
             juzNumber = ayah.juz,
             pageNumber = ayah.page,
-            isBookmarked = ayah.isBookmarked,
+            // The live set, not the ayah's flag: in Mushaf view this verse comes from a cached
+            // page, whose `isBookmarked` was stamped when it was fetched (#718).
+            isBookmarked = ayah.id in state.bookmarkedAyahIds,
             isFavourite = ayah.id in state.favoriteAyahIds,
             isKhatamActive = state.activeKhatamId != null,
             onDismiss = close,
@@ -1468,6 +1490,11 @@ private fun ReaderMushafPage(
     modifier: Modifier = Modifier,
     followHighlight: Boolean = false,
 ) {
+    // The reader's marks, live: the bookmark stream, the favourites, the notes (#718). Not the
+    // page's ayah copies, whose `isBookmarked` is stamped when the page is fetched.
+    val ayahMarkers = remember(state.bookmarkedAyahIds, state.favoriteAyahIds, state.ayahNotes) {
+        ayahMarkersOf(state.bookmarkedAyahIds, state.favoriteAyahIds, state.ayahNotes)
+    }
     if (state.useLineAccurateLayout) {
         val layout = state.mushafPageLayoutCache[pageNumber]
         // Keyed on the script too: switching edition clears the cache, and without the key
@@ -1502,6 +1529,7 @@ private fun ReaderMushafPage(
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
                 onMoreClick = onMoreClick,
+                ayahMarkers = ayahMarkers,
                 modifier = modifier,
             )
         }
@@ -1542,6 +1570,7 @@ private fun ReaderMushafPage(
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
                 onMoreClick = onMoreClick,
+                ayahMarkers = ayahMarkers,
                 modifier = modifier,
             )
         }

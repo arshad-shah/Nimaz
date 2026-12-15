@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.util.TajweedParser
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -95,6 +101,11 @@ fun MushafContinuousText(
     onRuleTap: (String) -> Unit = {},
     /** Called each time the page's text is laid out (measured) again. */
     onTextLayout: (TextLayoutResult) -> Unit = {},
+    /**
+     * The reader's own marks — bookmark, favourite, note — by ayah id, drawn as small glyphs
+     * after the verse's end marker (#718). A verse absent from the map carries none.
+     */
+    ayahMarkers: Map<Int, AyahMarkers> = emptyMap(),
 ) {
     val isDarkTheme = LocalIsDarkTheme.current
 
@@ -134,15 +145,39 @@ fun MushafContinuousText(
     // behind it (below), so a new recited verse is a redraw, not a fresh layout of the page —
     // a background span inside the text re-measured every line of Arabic once per verse.
     val annotatedText = remember(
-        ayahs, tajweedByAyahId, markerBracketColor, markerNumberColor, divisionMarkerColor
+        ayahs, tajweedByAyahId, markerBracketColor, markerNumberColor, divisionMarkerColor,
+        ayahMarkers,
     ) {
         buildMushafAnnotatedString(
             ayahs = ayahs,
             tajweedByAyahId = tajweedByAyahId,
             markerBracketColor = markerBracketColor,
             markerNumberColor = markerNumberColor,
-            divisionMarkerColor = divisionMarkerColor
+            divisionMarkerColor = divisionMarkerColor,
+            ayahMarkers = ayahMarkers,
         )
+    }
+    // One placeholder per combination of marks on this page, drawn by the same glyphs the ayah
+    // list uses. Sized in em, so the marks scale with the reader's Arabic font size.
+    val markersInlineContent = remember(ayahs, ayahMarkers, arabicFontSize) {
+        ayahs.mapNotNull { ayahMarkers[it.id]?.takeUnless(AyahMarkers::isEmpty) }
+            .distinct()
+            .associate { saved ->
+                saved.inlineId() to InlineTextContent(
+                    Placeholder(
+                        width = (saved.count * MARK_EM_WIDTH).em,
+                        height = MARK_EM_WIDTH.em,
+                        placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+                    )
+                ) {
+                    AyahSavedMarks(
+                        markers = saved,
+                        iconSize = with(LocalDensity.current) { (arabicFontSize * MARK_EM_ICON).sp.toDp() },
+                        spacing = 0.dp,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
     }
     // Each verse's words — its text and end marker, not the division signs set beside it.
     val wordsByAyahId = remember(annotatedText) {
@@ -189,6 +224,7 @@ fun MushafContinuousText(
         Box(modifier = modifier.fillMaxWidth()) {
             BasicText(
                 text = annotatedText,
+                inlineContent = markersInlineContent,
                 style = TextStyle(
                     fontFamily = arabicFontFamily,
                     fontSize = arabicFontSize.sp,
@@ -321,6 +357,20 @@ fun MushafContinuousText(
 }
 
 private const val AYAH_TAG = "AYAH"
+
+/** Each mark's share of a line, in em: a glyph of [MARK_EM_ICON] and the space beside it. */
+private const val MARK_EM_WIDTH = 0.6f
+private const val MARK_EM_ICON = 0.5f
+
+/**
+ * What the placeholder stands for in the text itself. Not the default U+FFFD, which a screen
+ * reader would announce: the glyphs inside carry their own descriptions.
+ */
+private const val MARK_ALTERNATE_TEXT = "\u200B"
+
+/** The inline-content id for one combination of marks — a page needs at most seven. */
+private fun AyahMarkers.inlineId(): String =
+    "ayah-marks-" + listOf(isBookmarked, isFavourite, hasNote).joinToString("") { if (it) "1" else "0" }
 private const val WORDS_TAG = "AYAH_WORDS"
 
 /**
@@ -350,7 +400,8 @@ private fun buildMushafAnnotatedString(
     tajweedByAyahId: Map<Int, AnnotatedString>,
     markerBracketColor: Color,
     markerNumberColor: Color,
-    divisionMarkerColor: Color
+    divisionMarkerColor: Color,
+    ayahMarkers: Map<Int, AyahMarkers>,
 ): AnnotatedString {
     return buildAnnotatedString {
         ayahs.forEachIndexed { index, ayah ->
@@ -382,6 +433,11 @@ private fun buildMushafAnnotatedString(
             if (ayah.isRukuEnd) {
                 append(" ")
                 appendDivisionMarker(RUKU_SIGN, divisionMarkerColor)
+            }
+            // The reader's own marks come last, after scripture and its apparatus (#718).
+            ayahMarkers[ayah.id]?.takeUnless(AyahMarkers::isEmpty)?.let { saved ->
+                append(" ")
+                appendInlineContent(saved.inlineId(), MARK_ALTERNATE_TEXT)
             }
 
             val end = length

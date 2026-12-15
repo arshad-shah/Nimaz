@@ -12,11 +12,12 @@ import com.batoulapps.adhan2.data.DateComponents
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import com.batoulapps.adhan2.CalculationMethod as AdhanMethod
 import com.batoulapps.adhan2.HighLatitudeRule as AdhanHighLatitudeRule
 import com.batoulapps.adhan2.PrayerTimes as AdhanPrayerTimes
-import com.batoulapps.adhan2.SunnahTimes as AdhanSunnahTimes
 
 /** Sunnah night instants (adhan2), UTC [Instant]s in the same units as [PrayerTime.time]. */
 data class SunnahTimeInstants(
@@ -67,9 +68,18 @@ class PrayerTimeCalculator @Inject constructor() {
     }
 
     /**
-     * The Sunnah night times for [date] (adhan2 `SunnahTimes`): the middle of the night and the
-     * start of the last third, computed from this day's Maghrib to the next day's Fajr — so both
-     * land in the early hours of the *following* morning. Drives the Tahajjud/Qiyam reminder.
+     * The Sunnah night times for [date]: the middle of the night and the start of the last third,
+     * measured from this day's Maghrib to the next day's Fajr — so both land in the early hours of
+     * the *following* morning. Drives the Tahajjud/Qiyam reminder and the night-worship screen.
+     *
+     * **Measured from the adjusted times, not the raw ones** (#717). This used to hand adhan2's
+     * own `SunnahTimes` the unadjusted `PrayerTimes`, so a reader who had moved Maghrib or Fajr by
+     * a few minutes saw those times on Home while the night they framed was still measured from
+     * the astronomical ones: the Tahajjud alarm and the night-worship screen drifted by up to
+     * the adjustment. The arithmetic is adhan2's — night length in whole seconds, half and
+     * two-thirds of it truncated to a second, the result rounded to the nearest minute — so with
+     * no adjustment the instants are exactly the library's (`PrayerTimeCalculatorSunnahTest`
+     * pins that equivalence).
      */
     fun getSunnahTimes(
         latitude: Double,
@@ -77,16 +87,38 @@ class PrayerTimeCalculator @Inject constructor() {
         date: LocalDate = LocalDate.now(),
         calculationMethod: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
         asrCalculation: AsrCalculation = AsrCalculation.STANDARD,
-        highLatitudeRule: HighLatitudeRule? = null
+        highLatitudeRule: HighLatitudeRule? = null,
+        adjustments: Map<PrayerType, Int> = emptyMap(),
     ): SunnahTimeInstants {
         val coordinates = Coordinates(latitude, longitude)
-        val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
         val parameters = buildParameters(calculationMethod, asrCalculation, highLatitudeRule)
-        val sunnah = AdhanSunnahTimes(AdhanPrayerTimes(coordinates, dateComponents, parameters))
-        return SunnahTimeInstants(
-            middleOfTheNight = sunnah.middleOfTheNight,
-            lastThirdOfTheNight = sunnah.lastThirdOfTheNight
+        fun adhanTimesOn(day: LocalDate) = AdhanPrayerTimes(
+            coordinates,
+            DateComponents(day.year, day.monthValue, day.dayOfMonth),
+            parameters,
         )
+
+        val maghrib = adhanTimesOn(date).maghrib.adjustedBy(adjustments[PrayerType.MAGHRIB])
+        val nextFajr = adhanTimesOn(date.plusDays(1)).fajr.adjustedBy(adjustments[PrayerType.FAJR])
+        val nightSeconds = (nextFajr.toEpochMilliseconds() - maghrib.toEpochMilliseconds()) / 1000
+
+        fun intoTheNight(fraction: Double): Instant =
+            (maghrib + (nightSeconds * fraction).toInt().seconds).roundedToNearestMinute()
+
+        return SunnahTimeInstants(
+            middleOfTheNight = intoTheNight(1.0 / 2.0),
+            lastThirdOfTheNight = intoTheNight(2.0 / 3.0),
+        )
+    }
+
+    private fun Instant.adjustedBy(minutes: Int?): Instant =
+        if (minutes == null || minutes == 0) this else this + minutes.minutes
+
+    /** adhan2's `CalendarUtil.roundedMinute(NEAREST)`: 30 seconds and over round up. */
+    private fun Instant.roundedToNearestMinute(): Instant {
+        val minuteStart = Math.floorDiv(epochSeconds, 60L) * 60L
+        val seconds = epochSeconds - minuteStart
+        return Instant.fromEpochSeconds(if (seconds >= 30) minuteStart + 60 else minuteStart)
     }
 
     /** Shared adhan2 [CalculationParameters] builder (method + madhab + optional high-lat rule). */

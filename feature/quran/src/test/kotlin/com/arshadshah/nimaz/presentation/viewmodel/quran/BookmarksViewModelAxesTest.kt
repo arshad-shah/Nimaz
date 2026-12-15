@@ -171,6 +171,30 @@ class BookmarksViewModelAxesTest {
         assertThat(vm.bookmarksState.value.filteredBookmarks).hasSize(5)
     }
 
+    /**
+     * #719. `SavedScreen` sends the route's filter from a composition-keyed effect, and the
+     * composition is rebuilt on Back from a saved item and on rotation while this ViewModel lives
+     * on — so the reader's own choice snapped back to the route's on every return.
+     */
+    @Test
+    fun `the route's filter is applied once, not again on re-entry`() = runTest {
+        seedOneOfEach()
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onEvent(BookmarksEvent.ApplyEntryFilter(BookmarkType.QURAN))
+        advanceUntilIdle()
+        assertThat(vm.bookmarksState.value.selectedFilter).isEqualTo(BookmarkType.QURAN)
+
+        vm.onEvent(BookmarksEvent.SetFilter(null))
+        // Back from a saved item: the screen's effect runs again.
+        vm.onEvent(BookmarksEvent.ApplyEntryFilter(BookmarkType.QURAN))
+        advanceUntilIdle()
+
+        assertThat(vm.bookmarksState.value.selectedFilter).isNull()
+        assertThat(vm.bookmarksState.value.filteredBookmarks).hasSize(5)
+    }
+
     // ---- How it was marked ----
 
     @Test

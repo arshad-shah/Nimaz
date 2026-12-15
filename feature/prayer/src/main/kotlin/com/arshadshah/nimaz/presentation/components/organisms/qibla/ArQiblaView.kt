@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.arshadshah.nimaz.presentation.components.molecules.qibla.QiblaLocationLine
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.CompassAccuracy
 import com.arshadshah.nimaz.domain.model.QiblaInfo
@@ -145,6 +146,8 @@ fun ArQiblaView(
     compassAccuracy: CompassAccuracy,
     modifier: Modifier = Modifier,
     animatedAzimuth: Float,
+    /** Where the direction is computed from; shown with the compass accuracy in the HUD. */
+    locationName: String? = null,
     cameraPreview: @Composable (Modifier) -> Unit = { CameraXPreview(it) },
 ) {
     val qiblaOffScreen = qiblaInfo != null && abs(rotationToQibla) > HALF_FOV
@@ -196,17 +199,26 @@ fun ArQiblaView(
         }
 
         // ──────────────────────────── Bottom HUD ────────────────────────────
-        if (qiblaInfo != null) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 20.dp)
-                    .widthIn(max = 380.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+        // The location and compass-accuracy line rides here in AR mode: it left the top bar for
+        // the content (#783), and the compass view's copy sits under a turn instruction that AR
+        // does not draw. Shown even before the direction is known — accuracy matters most then.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .widthIn(max = 380.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            QiblaLocationLine(
+                locationName = locationName,
+                accuracy = compassAccuracy,
+                // Over the camera feed, not a surface: the same white the turn hint uses.
+                textColor = Color.White.copy(alpha = 0.9f),
+            )
+            if (qiblaInfo != null) {
                 QiblaFactsRow(
                     qiblaBearing = qiblaInfo.direction.bearing.toFloat(),
                     currentAzimuth = animatedAzimuth,

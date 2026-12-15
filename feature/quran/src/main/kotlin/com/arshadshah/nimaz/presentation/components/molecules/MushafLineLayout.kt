@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +65,7 @@ import com.arshadshah.nimaz.presentation.theme.IndoPakFontFamily
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
+import kotlin.math.ceil
 
 /**
  * The line-accurate renderer for the 16-line IndoPak Mushaf (sub-task 5/7 of #263) — the
@@ -92,8 +95,9 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * 42sp — every value of the preference collapsed onto the same width-determined size, so the
  * slider did nothing at all on the IndoPak editions while working normally on Madani.
  *
- * Instead: [pageFitFontSize] measures the page's densest line once and derives the size at
- * which it exactly fills the width. That is the page's size at the *default* preference
+ * Instead: [pageFitFontSize] measures the page's lines once — each as its row lays it out, word
+ * by word with their padding and any ۩/ع signs — and derives the size at which the line hardest
+ * to fit exactly fills the width. That is the page's size at the *default* preference
  * ([REFERENCE_FONT_SIZE]), so the default rendering is unchanged; the preference then scales
  * it proportionally. Below the default the page simply gets smaller. Above it the lines are
  * wider than the viewport, and the page pans horizontally rather than silently shrinking back
@@ -133,6 +137,11 @@ fun MushafLineLayout(
     // Resolved by the host, which already holds the page's ayahs — this renderer has no
     // database of its own, and must not acquire one to draw three signs.
     divisionMarks: (ayahId: Int) -> MushafDivisionMarks = { MushafDivisionMarks.NONE },
+    /**
+     * The reader's own marks — bookmark, favourite, note — by ayah id, drawn as small glyphs
+     * after the verse's end glyph (#718). A verse absent from the map carries none.
+     */
+    ayahMarkers: Map<Int, AyahMarkers> = emptyMap(),
 ) {
     // Last physical AYAH line on the page — never justified (it may be short).
     val lastAyahIndex = remember(lines) { lines.indexOfLast { it.type == MushafLineType.AYAH } }
@@ -170,35 +179,78 @@ fun MushafLineLayout(
         // Constraints.Infinity into a Dp.
         val viewportPx = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
 
-        // The densest line's natural (space-separated) width at the reference size. Measured
-        // once per page: text width scales linearly with font size, so every size below is
-        // arithmetic on this one number rather than a measure-and-shrink loop per line.
-        val widestLinePx = remember(lines, arabicFontFamily, measurer) {
-            lines.asSequence()
-                .filter { it.type == MushafLineType.AYAH && it.words.isNotEmpty() }
-                .maxOfOrNull { line ->
-                    measurer.measure(
-                        AnnotatedString(line.words.joinToString(" ") { it.text }),
-                        style = TextStyle(
-                            fontFamily = arabicFontFamily,
-                            fontSize = REFERENCE_FONT_SIZE.sp,
-                        ),
-                    ).size.width
-                } ?: 0
+        // Which signs each ayah line sets beside its verses: they take row width too.
+        val lineSigns = lines.map { line ->
+            if (line.type != MushafLineType.AYAH) emptyList() else line.words
+                .filter { it.text.endsOfVerse() }
+                .flatMap { word ->
+                    val marks = divisionMarks(word.ayahId)
+                    listOfNotNull(
+                        SAJDA_SIGN.takeIf { marks.hasSajda },
+                        RUKU_SIGN.takeIf { marks.closesRuku },
+                    )
+                }
+        }
+        val density = LocalDensity.current
+        // Each ayah line as its row actually lays it out, at the reference size: every word and
+        // sign measured on its own, as the row draws them, with a space's width between words
+        // (all of which scale with the font), plus each one's padding and a pixel of rounding
+        // (which do not). Measured once per page — text width scales linearly with font size, so
+        // every size below is arithmetic on these numbers rather than a measure-and-shrink loop.
+        //
+        // The budget used to be the line measured as one space-separated string. That left out
+        // the padding and the ۩/ع signs, and a whole line is shaped differently from its words
+        // one by one, so a dense line could overflow the row it had been sized to fill — and the
+        // row squeezed its last word until it wrapped (#813).
+        val lineWidths = remember(lines, lineSigns, ayahMarkers, arabicFontFamily, measurer, density) {
+            val measured = HashMap<Pair<String, Float>, Int>()
+            fun widthOf(text: String, size: Float) = measured.getOrPut(text to size) {
+                measurer.measure(
+                    AnnotatedString(text),
+                    style = TextStyle(fontFamily = arabicFontFamily, fontSize = size.sp),
+                ).size.width
+            }
+            val spacePx = widthOf(" ", REFERENCE_FONT_SIZE)
+            val wordPaddingPx = with(density) { (WORD_PADDING * 2).roundToPx() }
+            val signPaddingPx = with(density) { (SIGN_PADDING * 2).roundToPx() }
+            // The reader's marks (#718) sit in the row after a verse's end glyph, so they take
+            // room too: each icon is half the line's font size (scales), with the group's
+            // padding and the gaps between icons in dp (fixed). Left out, a marked verse on the
+            // binding line overflows its row and squeezes a word — the #813 failure again.
+            val markIconPx = with(density) { (REFERENCE_FONT_SIZE * MARK_ICON_SCALE).sp.toPx() }
+            val markGroupPaddingPx = with(density) { (MARK_GROUP_PADDING * 2).roundToPx() }
+            val markGapPx = with(density) { MARK_GAP.roundToPx() }
+            lines.mapIndexedNotNull { index, line ->
+                if (line.type != MushafLineType.AYAH || line.words.isEmpty()) return@mapIndexedNotNull null
+                val signs = lineSigns[index]
+                val markGroups = line.words
+                    .filter { it.text.endsOfVerse() }
+                    .mapNotNull { ayahMarkers[it.ayahId]?.takeUnless { m -> m.isEmpty } }
+                MushafLineWidth(
+                    scalablePx = line.words.sumOf { widthOf(it.text, REFERENCE_FONT_SIZE) } +
+                        (line.words.size - 1) * spacePx +
+                        signs.sumOf { widthOf(it, REFERENCE_FONT_SIZE * SIGN_SCALE) } +
+                        (markGroups.sumOf { it.count } * markIconPx).toInt(),
+                    // Each word and sign is a whole number of pixels wide at whatever size it is
+                    // drawn: up to one more than its share of the scaled width.
+                    fixedPx = line.words.size * (wordPaddingPx + 1) + signs.size * (signPaddingPx + 1) +
+                        markGroups.sumOf { markGroupPaddingPx + (it.count - 1) * markGapPx + it.count },
+                )
+            }
         }
 
         val lineFontSize = pageFitFontSize(
             requestedFontSize = arabicFontSize,
-            widestLinePx = widestLinePx,
+            lines = lineWidths,
             viewportPx = viewportPx,
         )
         // What the page needs to be wide enough for at that size. Equal to the viewport
         // whenever the preference is at or below the default, so nothing pans until the
         // reader actually asks for text larger than the page can hold.
-        val contentWidthPx = if (widestLinePx <= 0 || viewportPx <= 0) {
+        val contentWidthPx = if (lineWidths.isEmpty() || viewportPx <= 0) {
             viewportPx
         } else {
-            maxOf(viewportPx, (widestLinePx * lineFontSize / REFERENCE_FONT_SIZE).toInt())
+            maxOf(viewportPx, lineWidths.maxOf { it.widthAt(lineFontSize) })
         }
         val panState = rememberScrollState()
         val needsPan = contentWidthPx > viewportPx
@@ -277,6 +329,7 @@ fun MushafLineLayout(
                             bringIntoView = followHighlight && index == followLineIndex,
                             divisionMarks = divisionMarks,
                             divisionMarkerColor = divisionMarkerColor,
+                            ayahMarkers = ayahMarkers,
                             geometry = lineGeometry[index],
                             onAyahClick = { ayahId, tapWindowX, lineCentreWindowY ->
                                 val bounds = ayahBoundsInWindow(ayahId)
@@ -289,6 +342,42 @@ fun MushafLineLayout(
             }
         }
     }
+}
+
+/**
+ * One ayah line's width as its row lays it out, at [REFERENCE_FONT_SIZE]: [scalablePx] grows with
+ * the font (the words and their signs), [fixedPx] does not (the padding around each of them).
+ */
+internal data class MushafLineWidth(val scalablePx: Int, val fixedPx: Int = 0) {
+    /**
+     * The row's width at [fontSize], in px. Less a hair before rounding up: at the fitted size
+     * the product is a whole number of pixels in exact arithmetic, and float error must not tip a
+     * page that fits into one that pans.
+     */
+    fun widthAt(fontSize: Float): Int =
+        ceil(scalablePx * fontSize / REFERENCE_FONT_SIZE - 0.01f).toInt() + fixedPx
+}
+
+/**
+ * The font size every line of a page is drawn at, in sp: the size at which the line that is
+ * hardest to fit exactly fills [viewportPx] at the default preference, scaled by the preference.
+ *
+ * A line with more padding is not always the widest at the reference size, so the binding line
+ * is the one leaving the least room per unit of scalable width, not simply the widest.
+ */
+internal fun pageFitFontSize(
+    requestedFontSize: Float,
+    lines: List<MushafLineWidth>,
+    viewportPx: Int,
+): Float {
+    val binding = lines.filter { it.scalablePx > 0 }
+        .minByOrNull { (viewportPx - it.fixedPx).toFloat() / it.scalablePx }
+        ?: return requestedFontSize
+    return pageFitFontSize(
+        requestedFontSize = requestedFontSize,
+        widestLinePx = binding.scalablePx,
+        viewportPx = viewportPx - binding.fixedPx,
+    )
 }
 
 /**
@@ -328,6 +417,18 @@ private const val MIN_FONT_SIZE = 10f
 /** The structural signs a printed Mushaf carries around the text. */
 private const val SAJDA_SIGN = "۩"
 private const val RUKU_SIGN = "ع"
+
+/** A sign's size relative to the verse's. */
+private const val SIGN_SCALE = 0.8f
+
+/** Horizontal padding either side of a word, and of a sign. Part of the page's width budget. */
+private val WORD_PADDING = 1.dp
+private val SIGN_PADDING = 2.dp
+
+/** The reader's marks (#718): icon size as a fraction of the line's font, and their dp spacing. */
+private const val MARK_ICON_SCALE = 0.5f
+private val MARK_GAP = 1.dp
+private val MARK_GROUP_PADDING = 2.dp
 
 /**
  * One ayah line's words as last laid out: the row's coordinates and each word's box within it,
@@ -389,12 +490,12 @@ private fun MushafDivisionSign(
         text = sign,
         style = TextStyle(
             fontFamily = arabicFontFamily,
-            fontSize = (arabicFontSize * 0.8f).sp,
+            fontSize = (arabicFontSize * SIGN_SCALE).sp,
             color = color,
             textDirection = TextDirection.Rtl,
             textAlign = TextAlign.Center,
         ),
-        modifier = Modifier.padding(horizontal = 2.dp),
+        modifier = Modifier.padding(horizontal = SIGN_PADDING),
     )
 }
 
@@ -415,6 +516,7 @@ private fun MushafAyahLine(
     bringIntoView: Boolean,
     divisionMarks: (Int) -> MushafDivisionMarks,
     divisionMarkerColor: Color,
+    ayahMarkers: Map<Int, AyahMarkers>,
     geometry: MushafLineGeometry,
     onAyahClick: (ayahId: Int, tapWindowX: Float, lineCentreWindowY: Float) -> Unit,
 ) {
@@ -426,6 +528,9 @@ private fun MushafAyahLine(
     val lastDownX = remember { floatArrayOf(0f) }
     val bandPadding = with(LocalDensity.current) { 2.dp.toPx() }
     val bandCorner = with(LocalDensity.current) { 4.dp.toPx() }
+    // The reader's marks scale with the page's text: half its size, as the ayah list's 14dp
+    // glyphs are to its 28sp verse.
+    val markIconSize = with(LocalDensity.current) { (arabicFontSize * MARK_ICON_SCALE).sp.toDp() }
 
     // Window Y of this line's centre, captured on layout, reported on tap for tooltip anchoring.
     var lineCenterWindowY by remember { mutableFloatStateOf(0f) }
@@ -495,6 +600,9 @@ private fun MushafAyahLine(
 
                 BasicText(
                     text = word.text,
+                    // A word is one row. On its own this changes nothing — Compose lays the text
+                    // out at its intrinsic width either way; `layoutOnOneRow` is what holds it.
+                    softWrap = false,
                     style = TextStyle(
                         fontFamily = arabicFontFamily,
                         fontSize = arabicFontSize.sp,
@@ -516,7 +624,8 @@ private fun MushafAyahLine(
                                 ?.localToWindow(Offset(lastDownX[0], 0f))?.x ?: lastDownX[0]
                             onAyahClick(word.ayahId, tapInWindow, lineCenterWindowY)
                         }
-                        .padding(horizontal = 1.dp, vertical = 2.dp),
+                        .padding(horizontal = WORD_PADDING, vertical = 2.dp)
+                        .layoutOnOneRow(slackPx = with(LocalDensity.current) { arabicFontSize.sp.toPx() }),
                 )
 
                 // ۩ and ع follow the verse they belong to. The verse's own end glyph is the
@@ -540,9 +649,47 @@ private fun MushafAyahLine(
                             color = divisionMarkerColor,
                         )
                     }
+                    // The reader's own marks come last: after the verse and its structural
+                    // signs, so they never sit between scripture and its apparatus.
+                    ayahMarkers[word.ayahId]?.let { saved ->
+                        AyahSavedMarks(
+                            markers = saved,
+                            iconSize = markIconSize,
+                            spacing = MARK_GAP,
+                            modifier = Modifier.padding(horizontal = MARK_GROUP_PADDING),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Lays a word's text out with [slackPx] of spare width and reports only its natural width, so
+ * the word can never wrap inside itself (#813) and still takes exactly its own room in the row.
+ *
+ * Compose lays a text out at exactly `ceil(maxIntrinsicWidth)` however much room it is offered,
+ * so a word whose intrinsic width comes out short breaks before its last letter. IndoPak 67:2's
+ * first word opens with `U+F61F`, a private-use glyph whose bidi class is L: the word is a
+ * left-to-right run inside right-to-left Arabic, and on API 35 the platform measures that mixed
+ * word narrower than its line breaker lays it out, at every size. Page 508 drew **الَّذِ** above
+ * **ی**. `softWrap = false` does not help — the width the text is laid out at is the same.
+ *
+ * The text is centred, so the extra width falls equally either side of the glyphs, and it is
+ * placed half the slack to the left so they land where the natural-width box would put them.
+ * Only the reported box enters the row's arithmetic, hit-testing and the highlight band, so a
+ * word neither takes a neighbour's room nor answers a tap meant for it.
+ */
+private fun Modifier.layoutOnOneRow(slackPx: Float): Modifier = layout { measurable, constraints ->
+    val natural = measurable.maxIntrinsicWidth(Constraints.Infinity)
+    val laidOut = natural + ceil(slackPx).toInt()
+    val placeable = measurable.measure(
+        Constraints(minWidth = laidOut, maxWidth = laidOut, minHeight = 0, maxHeight = constraints.maxHeight),
+    )
+    val width = natural.coerceIn(constraints.minWidth, constraints.maxWidth)
+    layout(width, placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+        placeable.place((width - placeable.width) / 2, 0)
     }
 }
 

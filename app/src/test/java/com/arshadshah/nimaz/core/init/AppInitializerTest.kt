@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.datastore.PreferencesDataStore
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
 import com.arshadshah.nimaz.core.util.PrayerRescheduler
+import com.arshadshah.nimaz.core.util.settingsBackedPrayerRepository
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.arshadshah.nimaz.data.announcement.AnnouncementBootstrap
 import com.arshadshah.nimaz.data.audio.AdhanAudioManager
@@ -16,8 +17,10 @@ import com.arshadshah.nimaz.data.widget.WidgetSettingsWatcher
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.UserPreferences
+import com.arshadshah.nimaz.domain.model.resolveLocation
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -25,6 +28,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -94,6 +98,16 @@ class AppInitializerTest {
             every { ishaAdjustment } returns MutableStateFlow(0)
             every { fridayReminderEnabled } returns MutableStateFlow(false)
             every { fridayReminderMinutes } returns MutableStateFlow(60)
+            // What PrayerRepository.observeCalculationSettings() resolves from (#717): the same
+            // store as `userPreferences`, as on a device.
+            every { latitude } returns this@AppInitializerTest.userPreferences.map { it.latitude }
+            every { longitude } returns this@AppInitializerTest.userPreferences.map { it.longitude }
+            every { locationName } returns
+                this@AppInitializerTest.userPreferences.map { it.locationName }
+            every { calculationMethod } returns
+                this@AppInitializerTest.userPreferences.map { it.calculationMethod }
+            every { asrCalculation } returns
+                this@AppInitializerTest.userPreferences.map { it.asrCalculation }
         }
         scheduler = mockk(relaxed = true)
         adhanAudioManager = mockk(relaxed = true)
@@ -107,7 +121,12 @@ class AppInitializerTest {
         context = context,
         preferencesDataStore = preferences,
         prayerRescheduler = PrayerRescheduler(
-            RescheduleNotificationsUseCase(preferences, scheduler, testDispatcher)
+            RescheduleNotificationsUseCase(
+                preferences,
+                settingsBackedPrayerRepository(preferences),
+                scheduler,
+                testDispatcher,
+            )
         ),
         adhanAudioManager = adhanAudioManager,
         announcementBootstrap = announcementBootstrap,
@@ -177,9 +196,8 @@ class AppInitializerTest {
         coVerify { preferences.migratePrayerNotificationPreferences() }
         coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = any(), longitude = any(), notificationsEnabled = any(),
-                enabledPrayers = any(), preReminders = any(), calculationMethod = any(),
-                asrCalculation = any(), highLatitudeRule = any(), adjustments = any(),
+                calculationSettings = any(), notificationsEnabled = any(),
+                enabledPrayers = any(), preReminders = any(),
                 fridayReminderEnabled = any(), fridayReminderMinutes = any(),
             )
         }
@@ -285,15 +303,12 @@ class AppInitializerTest {
 
         coVerify(timeout = 5_000) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5074,
-                longitude = -0.1278,
+                calculationSettings = match {
+                    it.location.latitude == 51.5074 && it.location.longitude == -0.1278
+                },
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )
@@ -328,22 +343,23 @@ class AppInitializerTest {
 
         coVerify(timeout = 5_000) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5074,
-                longitude = -0.1278,
+                calculationSettings = PrayerCalculationSettings(
+                    location = resolveLocation(51.5074, -0.1278, "London"),
+                    calculationMethod = CalculationMethod.NORTH_AMERICA,
+                    asrCalculation = AsrCalculation.HANAFI,
+                    highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE,
+                    adjustments = mapOf(
+                        PrayerType.FAJR to 2,
+                        PrayerType.SUNRISE to 0,
+                        PrayerType.DHUHR to 0,
+                        PrayerType.ASR to 0,
+                        PrayerType.MAGHRIB to 0,
+                        PrayerType.ISHA to 0,
+                    ),
+                ),
                 notificationsEnabled = true,
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = CalculationMethod.NORTH_AMERICA,
-                asrCalculation = AsrCalculation.HANAFI,
-                highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE,
-                adjustments = mapOf(
-                    PrayerType.FAJR to 2,
-                    PrayerType.SUNRISE to 0,
-                    PrayerType.DHUHR to 0,
-                    PrayerType.ASR to 0,
-                    PrayerType.MAGHRIB to 0,
-                    PrayerType.ISHA to 0,
-                ),
                 fridayReminderEnabled = true,
                 fridayReminderMinutes = 45,
             )
@@ -358,15 +374,10 @@ class AppInitializerTest {
 
         coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = any(),
-                longitude = any(),
+                calculationSettings = any(),
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )

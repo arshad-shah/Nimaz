@@ -1459,6 +1459,8 @@
     <string name="cd_mark_page_unread">Sayfayı okunmadı olarak işaretle</string>
     <string name="cd_page_unread">Sayfa okunmadı</string>
     <string name="quran_page_marked_unread">Sayfa okunmadı olarak işaretlendi</string>
+    <string name="quran_audio_verse_skipped">%1$d. ayet yüklenemedi. Sonrakine geçildi.</string>
+    <string name="quran_audio_verse_failed">%1$d. ayet yüklenemedi. Bağlantınızı kontrol edip yeniden denemek için oynat düğmesine basın.</string>
     <string name="cd_collapse">Daralt</string>
     <string name="cd_expand">Genişlet</string>
     <string name="picker_no_matches">Eşleşme yok</string>
@@ -1512,6 +1514,8 @@
     <string name="fasting_event_mid_shaban_name">Şaban\'ın Ortası</string>
     <string name="fasting_event_mid_shaban_description">15 Şaban - tavsiye edilen oruç</string>
     <string name="monthly_fast_length_format">%1$s orucu</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Sıradaki: %1$s %2$s</string>
     <string name="location_detecting_location">Konum Algılanıyor…</string>
     <string name="location_use_current_location">Mevcut Konumu Kullan</string>
     <string name="version_unknown">Bilinmiyor</string>

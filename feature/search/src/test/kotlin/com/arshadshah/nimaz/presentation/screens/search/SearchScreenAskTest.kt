@@ -672,10 +672,10 @@ class SearchScreenAskTest {
         askState.value = AskUiState(aiEnabled = true)
         render()
 
-        askState.value = askState.value.copy(relatedTerms = listOf("patience", "sabr"))
+        askState.value = askState.value.copy(relatedTerms = listOf("patience", "sabr"), answerSeq = 1)
         composeRule.waitForIdle()
 
-        assertThat(events).contains(SearchEvent.ApplyAiTerms(listOf("patience", "sabr")))
+        assertThat(events).contains(SearchEvent.ApplyAiTerms(listOf("patience", "sabr"), answerSeq = 1))
     }
 
     /** A scoped search never asked, so nothing may drive its list from an AI answer. */

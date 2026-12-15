@@ -178,6 +178,51 @@ class SearchViewModelTest {
         assertThat(shownKeys(vm)).containsExactly("quran:2826")
     }
 
+    // ── route-scoped input is applied once per entry (#719) ───────────────────
+    // The screen sends both from composition-keyed effects, and the composition is rebuilt on
+    // Back from a result and on rotation while this ViewModel lives on.
+
+    @Test
+    fun `the route's filter is applied once, not again on re-entry`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onEvent(SearchEvent.ApplyEntryFilter(SearchFilter.DUA))
+        assertThat(vm.searchState.value.selectedFilter).isEqualTo(SearchFilter.DUA)
+
+        vm.onEvent(SearchEvent.SetFilter(SearchFilter.ALL))
+        // Back from a hadith result: the screen's effect runs again.
+        vm.onEvent(SearchEvent.ApplyEntryFilter(SearchFilter.DUA))
+        advanceUntilIdle()
+
+        assertThat(vm.searchState.value.selectedFilter).isEqualTo(SearchFilter.ALL)
+    }
+
+    @Test
+    fun `an AI answer's terms are not re-applied over a newer typed query`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("sabr"), answerSeq = 1))
+        advanceUntilIdle()
+        vm.onEvent(SearchEvent.UpdateQuery("patience"))
+        advanceUntilIdle()
+
+        // Back from a result: the screen's effect re-sends the same answer's terms.
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("sabr"), answerSeq = 1))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { searchLibrary.byTerms(listOf("sabr"), any()) }
+    }
+
+    @Test
+    fun `a new answer's terms are applied even when they repeat the last`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("sabr"), answerSeq = 1))
+        advanceUntilIdle()
+        vm.onEvent(SearchEvent.ApplyAiTerms(listOf("sabr"), answerSeq = 2))
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { searchLibrary.byTerms(listOf("sabr"), any()) }
+    }
+
     /**
      * The count beside the results must be a count *of the results*. It reported
      * `filteredResults.size` while four sibling fields reported the unfiltered per-corpus

@@ -187,6 +187,30 @@ class LocationDaoTest {
         assertThat(dao.getCurrentLocationSync()).isNull()
     }
 
+    // #821 — `searchLocations` is a `LIKE` over what was typed; `%` and `_` must be literal.
+
+    private suspend fun searchNames(query: String) =
+        dao.searchLocations(query).first().map { it.name }.sorted()
+
+    @Test
+    fun `location search treats a percent sign literally`() = runTest {
+        dao.insertLocation(location("Zone 100%", 0.0, 0.0))
+        dao.insertLocation(location("Zone 100", 1.0, 1.0))
+
+        assertThat(searchNames("100%")).containsExactly("Zone 100%")
+        assertThat(searchNames("%")).containsExactly("Zone 100%")
+    }
+
+    @Test
+    fun `location search treats an underscore literally`() = runTest {
+        dao.insertLocation(location("St_Ives", 0.0, 0.0))
+        dao.insertLocation(location("St Ives", 1.0, 1.0))
+
+        assertThat(searchNames("St_Ives")).containsExactly("St_Ives")
+        assertThat(searchNames("_")).containsExactly("St_Ives")
+        assertThat(searchNames("ives")).containsExactly("St Ives", "St_Ives")
+    }
+
     private fun location(name: String, latitude: Double, longitude: Double) = LocationEntity(
         id = 0,
         name = name,

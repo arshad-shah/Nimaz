@@ -28,6 +28,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.share.ContentShareManager
 import com.arshadshah.nimaz.core.share.Shareables
 import com.arshadshah.nimaz.domain.model.Ayah
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTooltip
 import kotlinx.coroutines.flow.drop
@@ -160,13 +161,18 @@ fun MushafAyahActions(
     onTafseerClick: (Ayah) -> Unit,
     onMoreClick: (Ayah) -> Unit,
     onShareClick: (Ayah) -> Unit = {},
+    /**
+     * Whether [Ayah] is bookmarked now. The host's live answer, not [Ayah.isBookmarked]: that
+     * flag is stamped when the page is fetched, so a cached page kept showing the old state.
+     */
+    isBookmarked: (Ayah) -> Boolean = { it.isBookmarked },
 ) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
 
     val ayah = state.tooltipAyah ?: return
     val anchor = state.anchor ?: return
-    val currentBookmarked = state.bookmarkOverride ?: ayah.isBookmarked
+    val currentBookmarked = state.bookmarkOverride ?: isBookmarked(ayah)
 
     AyahTooltip(
         anchor = anchor,
@@ -197,6 +203,13 @@ fun MushafAyahActions(
         },
     )
 }
+
+/**
+ * Whether [ayah] is bookmarked, by the host's live marks when it has them (#718), else by the
+ * flag stamped on the ayah when its page was fetched.
+ */
+internal fun Map<Int, AyahMarkers>?.isBookmarked(ayah: Ayah): Boolean =
+    if (this == null) ayah.isBookmarked else this[ayah.id]?.isBookmarked == true
 
 /**
  * Whether the verse sheet offers "Translation" for [ayah] — in Mushaf view, where the
