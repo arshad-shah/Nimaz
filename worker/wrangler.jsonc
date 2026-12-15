@@ -43,5 +43,34 @@
     // When "true", a Play Integrity token with no request hash is refused
     // (#708). Older app versions send none; turn this on once they are gone.
     "INTEGRITY_REQUIRE_REQUEST_HASH": "false"
+  },
+
+  // ── Staging (#816) ─────────────────────────────────────────────────────────
+  // `wrangler deploy --env staging` publishes a SEPARATE Worker script,
+  // `nimaz-ai-staging`, with its own secrets. It exists only so CI's live smoke
+  // test can exercise the real gateway → Anthropic path without a Play
+  // Integrity token. It must NEVER be given GOOGLE_SERVICE_ACCOUNT_JSON: with
+  // no credentials, verification is "unavailable" and an empty token fails
+  // open (checkIntegrity; pinned in test/integrity.test.ts). Production keeps
+  // its credentials, so the same empty token is a 403 there.
+  //
+  // The Worker holds no state (no KV/D1/R2/AI binding), so staging needs no
+  // resources of its own. It calls the same `nimaz` AI Gateway as production,
+  // so the gateway's Rate Limiting rule and Spend Limit cap it too — which
+  // matters, because an unverified public URL will run anyone's question.
+  "env": {
+    "staging": {
+      "name": "nimaz-ai-staging",
+      // `routes` is inheritable: without this empty override, staging would
+      // try to claim production's ai.arshadshah.com custom domain.
+      "routes": [],
+      // Served at https://nimaz-ai-staging.<account-subdomain>.workers.dev.
+      "workers_dev": true,
+      // `vars` is NOT inheritable — restate them, or staging gets none.
+      "vars": {
+        "SKIP_ATTESTATION": "false",
+        "INTEGRITY_REQUIRE_REQUEST_HASH": "false"
+      }
+    }
   }
 }
