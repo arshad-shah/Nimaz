@@ -118,4 +118,5 @@ internal fun PinnedShortcut.labelRes(): Int = when (this) {
     PinnedShortcut.NIGHT_WORSHIP -> R.string.more_pin_night_worship
     PinnedShortcut.QAIDA -> R.string.more_pin_qaida
     PinnedShortcut.ISLAMIC_CALENDAR -> R.string.more_pin_islamic_calendar
+    PinnedShortcut.STATISTICS -> R.string.more_pin_statistics
 }

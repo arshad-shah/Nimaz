@@ -2359,6 +2359,115 @@
     <string name="nav_tab_home">Home</string>
     <string name="nav_tab_tasbih">Tasbih</string>
     <string name="nav_tab_qibla">Qibla</string>
+    <string name="stats_range_week">Week</string>
+    <string name="stats_range_month">Month</string>
+    <string name="stats_range_year">Year</string>
+    <string name="stats_range_all">All time</string>
+    <string name="stats_range_label">Range</string>
+    <string name="stats_range_dates">%1$s – %2$s</string>
+    <string name="stats_range_since">Since %1$s</string>
+    <string name="stats_area_prayer">Prayer</string>
+    <string name="stats_area_fasting">Fasting</string>
+    <string name="stats_area_quran">Qur\'an</string>
+    <string name="stats_area_tasbih">Tasbih</string>
+    <string name="stats_area_saved">Saved</string>
+    <string name="stats_area_learning">Learning</string>
+    <string name="stats_area_zakat">Zakat</string>
+    <string name="stats_open_area">Open %1$s statistics</string>
+    <string name="stats_nothing_in_range">Nothing recorded in this range</string>
+    <string name="stats_empty_title">Nothing recorded yet</string>
+    <string name="stats_empty_message">As you track prayers, fasts, Qur\'an reading and dhikr, your figures will appear here.</string>
+    <string name="stats_empty_action">Open the prayer tracker</string>
+    <string name="stats_area_empty">Nothing has been recorded here yet.</string>
+    <string name="stats_footer">Areas you haven\'t used yet don\'t appear here. Everything is worked out on this phone, and nothing is sent anywhere.</string>
+    <string name="stats_error">Statistics couldn\'t be loaded.</string>
+    <plurals name="stats_prayer_headline">
+        <item quantity="one">%1$d of %2$d recorded prayer prayed</item>
+        <item quantity="other">%1$d of %2$d recorded prayers prayed</item>
+    </plurals>
+    <string name="stats_made_up">Made up</string>
+    <string name="stats_not_prayed">Not prayed</string>
+    <plurals name="stats_days_all_five">
+        <item quantity="one">%1$d day with all five prayed</item>
+        <item quantity="other">%1$d days with all five prayed</item>
+    </plurals>
+    <plurals name="stats_unrecorded">
+        <item quantity="one">%1$d prayer time not recorded</item>
+        <item quantity="other">%1$d prayer times not recorded</item>
+    </plurals>
+    <string name="stats_in_congregation">%1$d prayed in congregation</string>
+    <string name="stats_still_to_make_up">Still to make up: %1$d</string>
+    <string name="stats_by_prayer">By prayer</string>
+    <string name="stats_day_by_day">Day by day</string>
+    <string name="stats_status_not_recorded">Not recorded</string>
+    <plurals name="stats_fasts_kept">
+        <item quantity="one">%1$d fast kept</item>
+        <item quantity="other">%1$d fasts kept</item>
+    </plurals>
+    <string name="stats_fast_ramadan">Ramadan</string>
+    <string name="stats_fast_voluntary">Voluntary</string>
+    <string name="stats_fast_makeup">Make-up</string>
+    <string name="stats_fast_expiation">Expiation</string>
+    <string name="stats_fast_vow">Vow</string>
+    <string name="stats_fast_excused">Excused</string>
+    <string name="stats_fast_not_fasted">Not fasted</string>
+    <string name="stats_fasts_kept_label">Fasted</string>
+    <string name="stats_makeup_owed">Make-up fasts to keep: %1$d</string>
+    <string name="stats_makeup_kept">Make-up fasts kept</string>
+    <string name="stats_fidya_paid">Fidya paid</string>
+    <string name="stats_ramadans">Ramadan by year</string>
+    <string name="stats_ramadan_row">%1$d fasted · %2$d excused · %3$d not fasted</string>
+    <string name="stats_by_type">By type</string>
+    <plurals name="stats_verses_read_headline">
+        <item quantity="one">%1$d verse read</item>
+        <item quantity="other">%1$d verses read</item>
+    </plurals>
+    <string name="stats_verses_read">Verses read</string>
+    <string name="stats_reading_time">Time reading</string>
+    <string name="stats_days_reading">Days reading</string>
+    <string name="stats_surahs">Surahs</string>
+    <string name="stats_khatam_marked">Verses marked in a khatam</string>
+    <string name="stats_khatams_completed">Khatams completed</string>
+    <string name="stats_khatam_progress">%1$s · %2$d%%</string>
+    <string name="stats_khatam_title">Khatam</string>
+    <string name="stats_reading_note">A verse counts as read only when it stays on screen long enough to read it. Verses ticked in a khatam are shown separately.</string>
+    <string name="stats_duration_minutes">%1$d min</string>
+    <string name="stats_duration_hours">%1$d h %2$d min</string>
+    <plurals name="stats_dhikr_headline">
+        <item quantity="one">%1$d dhikr counted</item>
+        <item quantity="other">%1$d dhikr counted</item>
+    </plurals>
+    <string name="stats_dhikr_count">Dhikr counted</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_top_dhikr">Most recited</string>
+    <string name="stats_free_counter">Free counter</string>
+    <plurals name="stats_saved_headline">
+        <item quantity="one">%1$d item saved</item>
+        <item quantity="other">%1$d items saved</item>
+    </plurals>
+    <string name="stats_saved_all_time">Counted over all time, whatever the range.</string>
+    <string name="stats_saved_verses">Verses</string>
+    <string name="stats_saved_verse_notes">Notes on verses</string>
+    <string name="stats_saved_hadith">Hadith</string>
+    <string name="stats_saved_duas">Duas</string>
+    <string name="stats_saved_names">Names</string>
+    <string name="stats_saved_prophets">Prophets</string>
+    <string name="stats_saved_tafseer_highlights">Tafseer highlights</string>
+    <string name="stats_saved_tafseer_notes">Tafseer notes</string>
+    <string name="stats_qaida_lessons">%1$d of %2$d Qaida lessons completed</string>
+    <plurals name="stats_qaida_stars">
+        <item quantity="one">%1$d star earned</item>
+        <item quantity="other">%1$d stars earned</item>
+    </plurals>
+    <plurals name="stats_zakat_headline">
+        <item quantity="one">%1$d calculation</item>
+        <item quantity="other">%1$d calculations</item>
+    </plurals>
+    <string name="stats_zakat_paid">Paid</string>
+    <string name="stats_zakat_unpaid">Not yet marked paid: %1$d</string>
+    <string name="stats_zakat_none_paid">Nothing marked paid in this range</string>
+    <string name="more_statistics_subtitle">Prayer, fasting, Qur\'an and more</string>
+    <string name="more_pin_statistics">Statistics</string>
     <!-- Tracker week strip and month sheet -->
     <string name="tracker_open_month">Open the month</string>
     <string name="tracker_earlier_week">Earlier week</string>

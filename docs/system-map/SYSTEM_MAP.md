@@ -3,23 +3,23 @@
 > **GENERATED — do not edit; run `python3 scripts/system_map/generate.py`.**
 > Every fact here is parsed from the build files, manifests and Kotlin sources.
 > `python3 scripts/system_map/generate.py --check` fails CI when this file is stale.
-> Model schema version 1 · 22 Gradle modules · machine-readable form: [`system-map.json`](system-map.json) · viewer: `index.html`.
+> Model schema version 1 · 23 Gradle modules · machine-readable form: [`system-map.json`](system-map.json) · viewer: `index.html`.
 
 ## Modules
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 33 | 6853 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 33 | 6855 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2216 | 0.80 | 0.80 | 0 |
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 48 | 9019 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 51 | 7013 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 148 | 14047 | 0.80 | 0.80 | — |
-| `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 148 | 14048 | 0.80 | 0.80 | — |
+| `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1078 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
-| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 167 | 33863 | 0.80 | 0.80 | — |
-| `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4366 | 0.80 | 0.80 | — |
+| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 168 | 33953 | 0.80 | 0.80 | — |
+| `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4379 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 808 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 11018 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3427 | 0.80 | 0.80 | — |
@@ -28,6 +28,7 @@
 | `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24732 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2413 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13285 | 0.80 | 0.80 | — |
+| `:feature:stats` | feature | `nimaz.android.feature`, `jacoco` | 4 | 919 | 0.80 | 0.60 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2090 | 0.80 | 0.75 | — |
 | `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10260 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 38 | 3783 | 0.80 | 0.80 | 7 |
@@ -36,7 +37,7 @@
 
 Main scope (`api` / `implementation` / `compileOnly` / `runtimeOnly`):
 
-- `:app` → `:core:common`, `:core:data`, `:core:database`, `:core:datastore`, `:core:domain`, `:core:navigation`, `:core:ui`, `:feature:about`, `:feature:calendar`, `:feature:content`, `:feature:home`, `:feature:onboarding`, `:feature:prayer`, `:feature:quran`, `:feature:search`, `:feature:settings`, `:feature:tools`, `:feature:tracker`, `:feature:widget`
+- `:app` → `:core:common`, `:core:data`, `:core:database`, `:core:datastore`, `:core:domain`, `:core:navigation`, `:core:ui`, `:feature:about`, `:feature:calendar`, `:feature:content`, `:feature:home`, `:feature:onboarding`, `:feature:prayer`, `:feature:quran`, `:feature:search`, `:feature:settings`, `:feature:stats`, `:feature:tools`, `:feature:tracker`, `:feature:widget`
 - `:core:common` → `:core:domain` (api)
 - `:core:data` → `:core:common`, `:core:database`, `:core:datastore`, `:core:domain` (api)
 - `:core:database` → `:core:common`, `:core:domain` (api)
@@ -52,6 +53,7 @@ Main scope (`api` / `implementation` / `compileOnly` / `runtimeOnly`):
 - `:feature:quran` → `:core:common`, `:core:domain`, `:core:navigation`, `:core:ui`
 - `:feature:search` → `:core:common`, `:core:domain`, `:core:navigation`, `:core:ui`
 - `:feature:settings` → `:core:common`, `:core:data`, `:core:domain`, `:core:navigation`, `:core:ui`
+- `:feature:stats` → `:core:common`, `:core:domain`, `:core:navigation`, `:core:ui`
 - `:feature:tools` → `:core:common`, `:core:domain`, `:core:navigation`, `:core:ui`
 - `:feature:tracker` → `:core:common`, `:core:domain`, `:core:navigation`, `:core:ui`
 - `:feature:widget` → `:core:common`, `:core:domain`, `:core:ui`
@@ -70,6 +72,7 @@ Test and tooling scope:
 - `:feature:quran` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
 - `:feature:search` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
 - `:feature:settings` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
+- `:feature:stats` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
 - `:feature:tools` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
 - `:feature:tracker` → `:core:common` (testFixtures, testImplementation), `:core:domain` (testFixtures, testImplementation), `:core:ui` (testFixtures, testImplementation)
 
@@ -120,7 +123,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Navigation
 
-96 `Route` declarations in `core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt`; 96 `taggedComposable` registrations:
+97 `Route` declarations in `core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt`; 97 `taggedComposable` registrations:
 
 - `:feature:about` · `aboutGraph` — 7
 - `:feature:calendar` · `calendarGraph` — 2
@@ -131,6 +134,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `:feature:quran` · `quranGraph` — 19
 - `:feature:search` · `searchGraph` — 4
 - `:feature:settings` · `settingsGraph` — 21
+- `:feature:stats` · `statsGraph` — 1
 - `:feature:tools` · `toolsGraph` — 2
 - `:feature:tracker` · `trackerGraph` — 14
 
@@ -968,6 +972,20 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
 - **`ZakatSettingsViewModel`** — screens: `ZakatSettingsScreen`
   - `ZakatSettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
+
+### `:feature:stats`
+
+- **`StatisticsViewModel`** — screens: `StatisticsScreen`
+  - `StatisticsUseCases` [usecase · :core:domain]
+    - `StatisticsRepository` [port · :core:domain]
+      - `StatisticsRepositoryImpl` [impl · :core:data]
+        - `QaidaDao` [room · :core:database]
+        - `StatisticsDao` [room · :core:database]
+    - `ZakatRepository` [port · :core:domain]
+      - `ZakatRepositoryImpl` [impl · :core:data]
+        - `ZakatDao` [room · :core:database]
+    - `ZakatSettings` [port · :core:domain]
+      - `PreferencesDataStore` [datastore · :core:datastore]
 
 ### `:feature:tools`
 

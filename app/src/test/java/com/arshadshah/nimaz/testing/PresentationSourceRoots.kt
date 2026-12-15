@@ -53,6 +53,7 @@ object PresentationSourceRoots {
         "../feature/prayer/src/main/kotlin/com/arshadshah/nimaz/presentation",
         "../feature/settings/src/main/kotlin/com/arshadshah/nimaz/presentation",
         "../feature/home/src/main/kotlin/com/arshadshah/nimaz/presentation",
+        "../feature/stats/src/main/kotlin/com/arshadshah/nimaz/presentation",
     )
 
     /**

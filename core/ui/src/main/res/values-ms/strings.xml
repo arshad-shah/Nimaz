@@ -2114,6 +2114,106 @@
     <string name="nav_tab_home">Utama</string>
     <string name="nav_tab_tasbih">Tasbih</string>
     <string name="nav_tab_qibla">Kiblat</string>
+    <string name="stats_range_week">Minggu</string>
+    <string name="stats_range_month">Bulan</string>
+    <string name="stats_range_year">Tahun</string>
+    <string name="stats_range_all">Sepanjang masa</string>
+    <string name="stats_range_label">Julat</string>
+    <string name="stats_range_dates">%1$s – %2$s</string>
+    <string name="stats_range_since">Sejak %1$s</string>
+    <string name="stats_area_prayer">Solat</string>
+    <string name="stats_area_fasting">Puasa</string>
+    <string name="stats_area_quran">Al-Quran</string>
+    <string name="stats_area_tasbih">Tasbih</string>
+    <string name="stats_area_saved">Disimpan</string>
+    <string name="stats_area_learning">Pembelajaran</string>
+    <string name="stats_area_zakat">Zakat</string>
+    <string name="stats_open_area">Buka statistik %1$s</string>
+    <string name="stats_nothing_in_range">Tiada rekod dalam julat ini</string>
+    <string name="stats_empty_title">Belum ada rekod</string>
+    <string name="stats_empty_message">Apabila anda merekod solat, puasa, bacaan Al-Quran dan zikir, angka anda akan dipaparkan di sini.</string>
+    <string name="stats_empty_action">Buka penjejak solat</string>
+    <string name="stats_area_empty">Belum ada rekod di sini.</string>
+    <string name="stats_footer">Bahagian yang belum anda gunakan tidak dipaparkan di sini. Semuanya dikira pada telefon ini dan tiada apa yang dihantar.</string>
+    <string name="stats_error">Statistik tidak dapat dimuatkan.</string>
+    <plurals name="stats_prayer_headline">
+        <item quantity="other">%1$d daripada %2$d solat yang direkod ditunaikan</item>
+    </plurals>
+    <string name="stats_made_up">Diganti</string>
+    <string name="stats_not_prayed">Tidak ditunaikan</string>
+    <plurals name="stats_days_all_five">
+        <item quantity="other">%1$d hari dengan kelima-lima solat ditunaikan</item>
+    </plurals>
+    <plurals name="stats_unrecorded">
+        <item quantity="other">%1$d waktu solat tidak direkod</item>
+    </plurals>
+    <string name="stats_in_congregation">%1$d ditunaikan secara berjemaah</string>
+    <string name="stats_still_to_make_up">Masih perlu diganti: %1$d</string>
+    <string name="stats_by_prayer">Mengikut solat</string>
+    <string name="stats_day_by_day">Hari demi hari</string>
+    <string name="stats_status_not_recorded">Tidak direkod</string>
+    <plurals name="stats_fasts_kept">
+        <item quantity="other">%1$d puasa dilaksanakan</item>
+    </plurals>
+    <string name="stats_fast_ramadan">Ramadan</string>
+    <string name="stats_fast_voluntary">Sunat</string>
+    <string name="stats_fast_makeup">Qada</string>
+    <string name="stats_fast_expiation">Kafarah</string>
+    <string name="stats_fast_vow">Nazar</string>
+    <string name="stats_fast_excused">Uzur</string>
+    <string name="stats_fast_not_fasted">Tidak berpuasa</string>
+    <string name="stats_fasts_kept_label">Berpuasa</string>
+    <string name="stats_makeup_owed">Puasa yang perlu diganti: %1$d</string>
+    <string name="stats_makeup_kept">Puasa qada yang dilaksanakan</string>
+    <string name="stats_fidya_paid">Fidyah dibayar</string>
+    <string name="stats_ramadans">Ramadan mengikut tahun</string>
+    <string name="stats_ramadan_row">%1$d berpuasa · %2$d uzur · %3$d tidak berpuasa</string>
+    <string name="stats_by_type">Mengikut jenis</string>
+    <plurals name="stats_verses_read_headline">
+        <item quantity="other">%1$d ayat dibaca</item>
+    </plurals>
+    <string name="stats_verses_read">Ayat dibaca</string>
+    <string name="stats_reading_time">Masa membaca</string>
+    <string name="stats_days_reading">Hari membaca</string>
+    <string name="stats_surahs">Surah</string>
+    <string name="stats_khatam_marked">Ayat yang ditanda dalam khatam</string>
+    <string name="stats_khatams_completed">Khatam selesai</string>
+    <string name="stats_khatam_progress">%1$s · %2$d%%</string>
+    <string name="stats_khatam_title">Khatam</string>
+    <string name="stats_reading_note">Sesuatu ayat dikira dibaca hanya jika ia kekal di skrin cukup lama untuk dibaca. Ayat yang ditanda dalam khatam dipaparkan secara berasingan.</string>
+    <string name="stats_duration_minutes">%1$d min</string>
+    <string name="stats_duration_hours">%1$d j %2$d min</string>
+    <plurals name="stats_dhikr_headline">
+        <item quantity="other">%1$d zikir dikira</item>
+    </plurals>
+    <string name="stats_dhikr_count">Zikir dikira</string>
+    <string name="stats_sessions">Sesi</string>
+    <string name="stats_top_dhikr">Paling kerap dibaca</string>
+    <string name="stats_free_counter">Pembilang bebas</string>
+    <plurals name="stats_saved_headline">
+        <item quantity="other">%1$d item disimpan</item>
+    </plurals>
+    <string name="stats_saved_all_time">Dikira sepanjang masa, tanpa mengira julat.</string>
+    <string name="stats_saved_verses">Ayat</string>
+    <string name="stats_saved_verse_notes">Nota pada ayat</string>
+    <string name="stats_saved_hadith">Hadis</string>
+    <string name="stats_saved_duas">Doa</string>
+    <string name="stats_saved_names">Nama</string>
+    <string name="stats_saved_prophets">Nabi</string>
+    <string name="stats_saved_tafseer_highlights">Serlahan tafsir</string>
+    <string name="stats_saved_tafseer_notes">Nota tafsir</string>
+    <string name="stats_qaida_lessons">%1$d daripada %2$d pelajaran Qaida selesai</string>
+    <plurals name="stats_qaida_stars">
+        <item quantity="other">%1$d bintang diperoleh</item>
+    </plurals>
+    <plurals name="stats_zakat_headline">
+        <item quantity="other">%1$d pengiraan</item>
+    </plurals>
+    <string name="stats_zakat_paid">Dibayar</string>
+    <string name="stats_zakat_unpaid">Belum ditanda dibayar: %1$d</string>
+    <string name="stats_zakat_none_paid">Tiada yang ditanda dibayar dalam julat ini</string>
+    <string name="more_statistics_subtitle">Solat, puasa, Al-Quran dan lain-lain</string>
+    <string name="more_pin_statistics">Statistik</string>
     <!-- Tracker week strip and month sheet -->
     <string name="tracker_open_month">Buka bulan</string>
     <string name="tracker_earlier_week">Minggu sebelumnya</string>

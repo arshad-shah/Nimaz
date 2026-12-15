@@ -2007,6 +2007,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       length** — a clip buffering, an answer on its way — is the progress-less overload,
       `NimazProgressLine(modifier, contentDescription)`: the same thickness and colours with a
       sweeping segment, reported as an indeterminate range.
+    - **parts of a whole in one bar** — on time, late, made up and not prayed; fasted, excused and
+      not fasted — is `NimazStackedBar(segments = listOf(NimazBarSegment(value, color, label)))`
+      (`components/atoms/NimazStackedBar.kt`), with `NimazLegendItem`s in the same colours beside
+      it. Each part's width is its share of the sum, a zero part takes no space, and an empty bar
+      draws only the track. Not `NimazProgressTrack`: there every bar has one filled part and a
+      remainder, where here every part means something. It speaks as one node, each part's label
+      and value in order, unless `contentDescription` is given.
     - a **labelled span with a "now" marker** — two named, differently-tinted ends and a position
       between them — is `NimazWindowTrack(startLabel, startValue, endLabel, endValue,
       progress = …)` (`components/atoms/NimazWindowTrack.kt`). Deliberately not `NimazProgressTrack`
@@ -2834,8 +2841,9 @@ Requires JDK 21 and an Android SDK (compileSdk 37.2 — the `platforms;android-3
 
 ### Modules
 
-Twenty-one modules plus `:baselineprofile` — the finished state of #551 (seven `:core:*`,
-twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar library:
+Twenty-two modules plus `:baselineprofile` — the finished state of #551 (seven `:core:*`,
+twelve `:feature:*` and `:app`), `:core:rail`, the vendored scrollbar library, and
+`:feature:stats`, the first feature module written as one rather than extracted:
 
 | Module | Plugin | What it holds |
 |---|---|---|
@@ -2859,6 +2867,7 @@ twelve `:feature:*` and `:app`) plus `:core:rail`, the vendored scrollbar librar
 | **`:feature:prayer`** | `nimaz.android.feature` | When each prayer *is* and which way to face: prayer times, the monthly table, qibla and the night-worship window — the counterpart to `:feature:tracker`. The only module with a camera dependency (`ArQiblaView`). **The adhan players and the prayer notification machinery are *not* here**: nothing in the move set names them, and their consumers are the settings surface plus `:app` init, so sending them here would have created the `:feature:settings -> :feature:prayer` edge #571 forbids. **`PrayerTimeCard` and `PrayerSkyScene` went down to `:core:ui`**, being read by `HomeScreen`/`HomeHero` at the time (Home no longer uses either; `PrayerTimeCard` has since been deleted). |
 | **`:feature:settings`** | `nimaz.android.feature` | The last feature module: 24 screens, the 1,400-line `SettingsViewModel`, location and sync. **Five screens arrive from other features' directories** — `DuaSettingsScreen`, `HadithSettingsScreen`, `SelectReciterScreen`, `SelectTranslationScreen`, `LocationScreen` — every one dispatching `SettingsEvent`. **`data/sync` did *not* come**: it imports 21 DAOs and 14 entities, so it went to `:core:data`. `PrayerNotificationScheduler` stayed in `:app`, pinned by one `AppR.drawable` line; the three members this module calls became the `PrayerAlarmScheduler` / `PrayerNotificationTester` ports. |
 | **`:feature:home`** | `nimaz.android.feature` | The Home screen — `HomeScreen`, `HomeGraph`, the `HomeViewModel` trio and ten Home organisms. Extracted with nothing to unpick, like `:feature:onboarding`. `NimazCarousel`, `WorshipEventCard`, `JumuahCard` and `CountdownTimer` went to `:core:ui` instead, because their names or families already claimed design-system membership. |
+| **`:feature:stats`** | `nimaz.android.feature` | The Statistics page — `StatisticsScreen`, its area cards and details, `StatsGraph` and `StatisticsViewModel`. **Its own module because it reads six product areas** (prayer, fasting, Qur'an, tasbih, saved, learning, plus zakat), and putting it in any one of their modules would have made that feature the owner of the others' figures. It sees none of their code: every figure comes from `StatisticsUseCases` in `:core:domain`, whose repository runs read-only aggregate SQL in `:core:database`'s `StatisticsDao`. One route, `Route.Statistics(area, range)`, is both the summary and each area's detail, so a tracker can open the page on its own area knowing only a key. |
 | **`:app`** | `nimaz.android.application` | **31 files, 6,237 lines — 4% of the codebase.** `MainActivity`, `NimazApp`, `NavGraph.kt`, six `core/di` modules, `core/init`, the notification stack (`PrayerNotificationScheduler`, `BootReceiver`, `PrayerRescheduler`, `NotificationContentHelper`, `PrayerAlarmTimes`), the two adhan Services, `QuranAudioService` and `LibraryRepositoryImpl`. **Exactly two things pin any of it**: `BuildConfig` (4 files — a library gets its own, carrying `DEBUG` but never the application identity or `AI_WORKER_BASE_URL`) and `com.arshadshah.nimaz.R` (7 files). **Being a manifest entry point is not one of them** — see §2.1. The home surface left in the `:feature:home` extraction; the four of its components whose names or families already claimed design-system membership (`NimazCarousel`, `WorshipEventCard`, `JumuahCard`, `CountdownTimer`) went to `:core:ui` rather than with it. |
 | **`:baselineprofile`** | `com.android.test` | Generates `app/src/main/baseline-prof.txt`. Nothing depends on it at runtime and no product code lives there. |
 
