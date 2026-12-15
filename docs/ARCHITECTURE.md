@@ -1553,6 +1553,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       standalone names, the grid starts on the locale's first day of week (Monday in de/fr/tr/
       id/ms, Sunday in en-US), the default title is the localised month, and the grid is capped
       at 480dp (`NimazCalendarDefaults.MaxWidth`) and centred, so tablet cells stay ~64dp.
+      **A month's summary goes in `headerSubtitleText`** ("3 fasted", drawn under the month name in
+      the calendar's own subtitle style), never in a `NimazSectionHeader` stacked above the
+      calendar — that gave the fasting tracker two headings per month. `headerSubtitle` (a slot)
+      stays for non-text subtitles such as the Islamic calendar's Arabic month names, and wins if
+      both are passed. A tracker's month uses `selectionStyle = SelectionStyle.BORDER`: the
+      default filled selection beside today's filled cell reads as two near-identical squares in
+      dark mode.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
@@ -1972,7 +1979,12 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`components/atoms/NimazDayRail.kt`). Labels arrive pre-formatted — the rail knows nothing
       about dates or locales. A `Row`, not a `LazyRow`; the marker slot is always occupied so the
       rail does not reflow as records load. `contentDescription` is **required** per item: a rail
-      of seven bare numbers is unusable with a screen reader.
+      of seven bare numbers is unusable with a screen reader. **Which seven days** comes from
+      `dayRailWindow(selected)` (`foundation/calendar/DayRailWindow.kt`): three either side of
+      the selection, centred — never a Monday-anchored week, which put the same days in two
+      different weeks over a locale-first-day month grid. A ViewModel that loads the rail's
+      records queries the same window, so no cell is drawn without its record having been asked
+      for. (The prayer tracker's rail still computes the same window inline.)
     - a **status dot** is `NimazStatusDot(spec = NimazStatusDotSpec(tone, style), size = …)`, or the
       `color =` overload for callers already holding a resolved `Color`
       (`components/atoms/NimazStatusDot.kt`). `NimazStatusDotStyle.OUTLINED` draws a ring, which is

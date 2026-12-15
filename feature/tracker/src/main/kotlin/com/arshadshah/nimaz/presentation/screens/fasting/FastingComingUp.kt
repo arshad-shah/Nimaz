@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,9 @@ import java.time.temporal.TemporalAdjusters
  *
  * @param whenLabel already resolved to "Today" / "Tomorrow" / "in 4 days" / a date, because the
  *   phrasing needs `stringResource` and this is built inside composition anyway.
+ * @param canLog whether the day has arrived. Only then is the card a control: tapping it logs
+ *   the fast, and tapping a logged one clears it. A future day is a reminder, not a log — the
+ *   old card logged next Monday as fasted from a tap, with no way back from the card.
  */
 data class ComingUpFast(
     val whenLabel: String,
@@ -59,6 +63,7 @@ data class ComingUpFast(
     val why: String,
     val date: LocalDate,
     val isLogged: Boolean,
+    val canLog: Boolean,
 )
 
 /**
@@ -170,6 +175,7 @@ fun rememberComingUpFasts(
                 why = sunnahDesc,
                 date = nextMonday,
                 isLogged = nextMonday in fastedDates,
+                canLog = !nextMonday.isAfter(today),
             )
         )
         add(
@@ -179,6 +185,7 @@ fun rememberComingUpFasts(
                 why = sunnahDesc,
                 date = nextThursday,
                 isLogged = nextThursday in fastedDates,
+                canLog = !nextThursday.isAfter(today),
             )
         )
         add(
@@ -188,6 +195,7 @@ fun rememberComingUpFasts(
                 why = ayyamDesc,
                 date = ayyamDate,
                 isLogged = ayyamDate in fastedDates,
+                canLog = !ayyamDate.isAfter(today),
             )
         )
         islamicFasts.forEach { (name, date, why) ->
@@ -203,6 +211,7 @@ fun rememberComingUpFasts(
                     why = why,
                     date = date,
                     isLogged = date in fastedDates,
+                    canLog = !date.isAfter(today),
                 )
             )
         }
@@ -237,11 +246,15 @@ private val ComingUpCardWidth = 172.dp
  * Was a vertical list folded behind a "Go deeper" row. Sideways and always visible, because these
  * are the days someone opens this screen to plan for, and a list that has to be revealed first is
  * a list most people never see.
+ *
+ * @param onToggleFast raised only for a card whose day has arrived ([ComingUpFast.canLog]). It is
+ *   a toggle, not "log": the ViewModel clears a day already carrying the status it is given, so a
+ *   second tap on a logged card takes the log back off.
  */
 @Composable
 fun ComingUpRow(
     fasts: List<ComingUpFast>,
-    onLogFast: (LocalDate) -> Unit,
+    onToggleFast: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = NimazLayout.ScreenGutter),
 ) {
@@ -251,7 +264,10 @@ fun ComingUpRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(fasts, key = { it.name + it.date }) { fast ->
-            ComingUpCard(fast = fast, onClick = { onLogFast(fast.date) })
+            ComingUpCard(
+                fast = fast,
+                onClick = if (fast.canLog) ({ onToggleFast(fast.date) }) else null,
+            )
         }
     }
 }
@@ -259,7 +275,7 @@ fun ComingUpRow(
 @Composable
 private fun ComingUpCard(
     fast: ComingUpFast,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     NimazCard(
         onClick = onClick,
@@ -295,7 +311,11 @@ private fun ComingUpCard(
             Spacer(modifier = Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NimazIcon(
-                    imageVector = if (fast.isLogged) Icons.Default.Check else Icons.Default.Add,
+                    imageVector = when {
+                        fast.isLogged -> Icons.Default.Check
+                        fast.canLog -> Icons.Default.Add
+                        else -> Icons.Default.Schedule
+                    },
                     contentDescription = null,
                     size = NimazIconSize.SMALL,
                     // NimazColors.Success, not colorScheme.tertiary: this theme's tertiary is
@@ -309,10 +329,12 @@ private fun ComingUpCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (fast.isLogged) {
-                        stringResource(R.string.fasting_logged)
-                    } else {
-                        stringResource(R.string.fasting_log_this_fast)
+                    text = when {
+                        fast.isLogged -> stringResource(R.string.fasting_logged)
+                        fast.canLog -> stringResource(R.string.fasting_log_this_fast)
+                        // Says why there is no "Log this fast" rather than leaving a gap: the card
+                        // is not broken, the day has just not come yet.
+                        else -> stringResource(R.string.fasting_log_on_the_day)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -334,17 +356,20 @@ private fun ComingUpShowcase() {
     val today = LocalDate.of(2026, 8, 13)
     ComingUpRow(
         fasts = listOf(
-            ComingUpFast("Today", "Thursday fast", "Weekly sunnah", today, isLogged = false),
+            ComingUpFast(
+                "Today", "Thursday fast", "Weekly sunnah", today,
+                isLogged = true, canLog = true,
+            ),
             ComingUpFast(
                 "Mon 17 Aug", "Monday fast", "Weekly sunnah",
-                today.plusDays(4), isLogged = true
+                today.plusDays(4), isLogged = false, canLog = false,
             ),
             ComingUpFast(
                 "In 4 days", "Ayyām al-Bīḍ", "13th, 14th and 15th of the lunar month",
-                today.plusDays(4), isLogged = false
+                today.plusDays(4), isLogged = false, canLog = false,
             ),
         ),
-        onLogFast = {},
+        onToggleFast = {},
         modifier = Modifier.padding(vertical = 16.dp),
     )
 }

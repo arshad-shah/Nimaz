@@ -147,7 +147,12 @@ private fun RamadanStat(value: Int, label: String) {
 }
 
 /**
- * How long until Ramadan begins.
+ * How long until Ramadan begins — a compact banner, one row high.
+ *
+ * Was a centred hero: label, a `displayLarge` number, "days", the date, all stacked on a 24 dp
+ * padded gradient. Shown for thirty days before Ramadan at the head of the fasting tracker, it
+ * pushed the day being logged off the top of the screen for a month. It now sits under the day
+ * card as a row: what and when on the left, the count on the right.
  *
  * @param daysAway from `GetRamadanCountdownUseCase`, not from the clock at composition.
  */
@@ -165,41 +170,48 @@ fun RamadanCountdownCard(
             NimazColors.FastingColors.Ramadan.copy(alpha = 0.8f)
         )
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.fasting_ramadan_starts_in),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.8f),
-                letterSpacing = 2.sp
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "$daysAway",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = Color.White
-            )
-            Text(
-                text = if (daysAway == 1) {
-                    stringResource(R.string.fasting_day)
-                } else {
-                    stringResource(R.string.fasting_days)
-                },
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.9f)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = startsOn.formatLongDate(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.8f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.fasting_ramadan_starts_in),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.8f),
+                    letterSpacing = 1.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = startsOn.formatLongDate(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = "$daysAway",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = if (daysAway == 1) {
+                        stringResource(R.string.fasting_day)
+                    } else {
+                        stringResource(R.string.fasting_days)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
         }
     }
 }

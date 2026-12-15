@@ -121,7 +121,6 @@ class FastTrackerScreenTest {
         composeRule.setThemedContent {
             FastTrackerScreen(
                 onNavigateBack = { navigations += "back" },
-                onNavigateToCalendar = { navigations += "calendar" },
                 onNavigateToMakeup = { navigations += "makeup" },
                 viewModel = viewModel,
             )
@@ -184,9 +183,9 @@ class FastTrackerScreenTest {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.fasting_current)).assertExists()
-        // Twice, and that is the point: the banner announces the day and the day card badges it,
-        // and the two read the same `currentDay` so they cannot disagree.
-        composeRule.onAllNodesWithText(string(R.string.fasting_ramadan_day, 9)).assertCountEquals(2)
+        // Once. The day card used to badge it as well, saying the same thing twice a screen apart
+        // — and the badge took the slot "Back to today" needs.
+        composeRule.onAllNodesWithText(string(R.string.fasting_ramadan_day, 9)).assertCountEquals(1)
         composeRule.onNodeWithText("7/29").assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_ramadan_starts_in)).assertDoesNotExist()
     }
@@ -216,6 +215,35 @@ class FastTrackerScreenTest {
     }
 
     @Test
+    fun `during Ramadan a day other than today still offers the way back`() {
+        ramadanState.value = ramadanState.value.copy(isRamadan = true, currentDay = 9)
+        trackerState.value = trackerState.value.copy(
+            selectedDate = today.minusDays(5),
+            isSelectedToday = false,
+        )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.fasting_back_to_today)).performClick()
+
+        assertThat(events).containsExactly(FastingEvent.SelectDate(today))
+    }
+
+    @Test
+    fun `the countdown comes after the day card, not ahead of it`() {
+        ramadanState.value = ramadanState.value.copy(
+            daysUntilRamadan = 25,
+            ramadanStartsOn = today.plusDays(25),
+        )
+        setContent()
+
+        // Thirty days out it led the screen and pushed the day being logged down.
+        val countdownTop = composeRule.onNodeWithText(string(R.string.fasting_ramadan_starts_in))
+            .fetchSemanticsNode().boundsInRoot.top
+        val dayCardTop = exemptCell().fetchSemanticsNode().boundsInRoot.top
+        assertThat(countdownTop).isGreaterThan(dayCardTop)
+    }
+
+    @Test
     fun `the month header counts only the days actually fasted`() {
         calendarState.value = calendarState.value.copy(
             records = listOf(
@@ -227,7 +255,9 @@ class FastTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_your_month)).assertExists()
+        // In the calendar's own header, under the month name — not a second "Your month" heading
+        // stacked above it.
+        composeRule.onNodeWithText(string(R.string.fasting_your_month)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fasting_fasted_count, 2)).assertExists()
     }
 
@@ -277,20 +307,96 @@ class FastTrackerScreenTest {
         composeRule.onNodeWithText(string(R.string.fasting_ayyam_al_beed)).assertExists()
     }
 
+    /** Anchors the screen's "today" to a Thursday, so the Thursday card is today's. */
+    private fun onAThursday(record: FastRecord? = null) {
+        trackerState.value = FastingTrackerUiState(
+            selectedDate = THURSDAY,
+            selectedRecord = record,
+            isSelectedToday = true,
+            isLoading = false,
+        )
+    }
+
     @Test
-    fun `logging a coming-up fast selects that day and marks it fasted`() {
+    fun `tapping today's coming-up card selects it and logs it`() {
+        onAThursday()
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_monday)).performClick()
+        composeRule.onNodeWithText(string(R.string.fasting_thursday)).performClick()
 
         // Two events, in this order: the tap is "log *that* day", so selecting it first is what
         // stops the status landing on whichever day was already selected.
-        val nextMonday = events.filterIsInstance<FastingEvent.SelectDate>().first().date
         assertThat(events).containsExactly(
-            FastingEvent.SelectDate(nextMonday),
-            FastingEvent.SetFastStatus(nextMonday, FastStatus.FASTED),
+            FastingEvent.SelectDate(THURSDAY),
+            FastingEvent.SetFastStatus(THURSDAY, FastStatus.FASTED),
         ).inOrder()
-        assertThat(nextMonday.dayOfWeek.value).isEqualTo(1)
+    }
+
+    @Test
+    fun `a future coming-up card logs nothing`() {
+        onAThursday()
+        setContent()
+
+        // Next Monday has not happened. The old card logged it as fasted from one tap, with no
+        // undo on the card.
+        composeRule.onNodeWithText(string(R.string.fasting_monday)).performClick()
+
+        assertThat(events).isEmpty()
+        assertThat(
+            composeRule.onAllNodesWithText(string(R.string.fasting_log_on_the_day))
+                .fetchSemanticsNodes()
+        ).isNotEmpty()
+    }
+
+    @Test
+    fun `tapping a logged coming-up card takes the log back off`() {
+        onAThursday(record = record(THURSDAY, FastStatus.FASTED))
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.fasting_logged)).assertExists()
+        composeRule.onNodeWithText(string(R.string.fasting_thursday)).performClick()
+
+        // The same status again, which the ViewModel reads as "clear" — a toggle, so a second
+        // tap is an undo rather than a second log (the ViewModel test pins the clearing).
+        assertThat(events).containsExactly(
+            FastingEvent.SelectDate(THURSDAY),
+            FastingEvent.SetFastStatus(THURSDAY, FastStatus.FASTED),
+        ).inOrder()
+    }
+
+    @Test
+    fun `today's card reads logged from the day's own record, whatever month the calendar shows`() {
+        onAThursday(record = record(THURSDAY, FastStatus.FASTED))
+        // Paged away: the calendar's records hold nothing for this week.
+        calendarState.value = calendarState.value.copy(selectedMonth = 1, selectedYear = 2020)
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.fasting_logged)).assertExists()
+    }
+
+    @Test
+    fun `a saved note is shown on the screen`() {
+        trackerState.value = trackerState.value.copy(
+            selectedRecord = record(today, FastStatus.FASTED, note = "Broke fast with family"),
+        )
+        setContent()
+
+        composeRule.onNodeWithText("Broke fast with family").assertExists()
+        composeRule.onNodeWithText(string(R.string.edit_note)).assertExists()
+        composeRule.onNodeWithText(string(R.string.fasting_add_note)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the exemption row reopens the reason sheet on the reason on file`() {
+        trackerState.value = trackerState.value.copy(
+            selectedRecord = record(today, FastStatus.MAKEUP_DUE, reason = ExemptionReason.ILLNESS),
+        )
+        setContent()
+
+        composeRule.onNodeWithText(ExemptionReason.ILLNESS.displayName()).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.fasting_why_exempt)).assertExists()
+        composeRule.onNode(reasonCard(ExemptionReason.ILLNESS)).assertIsSelected()
     }
 
     @Test
@@ -320,6 +426,10 @@ class FastTrackerScreenTest {
         composeRule.onNodeWithText(
             context.resources.getQuantityString(R.plurals.fasting_row_makeup_pending, 3, 3)
         ).assertExists()
+        // Said once. A "3" badge beside "3 still to make up" said it twice.
+        val rowTexts = composeRule.onNodeWithText(string(R.string.fasting_row_makeup))
+            .fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertThat(rowTexts).doesNotContain("3")
 
         composeRule.onNodeWithText(string(R.string.fasting_row_makeup)).performClick()
         assertThat(navigations).containsExactly("makeup")
@@ -505,7 +615,7 @@ class FastTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_add_note)).performClick()
+        composeRule.onNodeWithText(string(R.string.edit_note)).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText(string(R.string.save)).performClick()
         composeRule.waitForIdle()
@@ -525,5 +635,8 @@ class FastTrackerScreenTest {
 
     private companion object {
         const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+
+        /** A Thursday, in the past, so the screen's "today" can be pinned to it. */
+        val THURSDAY: LocalDate = LocalDate.of(2026, 8, 13)
     }
 }
