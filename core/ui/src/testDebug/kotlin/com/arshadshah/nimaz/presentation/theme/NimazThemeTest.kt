@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.google.common.truth.Truth.assertThat
@@ -116,6 +119,33 @@ class NimazThemeTest {
         assertThat(dark.isDark).isTrue()
         assertThat(dark.background).isNotEqualTo(light.background)
         assertThat(dark.surface).isNotEqualTo(light.surface)
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `dynamic colour, on Android 12 and later, takes the wallpaper's palette in both modes`() {
+        // The opt-in the app does not expose today, so nothing else composes it. Both modes are
+        // compared against the system's own dynamic schemes rather than a hex, and against the
+        // Nimaz palette so a branch that ignored the flag would fail.
+        lateinit var nimazLight: Resolved
+        lateinit var dynamicLight: Resolved
+        lateinit var dynamicDark: Resolved
+        var systemLight = Color.Unspecified
+        var systemDark = Color.Unspecified
+        composeRule.setContent {
+            val context = LocalContext.current
+            systemLight = dynamicLightColorScheme(context).primary
+            systemDark = dynamicDarkColorScheme(context).primary
+            NimazTheme(themeMode = ThemeMode.LIGHT) { nimazLight = read() }
+            NimazTheme(themeMode = ThemeMode.LIGHT, dynamicColor = true) { dynamicLight = read() }
+            NimazTheme(themeMode = ThemeMode.DARK, dynamicColor = true) { dynamicDark = read() }
+        }
+        composeRule.waitForIdle()
+
+        assertThat(dynamicLight.primary).isEqualTo(systemLight)
+        assertThat(dynamicDark.primary).isEqualTo(systemDark)
+        assertThat(dynamicDark.isDark).isTrue()
+        assertThat(dynamicLight.primary).isNotEqualTo(nimazLight.primary)
     }
 
     @Test
