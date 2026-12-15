@@ -13,6 +13,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 META = ROOT / "fastlane" / "metadata" / "android"
 LIMITS = {"title.txt": 30, "short_description.txt": 80, "full_description.txt": 4000}
+# "What's new" per release, per locale. default.txt is hand-written; the numbered files are generated
+# per upload by fastlane/release_notes.rb (which fits its own text) and gitignored, but a local
+# dry run can leave one behind, so check whatever is there.
+CHANGELOG_LIMIT = 500
 # Words Play's metadata policy treats as price or promotion in the title and short description.
 PROMO = ("free", "ad-free", "best", "#1", "download now", "install now", "top ")
 
@@ -35,6 +39,10 @@ def problems() -> list[str]:
             if name != "full_description.txt":
                 low = text.lower()
                 out += [f"{locale.name}/{name}: promotional term {w!r}" for w in PROMO if w in low]
+        for f in sorted((locale / "changelogs").glob("*.txt")):
+            n = play_length(f.read_text(encoding="utf-8").strip())
+            if n > CHANGELOG_LIMIT:
+                out.append(f"{locale.name}/changelogs/{f.name}: {n} > {CHANGELOG_LIMIT} (UTF-16 units, as Play counts)")
     return out
 
 

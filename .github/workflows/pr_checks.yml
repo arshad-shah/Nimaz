@@ -142,6 +142,11 @@ jobs:
       - name: Check the release version bump
         run: ruby fastlane/version_bump_spec.rb
 
+      # Same reasoning for the per-upload release notes: a regression there ships the wrong
+      # "What's new" to every tester, and nothing else would notice.
+      - name: Check the release-notes generator
+        run: ruby fastlane/release_notes_spec.rb
+
       - name: Run Tests and Lint
         run: bundle exec fastlane android test
 
