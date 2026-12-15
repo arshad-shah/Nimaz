@@ -14,7 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.domain.model.DayPrayerTimes
+import com.arshadshah.nimaz.presentation.components.atoms.ProvideNimazClock
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesEvent
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesUiState
 import com.arshadshah.nimaz.presentation.viewmodel.prayer.MonthlyPrayerTimesViewModel
@@ -368,6 +371,85 @@ class MonthlyPrayerTimesScreenTest {
         // addressable in the unmerged tree.
         composeRule.onAllNodesWithText("--:--", useUnmergedTree = true).assertCountEquals(6)
         composeRule.onNodeWithText("Sun, 1 March", substring = true).assertIsDisplayed()
+    }
+
+    // ── The collapsed row's subtitle (#788) ────────────────────────────────────
+
+    private fun firstLast(fajr: String, isha: String) = str(
+        R.string.monthly_day_first_last_format,
+        str(R.string.prayer_fajr), fajr, str(R.string.prayer_isha), isha,
+    )
+
+    /** Only today, in today's month, with the shared clock pinned to [hour]:[minute] today. */
+    private fun renderTodayAt(hour: Int, minute: Int) {
+        val today = LocalDate.now()
+        state.value = MonthlyPrayerTimesUiState(
+            currentMonth = YearMonth.from(today),
+            dayPrayerTimes = listOf(day(today)),
+            locationName = "Dublin, Ireland",
+            isLoading = false,
+        )
+        composeRule.setThemedContent {
+            ProvideNimazClock(timeSource = { at(today, hour, minute) }) {
+                MonthlyPrayerTimesScreen(onNavigateBack = { backs++ }, viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    /**
+     * A collapsed row used to repeat the Hijri date the tile beside it already shows, and hid every
+     * time behind a tap. It now says the day's first and last prayer — the two people look up.
+     */
+    @Test
+    fun `a collapsed row shows Fajr and Isha and not the Hijri date`() {
+        loaded(days = daysOf(1, 2, 3))
+        render()
+
+        composeRule.onAllNodesWithText(firstLast("5:45 AM", "7:18 PM"), substring = true)
+            .assertCountEquals(3)
+        val hijri = UserHijriCalendar.hijriOf(month.atDay(1), 0)
+        composeRule.onNodeWithText(
+            "${hijri.day} ${HijriDateCalculator.getHijriMonthName(hijri.month)} ${hijri.year}",
+            substring = true,
+        ).assertDoesNotExist()
+    }
+
+    /** Today's row names what is next, from the clock Home's "next prayer" reads. */
+    @Test
+    fun `today's row names the next prayer`() {
+        renderTodayAt(16, 0)
+
+        composeRule.onNodeWithText(
+            str(R.string.monthly_day_next_prayer_format, str(R.string.prayer_maghrib), "5:48 PM"),
+            substring = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(firstLast("5:45 AM", "7:18 PM"), substring = true)
+            .assertDoesNotExist()
+    }
+
+    /** After Isha there is nothing next today, so today's row reads like every other day's. */
+    @Test
+    fun `after Isha today's row falls back to Fajr and Isha`() {
+        renderTodayAt(20, 0)
+
+        composeRule.onNodeWithText(firstLast("5:45 AM", "7:18 PM"), substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(
+            str(R.string.monthly_day_next_prayer_format, str(R.string.prayer_fajr), "5:45 AM"),
+            substring = true,
+        ).assertDoesNotExist()
+    }
+
+    /** The next prayer is chosen by instant, and a prayer with no time is skipped, not chosen. */
+    @Test
+    fun `the next prayer skips a time that could not be computed`() {
+        val date = month.atDay(1)
+        val times = listOf(at(date, 5, 45), at(date, 7, 12), at(date, 12, 30), null, at(date, 17, 48), at(date, 19, 18))
+        assertThat(nextPrayerIndexOf(times, at(date, 13, 0))).isEqualTo(4)
+        assertThat(nextPrayerIndexOf(times, at(date, 4, 0))).isEqualTo(0)
+        assertThat(nextPrayerIndexOf(times, at(date, 20, 0))).isEqualTo(-1)
+        assertThat(nextPrayerIndexOf(List(6) { null }, at(date, 12, 0))).isEqualTo(-1)
     }
 
     @Test

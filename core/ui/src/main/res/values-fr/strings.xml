@@ -1537,6 +1537,8 @@
     <string name="fasting_event_mid_shaban_name">Mi-Cha\'ban</string>
     <string name="fasting_event_mid_shaban_description">15 Cha\'ban – jeûne recommandé</string>
     <string name="monthly_fast_length_format">jeûne de %1$s</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Prochaine : %1$s %2$s</string>
     <string name="location_detecting_location">Détection de la position…</string>
     <string name="location_use_current_location">Utiliser la position actuelle</string>
     <string name="version_unknown">Inconnue</string>

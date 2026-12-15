@@ -1478,6 +1478,8 @@
     <string name="fasting_event_mid_shaban_name">Nisfu Sya\'ban</string>
     <string name="fasting_event_mid_shaban_description">15 Sya\'ban - puasa yang dianjurkan</string>
     <string name="monthly_fast_length_format">puasa %1$s</string>
+    <string name="monthly_day_first_last_format">%1$s %2$s · %3$s %4$s</string>
+    <string name="monthly_day_next_prayer_format">Berikutnya: %1$s %2$s</string>
     <string name="location_detecting_location">Mendeteksi Lokasi…</string>
     <string name="location_use_current_location">Gunakan Lokasi Saat Ini</string>
     <string name="version_unknown">Tidak diketahui</string>
