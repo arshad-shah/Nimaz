@@ -12,10 +12,10 @@
 | `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 33 | 6853 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2216 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 47 | 8690 | 0.80 | 0.80 | 0 |
-| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 50 | 6761 | 0.80 | 0.80 | — |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 48 | 9019 | 0.80 | 0.80 | 0 |
+| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 51 | 7013 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 145 | 13649 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 148 | 14047 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 163 | 33067 | 0.80 | 0.80 | — |
@@ -143,7 +143,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Dependency injection
 
-117 `@Binds`/`@Provides` bindings. Interface → implementation:
+120 `@Binds`/`@Provides` bindings. Interface → implementation:
 
 - `LibraryRepository` → `LibraryRepositoryImpl` (binds, `:app` `LicensesModule`)
 - `AdhanDownloader` → `ServiceAdhanDownloader` (binds, `:app` `RepositoryModule`)
@@ -174,6 +174,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `QaidaRepository` → `QaidaRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `QuranReadingRepository` → `QuranReadingRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `QuranRepository` → `QuranRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
+- `StatisticsRepository` → `StatisticsRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `StringProvider` → `AndroidStringProvider` (binds, `:core:data` `DataBindingsModule`)
 - `TafseerRepository` → `TafseerRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `TasbihRepository` → `TasbihRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
@@ -220,6 +221,7 @@ Use-case bundles and what each is built from:
 - `QaidaUseCases` ← `QaidaRepository` — `UseCaseModule.provideQaidaUseCases`
 - `QuranReadingUseCases` ← `QuranReadingRepository` — `UseCaseModule.provideQuranReadingUseCases`
 - `QuranUseCases` ← `QuranRepository` — `UseCaseModule.provideQuranUseCases`
+- `StatisticsUseCases` ← `StatisticsRepository`, `ZakatRepository`, `ZakatSettings` — `UseCaseModule.provideStatisticsUseCases`
 - `TafseerUseCases` ← `TafseerRepository`, `QuranRepository` — `UseCaseModule.provideTafseerUseCases`
 - `TasbihUseCases` ← `TasbihRepository` — `UseCaseModule.provideTasbihUseCases`
 - `ZakatUseCases` ← `ZakatRepository` — `UseCaseModule.provideZakatUseCases`

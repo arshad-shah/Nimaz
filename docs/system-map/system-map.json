@@ -865,6 +865,27 @@
     "component": "SingletonComponent",
     "declaredIn": ":core:data",
     "dependsOn": [
+     "StatisticsRepositoryImpl"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl"
+    ],
+    "diModule": "DataBindingsModule",
+    "file": "core/data/src/main/kotlin/com/arshadshah/nimaz/core/di/DataBindingsModule.kt",
+    "function": "bindStatisticsRepository",
+    "implementation": "StatisticsRepositoryImpl",
+    "implementationFqn": "com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "StatisticsRepository",
+    "typeFqn": "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+    "typeText": "StatisticsRepository",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:data",
+    "dependsOn": [
      "AndroidStringProvider"
     ],
     "dependsOnFqn": [
@@ -1472,6 +1493,27 @@
     "type": "SearchIndexDao",
     "typeFqn": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
     "typeText": "SearchIndexDao",
+    "via": "factory"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:database",
+    "dependsOn": [
+     "NimazUserDatabase"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.local.user.NimazUserDatabase"
+    ],
+    "diModule": "DatabaseModule",
+    "file": "core/database/src/main/kotlin/com/arshadshah/nimaz/core/di/DatabaseModule.kt",
+    "function": "provideStatisticsDao",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "StatisticsDao",
+    "typeFqn": "com.arshadshah.nimaz.data.local.user.StatisticsDao",
+    "typeText": "StatisticsDao",
     "via": "factory"
    },
    {
@@ -2309,6 +2351,31 @@
     "component": "SingletonComponent",
     "declaredIn": ":core:domain",
     "dependsOn": [
+     "StatisticsRepository",
+     "ZakatRepository",
+     "ZakatSettings"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.domain.repository.StatisticsRepository",
+     "com.arshadshah.nimaz.domain.repository.ZakatRepository",
+     "com.arshadshah.nimaz.domain.repository.settings.ZakatSettings"
+    ],
+    "diModule": "UseCaseModule",
+    "file": "core/domain/src/main/kotlin/com/arshadshah/nimaz/core/di/UseCaseModule.kt",
+    "function": "provideStatisticsUseCases",
+    "implementation": null,
+    "implementationFqn": null,
+    "kind": "provides",
+    "qualifier": null,
+    "type": "StatisticsUseCases",
+    "typeFqn": "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+    "typeText": "StatisticsUseCases",
+    "via": "constructor"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":core:domain",
+    "dependsOn": [
      "TafseerRepository",
      "QuranRepository"
     ],
@@ -2597,6 +2664,17 @@
     "module": ":core:domain",
     "name": "QuranUseCases",
     "providedBy": "UseCaseModule.provideQuranUseCases"
+   },
+   {
+    "builtFrom": [
+     "StatisticsRepository",
+     "ZakatRepository",
+     "ZakatSettings"
+    ],
+    "fqn": "com.arshadshah.nimaz.domain.usecase.StatisticsUseCases",
+    "module": ":core:domain",
+    "name": "StatisticsUseCases",
+    "providedBy": "UseCaseModule.provideStatisticsUseCases"
    },
    {
     "builtFrom": [
@@ -11373,8 +11451,8 @@
    },
    "dir": "core/data",
    "kind": "core",
-   "ktFiles": 47,
-   "lines": 8690,
+   "ktFiles": 48,
+   "lines": 9019,
    "manifest": {
     "components": 0,
     "present": true
@@ -11396,8 +11474,8 @@
    },
    "dir": "core/database",
    "kind": "core",
-   "ktFiles": 50,
-   "lines": 6761,
+   "ktFiles": 51,
+   "lines": 7013,
    "manifest": {
     "components": 0,
     "present": false
@@ -11441,8 +11519,8 @@
    },
    "dir": "core/domain",
    "kind": "core",
-   "ktFiles": 145,
-   "lines": 13649,
+   "ktFiles": 148,
+   "lines": 14047,
    "manifest": {
     "components": 0,
     "present": false

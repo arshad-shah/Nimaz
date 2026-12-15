@@ -95,6 +95,7 @@ abstract class NimazUserDatabase : RoomDatabase() {
     abstract fun tafseerUserDao(): TafseerUserDao
 
     abstract fun quranReadingDao(): QuranReadingDao
+    abstract fun statisticsDao(): StatisticsDao
 
     // Wholly the user's: every method on these reads or writes only their own rows, so they
     // move here as they are rather than being split.

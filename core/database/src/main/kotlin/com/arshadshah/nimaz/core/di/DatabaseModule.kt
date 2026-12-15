@@ -33,6 +33,7 @@ import com.arshadshah.nimaz.data.local.user.ProgressDao
 import com.arshadshah.nimaz.data.local.user.ReadingProgressDao
 import com.arshadshah.nimaz.data.local.user.TafseerUserDao
 import com.arshadshah.nimaz.data.local.user.QuranReadingDao
+import com.arshadshah.nimaz.data.local.user.StatisticsDao
 import com.arshadshah.nimaz.data.local.user.TasbihSessionDao
 import dagger.Module
 import dagger.Provides
@@ -172,6 +173,11 @@ object DatabaseModule {
     @Singleton
     fun provideQuranReadingDao(database: NimazUserDatabase): QuranReadingDao =
         database.quranReadingDao()
+
+    @Provides
+    @Singleton
+    fun provideStatisticsDao(database: NimazUserDatabase): StatisticsDao =
+        database.statisticsDao()
 
     @Provides
     @Singleton

@@ -494,6 +494,7 @@ JVM module, no Android SDK, no Robolectric, the whole suite in about a minute.
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **The Statistics page's windows and zakat** | `usecase/statistics/StatisticsUseCasesTest` | the ranges are rolling and include today; all time starts at the first record (today for a new user) and moves when it does; paid zakat is grouped by currency and never added across currencies, an old currency-less record read in the current one |
 | **What counts as reading a verse** | `reading/QuranReadingDetectorTest` | a fling credits nothing; 60 ms a letter with a 1.5 s floor; time on a screen of several verses spent in reading order; nothing counted while paused; one unchanged screen capped at five minutes; once a verse a day; Arabic letters counted without harakat, marks, digits or spaces |
 | Every stored-value parser | `model/StoredEnumParserTest` | a round trip per entry, and the documented fallback for input a newer build wrote |
 | Every hand-written enum label | `model/EnumLabelTest` | present, distinct and not the constant's own name — the copy-paste that puts two identical rows in a picker |
@@ -1075,6 +1076,7 @@ above is new tests.
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **Every figure on the Statistics page** | `repository/StatisticsRepositoryImplTest` | on real in-memory Room: prayer outcomes per prayer with sunrise and unrecorded statuses left out; days with all five prayed count late but not made-up; unrecorded counts only passed days from the first record; qada owed is the qada list, unwindowed; fasts by type with Ramadans by Hijri year; reading log and khatam ticks reported apart; tasbih laps counted; saved items by kind; qaida lessons of the course |
 | **The reading log in sync** | `sync/SyncQuranReadingLogImportTest` | incoming verses inserted as a union; a day's seconds take the larger side and never the sum, so re-syncing a payload cannot double-count |
 | Export and import agree | `SyncRoundTripTest` | a populated phone's records arrive on an empty one, category by category. Row **ids never travel** — khatams merge on `createdAt`, prayers on `date`+`prayerName`, fasts on `date`, presets on `name`, sessions on `startedAt`, highlights on the span they cover, locations on coordinates — because `id` is `autoGenerate` and both phones have handed out 1, 2, 3… |
 | A khatam's children | same | re-parented through the sender-id → local-id map the parent import returns. Without it another device's read verses attach to whichever local khatam holds that id and inflate its progress, which no screen can show as wrong |

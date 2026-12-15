@@ -26,6 +26,7 @@ import com.arshadshah.nimaz.data.repository.TasbihRepositoryImpl
 import com.arshadshah.nimaz.data.repository.UserDataRepositoryImpl
 import com.arshadshah.nimaz.data.repository.ZakatRepositoryImpl
 import com.arshadshah.nimaz.data.repository.QuranReadingRepositoryImpl
+import com.arshadshah.nimaz.data.repository.StatisticsRepositoryImpl
 import com.arshadshah.nimaz.data.text.AndroidStringProvider
 import com.arshadshah.nimaz.domain.repository.AiRepository
 import com.arshadshah.nimaz.domain.repository.AnnouncementRepository
@@ -52,6 +53,7 @@ import com.arshadshah.nimaz.domain.repository.TasbihRepository
 import com.arshadshah.nimaz.domain.repository.UserDataRepository
 import com.arshadshah.nimaz.domain.repository.ZakatRepository
 import com.arshadshah.nimaz.domain.repository.QuranReadingRepository
+import com.arshadshah.nimaz.domain.repository.StatisticsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -151,6 +153,12 @@ abstract class DataBindingsModule {
     abstract fun bindQuranReadingRepository(
         impl: QuranReadingRepositoryImpl
     ): QuranReadingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStatisticsRepository(
+        impl: StatisticsRepositoryImpl
+    ): StatisticsRepository
 
     @Binds
     @Singleton
