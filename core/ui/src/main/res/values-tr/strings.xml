@@ -2161,4 +2161,113 @@
     <string name="nav_tab_home">Ana Sayfa</string>
     <string name="nav_tab_tasbih">Tesbih</string>
     <string name="nav_tab_qibla">Kıble</string>
+    <string name="stats_range_week">Hafta</string>
+    <string name="stats_range_month">Ay</string>
+    <string name="stats_range_year">Yıl</string>
+    <string name="stats_range_all">Tüm zamanlar</string>
+    <string name="stats_range_label">Aralık</string>
+    <string name="stats_range_dates">%1$s – %2$s</string>
+    <string name="stats_range_since">%1$s tarihinden beri</string>
+    <string name="stats_area_prayer">Namaz</string>
+    <string name="stats_area_fasting">Oruç</string>
+    <string name="stats_area_quran">Kur\'an</string>
+    <string name="stats_area_tasbih">Tesbih</string>
+    <string name="stats_area_saved">Kaydedilenler</string>
+    <string name="stats_area_learning">Öğrenme</string>
+    <string name="stats_area_zakat">Zekât</string>
+    <string name="stats_open_area">%1$s istatistiklerini aç</string>
+    <string name="stats_nothing_in_range">Bu aralıkta kayıt yok</string>
+    <string name="stats_empty_title">Henüz kayıt yok</string>
+    <string name="stats_empty_message">Namaz, oruç, Kur\'an okuma ve zikir kaydettikçe rakamların burada görünecek.</string>
+    <string name="stats_empty_action">Namaz takibini aç</string>
+    <string name="stats_area_empty">Burada henüz kayıt yok.</string>
+    <string name="stats_footer">Henüz kullanmadığın alanlar burada görünmez. Her şey bu telefonda hesaplanır ve hiçbir yere gönderilmez.</string>
+    <string name="stats_error">İstatistikler yüklenemedi.</string>
+    <plurals name="stats_prayer_headline">
+        <item quantity="one">Kaydedilen %2$d namazdan %1$d kılındı</item>
+        <item quantity="other">Kaydedilen %2$d namazdan %1$d kılındı</item>
+    </plurals>
+    <string name="stats_made_up">Kaza edildi</string>
+    <string name="stats_not_prayed">Kılınmadı</string>
+    <plurals name="stats_days_all_five">
+        <item quantity="one">Beş vaktin kılındığı %1$d gün</item>
+        <item quantity="other">Beş vaktin kılındığı %1$d gün</item>
+    </plurals>
+    <plurals name="stats_unrecorded">
+        <item quantity="one">%1$d namaz vakti kaydedilmedi</item>
+        <item quantity="other">%1$d namaz vakti kaydedilmedi</item>
+    </plurals>
+    <string name="stats_in_congregation">%1$d tanesi cemaatle kılındı</string>
+    <string name="stats_still_to_make_up">Kazaya kalan: %1$d</string>
+    <string name="stats_by_prayer">Namaza göre</string>
+    <string name="stats_day_by_day">Gün gün</string>
+    <string name="stats_status_not_recorded">Kaydedilmedi</string>
+    <plurals name="stats_fasts_kept">
+        <item quantity="one">%1$d oruç tutuldu</item>
+        <item quantity="other">%1$d oruç tutuldu</item>
+    </plurals>
+    <string name="stats_fast_ramadan">Ramazan</string>
+    <string name="stats_fast_voluntary">Nafile</string>
+    <string name="stats_fast_makeup">Kaza</string>
+    <string name="stats_fast_expiation">Keffaret</string>
+    <string name="stats_fast_vow">Adak</string>
+    <string name="stats_fast_excused">Mazeretli</string>
+    <string name="stats_fast_not_fasted">Tutulmadı</string>
+    <string name="stats_fasts_kept_label">Tutulan</string>
+    <string name="stats_makeup_owed">Kaza edilecek oruç: %1$d</string>
+    <string name="stats_makeup_kept">Kaza edilen oruçlar</string>
+    <string name="stats_fidya_paid">Fidye ödendi</string>
+    <string name="stats_ramadans">Yıllara göre Ramazan</string>
+    <string name="stats_ramadan_row">%1$d tutuldu · %2$d mazeretli · %3$d tutulmadı</string>
+    <string name="stats_by_type">Türe göre</string>
+    <plurals name="stats_verses_read_headline">
+        <item quantity="one">%1$d ayet okundu</item>
+        <item quantity="other">%1$d ayet okundu</item>
+    </plurals>
+    <string name="stats_verses_read">Okunan ayetler</string>
+    <string name="stats_reading_time">Okuma süresi</string>
+    <string name="stats_days_reading">Okunan günler</string>
+    <string name="stats_surahs">Sureler</string>
+    <string name="stats_khatam_marked">Hatimde işaretlenen ayetler</string>
+    <string name="stats_khatams_completed">Tamamlanan hatimler</string>
+    <string name="stats_khatam_progress">%1$s · %%%2$d</string>
+    <string name="stats_khatam_title">Hatim</string>
+    <string name="stats_reading_note">Bir ayet ancak okunacak kadar ekranda kalırsa okunmuş sayılır. Hatimde işaretlenen ayetler ayrı gösterilir.</string>
+    <string name="stats_duration_minutes">%1$d dk</string>
+    <string name="stats_duration_hours">%1$d sa %2$d dk</string>
+    <plurals name="stats_dhikr_headline">
+        <item quantity="one">%1$d zikir sayıldı</item>
+        <item quantity="other">%1$d zikir sayıldı</item>
+    </plurals>
+    <string name="stats_dhikr_count">Sayılan zikir</string>
+    <string name="stats_sessions">Oturumlar</string>
+    <string name="stats_top_dhikr">En çok okunanlar</string>
+    <string name="stats_free_counter">Serbest sayaç</string>
+    <plurals name="stats_saved_headline">
+        <item quantity="one">%1$d öğe kaydedildi</item>
+        <item quantity="other">%1$d öğe kaydedildi</item>
+    </plurals>
+    <string name="stats_saved_all_time">Aralıktan bağımsız olarak tüm zamanlar için sayılır.</string>
+    <string name="stats_saved_verses">Ayetler</string>
+    <string name="stats_saved_verse_notes">Ayet notları</string>
+    <string name="stats_saved_hadith">Hadisler</string>
+    <string name="stats_saved_duas">Dualar</string>
+    <string name="stats_saved_names">İsimler</string>
+    <string name="stats_saved_prophets">Peygamberler</string>
+    <string name="stats_saved_tafseer_highlights">Tefsir vurguları</string>
+    <string name="stats_saved_tafseer_notes">Tefsir notları</string>
+    <string name="stats_qaida_lessons">%2$d Kaide dersinden %1$d tamamlandı</string>
+    <plurals name="stats_qaida_stars">
+        <item quantity="one">%1$d yıldız kazanıldı</item>
+        <item quantity="other">%1$d yıldız kazanıldı</item>
+    </plurals>
+    <plurals name="stats_zakat_headline">
+        <item quantity="one">%1$d hesaplama</item>
+        <item quantity="other">%1$d hesaplama</item>
+    </plurals>
+    <string name="stats_zakat_paid">Ödendi</string>
+    <string name="stats_zakat_unpaid">Henüz ödendi olarak işaretlenmedi: %1$d</string>
+    <string name="stats_zakat_none_paid">Bu aralıkta ödendi olarak işaretlenen yok</string>
+    <string name="more_statistics_subtitle">Namaz, oruç, Kur\'an ve dahası</string>
+    <string name="more_pin_statistics">İstatistikler</string>
 </resources>

@@ -201,6 +201,17 @@ sealed interface Route {
     @Serializable
     data class TasbihAddPreset(val presetId: Long? = null) : Route
 
+    /**
+     * The central Statistics page. With [area] null it is the summary of every area the user has
+     * recorded in; with an area key (`StatsArea.name`, any case — `"prayer"`, `"fasting"`) it opens
+     * that area's detail. A string rather than the enum because a route carries a destination's
+     * identity, and the announcement keys and the trackers' rows both name an area this way.
+     * [range] (`StatsRangeKind.name`) carries the summary's window into the detail it opens; null
+     * is the default window.
+     */
+    @Serializable
+    data class Statistics(val area: String? = null, val range: String? = null) : Route
+
     // Zakat screens
     @Serializable
     data object ZakatCalculator : Route

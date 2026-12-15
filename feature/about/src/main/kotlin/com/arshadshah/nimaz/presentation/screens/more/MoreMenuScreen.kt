@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -167,6 +168,15 @@ fun MoreMenuScreen(
                 }
                 item {
                     NimazMenuGroup {
+                        // First, because it gathers what every row below it records.
+                        NimazMenuItem(
+                            title = stringResource(R.string.statistics),
+                            subtitle = stringResource(R.string.more_statistics_subtitle),
+                            icon = Icons.Outlined.Insights,
+                            iconTint = MoreSectionTints.dailyPractice,
+                            onClick = { onNavigate(Route.Statistics()) }
+                        )
+                        NimazMenuDivider()
                         NimazMenuItem(
                             title = stringResource(R.string.prayer_tracker),
                             subtitle = MoreSubtitles.prayerTracker(
@@ -398,6 +408,7 @@ internal fun PinnedShortcut.route(): Route = when (this) {
     PinnedShortcut.NIGHT_WORSHIP -> Route.NightWorship
     PinnedShortcut.QAIDA -> Route.QaidaHome
     PinnedShortcut.ISLAMIC_CALENDAR -> Route.IslamicCalendar
+    PinnedShortcut.STATISTICS -> Route.Statistics()
 }
 
 /** The same icon the destination's own menu row carries, so a pill is recognisable as it. */
@@ -411,6 +422,7 @@ private fun PinnedShortcut.icon(): ImageVector = when (this) {
     PinnedShortcut.NIGHT_WORSHIP -> Icons.Default.Bedtime
     PinnedShortcut.QAIDA -> Icons.Default.Abc
     PinnedShortcut.ISLAMIC_CALENDAR -> Icons.Default.CalendarMonth
+    PinnedShortcut.STATISTICS -> Icons.Outlined.Insights
 }
 
 /**

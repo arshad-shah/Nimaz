@@ -44,6 +44,7 @@ Two on-device/JVM test surfaces exist:
   - [Every preference, read back (`:core:datastore/src/test`)](#every-preference-read-back-coredatastoresrctest)
   - [The first run, drawn and driven (`:feature:onboarding/src/test` and `src/testDebug`)](#the-first-run-drawn-and-driven-featureonboardingsrctest-and-srctestdebug)
   - [The zakat calculator and its history (`:feature:tools/src/test` and `src/testDebug`)](#the-zakat-calculator-and-its-history-featuretoolssrctest-and-srctestdebug)
+  - [The Statistics page (`:feature:stats/src/test` and `src/testDebug`)](#the-statistics-page-featurestatssrctest-and-srctestdebug)
   - [Search, and the question that leaves the device (`:feature:search/src/test` and `src/testDebug`)](#search-and-the-question-that-leaves-the-device-featuresearchsrctest-and-srctestdebug)
   - [The six widgets, composed for real (`:feature:widget/src/test`)](#the-six-widgets-composed-for-real-featurewidgetsrctest)
   - [Prayer times, the month table and the qibla (`:feature:prayer/src/test` and `src/testDebug`)](#prayer-times-the-month-table-and-the-qibla-featureprayersrctest-and-srctestdebug)
@@ -348,6 +349,7 @@ split, and should say so where it sets its floors.
 | `:feature:tracker` | 91.9% | 81.3% | **locked** at 80/80 (#613) |
 | `:feature:content` | 86.6% | 80.0% | **locked** at 80 line / 79 branch (#612) |
 | `:feature:settings` | 94.2% | 82.6% | **locked** at 80/80 (#615) |
+| `:feature:stats` | 92.8% | 68.5% | **locked** at 80 line / 60 branch from its first commit — a Compose-heavy module, the `$dirty` split above |
 | `:app` | 82.8% | 53.5% | **locked** at 80 line, **no branch floor** (#630) |
 
 **`:app` is the one module gated on lines only, and that is the finding rather than an
@@ -731,6 +733,26 @@ would need Hilt ViewModels for both screens), each screen's `hiltViewModel()` de
 `ZakatViewModel.calculate`'s `catch` — arithmetic over `Double`s with no user-supplied divisor, so
 no input reaches it. `ZakatPersistenceTest` covers the identical handler shape on all four write
 paths, where failures do happen.
+
+### The Statistics page (`:feature:stats/src/test` and `src/testDebug`)
+
+The page does no arithmetic — every figure is counted in SQL and assembled in `:core:domain`, and
+both are tested there (`StatisticsRepositoryImplTest`, `StatisticsUseCasesTest`). What this module
+can get wrong is **which figure is shown under which label**, and that is what it pins. The screen
+tests drive `StatisticsContent` with fixed summaries from `StatsFixtures`, so no ViewModel or Hilt
+is involved.
+
+| Area | Covered by | What it pins |
+|---|---|---|
+| The range | `StatisticsViewModelTest` | opens on 30 days; a range from the route (a summary card's drill-down) is the one the detail opens on; changing it reloads for that range, and picking the same one twice is not logged twice |
+| A failure | same | shown with a retry, which loads again — and a failed reload **never leaves the previous range's figures under the new range's label**, which would be wrong numbers with nothing saying so |
+| Telemetry | same | the area and the range by name, never a figure |
+| Which areas appear | `StatisticsScreenTest` | only areas ever used; one used but idle in the range says so rather than showing zeros; a new user gets one empty state leading to the prayer tracker |
+| What is owed | same | "Still to make up" opens the qada list and make-up fasts open their list — a link to act on, not a count of failures |
+| Not recorded vs not prayed | same | the prayer detail reports unrecorded prayers apart from "not prayed" |
+| Zakat | same | paid amounts listed **per currency**, never summed across them |
+| Every area | same | each detail composes; an area never used shows its own empty state |
+| The graph | `StatsGraphTest` | `Route.Statistics` registers, and takes an area and a range as arguments |
 
 ### Search, and the question that leaves the device (`:feature:search/src/test` and `src/testDebug`)
 

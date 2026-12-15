@@ -19,7 +19,8 @@ enum class PinnedShortcut(val key: String) {
     FASTING("fasting"),
     NIGHT_WORSHIP("night_worship"),
     QAIDA("qaida"),
-    ISLAMIC_CALENDAR("islamic_calendar");
+    ISLAMIC_CALENDAR("islamic_calendar"),
+    STATISTICS("statistics");
 
     companion object {
         const val MAX_PINS = 5
