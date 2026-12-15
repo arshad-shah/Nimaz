@@ -273,17 +273,17 @@ class FastingViewModelTest {
     }
 
     @Test
-    fun `SelectDate loads the seven days the rail shows around the selection`() = runTest {
-        // The rail is centred on the selection (dayRailWindow): three days either side of Wed
-        // 12 Aug is Sun 9 Aug to Sat 15 Aug. The query is half-open, so it ends at Sun 16 Aug.
-        val wednesday = LocalDate.of(2026, 8, 12)
+    fun `ShowDays loads exactly the days the week strip settled on`() = runTest {
+        // Sun 9 Aug to Sat 15 Aug, whatever the selection. The query is half-open, so it ends at
+        // Sun 16 Aug.
+        val page = (9..15).map { LocalDate.of(2026, 8, it) }
         val weekStart = dateToEpoch(LocalDate.of(2026, 8, 9))
         val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 8, 16))
 
         viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onEvent(FastingEvent.SelectDate(wednesday))
+        viewModel.onEvent(FastingEvent.ShowDays(page))
         advanceUntilIdle()
 
         coVerify { repository.getFastRecordsInRange(weekStart, weekEndExclusive) }
@@ -291,16 +291,16 @@ class FastingViewModelTest {
 
     @Test
     fun `the week query spans two months when the window straddles a boundary`() = runTest {
-        // Three days before 2 Sep is 30 Aug — in the previous month, which is precisely what a
-        // single-month calendar query cannot cover.
-        val wednesday = LocalDate.of(2026, 9, 2)
+        // 30 Aug to 5 Sep: half in the previous month, which is precisely what a single-month
+        // calendar query cannot cover.
+        val page = (0..6L).map { LocalDate.of(2026, 8, 30).plusDays(it) }
         val weekStart = dateToEpoch(LocalDate.of(2026, 8, 30))
         val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 9, 6))
 
         viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onEvent(FastingEvent.SelectDate(wednesday))
+        viewModel.onEvent(FastingEvent.ShowDays(page))
         advanceUntilIdle()
 
         coVerify { repository.getFastRecordsInRange(weekStart, weekEndExclusive) }

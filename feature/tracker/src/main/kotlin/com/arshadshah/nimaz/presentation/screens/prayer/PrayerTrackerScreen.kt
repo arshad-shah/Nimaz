@@ -1,9 +1,10 @@
 package com.arshadshah.nimaz.presentation.screens.prayer
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import com.arshadshah.nimaz.presentation.theme.AdaptiveSpacing
 import com.arshadshah.nimaz.presentation.theme.nimazContentWidth
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,16 +12,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
@@ -40,7 +39,6 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
@@ -48,15 +46,16 @@ import com.arshadshah.nimaz.presentation.components.atoms.TickResolution
 import com.arshadshah.nimaz.presentation.components.atoms.rememberNow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
-import com.arshadshah.nimaz.presentation.components.molecules.NimazDayRail
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDayRailItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
-import com.arshadshah.nimaz.presentation.components.molecules.calendar.NimazCalendar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazMonthSheet
+import com.arshadshah.nimaz.presentation.components.molecules.NimazWeekStrip
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarDayState
 import com.arshadshah.nimaz.presentation.foundation.calendar.CalendarLegendItem
-import com.arshadshah.nimaz.presentation.foundation.calendar.SelectionStyle
+import com.arshadshah.nimaz.presentation.foundation.calendar.weekStripPage
+import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.PrayerTrackerEvent
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.PrayerTrackerViewModel
@@ -103,16 +102,26 @@ fun PrayerTrackerScreen(
         mutableStateOf(YearMonth.from(state.selectedDate))
     }
     var expandedPrayer by rememberSaveable { mutableStateOf<PrayerName?>(null) }
+    var monthSheetOpen by rememberSaveable { mutableStateOf(false) }
+    // The strip's settled page. Its days are loaded too: paging back past the month on screen
+    // would otherwise draw a week of "not recorded" rings over days that are logged.
+    var stripDays by remember { mutableStateOf(weekStripPage(today, 0)) }
+
+    fun select(date: LocalDate) {
+        expandedPrayer = null
+        viewModel.onEvent(PrayerTrackerEvent.SelectDate(date))
+    }
 
     // Spans both the displayed month AND the trailing review window, always -- not just the
     // month's own window. Loading only the displayed month meant paging to a month that didn't
     // include "today" left the review banner and the week rail resolving the last seven real
     // days from an empty record set: every one of them read NOT_RECORDED, so the banner announced
     // a fabricated count and the rail painted warning rings on days the user actually logged.
-    LaunchedEffect(displayedMonth, today) {
+    LaunchedEffect(displayedMonth, today, stripDays.first()) {
         val start = minOf(
             displayedMonth.atDay(1).minusDays(REVIEW_WINDOW_DAYS),
             today.minusDays(REVIEW_WINDOW_DAYS),
+            stripDays.first(),
         )
         val end = maxOf(displayedMonth.atEndOfMonth(), today)
         viewModel.onEvent(PrayerTrackerEvent.LoadHistory(start, end))
@@ -156,18 +165,13 @@ fun PrayerTrackerScreen(
                 title = stringResource(R.string.prayer_tracker_title),
                 onBackClick = onNavigateBack,
                 actions = {
-                    // In the top bar rather than the day card: as a text button beside the date
-                    // it pushed the date onto two lines in every locale longer than English.
-                    if (state.selectedDate != today) {
-                        NimazIconButton(
-                            onClick = {
-                                expandedPrayer = null
-                                viewModel.onEvent(PrayerTrackerEvent.SelectDate(today))
-                            },
-                            icon = Icons.Default.Today,
-                            contentDescription = stringResource(R.string.back_to_today),
-                        )
-                    }
+                    // The month is a sheet for getting to a day, not a section under it; the way
+                    // back to today is the week strip's Today pill, the same on both trackers.
+                    NimazIconButton(
+                        onClick = { monthSheetOpen = true },
+                        icon = Icons.Default.CalendarMonth,
+                        contentDescription = stringResource(R.string.tracker_open_month),
+                    )
                     NimazIconButton(
                         onClick = onNavigateToStats,
                         icon = Icons.Default.BarChart,
@@ -188,19 +192,18 @@ fun PrayerTrackerScreen(
                 state = scrollbarState,
                 // Capped and centred on a tablet (U9).
                 modifier = Modifier.fillMaxSize().nimazContentWidth(AdaptiveSpacing.maxContentWidth()),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                contentPadding = PaddingValues(horizontal = NimazLayout.ScreenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    DayRail(
+                    PrayerWeekStrip(
                         selectedDate = state.selectedDate,
                         today = today,
                         firstRecord = firstRecord,
                         statusesOn = ::statusesOn,
-                        onSelect = { date ->
-                            expandedPrayer = null
-                            viewModel.onEvent(PrayerTrackerEvent.SelectDate(date))
-                        },
+                        onSelect = ::select,
+                        onOpenMonth = { monthSheetOpen = true },
+                        onVisibleDaysChange = { stripDays = it },
                     )
                 }
 
@@ -236,37 +239,18 @@ fun PrayerTrackerScreen(
                             actionLabel = stringResource(R.string.prayer_unrecorded_banner_action),
                             // Review means *review*: open the first day with something unrecorded,
                             // where each prayer can be logged as what it actually was. This used
-                            // to fire ConfirmUnrecordedAsMissed — one tap, no confirmation, no
-                            // undo, and up to 35 prayers written into the qada list as missed.
-                            onAction = {
-                                expandedPrayer = null
-                                viewModel.onEvent(
-                                    PrayerTrackerEvent.SelectDate(firstUnrecordedDay ?: reviewFrom ?: today)
-                                )
-                            },
+                            // to confirm every unrecorded prayer as missed — one tap, no
+                            // confirmation, no undo, and up to 35 prayers written into the qada
+                            // list. That event is gone; nothing raised it once this stopped.
+                            onAction = { select(firstUnrecordedDay ?: reviewFrom ?: today) },
                         )
                     }
                 }
 
                 item {
-                    MonthSection(
-                        displayedMonth = displayedMonth,
-                        selectedDate = state.selectedDate,
-                        today = today,
-                        firstRecord = firstRecord,
-                        statusesOn = ::statusesOn,
-                        onMonthChange = { displayedMonth = it },
-                        onDateSelected = { date ->
-                            expandedPrayer = null
-                            viewModel.onEvent(PrayerTrackerEvent.SelectDate(date))
-                        },
-                    )
-                }
-
-                item {
                     // Carded like every other section on this screen, rather than sitting flat on
                     // the page background -- NimazMenuGroup is the same FILLED, rounded NimazCard
-                    // the day card and the month section already use.
+                    // the day card already uses.
                     NimazMenuGroup {
                         NimazMenuItem(
                             title = stringResource(R.string.qada_prayers),
@@ -300,10 +284,22 @@ fun PrayerTrackerScreen(
             }
         }
     }
-}
 
-/** How many days either side of the selected date the rail shows. Seven cells total. */
-private const val RAIL_HALF_SPAN = 3L
+    PrayerMonthSheet(
+        isVisible = monthSheetOpen,
+        displayedMonth = displayedMonth,
+        selectedDate = state.selectedDate,
+        today = today,
+        firstRecord = firstRecord,
+        statusesOn = ::statusesOn,
+        onMonthChange = { displayedMonth = it },
+        onDateSelected = { date ->
+            select(date)
+            monthSheetOpen = false
+        },
+        onDismiss = { monthSheetOpen = false },
+    )
+}
 
 /**
  * A day's overall bucket, for both the rail's dot and its screen-reader description -- computed
@@ -352,27 +348,30 @@ private fun DayBucket.dotSpec(): NimazStatusDotSpec = when (this) {
     DayBucket.HAS_MISSED -> NimazStatusDotSpec(NimazTone.ERROR)
 }
 
+/**
+ * The tracker's week: seven days ending on today ([NimazWeekStrip]), a dot per day from [bucket].
+ */
 @Composable
-private fun DayRail(
+private fun PrayerWeekStrip(
     selectedDate: LocalDate,
     today: LocalDate,
     firstRecord: LocalDate?,
     statusesOn: (LocalDate) -> Map<PrayerName, PrayerDisplayStatus>,
     onSelect: (LocalDate) -> Unit,
+    onOpenMonth: () -> Unit,
+    onVisibleDaysChange: (List<LocalDate>) -> Unit,
 ) {
-    // Centred on the selected date, not anchored to an ISO week -- the month grid below starts
-    // its weeks on Sunday, so a Monday-anchored rail put the same seven days in two different
-    // weeks on one screen. Centring also means selecting near either end of a calendar week no
-    // longer buries the selection under a run of greyed-out future cells.
-    val days = remember(selectedDate) {
-        (-RAIL_HALF_SPAN..RAIL_HALF_SPAN).map { selectedDate.plusDays(it) }
-    }
     // Not Locale.getDefault() -- that reads a JVM-global, not composition state, so the label
     // wouldn't recompose if the user changed the app's language without restarting the process.
     val locale = LocalLocale.current.platformLocale
 
-    NimazDayRail(
-        days = days.map { date ->
+    NimazWeekStrip(
+        anchor = today,
+        selectedDate = selectedDate,
+        onSelect = onSelect,
+        onOpenMonth = onOpenMonth,
+        onVisibleDaysChange = onVisibleDaysChange,
+        item = { date ->
             val isFuture = date.isAfter(today)
             // A day before the first record predates tracking: nothing to mark, not "unrecorded".
             val bucket = if (isFuture || date.predatesTracking(firstRecord)) null
@@ -411,13 +410,16 @@ private fun DayRail(
                 },
             )
         },
-        selectedIndex = days.indexOf(selectedDate).takeIf { it >= 0 },
-        onSelect = { onSelect(days[it]) },
     )
 }
 
+/**
+ * The month, in a sheet: the same bars, rings and legend the inline month section drew, now one
+ * tap away from the top bar or the strip's header rather than under the day being logged.
+ */
 @Composable
-private fun MonthSection(
+private fun PrayerMonthSheet(
+    isVisible: Boolean,
     displayedMonth: YearMonth,
     selectedDate: LocalDate,
     today: LocalDate,
@@ -425,7 +427,10 @@ private fun MonthSection(
     statusesOn: (LocalDate) -> Map<PrayerName, PrayerDisplayStatus>,
     onMonthChange: (YearMonth) -> Unit,
     onDateSelected: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
 ) {
+    if (!isVisible) return
+
     // Not `remember`ed: it reads `statusesOn`, a fresh lambda closure every recomposition that
     // isn't itself a valid `remember` key, so keying on `(displayedMonth, today)` alone let the
     // count freeze at "0 complete days" for the session (computed before the history load
@@ -439,55 +444,50 @@ private fun MonthSection(
     val noRecordBarColor = MaterialTheme.colorScheme.outlineVariant
     val notRecordedRingColor = NimazColors.StatusColors.Pending
 
-    Column {
-        NimazSectionHeader(
-            title = stringResource(R.string.prayer_month_section),
-            trailingText = pluralStringResource(
-                R.plurals.prayer_complete_days,
-                completeDays,
-                completeDays,
-            ),
-        )
-
-        NimazCalendar(
-            displayedMonth = displayedMonth,
-            selectedDate = selectedDate,
-            onDateSelected = onDateSelected,
-            onPreviousMonth = { onMonthChange(displayedMonth.minusMonths(1)) },
-            onNextMonth = { onMonthChange(displayedMonth.plusMonths(1)) },
-            selectionStyle = SelectionStyle.BORDER,
-            legendItems = monthLegend(),
-            dayStateProvider = { date ->
-                val statuses = if (date.isAfter(today) || date.predatesTracking(firstRecord)) null
-                else statusesOn(date)
-                // Shared with the rail's bucket() so the calendar ring and the rail dot can
-                // never disagree about the same day -- see bucket()'s doc comment for why
-                // UPCOMING must not be conflated with a genuine MISSED assertion.
-                val bucket = statuses?.bucket()
-                if (statuses == null || bucket == null) {
-                    CalendarDayState()
-                } else {
-                    val done = statuses.values.count { it.isDone() }
-                    CalendarDayState(
-                        indicatorBar = done.toFloat() / TRACKED_PRAYERS.size,
-                        indicatorBarColor = when (bucket) {
-                            DayBucket.ALL_DONE -> NimazColors.StatusColors.Prayed
-                            DayBucket.PARTIAL -> NimazColors.StatusColors.Partial
-                            DayBucket.HAS_MISSED -> NimazColors.StatusColors.Missed
-                            DayBucket.ALL_UNRECORDED -> noRecordBarColor
-                        },
-                        // The bar alone drew nothing distinctive for a day nobody touched: zero
-                        // done means a zero-length bar whichever colour it's given. The dot
-                        // channel is independent of the bar (CalendarDayState's own contract), so
-                        // a genuinely untouched day also gets a ring here -- the same signal the
-                        // rail's ALL_UNRECORDED bucket and the day card's NOT_RECORDED rows use.
-                        indicatorColor = if (bucket == DayBucket.ALL_UNRECORDED) notRecordedRingColor else null,
-                        indicatorStyle = NimazStatusDotStyle.OUTLINED,
-                    )
-                }
-            },
-        )
-    }
+    NimazMonthSheet(
+        isVisible = true,
+        displayedMonth = displayedMonth,
+        selectedDate = selectedDate,
+        maxDate = today,
+        onMonthChange = onMonthChange,
+        onDateSelected = onDateSelected,
+        onDismiss = onDismiss,
+        headerSubtitleText = pluralStringResource(
+            R.plurals.prayer_complete_days,
+            completeDays,
+            completeDays,
+        ),
+        legendItems = monthLegend(),
+        dayStateProvider = { date ->
+            val statuses = if (date.isAfter(today) || date.predatesTracking(firstRecord)) null
+            else statusesOn(date)
+            // Shared with the rail's bucket() so the calendar ring and the rail dot can
+            // never disagree about the same day -- see bucket()'s doc comment for why
+            // UPCOMING must not be conflated with a genuine MISSED assertion.
+            val bucket = statuses?.bucket()
+            if (statuses == null || bucket == null) {
+                CalendarDayState()
+            } else {
+                val done = statuses.values.count { it.isDone() }
+                CalendarDayState(
+                    indicatorBar = done.toFloat() / TRACKED_PRAYERS.size,
+                    indicatorBarColor = when (bucket) {
+                        DayBucket.ALL_DONE -> NimazColors.StatusColors.Prayed
+                        DayBucket.PARTIAL -> NimazColors.StatusColors.Partial
+                        DayBucket.HAS_MISSED -> NimazColors.StatusColors.Missed
+                        DayBucket.ALL_UNRECORDED -> noRecordBarColor
+                    },
+                    // The bar alone drew nothing distinctive for a day nobody touched: zero
+                    // done means a zero-length bar whichever colour it's given. The dot
+                    // channel is independent of the bar (CalendarDayState's own contract), so
+                    // a genuinely untouched day also gets a ring here -- the same signal the
+                    // rail's ALL_UNRECORDED bucket and the day card's NOT_RECORDED rows use.
+                    indicatorColor = if (bucket == DayBucket.ALL_UNRECORDED) notRecordedRingColor else null,
+                    indicatorStyle = NimazStatusDotStyle.OUTLINED,
+                )
+            }
+        },
+    )
 }
 
 @Composable

@@ -8,6 +8,12 @@ import java.time.LocalDate
 sealed interface FastingEvent {
     data class SelectDate(val date: LocalDate) : FastingEvent
     data class SelectMonth(val month: Int, val year: Int) : FastingEvent
+
+    /**
+     * The days the week strip has settled on. Their records are loaded into
+     * [FastingTrackerUiState.weekRecords], so a page the strip shows is never drawn without them.
+     */
+    data class ShowDays(val days: List<LocalDate>) : FastingEvent
     data class CompleteMakeupFast(val makeupFastId: Long) : FastingEvent
     data class PayFidya(val makeupFastId: Long, val amount: Double) : FastingEvent
     data class SetStatsPeriod(val period: FastingStatsPeriod) : FastingEvent

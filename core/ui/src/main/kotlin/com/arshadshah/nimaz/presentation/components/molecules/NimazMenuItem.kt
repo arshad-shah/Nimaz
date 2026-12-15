@@ -70,11 +70,14 @@ import com.arshadshah.nimaz.presentation.theme.asLanguageLabel
  *   anything interactive placed here handles its own taps. The title has priority for width:
  *   when its longest word and this content cannot share a line, this content moves under the
  *   text rather than the title breaking mid-word (see `TextWithTrailing`).
+ * @param onClick `null` makes a display row: no ripple, no click semantics and no [trailingIcon]
+ *   — a reminder such as an upcoming fast that has nothing to open yet. A no-op lambda would
+ *   ripple and announce a button that does nothing.
  */
 @Composable
 fun NimazMenuItem(
     title: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
@@ -117,7 +120,7 @@ fun NimazMenuItem(
 @Composable
 fun NimazMenuItem(
     title: AnnotatedString,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
@@ -231,7 +234,8 @@ fun NimazMenuItem(
                     iconSize = 20.dp
                 )
 
-                trailingIcon != null -> NimazIcon(
+                // A row with nothing to open is not given a "this opens something" arrow.
+                trailingIcon != null && onClick != null -> NimazIcon(
                     imageVector = trailingIcon,
                     contentDescription = null,
                     variant = NimazIconVariant.MUTED,

@@ -7,6 +7,12 @@ import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import com.arshadshah.nimaz.presentation.foundation.calendar.weekStripPage
+import com.arshadshah.nimaz.presentation.components.molecules.weekStripHijriLabel
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -256,7 +262,7 @@ class PrayerTrackerScreenTest {
     }
 
     /**
-     * "Review" used to fire ConfirmUnrecordedAsMissed: one tap, no confirmation and no undo, and
+     * "Review" used to confirm every unrecorded prayer as missed: one tap, no confirmation and no undo, and
      * up to 35 prayers written into the qada list as missed. It now opens the day to review.
      */
     @Test
@@ -293,7 +299,6 @@ class PrayerTrackerScreenTest {
 
         composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
 
-        assertThat(events.filterIsInstance<PrayerTrackerEvent.ConfirmUnrecordedAsMissed>()).isEmpty()
         assertThat(events.filterIsInstance<PrayerTrackerEvent.SetPrayerStatus>()).isEmpty()
     }
 
@@ -475,6 +480,10 @@ class PrayerTrackerScreenTest {
             .assertCountEquals(1)
     }
 
+    private fun todayPill() = composeRule
+        .onAllNodesWithText(string(R.string.today))
+        .filterToOne(hasClickAction())
+
     @Test
     fun `a day other than today offers a way back to it`() {
         trackerState.value = trackerState.value.copy(
@@ -483,16 +492,32 @@ class PrayerTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithContentDescription(string(R.string.back_to_today)).performClick()
+        todayPill().performClick()
 
         assertThat(events).contains(PrayerTrackerEvent.SelectDate(today))
     }
 
     @Test
-    fun `today's card offers no way back to today`() {
+    fun `today offers no way back to today`() {
         setContent()
 
-        composeRule.onNodeWithContentDescription(string(R.string.back_to_today)).assertDoesNotExist()
+        composeRule.onAllNodesWithText(string(R.string.today))
+            .filter(hasClickAction())
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `the strip header names the week's Hijri months`() {
+        setContent()
+
+        composeRule.onNodeWithText(weekStripHijriLabel(weekStripPage(today, 0))).assertExists()
+    }
+
+    @Test
+    fun `the day card gives the selected day's Hijri date`() {
+        setContent()
+
+        composeRule.onNodeWithText(HijriDateCalculator.toHijri(today).formatted()).assertExists()
     }
 
     @Test
@@ -511,11 +536,10 @@ class PrayerTrackerScreenTest {
     }
 
     @Test
-    fun `selecting a day from the rail reports it`() {
+    fun `selecting a day from the strip reports it`() {
         setContent()
 
-        // The rail is centred on the selected day, three either side, and future cells are
-        // disabled — so the cell two back is the first that is both present and selectable.
+        // The strip's first page is the seven days that end on today.
         val twoBack = today.minusDays(2)
         composeRule.onNodeWithContentDescription(
             string(R.string.a11y_prayer_state_prayed, twoBack.formatFullDate())
@@ -609,18 +633,36 @@ class PrayerTrackerScreenTest {
     }
 
     @Test
-    fun `a future day on the rail cannot be selected`() {
+    fun `the strip ends on today, so no day ahead is offered`() {
         setContent()
 
+        // The old rail was centred and drew three disabled days ahead of today. The strip ends
+        // on today: logging a prayer that has not happened is not a thing to offer, so the cell
+        // is not there at all.
         val tomorrow = today.plusDays(1)
         composeRule.onNodeWithContentDescription(
             "${tomorrow.formatFullDate()}, ${string(R.string.upcoming)}"
-        ).performClick()
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            string(R.string.a11y_prayer_state_prayed, today.minusDays(6).formatFullDate())
+        ).assertExists()
+    }
 
-        // Disabled rather than absent: the rail is centred, so the days ahead are on screen and
-        // must simply not respond. Logging a prayer that has not happened is not a thing to
-        // offer.
-        assertThat(events.filterIsInstance<PrayerTrackerEvent.SelectDate>()).isEmpty()
+    @Test
+    fun `the month is a sheet, and choosing a day in it selects the day`() {
+        setContent()
+        composeRule.onNodeWithContentDescription(string(R.string.tracker_open_month)).performClick()
+        composeRule.waitForIdle()
+
+        // The 1st of the month, unless that is still ahead of today -- the sheet ignores those.
+        val target = today.withDayOfMonth(1)
+        composeRule.onAllNodesWithText(target.dayOfMonth.toString())
+            .filter(hasClickAction())
+            .onFirst()
+            .performClick()
+        composeRule.waitForIdle()
+
+        assertThat(events).contains(PrayerTrackerEvent.SelectDate(target))
     }
 
     @Test
@@ -631,8 +673,9 @@ class PrayerTrackerScreenTest {
                     listOf(record(today.minusDays(9), PrayerName.FAJR, PrayerStatus.PRAYED)),
         )
         setContent()
+        composeRule.onNodeWithContentDescription(string(R.string.tracker_open_month)).performClick()
+        composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(string(R.string.prayer_month_section)).assertExists()
         // The seven review-window days plus the eighth; the ninth has one prayer and does not
         // count. The header counts only the displayed (current) month, so early in a month
         // some of those days fall in the previous one and are not counted.

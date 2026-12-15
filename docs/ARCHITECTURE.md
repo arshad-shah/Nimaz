@@ -1803,7 +1803,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `NimazChoiceList`. `subtitleStyle` exists for rows whose subtitle is a **non-Latin
       endonym** — see the typography bullet below. (`NimazMenuSelectionStyle` and
       `selectionRole`, the two earlier ways a menu row showed a choice, were removed with the
-      choice card.)
+      choice card.) `onClick = null` makes a **display row** — no click action, no chevron — for a
+      list where only some rows lead anywhere (the fasting tracker's coming-up list: a day that
+      has arrived selects it, a day still ahead is a reminder).
     - a `NimazMenuItem`'s **`trailing` content (a status badge, a count) never squeezes the
       title into a mid-word break.** The title has priority for width; when its longest word and
       the trailing content cannot share a line, the trailing content moves under the title.
@@ -1926,7 +1928,8 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`FILL` → equal shares of the row, `WRAP` → each cell sized to its label, for a control
       sharing a row or scrolling horizontally). Each cell owns the tone it takes when selected (a
       fasting day wants green for "fasted" and amber for "exempt"); plain labels go through
-      `listOf("A", "B").asSegments()`. `selectedIndex` is **nullable** — "nothing chosen yet" is a
+      `listOf("A", "B").asSegments()`; a cell whose selected colour no tone gives (the qada
+      purple) passes `selectedColor`. `selectedIndex` is **nullable** — "nothing chosen yet" is a
       real state that a `NimazSwitch` cannot express, which is why it replaced one on the fasting
       screen — and an index outside the list selects nothing too, rather than crashing. `onSelect`
       fires even for the already-selected cell so a caller can implement tap-to-clear; a control
@@ -2011,17 +2014,30 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       whole band and draws no marker, which is the rendering for any day that is not today. Pass
       `contentDescription` to make it speak as one sentence — four unlabelled text nodes read as
       noise.
-    - a **week strip** is `NimazDayRail(days = listOf(NimazDayRailItem(weekdayLabel, dayLabel,
-      marker, isToday, enabled, contentDescription)), selectedIndex, onSelect)`
-      (`components/atoms/NimazDayRail.kt`). Labels arrive pre-formatted — the rail knows nothing
-      about dates or locales. A `Row`, not a `LazyRow`; the marker slot is always occupied so the
-      rail does not reflow as records load. `contentDescription` is **required** per item: a rail
-      of seven bare numbers is unusable with a screen reader. **Which seven days** comes from
-      `dayRailWindow(selected)` (`foundation/calendar/DayRailWindow.kt`): three either side of
-      the selection, centred — never a Monday-anchored week, which put the same days in two
-      different weeks over a locale-first-day month grid. A ViewModel that loads the rail's
-      records queries the same window, so no cell is drawn without its record having been asked
-      for. (The prayer tracker's rail still computes the same window inline.)
+    - a **week strip** is `NimazWeekStrip(anchor = today, selectedDate, onSelect, item = { date ->
+      NimazDayRailItem(…) }, onOpenMonth, onVisibleDaysChange)`
+      (`components/molecules/NimazWeekStrip.kt`) — what both trackers put above their day card.
+      Seven days that **end on today**, paging back a week at a time (a swipe, or the ‹ › buttons,
+      which TalkBack and switch access need); the header names the week's Gregorian month span
+      with the Hijri span under it (`subtitle` replaces that line — the fasting tracker says
+      "Ramadan - Day 12" there), is a button into the month when `onOpenMonth` is set, and shows a
+      **Today pill** whenever the selection or the page has left today. Which days a page holds is
+      `weekStripPage(anchor, page)` (`foundation/calendar/WeekStripPage.kt`); never a centred
+      window, which drew disabled future days, nor a Monday-anchored week, which put the same days
+      in two weeks over a locale-first-day month grid. `onVisibleDaysChange` reports the settled
+      page so a ViewModel loads exactly the records it draws (`FastingEvent.ShowDays`; the prayer
+      tracker widens its `LoadHistory`). Each cell is a `NimazDayRail` item: labels arrive
+      pre-formatted, the marker slot is always occupied so the row does not reflow as records load,
+      and `contentDescription` is **required** — seven bare numbers are unusable with a screen
+      reader. `NimazDayRail` itself is the one-row primitive underneath; a screen wants the strip.
+    - a **month you pick a day from** is `NimazMonthSheet(isVisible, displayedMonth, selectedDate,
+      maxDate = today, onMonthChange, onDateSelected, onDismiss, dayStateProvider, legendItems,
+      headerSubtitleText)` (`components/molecules/NimazMonthSheet.kt`): a `NimazCalendar` in a
+      fully-open `NimazBottomSheet`, border selection, days after `maxDate` not pickable and no
+      paging past its month (the next arrow greys out there, through
+      `NimazCalendar(nextMonthEnabled = …)`). The trackers open it from a top-bar `CalendarMonth` icon and from the
+      week strip's header; the caller selects the day and closes the sheet. A month is a way to
+      reach a day, not a section to scroll past under the day being logged.
     - a **status dot** is `NimazStatusDot(spec = NimazStatusDotSpec(tone, style), size = …)`, or the
       `color =` overload for callers already holding a resolved `Color`
       (`components/atoms/NimazStatusDot.kt`). `NimazStatusDotStyle.OUTLINED` draws a ring, which is
@@ -2035,8 +2051,9 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       by hand: **made up (`QADA`) is the qada purple** via `PrayerDisplayStatus.featureColor()`
       (`StatusColors.QadaInk` on light, `QadaOnDark` on dark), because `ACCENT` (late) and
       `PROMINENT` (made up) both resolve to primary and the two were indistinguishable.
-      `PrayerStatusBadge` paints the same colour. `NimazSegmentedOption` takes a tone, not a
-      colour, so a picker's selected "Made up" cell is still primary.
+      `PrayerStatusBadge` paints the same colour, and so does the tracker picker's selected "Made
+      up" cell: `NimazSegmentedOption(selectedColor = …)` overrides the tone's foreground for a
+      cell whose colour is domain art, and is `null` everywhere else.
     - a **section header** is `NimazSectionHeader(title, trailingText = …)`. `trailingText` is
       metadata and draws in `onSurfaceVariant`; only the `showSeeAll` link is teal, because only it
       is tappable. A tappable trailing action is `showSeeAll` or `trailingContent` with a real

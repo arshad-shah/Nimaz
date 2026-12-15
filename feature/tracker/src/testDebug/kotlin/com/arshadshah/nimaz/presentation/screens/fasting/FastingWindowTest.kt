@@ -81,7 +81,6 @@ class FastingWindowTest {
                     onSetStatus = {},
                     onOpenExemption = {},
                     onOpenNote = {},
-                    onBackToToday = {},
                 )
             }
         }

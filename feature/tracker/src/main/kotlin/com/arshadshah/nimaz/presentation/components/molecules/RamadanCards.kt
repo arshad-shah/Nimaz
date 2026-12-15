@@ -1,15 +1,12 @@
 package com.arshadshah.nimaz.presentation.components.molecules
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,10 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.common.formatLongDate
 import com.arshadshah.nimaz.presentation.components.atoms.GradientCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
-import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressTrack
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -53,7 +45,12 @@ import java.time.LocalDate
  */
 
 /**
- * Progress through Ramadan: which day it is, how many have been fasted, and what is outstanding.
+ * Progress through Ramadan: how many days have been fasted and what is outstanding.
+ *
+ * Compact, and under the day card rather than above the week: as a hero at the head of the
+ * tracker it pushed the day being logged down for all thirty days, and the day card repeated its
+ * day number. The day number is the week strip's now ("Ramadan - Day 12", where it says which day
+ * is which); this card is the month's progress, named by its Hijri year.
  *
  * The three counts used to sit in a separate `NimazStatsGrid` item below this banner, with a
  * missed-fasts alert under that — three components down the screen all answering "how is Ramadan
@@ -63,7 +60,7 @@ import java.time.LocalDate
 fun RamadanBanner(
     fastedDays: Int,
     totalDays: Int,
-    currentDay: Int,
+    hijriYear: Int,
     modifier: Modifier = Modifier,
     missedDays: Int? = null,
     remainingDays: Int? = null,
@@ -76,34 +73,17 @@ fun RamadanBanner(
             NimazColors.FastingColors.Ramadan.copy(alpha = 0.85f)
         )
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = stringResource(R.string.fasting_current),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.8f),
-                letterSpacing = 1.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.fasting_ramadan_day, currentDay),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                NimazProgressTrack(
-                    // Guarded here as well as inside the atom: a caller should not lean on a
-                    // primitive to rescue its own zero denominator.
-                    progress = if (totalDays > 0) fastedDays.toFloat() / totalDays else 0f,
+                Text(
+                    text = stringResource(R.string.ramadan_year_format, hijriYear),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
                     modifier = Modifier.weight(1f),
-                    size = NimazProgressSize.THICK,
-                    fillColor = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.2f),
                 )
                 Text(
                     text = "$fastedDays/$totalDays",
@@ -112,9 +92,18 @@ fun RamadanBanner(
                     color = Color.White
                 )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            NimazProgressTrack(
+                // Guarded here as well as inside the atom: a caller should not lean on a
+                // primitive to rescue its own zero denominator.
+                progress = if (totalDays > 0) fastedDays.toFloat() / totalDays else 0f,
+                modifier = Modifier.fillMaxWidth(),
+                fillColor = Color.White,
+                trackColor = Color.White.copy(alpha = 0.2f),
+            )
 
             if (missedDays != null || remainingDays != null) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     RamadanStat(fastedDays, stringResource(R.string.fasting_fasted))
                     missedDays?.let { RamadanStat(it, stringResource(R.string.fasting_missed)) }
@@ -220,7 +209,7 @@ fun RamadanCountdownCard(
 @Composable
 private fun RamadanBannerPreview() {
     NimazTheme {
-        RamadanBanner(fastedDays = 15, totalDays = 30, currentDay = 16)
+        RamadanBanner(fastedDays = 15, totalDays = 30, hijriYear = 1448, missedDays = 1, remainingDays = 14)
     }
 }
 

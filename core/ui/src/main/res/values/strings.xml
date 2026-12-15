@@ -932,7 +932,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Fasting</string>
-    <string name="fasting_current">CURRENT</string>
     <string name="fasting_ramadan_day">Ramadan - Day %1$d</string>
     <string name="fasting_fasted">Fasted</string>
     <string name="fasting_missed">Missed</string>
@@ -1402,10 +1401,8 @@
     <!-- Prayer Tracker Screen -->
     <string name="prayer_status_not_recorded">Not recorded</string>
     <string name="prayer_recorded_count_format" tools:ignore="PluralsCandidate">%1$d of %2$d recorded</string>
-    <string name="back_to_today">Back to today</string>
     <string name="prayer_not_recorded_note">This prayer\'s time has passed with nothing recorded. It isn\'t counted as missed until you say so.</string>
     <string name="prayer_unrecorded_banner_action">Review</string>
-    <string name="prayer_month_section">Your month</string>
     <plurals name="prayer_complete_days">
         <item quantity="one">%1$d complete day</item>
         <item quantity="other">%1$d complete days</item>
@@ -2072,7 +2069,6 @@
     <string name="fasting_makeup_owed">Owed</string>
     <string name="fasting_makeup_settled">Settled</string>
     <string name="fasting_this_day">This day</string>
-    <string name="fasting_back_to_today">Back to today</string>
     <string name="fasting_seg_fasted">Fasted</string>
     <string name="fasting_seg_not_fasting">Not fasting</string>
     <string name="fasting_seg_exempt">Exempt</string>
@@ -2087,8 +2083,6 @@
     <string name="fasting_why_exempt">Why exempt?</string>
     <string name="fasting_note_title">Note</string>
     <string name="fasting_note_hint">What happened on this day?</string>
-    <string name="fasting_log_this_fast">Log this fast</string>
-    <string name="fasting_log_on_the_day">Log it on the day</string>
     <string name="fasting_coming_up">Coming up</string>
     <string name="fasting_your_month">Your month</string>
     <string name="fasting_sunnah_virtuous">Sunnah &amp; virtuous days</string>
@@ -2365,4 +2359,9 @@
     <string name="nav_tab_home">Home</string>
     <string name="nav_tab_tasbih">Tasbih</string>
     <string name="nav_tab_qibla">Qibla</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Open the month</string>
+    <string name="tracker_earlier_week">Earlier week</string>
+    <string name="tracker_later_week">Later week</string>
+    <string name="fasting_islamic_calendar_row">All virtuous days and events</string>
 </resources>

@@ -1272,7 +1272,7 @@ would still be green.
 
 #### The prayer tracker
 
-`PrayerTrackerScreenTest` (29) composes the tracker against a mocked ViewModel and pins the
+`PrayerTrackerScreenTest` (39) composes the tracker against a mocked ViewModel and pins the
 review banner in both directions: **no banner over a complete week**, **no banner for a user who
 has never recorded a prayer** and a window that reaches back only to the first record (a fresh
 install opened on "35 prayers from the past week have no record", #766), a count that is the count of
@@ -1282,7 +1282,10 @@ confirmation that asks for the seven days **behind** today rather than today its
 the load window — the displayed month **and** the trailing review window, always, which is what
 stopped paging to another month leaving the banner counting days it had no records for — and that
 `QADA` is offered only once a prayer's time has passed, which used to be reachable by marking a
-prayer prayed early. Once today's times have all passed the card says so, and says "Day complete"
+prayer prayed early. The shared skeleton: the week strip ends on today (no day ahead is drawn),
+its header names the week's Hijri months and the day card the selected day's Hijri date, the
+Today pill appears only away from today and goes back to it, and the month is a sheet from the
+top bar whose day selects that day and whose header carries the complete-days count. Once today's times have all passed the card says so, and says "Day complete"
 only with all five recorded — it said it under "1 of 5 recorded" (#767). `PrayerTrackerNavigationTest` (9) takes the day stepper: back one day at a
 time, forward only as far as today.
 
@@ -1302,15 +1305,16 @@ list which is still **loading** is not called caught up.
 
 #### Fasting
 
-`FastTrackerScreenTest` (31) pins which Ramadan card shows — banner during, countdown within
-thirty days and **below** the day card, neither outside, and the banner winning when both would
-qualify; "Ramadan – Day N" said once, with "Back to today" still offered inside Ramadan — the
-month-paging arithmetic across a year boundary in both directions, the month's count in the
-calendar header rather than a second heading, and that the exemption and note sheets write
-against the **selected** day rather than today. The coming-up cards: today's card selects and
-logs the day, a second tap on a logged card is the same toggle (which the ViewModel reads as
-"clear"), a **future** card raises nothing, and today's "Logged" comes from the day's own record
-whatever month the calendar has paged to. A saved note is shown, under "Edit note"; the make-up
+`FastTrackerScreenTest` (33) pins which card fills the season slot under the day card — Ramadan's
+progress during it, the countdown within thirty days, neither outside, and the progress card
+winning when both would qualify; "Ramadan – Day N" said once, in the week strip's header, and the
+Today pill offered away from today in Ramadan as out of it — the month sheet's paging arithmetic
+across a year boundary in both directions, the month's count in the calendar header rather than
+a second heading, and that the exemption and note sheets write against the **selected** day
+rather than today. The coming-up list: today's row **selects** the day and logs nothing (the day
+card is where a fast is logged), a **future** row raises nothing, a logged row says so, today's
+"Logged" comes from the day's own record whatever month the calendar has paged to, and the list
+ends in the Islamic calendar. A saved note is shown, under "Edit note"; the make-up
 row says its count once. The exemption reasons are pick-one cards:
 seven radios in one selectable group that says it holds seven, only the reason on file selected,
 a tap moving the choice rather than adding one, and none selected on a blank sheet, whose Save
@@ -1321,11 +1325,13 @@ four of its sentences, including the half-a-schedule case a location change can 
 `FastingComingUpTest` (14) pins the upcoming-fasts list: sorted by date (built unsorted it opened
 with next Monday when today was a Thursday), deduplicated across the two Hijri years it is
 gathered from, marking a day logged only for a `FASTED` record, and `canLog` only for a day that
-has arrived — a future card has no click action and says "Log it on the day". `FastingDayCardTest`
-(16) pins the rows under the status control: the exemption reason and "owed" as one tappable row
+has arrived — a future row has no click action. The list shows three and hands the rest to the
+calendar row. `FastingDayCardTest`
+(15) pins the rows under the status control: the exemption reason and "owed" as one tappable row
 that reopens the reason sheet, the note shown with "Edit note", a blank note read as none, and a
-future day that can be looked at but not logged or annotated. `FastingViewModelTest` refuses a
-status, exemption or note on a future day, and loads the rail's `dayRailWindow` rather than a
+future day that can be looked at but not logged or annotated, and no "Back to today" of its own
+(the strip's pill is the way back). `FastingViewModelTest` refuses a status, exemption or note on
+a future day, and loads exactly the days the week strip reports (`ShowDays`) rather than a
 Monday-to-Sunday week.
 
 `MakeupFastsScreenTest` (16) is the debt: both ways of settling a fast filed under *Settled* and

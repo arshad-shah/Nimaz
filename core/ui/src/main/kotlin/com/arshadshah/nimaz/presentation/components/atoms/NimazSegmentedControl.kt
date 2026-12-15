@@ -61,12 +61,17 @@ import kotlinx.coroutines.launch
  *
  * @param selectedTone the colour this cell takes **while selected** — cells may differ, which is
  *   the case that made the control necessary: "fasted" wants green while "exempt" wants amber.
+ * @param selectedColor overrides [selectedTone] with a resolved colour, for a status whose colour
+ *   is domain art rather than a tone — the prayer picker's "Made up" is the qada purple
+ *   (`PrayerDisplayStatus.featureColor()`), which no [NimazTone] carries. The same escape hatch
+ *   `NimazStatusDotSpec.color` is. Pass a colour that reads as text on `surface`.
  */
 data class NimazSegmentedOption(
     val label: String,
     val icon: ImageVector? = null,
     val selectedTone: NimazTone = NimazTone.ACCENT,
     val contentDescription: String? = null,
+    val selectedColor: Color? = null,
 )
 
 /** Cell padding and glyph scale. */
@@ -240,7 +245,7 @@ fun NimazSegmentedControl(
                 val selected = selectedIndex == index
                 val contentColor by animateColorAsState(
                     targetValue = if (selected) {
-                        NimazToneColors.foreground(option.selectedTone)
+                        option.selectedColor ?: NimazToneColors.foreground(option.selectedTone)
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
