@@ -586,11 +586,15 @@ Cloudflare resources of its own. One-time steps:
 3. **Never set `GOOGLE_SERVICE_ACCOUNT_JSON` on staging.** If someone does, the
    smoke test fails with an error saying so; undo it with
    `npx wrangler secret delete GOOGLE_SERVICE_ACCOUNT_JSON --env staging`.
-   (`npx wrangler secret list --env staging` should list only
-   `CLOUDFLARE_AI_TOKEN`.)
+   (While a run is in progress, `npx wrangler secret list --env staging` should list
+   only `CLOUDFLARE_AI_TOKEN`.)
 
-**The cost of this.** Staging is an unverified public endpoint on the account's
-AI credits: anyone who finds the URL can ask it questions. The `nimaz`
+**The cost of this.** While it is up, staging is an unverified public endpoint
+on the account's AI credits: anyone who finds the URL can ask it questions. So
+it is **short-lived**: the `teardown-staging` job runs `wrangler delete --env
+staging --force` as soon as the smoke test ends, pass or fail, and staging
+exists only for the few minutes of each run. If a run is cancelled before the
+teardown, delete it by hand with `npx wrangler delete --env staging`. The `nimaz`
 gateway's Rate Limiting rule and Spend Limit (steps 1.4 and 1.5) are what bound
 that, and they cover staging and production together, so they are required
 rather than recommended once staging exists. Each CI run costs about
