@@ -39,8 +39,8 @@ fun LazyListScope.readerTypographySettings(
 ) {
     item { NimazSectionHeader(title = stringResource(R.string.arabic_text)) }
     item {
-        _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup {
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsSlider(
+        com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup {
+            com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsSlider(
                 title = stringResource(R.string.arabic_font_size),
                 valueLabel = stringResource(
                     R.string.arabic_font_size_value,
@@ -57,10 +57,10 @@ fun LazyListScope.readerTypographySettings(
             Column(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)
             ) {
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownField(
+                com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownField(
                     label = stringResource(R.string.arabic_font),
                     items = QuranArabicFont.entries.map { font ->
-                        _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownItem(
+                        com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownItem(
                             value = font.id,
                             label = font.displayName,
                             textFontFamily = font.fontFamily,
@@ -75,8 +75,8 @@ fun LazyListScope.readerTypographySettings(
 
     item { NimazSectionHeader(title = stringResource(R.string.translation)) }
     item {
-        _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup {
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsSlider(
+        com.arshadshah.nimaz.presentation.components.molecules.NimazMenuGroup {
+            com.arshadshah.nimaz.presentation.components.molecules.NimazSettingsSlider(
                 title = stringResource(R.string.translation_font_size),
                 valueLabel = stringResource(
                     R.string.arabic_font_size_value,

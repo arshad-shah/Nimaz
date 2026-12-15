@@ -160,7 +160,7 @@ private fun WheelSlot(
 
     // Nested surface (the picker lives inside a dialog/sheet/settings card), so the
     // slot is outlined and flat rather than a hand-rolled tonal fill.
-    _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
+    com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
         modifier = modifier.height(ItemHeight * VISIBLE_ITEMS),
         style = com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle.OUTLINED,
         shape = RoundedCornerShape(16.dp),
@@ -172,7 +172,7 @@ private fun WheelSlot(
         ) {
             // The selection band — "selected among peers", so the fill is correct
             // here; it just routes through the design system instead of raw alpha.
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
+            com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 6.dp)

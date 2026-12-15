@@ -237,7 +237,7 @@ fun NimazErrorState(
             modifier = modifier.then(announce),
         )
 
-        NimazErrorVariant.SECTION -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
+        NimazErrorVariant.SECTION -> com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
             modifier = modifier
                 .fillMaxWidth()
                 .then(announce),
@@ -349,7 +349,7 @@ private fun ErrorBody(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 primaryAction?.let {
-                    _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
+                    com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
                         text = it.label,
                         onClick = it.onClick,
                         variant = com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant.FILLED,
@@ -359,7 +359,7 @@ private fun ErrorBody(
                     )
                 }
                 secondaryAction?.let {
-                    _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
+                    com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
                         text = it.label,
                         onClick = it.onClick,
                         variant = com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant.TEXT,
@@ -373,7 +373,7 @@ private fun ErrorBody(
 
         if (details != null) {
             Spacer(Modifier.height(8.dp))
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
+            com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
                 text = if (detailsShown) "Hide details" else "Show details",
                 onClick = { detailsShown = !detailsShown },
                 variant = com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant.TEXT,
@@ -384,7 +384,7 @@ private fun ErrorBody(
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
+                com.arshadshah.nimaz.presentation.components.atoms.NimazCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = TEXT_MAX_WIDTH),
@@ -448,7 +448,7 @@ private fun InlineError(
             }
         }
         primaryAction?.let {
-            _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
+            com.arshadshah.nimaz.presentation.components.atoms.NimazButton(
                 text = it.label,
                 onClick = it.onClick,
                 variant = com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant.TEXT,
@@ -552,7 +552,7 @@ private fun FracturedShamsa(
             )
         }
 
-        _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazIcon(
+        com.arshadshah.nimaz.presentation.components.atoms.NimazIcon(
             imageVector = icon,
             contentDescription = null,
             iconSize = size * GLYPH_FRACTION,

@@ -49,13 +49,13 @@ fun getPrayerColor(prayerType: PrayerType?): Color {
 
 fun getPrayerIcon(prayerType: PrayerType?): ImageVector {
     return when (prayerType) {
-        PrayerType.FAJR -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconFajr
-        PrayerType.SUNRISE -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconSunrise
-        PrayerType.DHUHR -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconDhuhr
-        PrayerType.ASR -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconAsr
-        PrayerType.MAGHRIB -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconMaghrib
-        PrayerType.ISHA -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconIsha
-        else -> _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.PrayerIconDhuhr
+        PrayerType.FAJR -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconFajr
+        PrayerType.SUNRISE -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconSunrise
+        PrayerType.DHUHR -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconDhuhr
+        PrayerType.ASR -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconAsr
+        PrayerType.MAGHRIB -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconMaghrib
+        PrayerType.ISHA -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconIsha
+        else -> com.arshadshah.nimaz.presentation.components.atoms.PrayerIconDhuhr
     }
 }
 
@@ -120,7 +120,7 @@ private fun PrayerVisualsShowcase() {
                         .clip(CircleShape)
                         .background(color)
                 )
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.NimazIcon(
+                com.arshadshah.nimaz.presentation.components.atoms.NimazIcon(
                     imageVector = getPrayerIcon(prayer),
                     contentDescription = localizedPrayerName(prayer),
                     iconSize = 28.dp,
@@ -135,7 +135,7 @@ private fun PrayerVisualsShowcase() {
                 // device happens to have. Every other site renders these names via ArabicText;
                 // this showcase was the one that didn't, so it misrepresented the mapping it
                 // exists to document.
-                _root_ide_package_.com.arshadshah.nimaz.presentation.components.atoms.ArabicText(
+                com.arshadshah.nimaz.presentation.components.atoms.ArabicText(
                     text = getArabicPrayerName(prayer),
                     size = com.arshadshah.nimaz.presentation.components.atoms.ArabicTextSize.SMALL,
                     color = MaterialTheme.colorScheme.onSurface
