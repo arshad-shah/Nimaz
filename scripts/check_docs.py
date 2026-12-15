@@ -516,7 +516,8 @@ MINIMUMS: dict[str, int] = {
                     #                       screens are tabs inside a parent, so they
                     #                       carry a tag without owning a Route
     "NAV-06": 57,   # static announcement route keys
-    "NAV-08": 67,   # Routes reachable from an announcement key
+    "NAV-08": 66,   # Routes reachable from an announcement key (67 until PrayerStats and
+                    #   FastingStats were deleted and both keys moved to Statistics)
     "NAV-09": 22,   # help deep-link keys
     "SUB-02": 7,    # Worker classes
     "SUB-03": 4,    # Service classes

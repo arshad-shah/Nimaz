@@ -24,7 +24,6 @@ sealed interface PrayerTrackerEvent {
     ) : PrayerTrackerEvent
 
     data class MarkQadaCompleted(val record: PrayerRecord) : PrayerTrackerEvent
-    data class SetStatsPeriod(val period: StatsPeriod) : PrayerTrackerEvent
     data class LoadHistory(val startDate: LocalDate, val endDate: LocalDate) : PrayerTrackerEvent
     data object LoadToday : PrayerTrackerEvent
     data object LoadStats : PrayerTrackerEvent

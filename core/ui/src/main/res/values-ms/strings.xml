@@ -330,7 +330,6 @@
     <string name="prayer_day_upcoming">Hari akan datang</string>
     <string name="prayer_day_no_schedule">Waktu solat tidak tersedia</string>
     <string name="prayer_tracker_title">Penjejak Solat</string>
-    <string name="view_statistics">Lihat Statistik</string>
     <string name="all_caught_up">Semua Selesai!</string>
     <string name="all_caught_up_message">Anda tiada solat tertinggal untuk diqadakan. Teruskan usaha yang baik!</string>
     <string name="prayers_to_make_up">Solat untuk Diqadakan</string>
@@ -1001,9 +1000,6 @@
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
     <string name="statistics">Statistik</string>
-    <string name="stats_period_week">Minggu</string>
-    <string name="stats_period_month">Bulan</string>
-    <string name="stats_period_year">Tahun</string>
     <string name="prayer_completion">Penyempurnaan Solat</string>
     <string name="prayer_breakdown">Pecahan Solat</string>
     <string name="insights">Pandangan</string>
