@@ -237,6 +237,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.arshadshah.nimaz.domain.repository.StatisticsRepository
+import com.arshadshah.nimaz.domain.repository.settings.ZakatSettings
+import com.arshadshah.nimaz.domain.usecase.StatisticsUseCases
+import com.arshadshah.nimaz.domain.usecase.ObserveActivitySummaryUseCase
+import com.arshadshah.nimaz.domain.usecase.ObservePrayerDaysUseCase
 
 /**
  * Every `XxxUseCases` aggregate, provided beside the use cases themselves.
@@ -559,6 +564,17 @@ object UseCaseModule {
         repository: QuranReadingRepository
     ): QuranReadingUseCases = QuranReadingUseCases(
         recordReading = RecordQuranReadingUseCase(repository),
+    )
+
+    @Provides
+    @Singleton
+    fun provideStatisticsUseCases(
+        repository: StatisticsRepository,
+        zakatRepository: ZakatRepository,
+        zakatSettings: ZakatSettings,
+    ): StatisticsUseCases = StatisticsUseCases(
+        observeSummary = ObserveActivitySummaryUseCase(repository, zakatRepository, zakatSettings),
+        observePrayerDays = ObservePrayerDaysUseCase(repository),
     )
 
     @Provides

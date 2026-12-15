@@ -902,6 +902,19 @@ Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt` (which stay
   `QuranReadingDetectorTest`, `QuranReadingDaoTest`, `QuranReaderReadingLogTest` and
   `UserDatabaseMigrationTest.migrate2To3_*` (instrumented) pin it.
 
+  **`StatisticsDao`** reads across the user tables for the Statistics page and writes nothing. It
+  is its own DAO rather than queries on each area's, so the areas' DAOs and their test doubles did
+  not change. It mixes the two kinds of time the user database stores, and every query says which
+  it takes: **days** (`date` columns — UTC midnight of a local day, both bounds inclusive) and
+  **instants** (`khatam_ayahs.read_at`, `khatams.completed_at`, `makeup_fasts.completedDate` —
+  epoch millis, `[start, end)` from the local day's start in the injected `Clock`'s zone).
+  Khatam ticks are counted from `khatam_ayahs.read_at`, not `khatam_daily_log`, which nothing
+  writes. Its prayer queries use `RECORDED_PRAYER_SQL` — `prayed`, `late`, `qada`, `missed` —
+  because `pending` and `not_prayed` both read as *not recorded* everywhere in the app; `missed` is
+  the status that means "not prayed". Zakat is not here: its history is one small list, and
+  `ObserveActivitySummaryUseCase` groups the paid amounts **by currency** and never adds two
+  currencies together. `StatisticsRepositoryImplTest` runs it on real in-memory Room.
+
 **Qaida stars: the third is for coming back.** Qaida progress is two kinds of row in the user
 database's `progress` table, unchanged: `QAIDA_LESSON` (`state` = status, `score` = stars,
 `resume_id` = last cell) and `QAIDA_CELL` (`context_id` = its lesson, `updated_at` = last read).
