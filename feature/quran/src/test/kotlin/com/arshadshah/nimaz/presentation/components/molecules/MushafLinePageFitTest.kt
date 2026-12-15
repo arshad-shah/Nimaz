@@ -70,4 +70,30 @@ class MushafLinePageFitTest {
         assertThat(pageFitFontSize(18f, widestLinePx = 20_000, viewportPx = 300))
             .isAtLeast(10f)
     }
+
+    @Test
+    fun `padding that does not scale with the font is taken out of the width first`() {
+        // 100px of padding: the 1500px of text has 900px left, so it is drawn at 900/1500 of the
+        // reference — and at that size the row is exactly the viewport.
+        val line = MushafLineWidth(scalablePx = 1500, fixedPx = 100)
+        val size = pageFitFontSize(28f, listOf(line), viewportPx = 1000)
+        assertThat(size).isWithin(0.01f).of(16.8f)
+        assertThat(line.widthAt(size)).isEqualTo(1000)
+    }
+
+    @Test
+    fun `the line that binds the page is the hardest to fit, not the widest`() {
+        // The narrower line carries far more padding (signs, short words), so it is the one that
+        // needs the smaller size; sizing from the widest would overflow it.
+        val widest = MushafLineWidth(scalablePx = 1500, fixedPx = 0)
+        val padded = MushafLineWidth(scalablePx = 1400, fixedPx = 200)
+        val size = pageFitFontSize(28f, listOf(widest, padded), viewportPx = 1000)
+        assertThat(padded.widthAt(size)).isEqualTo(1000)
+        assertThat(widest.widthAt(size)).isAtMost(1000)
+    }
+
+    @Test
+    fun `a page with no ayah lines falls back to the requested size`() {
+        assertThat(pageFitFontSize(33f, emptyList(), viewportPx = 1000)).isEqualTo(33f)
+    }
 }
