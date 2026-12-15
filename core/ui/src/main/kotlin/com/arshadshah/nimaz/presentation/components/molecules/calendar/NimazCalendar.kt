@@ -96,6 +96,11 @@ import java.time.format.TextStyle
  * @param showNavigation Whether to show the month navigation header.
  * @param headerTitle Custom title text. Defaults to "Month Year" format.
  * @param headerSubtitle Optional subtitle composable below the title (e.g., Arabic month name).
+ * @param headerSubtitleText Optional plain-text subtitle below the title, drawn in the
+ *   calendar's own subtitle style — a month's summary such as "3 fasted". Prefer this to a
+ *   hand-styled `Text` in [headerSubtitle], so every screen's month header reads the same and a
+ *   screen never needs a second section header above the calendar to say it. Ignored when
+ *   [headerSubtitle] is given.
  * @param selectionStyle How the selected date is visually indicated.
  * @param headerAlignment Horizontal placement of the title block in the navigation
  *   header. Defaults to [com.arshadshah.nimaz.presentation.foundation.calendar.CalendarHeaderAlignment.START] (the original layout).
@@ -114,7 +119,8 @@ fun NimazCalendar(
     headerTitle: String? = null,
     headerSubtitle: (@Composable () -> Unit)? = null,
     selectionStyle: SelectionStyle = SelectionStyle.BACKGROUND,
-    headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START
+    headerAlignment: CalendarHeaderAlignment = CalendarHeaderAlignment.START,
+    headerSubtitleText: String? = null,
 ) {
     // The shared ticker's date, not `remember { LocalDate.now() }`: read once, the "today" ring
     // stayed on the day the calendar was opened, so one left open past midnight marked yesterday.
@@ -131,7 +137,9 @@ fun NimazCalendar(
         if (showNavigation) {
             CalendarNavigationHeader(
                 title = headerTitle ?: displayedMonth.formatDefault(locale),
-                subtitle = headerSubtitle,
+                subtitle = headerSubtitle ?: headerSubtitleText?.let { text ->
+                    @Composable { CalendarHeaderSubtitleText(text) }
+                },
                 alignment = headerAlignment,
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth
@@ -350,6 +358,16 @@ private fun HeaderTitleBlock(
         )
         subtitle?.invoke()
     }
+}
+
+/** The calendar's own subtitle style, for [NimazCalendar]'s `headerSubtitleText`. */
+@Composable
+private fun CalendarHeaderSubtitleText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**

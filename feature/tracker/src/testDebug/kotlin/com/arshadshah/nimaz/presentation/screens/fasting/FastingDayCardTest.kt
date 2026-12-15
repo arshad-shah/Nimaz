@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.fasting
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -41,6 +43,7 @@ class FastingDayCardTest {
     private fun record(
         status: FastStatus,
         reason: ExemptionReason? = null,
+        note: String? = null,
     ) = FastRecord(
         id = 1,
         date = 0,
@@ -52,7 +55,7 @@ class FastingDayCardTest {
         exemptionReason = reason,
         suhoorTime = null,
         iftarTime = null,
-        note = null,
+        note = note,
         createdAt = 0,
         updatedAt = 0,
     )
@@ -61,10 +64,12 @@ class FastingDayCardTest {
         date: LocalDate = today,
         isToday: Boolean = true,
         selectedRecord: FastRecord? = null,
+        isFuture: Boolean = false,
     ) = FastingTrackerUiState(
         selectedDate = date,
         selectedRecord = selectedRecord,
         isSelectedToday = isToday,
+        isSelectedFuture = isFuture,
         isLoading = false,
     )
 
@@ -78,7 +83,6 @@ class FastingDayCardTest {
         composeRule.setThemedContent {
             FastingDayCard(
                 state = state,
-                ramadanDay = null,
                 onSetStatus = onSetStatus,
                 onOpenExemption = onOpenExemption,
                 onOpenNote = onOpenNote,
@@ -88,9 +92,12 @@ class FastingDayCardTest {
     }
 
     @Test
-    fun `an unlogged day says so and selects no status`() {
+    fun `an unlogged day selects no status and offers a note`() {
         render(state())
-        composeRule.onNodeWithText("Not logged yet").assertIsDisplayed()
+        // No "Not logged yet" chip: a control with no cell lit already says it, and the chip was
+        // a disabled control that read as switched off.
+        composeRule.onNodeWithText("Not logged yet").assertDoesNotExist()
+        composeRule.onNodeWithText("Add a note").assertIsDisplayed()
         composeRule.onNodeWithText("Fasted").assertIsNotSelected()
         composeRule.onNodeWithText("Not fasting").assertIsNotSelected()
         composeRule.onNodeWithText("Exempt").assertIsNotSelected()
@@ -110,9 +117,32 @@ class FastingDayCardTest {
     }
 
     @Test
-    fun `an exempted day shows its reason as a chip`() {
+    fun `an owed day with a reason reads as one row, reason first, that edits the exemption`() {
+        var opened = false
+        render(
+            state(selectedRecord = record(FastStatus.MAKEUP_DUE, ExemptionReason.ILLNESS)),
+            onOpenExemption = { opened = true },
+        )
+        composeRule.onNodeWithText("Illness").assertIsDisplayed()
+        composeRule.onNodeWithText("Owed — make up later").assertIsDisplayed()
+
+        // One tap on the row, rather than re-tapping the "Exempt" cell that is already lit.
+        composeRule.onNodeWithText("Illness").assertHasClickAction().performClick()
+        assertThat(opened).isTrue()
+    }
+
+    @Test
+    fun `an exempted day shows its reason as a row`() {
         render(state(selectedRecord = record(FastStatus.EXEMPTED, ExemptionReason.TRAVEL)))
-        composeRule.onNodeWithText("Travel").assertIsDisplayed()
+        composeRule.onNodeWithText("Travel").assertIsDisplayed().assertHasClickAction()
+        composeRule.onNodeWithText("Owed — make up later").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a fasted day has no exemption row`() {
+        render(state(selectedRecord = record(FastStatus.FASTED)))
+        composeRule.onNodeWithText("Owed — make up later").assertDoesNotExist()
+        composeRule.onNodeWithText("Other").assertDoesNotExist()
     }
 
     @Test
@@ -165,6 +195,49 @@ class FastingDayCardTest {
         render(state(), onOpenNote = { opened = true })
         composeRule.onNodeWithText("Add a note").performClick()
         assertThat(opened).isTrue()
+    }
+
+    @Test
+    fun `a saved note is shown, and the row offers to edit it`() {
+        var opened = false
+        render(
+            state(selectedRecord = record(FastStatus.FASTED, note = "Broke fast with family")),
+            onOpenNote = { opened = true },
+        )
+        // The note itself — it used to be saved and then never shown again.
+        composeRule.onNodeWithText("Broke fast with family").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit note").assertIsDisplayed()
+        composeRule.onNodeWithText("Add a note").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Edit note").performClick()
+        assertThat(opened).isTrue()
+    }
+
+    @Test
+    fun `a blank note reads as no note`() {
+        render(state(selectedRecord = record(FastStatus.FASTED, note = "  ")))
+        composeRule.onNodeWithText("Add a note").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit note").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a future day can be looked at but not logged`() {
+        var status: FastStatus? = null
+        var exempt = false
+        render(
+            state(date = today.plusDays(3), isToday = false, isFuture = true),
+            onSetStatus = { status = it },
+            onOpenExemption = { exempt = true },
+        )
+        composeRule.onNodeWithText("Fasted").assertIsNotEnabled()
+        composeRule.onNodeWithText("Fasted").performClick()
+        composeRule.onNodeWithText("Exempt").performClick()
+        assertThat(status).isNull()
+        assertThat(exempt).isFalse()
+        // Nor annotated: a note would create a record for a day that has not happened.
+        composeRule.onNodeWithText("Add a note").assertDoesNotExist()
+        // The way back stays.
+        composeRule.onNodeWithText("Back to today").assertIsDisplayed()
     }
 
     @Test

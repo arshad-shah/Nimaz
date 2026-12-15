@@ -1903,6 +1903,7 @@
     <string name="fasting_note_title">Note</string>
     <string name="fasting_note_hint">Que s\'est-il passé ce jour-là ?</string>
     <string name="fasting_log_this_fast">Enregistrer ce jeûne</string>
+    <string name="fasting_log_on_the_day">À enregistrer le jour même</string>
     <string name="fasting_coming_up">À venir</string>
     <string name="fasting_your_month">Votre mois</string>
     <string name="fasting_sunnah_virtuous">Sunna et jours méritoires</string>

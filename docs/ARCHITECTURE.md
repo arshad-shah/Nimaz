@@ -1394,6 +1394,26 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       content someone is reading — that case is a `SECTION`/`INLINE` error or a `NimazBanner`;
       and **all three take the scaffold's `paddingValues`**, because they fill and centre, so
       omitting it centres them against the window and tucks them under the top bar.
+    - **a screen-level empty state is centred in the space the list would have filled — never
+      left at the top.** `NimazEmptyState` is a card that wraps its content, so on its own it
+      sits wherever its parent puts the first child, which was right under the top bar on every
+      screen that had one. Two helpers in `components/molecules/NimazEmptyStatePlacement.kt`
+      own the placement:
+      `NimazEmptyStateContainer(modifier) { NimazEmptyState(…) }` anywhere that is not a lazy
+      list — the scaffold content (pass `paddingValues`), or a `Column` below a search field or
+      tabs, where it takes the *remaining* height — and scrolls rather than clips when that is
+      shorter than the card (landscape, the keyboard up); and
+      `nimazEmptyStateItem(listState) { NimazEmptyState(…) }` in place of
+      `item { NimazEmptyState(…) }` in a `LazyColumn`. A lazy item has no height constraint to
+      centre in, so the helper reads its own offset from `listState.layoutInfo` and fills the
+      viewport *below* the items before it: a search field, tabs or a summary card above stay at
+      the top and the empty list does not become scrollable; when they leave less room than the
+      card needs, it keeps its natural height. Lazy **grids** render the container *instead of*
+      the grid when empty (`CatalogList`, `FavouritesScreen`). The card's own design does not
+      change — only where it sits. The exception is a small empty state that belongs to one
+      section of a screen (inside a card, under one heading among several): that stays a bare
+      `NimazEmptyState`, and inside a lazy item it carries an `// empty-state: inline` comment.
+      `LazyColumnEmptyStateGuardTest` fails on a bare `NimazEmptyState` in a lazy `item {}`.
       A failing `UiState` carries `error: UiError?`
       (`presentation/viewmodel/UiError.kt`) and never a raw `String`: the copy is a `@StringRes`
       so it is translated, and the exception's text goes in `details`, which the component hides
@@ -1534,6 +1554,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       standalone names, the grid starts on the locale's first day of week (Monday in de/fr/tr/
       id/ms, Sunday in en-US), the default title is the localised month, and the grid is capped
       at 480dp (`NimazCalendarDefaults.MaxWidth`) and centred, so tablet cells stay ~64dp.
+      **A month's summary goes in `headerSubtitleText`** ("3 fasted", drawn under the month name in
+      the calendar's own subtitle style), never in a `NimazSectionHeader` stacked above the
+      calendar — that gave the fasting tracker two headings per month. `headerSubtitle` (a slot)
+      stays for non-text subtitles such as the Islamic calendar's Arabic month names, and wins if
+      both are passed. A tracker's month uses `selectionStyle = SelectionStyle.BORDER`: the
+      default filled selection beside today's filled cell reads as two near-identical squares in
+      dark mode.
       - **Label size comes from `size`, off the `label*` type scale — never `title*`.**
         `SMALL`/`MEDIUM` render `labelLarge` (14.sp) and `LARGE` renders `titleMedium` (16.sp).
         `Type.kt` designates `label*` as the button/tab scale and `title*` as the card-heading
@@ -1953,7 +1980,12 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       (`components/atoms/NimazDayRail.kt`). Labels arrive pre-formatted — the rail knows nothing
       about dates or locales. A `Row`, not a `LazyRow`; the marker slot is always occupied so the
       rail does not reflow as records load. `contentDescription` is **required** per item: a rail
-      of seven bare numbers is unusable with a screen reader.
+      of seven bare numbers is unusable with a screen reader. **Which seven days** comes from
+      `dayRailWindow(selected)` (`foundation/calendar/DayRailWindow.kt`): three either side of
+      the selection, centred — never a Monday-anchored week, which put the same days in two
+      different weeks over a locale-first-day month grid. A ViewModel that loads the rail's
+      records queries the same window, so no cell is drawn without its record having been asked
+      for. (The prayer tracker's rail still computes the same window inline.)
     - a **status dot** is `NimazStatusDot(spec = NimazStatusDotSpec(tone, style), size = …)`, or the
       `color =` overload for callers already holding a resolved `Color`
       (`components/atoms/NimazStatusDot.kt`). `NimazStatusDotStyle.OUTLINED` draws a ring, which is

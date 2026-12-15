@@ -80,6 +80,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.ShamsaMedallion
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
@@ -252,14 +253,13 @@ internal fun QuranBrowseContent(
 
                 state.isLoading -> NimazLoadingState()
 
-                state.sections.isEmpty() && state.jumpTarget == null -> NimazEmptyState(
-                    title = stringResource(R.string.quran_browse_no_matches),
-                    message = stringResource(R.string.quran_browse_search_hint),
-                    icon = Icons.Default.SearchOff,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(20.dp)
-                )
+                state.sections.isEmpty() && state.jumpTarget == null -> NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+                    NimazEmptyState(
+                        title = stringResource(R.string.quran_browse_no_matches),
+                        message = stringResource(R.string.quran_browse_search_hint),
+                        icon = Icons.Default.SearchOff,
+                    )
+                }
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val twoColumns = maxWidth >= TwoColumnMinWidth

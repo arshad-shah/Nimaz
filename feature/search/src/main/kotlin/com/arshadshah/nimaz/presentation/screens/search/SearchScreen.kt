@@ -102,6 +102,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoic
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
@@ -522,7 +523,7 @@ fun SearchScreen(
                         if (!state.isSearching && searchError == null &&
                             state.filteredResults.isEmpty()
                         ) {
-                            item {
+                            nimazEmptyStateItem(scrollbarState) {
                                 NimazEmptyState(
                                     title = stringResource(R.string.no_results_format, state.query),
                                     message = stringResource(R.string.no_results_hint),

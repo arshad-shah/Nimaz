@@ -1,7 +1,6 @@
 package com.arshadshah.nimaz.presentation.screens.khatam
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +41,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.KhatamHeroCard
 import com.arshadshah.nimaz.presentation.components.molecules.KhatamRowCard
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.foundation.tokens.rememberKhatamAccent
@@ -90,12 +90,10 @@ fun KhatamListScreen(
         when {
             state.isLoading -> NimazLoadingState(modifier = Modifier.padding(padding))
 
-            !state.hasAnyKhatam -> Box(
+            !state.hasAnyKhatam -> NimazEmptyStateContainer(
                 modifier = Modifier
-                    .fillMaxSize()
                     .padding(padding)
                     .padding(NimazSpacing.Large),
-                contentAlignment = Alignment.Center,
             ) {
                 NimazEmptyState(
                     title = stringResource(R.string.khatam_no_started),
@@ -194,13 +192,12 @@ private fun KhatamListContent(
             }
 
             if (visible.isEmpty() && !(selectedTab == KhatamTab.IN_PROGRESS && active != null)) {
-                item(key = "empty-${selectedTab.name}") {
+                nimazEmptyStateItem(scrollbarState, key = "empty-${selectedTab.name}") {
                     NimazEmptyState(
                         title = stringResource(emptyTitleRes(selectedTab)),
                         message = stringResource(R.string.khatam_start_journey),
                         icon = Icons.Default.MenuBook,
                         iconTint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(vertical = NimazSpacing.Medium),
                     )
                 }
             } else if (visible.isNotEmpty()) {

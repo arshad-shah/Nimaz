@@ -1834,6 +1834,7 @@
     <string name="fasting_note_title">Nota</string>
     <string name="fasting_note_hint">Apa yang berlaku pada hari ini?</string>
     <string name="fasting_log_this_fast">Rekod puasa ini</string>
+    <string name="fasting_log_on_the_day">Rekod pada hari itu</string>
     <string name="fasting_coming_up">Akan datang</string>
     <string name="fasting_your_month">Bulan anda</string>
     <string name="fasting_sunnah_virtuous">Sunnah &amp; hari utama</string>
