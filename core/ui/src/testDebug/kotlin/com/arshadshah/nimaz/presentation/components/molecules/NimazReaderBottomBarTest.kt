@@ -221,4 +221,57 @@ class NimazReaderBottomBarTest {
         assertThat(arrow.right).isAtMost(action.left)
         assertThat(next.left).isAtLeast(action.right)
     }
+
+    @Test
+    fun `on the first page previous is off and next still works`() {
+        var next = 0
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 0, pageCount = 3, onPrev = {}, onNext = { next++ },
+                prevContentDescription = "Previous page", nextContentDescription = "Next page",
+            ) { NimazPillActionButton(Icons.Default.Share, "Share", {}) }
+        }
+        composeRule.onNodeWithContentDescription("Previous page").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Next page").performClick()
+        assertThat(next).isEqualTo(1)
+        composeRule.onNodeWithText("1 / 3").assertExists()
+    }
+
+    @Test
+    fun `on the last page next is off`() {
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 2, pageCount = 3, onPrev = {}, onNext = {},
+                prevContentDescription = "Previous page", nextContentDescription = "Next page",
+            ) { NimazPillActionButton(Icons.Default.Share, "Share", {}) }
+        }
+        composeRule.onNodeWithContentDescription("Next page").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a single page shows only the actions, with no arrows and no position`() {
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 0, pageCount = 1, onPrev = {}, onNext = {},
+                prevContentDescription = "Previous page", nextContentDescription = "Next page",
+            ) { NimazPillActionButton(Icons.Default.Share, "Share", {}) }
+        }
+        composeRule.onNodeWithContentDescription("Share").assertExists()
+        composeRule.onNodeWithContentDescription("Previous page").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Next page").assertDoesNotExist()
+        composeRule.onNodeWithText("1 / 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a caller's indicator replaces the counter`() {
+        composeRule.setThemedContent {
+            NimazReaderBottomBar(
+                currentPage = 0, pageCount = 3, onPrev = {}, onNext = {},
+                prevContentDescription = "Previous page", nextContentDescription = "Next page",
+                indicator = "Verse 4",
+            ) { NimazPillActionButton(Icons.Default.Share, "Share", {}) }
+        }
+        composeRule.onNodeWithText("Verse 4").assertExists()
+        composeRule.onNodeWithText("1 / 3").assertDoesNotExist()
+    }
 }

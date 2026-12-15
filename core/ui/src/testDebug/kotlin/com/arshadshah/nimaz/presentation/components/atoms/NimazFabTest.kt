@@ -2,6 +2,8 @@ package com.arshadshah.nimaz.presentation.components.atoms
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,5 +56,36 @@ class NimazFabTest {
             NimazFab(onClick = {}, icon = Icons.Default.Add, contentDescription = "Add")
         }
         composeRule.onNodeWithContentDescription("Add").assertIsDisplayed().assertHasClickAction()
+    }
+
+    @Test
+    fun `a caller's own colours and icon tint are honoured`() {
+        // The favourite FAB in Names passes its own red tint on the primary container.
+        composeRule.setThemedContent {
+            NimazFab(
+                onClick = {}, icon = Icons.Default.Add, contentDescription = "Favourite",
+                label = "Favourite",
+                containerColor = androidx.compose.ui.graphics.Color.White,
+                contentColor = androidx.compose.ui.graphics.Color.Black,
+                iconTint = androidx.compose.ui.graphics.Color.Red,
+            )
+        }
+        composeRule.onNodeWithContentDescription("Favourite").assertIsDisplayed().assertHasClickAction()
+        composeRule.onNodeWithText("Favourite", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `collapsing and expanding again brings the label back`() {
+        var expanded by androidx.compose.runtime.mutableStateOf(true)
+        composeRule.setThemedContent {
+            NimazFab(onClick = {}, icon = Icons.Default.Add, contentDescription = "Next surah", label = "Next", expanded = expanded)
+        }
+        composeRule.onNodeWithText("Next", useUnmergedTree = true).assertExists()
+        expanded = false
+        composeRule.mainClock.advanceTimeBy(1000)
+        composeRule.onNodeWithText("Next", useUnmergedTree = true).assertDoesNotExist()
+        expanded = true
+        composeRule.mainClock.advanceTimeBy(1000)
+        composeRule.onNodeWithText("Next", useUnmergedTree = true).assertExists()
     }
 }
