@@ -11,7 +11,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The user database's first migration: v1 -> v2 adds `zakat_history.currency` (C3).
+ * The user database's migrations: v1 -> v2 adds `zakat_history.currency` (C3); v2 -> v3 adds the
+ * Qur'an reading log (`quran_read_ayahs`, `quran_reading_days`) and must leave every existing row
+ * where it was.
  *
  * Unlike the content database, this one is the only copy of the user's data, so a migration
  * that drops or garbles a row cannot be fixed by shipping another release. The auto-migration
@@ -56,6 +58,34 @@ class UserDatabaseMigrationTest {
             assertThat(cursor.getString(4)).isEqualTo("paid at the mosque")
             assertThat(cursor.getString(5)).isEmpty()
         }
+        db.close()
+    }
+
+    @Test
+    fun migrate2To3_addsTheEmptyReadingLogAndKeepsExistingRows() {
+        helper.createDatabase(dbName, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO reading_progress (id, lastReadSurah, lastReadAyah, lastReadPage, " +
+                    "lastReadJuz, totalAyahsRead, currentKhatmaCount, updatedAt) " +
+                    "VALUES (1, 18, 10, 294, 15, 0, 0, 1700000000000)"
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 3, true)
+
+        db.query("SELECT lastReadSurah, lastReadAyah FROM reading_progress").use { cursor ->
+            assertThat(cursor.count).isEqualTo(1)
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(18)
+            assertThat(cursor.getInt(1)).isEqualTo(10)
+        }
+        db.query("SELECT COUNT(*) FROM quran_read_ayahs").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(0)
+        }
+        db.execSQL(
+            "INSERT INTO quran_reading_days (date, seconds, updated_at) VALUES (1, 60, 1)"
+        )
         db.close()
     }
 }

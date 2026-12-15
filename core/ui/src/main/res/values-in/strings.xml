@@ -1200,6 +1200,8 @@
     <string name="sync_item_bookmarks">Markah</string>
     <string name="sync_item_favorites">Favorit</string>
     <string name="sync_item_reading_progress">Progres bacaan</string>
+    <string name="sync_item_quran_read_ayahs">Ayat Al-Qur\'an yang dibaca</string>
+    <string name="sync_item_quran_reading_days">Waktu membaca Al-Qur\'an</string>
     <string name="sync_item_prayer_records">Catatan shalat</string>
     <string name="sync_item_fast_records">Catatan puasa</string>
     <string name="sync_item_makeup_fasts">Puasa pengganti</string>

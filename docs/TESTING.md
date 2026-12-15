@@ -380,6 +380,7 @@ includes `:app`, and therefore the content-repo credential. Without one, run it 
 | **A content release reaching an install made before the database split** | `db/ContentReleaseTest` | the installer + `UserDataMigrator` + the real store, across two launches, on real SQLite and real SharedPreferences |
 | Shipped prepopulated DB seeds | `db/DatabaseAssetTest` | real DI database (LFS asset) |
 | Schema migrations (per-step + full v7→current) | `MigrationTest`, `MigrationChainTest` | `MigrationTestHelper` |
+| User-database migrations (v1→v2 zakat currency, v2→v3 the Qur'an reading log) | `UserDatabaseMigrationTest` | every existing row survives; the new tables exist and accept a row |
 | Settings **persistence** (DataStore) | `preferences/SettingsRepositoryTest` | flow round-trips + export/import |
 | **Per-prayer alert style + reminder**, and the migration off the old global pair | `preferences/PrayerAlertSettingsTest` | per-prayer isolation; migration runs once and never resets a later choice |
 | Notification channels (incl. the muted channel the SILENT style needs) + schedule/cancel | `notifications/PrayerNotificationSchedulerTest` | Hilt singleton |
@@ -417,6 +418,7 @@ nothing to the merged coverage report (see [above](#two-things-that-silently-do-
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **The Qur'an reading log** (user schema v3) | `user/QuranReadingDaoTest` | a verse read twice on a day is one row keeping its first time; the same verse on two days is two; seconds add up per day; clearing empties both tables |
 | Khatam progress | `dao/KhatamDaoTest` | exactly one active khatam; re-marking a verse does not inflate the total; `started_at` survives re-activation; the cascade behind "delete all my data" |
 | Prayer tracking | `dao/PrayerDaoTest` | the review banner never overwrites a logged prayer, never marks sunrise, and stops at the range's ends; perfect days; per-prayer statistics; a day logged all Late counting as prayed in the totals as in the perfect days, and `COUNTS_AS_PRAYED_SQL` held equal to `PrayerStatus.countsAsPrayed` (#699) |
 | Fasting and the debt a missed fast leaves | `dao/FastingDaoTest` | one record per day; a makeup fast leaving `pending` by both doors (completed / fidya paid); the streak read stopping at today |
@@ -447,6 +449,7 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **The reader's half of the reading log** | `viewmodel/QuranReaderReadingLogTest` | a verse kept on screen is logged with its day and the seconds written on pause; verses scrolled past are never logged, only the time; time in the background is not reading time |
 | The reader's event table | `viewmodel/QuranReaderViewModelEventsTest` | every event reaching its own handler, and `PrefetchPage` not retitling the reader; opening the reader starting none of the Quran home's collectors — verse of the day, reading progress, the khatam card's count, surah info's structure (#722) |
 | The Quran home | `viewmodel/QuranHomeViewModelTest` | the surah list held on its skeleton until Room answers; the verse of the day read once in the persisted translation and re-read on a change; the Page tab following the edition; a fully read khatam completed once |
 | Surah info and the Browse player bar | `viewmodel/SurahInfoViewModelTest`, `QuranRecitationViewModelTest` | "Listen" playing the whole surah continuously, and not at all for a surah the database cannot answer for; the rukūʿ/sajdah tiles loaded once; a slow info read not overwriting a later one; the bar's transport controls reaching the player |
@@ -491,6 +494,7 @@ JVM module, no Android SDK, no Robolectric, the whole suite in about a minute.
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **What counts as reading a verse** | `reading/QuranReadingDetectorTest` | a fling credits nothing; 60 ms a letter with a 1.5 s floor; time on a screen of several verses spent in reading order; nothing counted while paused; one unchanged screen capped at five minutes; once a verse a day; Arabic letters counted without harakat, marks, digits or spaces |
 | Every stored-value parser | `model/StoredEnumParserTest` | a round trip per entry, and the documented fallback for input a newer build wrote |
 | Every hand-written enum label | `model/EnumLabelTest` | present, distinct and not the constant's own name — the copy-paste that puts two identical rows in a picker |
 | The curated city catalogue | `model/CityCatalogTest` | no two cities sharing a lazy-list key (a repeat is a crash, not a duplicate row); every city carrying the region and flag its row is drawn with; search matching the start of a name or country (or of any word in one) ignoring case and accents — "dub" finds Dubai and Dublin with no geocoder at all — and a geocoder result the catalogue already holds merged in once, not twice |
@@ -1071,6 +1075,7 @@ above is new tests.
 
 | Area | Covered by | What it pins |
 |---|---|---|
+| **The reading log in sync** | `sync/SyncQuranReadingLogImportTest` | incoming verses inserted as a union; a day's seconds take the larger side and never the sum, so re-syncing a payload cannot double-count |
 | Export and import agree | `SyncRoundTripTest` | a populated phone's records arrive on an empty one, category by category. Row **ids never travel** — khatams merge on `createdAt`, prayers on `date`+`prayerName`, fasts on `date`, presets on `name`, sessions on `startedAt`, highlights on the span they cover, locations on coordinates — because `id` is `autoGenerate` and both phones have handed out 1, 2, 3… |
 | A khatam's children | same | re-parented through the sender-id → local-id map the parent import returns. Without it another device's read verses attach to whichever local khatam holds that id and inflate its progress, which no screen can show as wrong |
 | The older side never wins | same | every `local == null \|\| incoming.updatedAt > local.updatedAt` has both arms taken, on all eleven tables. Getting one backwards overwrites a record the user made more recently on *this* phone with a stale copy from the other, and there is no undo |

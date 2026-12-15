@@ -1225,6 +1225,8 @@
     <string name="sync_item_bookmarks">Yer İmleri</string>
     <string name="sync_item_favorites">Favoriler</string>
     <string name="sync_item_reading_progress">Okuma ilerlemesi</string>
+    <string name="sync_item_quran_read_ayahs">Okunan Kur\'an ayetleri</string>
+    <string name="sync_item_quran_reading_days">Kur\'an okuma süresi</string>
     <string name="sync_item_prayer_records">Namaz kayıtları</string>
     <string name="sync_item_fast_records">Oruç kayıtları</string>
     <string name="sync_item_makeup_fasts">Kaza oruçları</string>

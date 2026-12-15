@@ -27,7 +27,12 @@ import com.arshadshah.nimaz.data.local.database.dao.ZakatDao
  * dollars. Added by Room's auto-migration — one `ALTER TABLE … ADD COLUMN` with a default —
  * so every existing row keeps its data and gets `""`.
  */
-const val NIMAZ_USER_DATABASE_VERSION = 2
+/**
+ * v3: the Qur'an reading log — `quran_read_ayahs` (verses read, per day) and `quran_reading_days`
+ * (seconds read, per day). Two new tables, so Room's auto-migration is two `CREATE TABLE`s and
+ * touches no existing row.
+ */
+const val NIMAZ_USER_DATABASE_VERSION = 3
 
 /**
  * Everything the user made. Created by Room on the device, never shipped, never
@@ -68,10 +73,12 @@ const val NIMAZ_USER_DATABASE_VERSION = 2
         TafseerHighlightEntity::class,
         TafseerNoteEntity::class,
         LocationEntity::class,
+        QuranReadAyahEntity::class,
+        QuranReadingDayEntity::class,
     ],
     version = NIMAZ_USER_DATABASE_VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class NimazUserDatabase : RoomDatabase() {
 
@@ -86,6 +93,8 @@ abstract class NimazUserDatabase : RoomDatabase() {
     abstract fun tasbihSessionDao(): TasbihSessionDao
 
     abstract fun tafseerUserDao(): TafseerUserDao
+
+    abstract fun quranReadingDao(): QuranReadingDao
 
     // Wholly the user's: every method on these reads or writes only their own rows, so they
     // move here as they are rather than being split.

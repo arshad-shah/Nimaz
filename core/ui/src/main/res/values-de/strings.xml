@@ -1219,6 +1219,8 @@
     <string name="sync_item_bookmarks">Lesezeichen</string>
     <string name="sync_item_favorites">Favoriten</string>
     <string name="sync_item_reading_progress">Lesefortschritt</string>
+    <string name="sync_item_quran_read_ayahs">Gelesene Koranverse</string>
+    <string name="sync_item_quran_reading_days">Koran-Lesezeit</string>
     <string name="sync_item_prayer_records">Gebetsaufzeichnungen</string>
     <string name="sync_item_fast_records">Fastenaufzeichnungen</string>
     <string name="sync_item_makeup_fasts">Nachzuholende Fasten</string>

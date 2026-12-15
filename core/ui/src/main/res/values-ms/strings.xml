@@ -1201,6 +1201,8 @@
     <string name="sync_item_bookmarks">Penanda Buku</string>
     <string name="sync_item_favorites">Kegemaran</string>
     <string name="sync_item_reading_progress">Kemajuan bacaan</string>
+    <string name="sync_item_quran_read_ayahs">Ayat al-Quran yang dibaca</string>
+    <string name="sync_item_quran_reading_days">Masa membaca al-Quran</string>
     <string name="sync_item_prayer_records">Rekod solat</string>
     <string name="sync_item_fast_records">Rekod puasa</string>
     <string name="sync_item_makeup_fasts">Puasa ganti</string>
