@@ -1359,12 +1359,13 @@ with no label and a touch target under 48dp fail the lane we already run. It can
   More always did; Tasbih and Qibla had a segmented control and a flat title with a divider, so
   moving between tabs changed the look four times. A tab's title is its tab name
   (`nav_tab_*`) and its actions are `NimazIconButton`s in the actions pill — nothing else goes in
-  the bar. A control that changes the content (Tasbih's Beads/Classic switch) sits at the top of
-  the content; a status line (Qibla's location and compass accuracy, `QiblaLocationLine`) sits in
+  the bar. A pick-one *mode* for the whole screen is a top-bar icon that shows the current mode
+  and opens a `NimazDropdownMenu` of `NimazDropdownChoiceRow`s — the Quran reader's reading mode
+  and Tasbih's counter style (Beads/Classic) both do this; a status line (Qibla's location and compass accuracy, `QiblaLocationLine`) sits in
   the content next to what it qualifies — under the turn instruction. Home is the one exception:
   it has its own hero, and its scroll-in bar (`HomeDynamicTopBar`) becomes the same glass pill.
-  `TasbihScreenTest` and `QiblaTopBarTest` pin the title as a heading in the bar and the moved
-  controls below it.
+  `TasbihScreenTest` and `QiblaTopBarTest` pin the title as a heading in the bar, Tasbih's
+  counter-style dropdown in it, and Qibla's status line below it.
 - **Components follow Atomic Design** (`atoms` → `molecules` → `organisms`). Reuse shared
   components (e.g. `NimazCard`, `NimazPrayerRow`, `NimazBackTopAppBar`,
   `NimazEmptyState`, `NimazLoadingState`, `NimazCalendar`) rather than re-rolling generic UI.

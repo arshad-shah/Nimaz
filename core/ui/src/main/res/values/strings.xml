@@ -609,6 +609,7 @@
     <!-- Tasbih Screen -->
     <string name="tasbih_mode_beads">Beads</string>
     <string name="tasbih_mode_classic">Classic</string>
+    <string name="tasbih_counter_style">Counter style</string>
     <string name="tasbih_bead_design">Bead design</string>
     <string name="tasbih_choose_dhikr">Choose Dhikr</string>
     <string name="tasbih_search_dhikr">Search dhikr…</string>
