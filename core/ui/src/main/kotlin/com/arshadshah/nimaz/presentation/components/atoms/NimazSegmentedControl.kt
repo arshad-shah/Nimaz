@@ -151,6 +151,12 @@ fun List<String>.asSegments(tone: NimazTone = NimazTone.ACCENT): List<NimazSegme
  * The house segmented control: a recessed tray with the selected cell **lifted** out of it as a
  * raised pill.
  *
+ * **Tabs only — for choosing a value use [NimazOptionGroup].** Switching which content is shown
+ * (Outline / By kind, a list's filters) is this control; recording or picking a value (a prayer's
+ * status, a fast, repeat and speed, a tafseer source) is the option group, whose chosen button
+ * fills with colour. The two looked the same until #830 and read the same to the user.
+ * `OptionGroupGuardTest` fails if a value picker comes back here.
+ *
  * The lift, not the hue, carries the selection. That matters because several of these can appear
  * on one screen, and spending the brand colour on every one of them leaves nothing to mark the
  * actual accent — which is why the filled-primary pill this replaced was retired.

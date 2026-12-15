@@ -21,12 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroup
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroupSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPlayPauseButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
-import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+import com.arshadshah.nimaz.presentation.components.atoms.asOptions
 
 /**
  * What is playing, for the top of [RecitationSheet]: the phone's bar is one slim row, so the
@@ -53,9 +52,8 @@ data class RecitationNowPlaying(
  * passage you are working on, slow the reciter down enough to follow the madd, and have the
  * page turn itself so you can keep your eyes on the text.
  *
- * Both selectors are the house segmented control — the same one the whole app uses — which is
- * why there are two of them on one sheet and neither shouts: the lift carries the selection, not
- * the brand colour.
+ * Both selectors pick a value, so both are `NimazOptionGroup` — connected buttons, the chosen one
+ * filled — rather than the segmented control, which switches tabs (#830).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,19 +141,18 @@ fun RecitationSheet(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NimazSheetSectionLabel(text = stringResource(R.string.recitation_repeat))
                 NimazMenuGroup {
-                    NimazSegmentedControl(
+                    NimazOptionGroup(
                         options = listOf(
                             stringResource(R.string.recitation_repeat_off),
                             stringResource(R.string.recitation_repeat_ayah),
                             stringResource(R.string.recitation_repeat_range),
                             stringResource(R.string.recitation_repeat_surah),
-                        ).asSegments(),
+                        ).asOptions(),
                         selectedIndex = repeat.selectedIndex(),
                         onSelect = { index ->
                             onRepeatChange(repeat.forIndex(index, ayahCount))
                         },
-                        size = NimazSegmentedSize.SMALL,
-                        purpose = NimazSegmentedPurpose.VALUE,
+                        size = NimazOptionGroupSize.SMALL,
                         modifier = Modifier.padding(12.dp),
                     )
 
@@ -218,14 +215,13 @@ fun RecitationSheet(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NimazSheetSectionLabel(text = stringResource(R.string.recitation_speed))
                 NimazMenuGroup {
-                    NimazSegmentedControl(
+                    NimazOptionGroup(
                         options = RecitationSpeed.entries
                             .map { stringResource(R.string.recitation_speed_label, it.label()) }
-                            .asSegments(),
+                            .asOptions(),
                         selectedIndex = RecitationSpeed.entries.indexOf(speed),
                         onSelect = { onSpeedChange(RecitationSpeed.entries[it]) },
-                        size = NimazSegmentedSize.SMALL,
-                        purpose = NimazSegmentedPurpose.VALUE,
+                        size = NimazOptionGroupSize.SMALL,
                         modifier = Modifier.padding(12.dp),
                     )
                 }

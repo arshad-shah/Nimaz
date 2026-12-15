@@ -11761,8 +11761,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 168,
-   "lines": 33976,
+   "ktFiles": 169,
+   "lines": 34303,
    "manifest": {
     "components": 0,
     "present": false
@@ -11827,7 +11827,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 74,
-   "lines": 11018,
+   "lines": 11017,
    "manifest": {
     "components": 0,
     "present": false
@@ -11849,7 +11849,7 @@
    "dir": "feature/home",
    "kind": "feature",
    "ktFiles": 16,
-   "lines": 3427,
+   "lines": 3365,
    "manifest": {
     "components": 0,
     "present": false
@@ -11912,7 +11912,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 94,
-   "lines": 24732,
+   "lines": 24726,
    "manifest": {
     "components": 0,
     "present": false
@@ -12020,7 +12020,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 33,
-   "lines": 9104,
+   "lines": 9106,
    "manifest": {
     "components": 0,
     "present": false

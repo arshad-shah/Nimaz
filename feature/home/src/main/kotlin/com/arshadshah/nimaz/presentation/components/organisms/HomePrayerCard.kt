@@ -2,15 +2,7 @@ package com.arshadshah.nimaz.presentation.components.organisms
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
@@ -42,13 +34,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerType
-import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
@@ -58,12 +48,16 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOption
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroup
 import com.arshadshah.nimaz.presentation.components.atoms.PrayerStatusBadge
 import com.arshadshah.nimaz.presentation.components.atoms.clockTimeText
 import com.arshadshah.nimaz.presentation.foundation.tokens.getPrayerColor
 import com.arshadshah.nimaz.presentation.foundation.tokens.localizedPrayerName
 import com.arshadshah.nimaz.presentation.model.PrayerTimeDisplay
+import com.arshadshah.nimaz.presentation.model.featureColor
 import com.arshadshah.nimaz.presentation.model.isDone
+import com.arshadshah.nimaz.presentation.model.tone
 import com.arshadshah.nimaz.presentation.model.toDisplayStatus
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 
@@ -244,49 +238,32 @@ private fun StatusPicker(
     prayer: PrayerTimeDisplay,
     onSetPrayerStatus: (PrayerType, PrayerStatus) -> Unit,
 ) {
+    // On the card's own surface, as the tracker's picker is: the option group's unselected
+    // buttons are a surface-container grey, and the surfaceVariant panel this used to sit on
+    // was the same grey, so they vanished into it.
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 15.dp)
             .padding(top = 4.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val options = listOf(
-            StatusOption(R.string.on_time, PrayerStatus.PRAYED, NimazColors.StatusColors.PrayedInk, NimazColors.StatusColors.Prayed),
-            StatusOption(R.string.late, PrayerStatus.LATE, NimazColors.StatusColors.JamaahInk, NimazColors.StatusColors.Jamaah),
-            StatusOption(R.string.missed, PrayerStatus.MISSED, NimazColors.StatusColors.MissedInk, NimazColors.StatusColors.Missed),
-            StatusOption(R.string.made_up, PrayerStatus.QADA, NimazColors.StatusColors.QadaInk, NimazColors.StatusColors.Qada),
+        // The same picker as the prayer tracker's day card — the same option group, the same
+        // short labels and the same status colours — so recording a prayer from Home and from
+        // the tracker looks like one action. Its labels wrap and then shrink rather than being
+        // cut, which is what the old two-by-two fallback here was for (P15).
+        NimazOptionGroup(
+            options = PickerStatuses.map { candidate ->
+                val shown = candidate.toDisplayStatus(isPassed = true)
+                NimazOption(
+                    label = stringResource(candidate.pickerLabel()),
+                    selectedTone = shown.tone(),
+                    selectedColor = shown.featureColor(),
+                )
+            },
+            selectedIndex = PickerStatuses.indexOf(prayer.prayerStatus).takeIf { it >= 0 },
+            onSelect = { index -> onSetPrayerStatus(prayer.type, PickerStatuses[index]) },
         )
-        // Four in a row left each option ~75dp on a 360dp phone, and "Made up" became "Made u…"
-        // at larger text (P15). Two by two whenever a row of four would be that tight.
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val fontScale = LocalDensity.current.fontScale
-            val perRow = if (maxWidth / 4 * (1f / fontScale) < MinOptionWidth) 2 else 4
-            Column(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                options.chunked(perRow).forEach { row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        row.forEach { option ->
-                            StatusChip(
-                                label = stringResource(option.label),
-                                status = option.status,
-                                current = prayer.prayerStatus,
-                                selectedColor = option.ink,
-                                selectedBg = option.tint.copy(alpha = StatusTintAlpha),
-                                modifier = Modifier.weight(1f),
-                                onClick = { onSetPrayerStatus(prayer.type, option.status) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
         if (prayer.prayerStatus == PrayerStatus.NOT_PRAYED) {
             Text(
                 text = stringResource(R.string.prayer_not_recorded_note),
@@ -297,57 +274,18 @@ private fun StatusPicker(
     }
 }
 
-@Composable
-private fun StatusChip(
-    label: String,
-    status: PrayerStatus,
-    current: PrayerStatus,
-    selectedColor: Color,
-    selectedBg: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val isSelected = current == status
-    val bgColor = if (isSelected) selectedBg else MaterialTheme.colorScheme.surface
-    val textColor = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor = if (isSelected) selectedColor
-                      else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-
-    // A radio button, so TalkBack says "On time, selected" — the colour alone told nobody which
-    // status was chosen (P15). 48dp tall, and the label may wrap rather than be cut.
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            ),
-            color = textColor,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-private data class StatusOption(
-    @StringRes val label: Int,
-    val status: PrayerStatus,
-    val ink: Color,
-    val tint: Color,
+/** The four statuses a user can record, in the tracker's picker order. */
+private val PickerStatuses = listOf(
+    PrayerStatus.PRAYED,
+    PrayerStatus.LATE,
+    PrayerStatus.MISSED,
+    PrayerStatus.QADA,
 )
 
-/**
- * The narrowest an option may be, measured at 1× text, before the four go two by two. "Made up"
- * in label-medium needs about this much with its padding.
- */
-private val MinOptionWidth = 84.dp
-
-/** How strongly a status chip's own colour tints its background behind the ink. */
-private const val StatusTintAlpha = 0.1f
+/** The tracker picker's labels: its short "On time", since the row above names the prayer. */
+private fun PrayerStatus.pickerLabel(): Int = when (this) {
+    PrayerStatus.LATE -> R.string.late
+    PrayerStatus.MISSED -> R.string.missed
+    PrayerStatus.QADA -> R.string.made_up
+    else -> R.string.prayer_picker_on_time
+}

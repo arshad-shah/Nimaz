@@ -1494,6 +1494,19 @@ select field's sheet.
 `TranslationTypographyTest` (11) and the option sweeps for the components whose parameters no other
 test supplies.
 
+**The value picker, `NimazOptionGroup`** (#830), is pinned by `NimazOptionGroupTest`: the chosen
+button is selected and the rest are not, a null or out-of-range index selects nothing, every
+button is a `Role.RadioButton` inside a `selectableGroup` with **no** `ToggleableState` (the
+Expressive `ToggleButton` underneath would otherwise announce "checked"), a tap — and the
+accessibility click — emits the index even on the chosen button, a disabled group emits nothing
+and still shows its choice, a button is at least 48dp in both sizes and widths, a selected
+button fills with its tone's `foreground` or its own `selectedColor` over a neutral
+`surfaceContainerHigh` bed, and the label on every fill reaches **4.5:1** in both themes.
+`OptionGroupGuardTest` (in `:app`) keeps the six value-picking files on it and off
+`NimazSegmentedControl`, and fails a raw `ToggleButton` anywhere else. `HomePrayerCardLargeTextTest`
+now pins that at 1.3× text on a 360dp phone the four statuses stay **one row** of full-height
+buttons — the labels wrap and shrink instead of the old two-by-two fallback.
+
 **The reader action pill** is pinned twice. `NimazActionPillTest` measures it — a regular pill
 is `48 + 6 + 6 = 60dp` tall, which is what "even padding" means, and a compact one 52dp — and
 asserts that a `toggle` button is a `Role.Switch` reading "On"/"Off" while a plain one is a button
