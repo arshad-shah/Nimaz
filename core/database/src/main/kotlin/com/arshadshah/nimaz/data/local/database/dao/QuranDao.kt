@@ -72,8 +72,18 @@ interface QuranDao {
     @Query("SELECT * FROM surahs WHERE number IN (:numbers) ORDER BY number ASC")
     suspend fun getSurahsByNumbers(numbers: List<Int>): List<SurahEntity>
 
-    @Query("SELECT * FROM surahs WHERE name_english LIKE '%' || :query || '%' OR name_transliteration LIKE '%' || :query || '%'")
-    fun searchSurahs(query: String): Flow<List<SurahEntity>>
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `QuranDaoSearchTest`).
+     */
+    fun searchSurahs(query: String): Flow<List<SurahEntity>> = searchSurahsLike(escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchSurahs] instead. */
+    @Query(
+        "SELECT * FROM surahs WHERE name_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR name_transliteration LIKE '%' || :pattern || '%' ESCAPE '\\'"
+    )
+    fun searchSurahsLike(pattern: String): Flow<List<SurahEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSurahs(surahs: List<SurahEntity>)
@@ -169,12 +179,20 @@ interface QuranDao {
         SELECT * FROM ayah_with_text
         WHERE id IN (
             SELECT DISTINCT t.ayah_id FROM mushaf_ayah_texts t
-            WHERE t.text LIKE '%' || :query || '%'
+            WHERE t.text LIKE '%' || :pattern || '%' ESCAPE '\'
         )
         ORDER BY id ASC
         """
     )
-    fun searchAyahsWithText(query: String): Flow<List<AyahWithText>>
+    fun searchAyahsWithTextLike(pattern: String): Flow<List<AyahWithText>>
+
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `QuranDaoSearchTest`).
+     * [searchAyahsWithTextLike] takes an already-escaped pattern; call this instead.
+     */
+    fun searchAyahsWithText(query: String): Flow<List<AyahWithText>> =
+        searchAyahsWithTextLike(escapeLike(query))
 
     /**
      * The verses the shipped search index named, fetched in one go (#330).
@@ -307,8 +325,19 @@ interface QuranDao {
     // All 15 translations arrive in the content artifact; the per-translation write side went
     // with QuranTranslationSeeder at versionCode 385 (docs/retirement.yaml).
 
-    @Query("SELECT * FROM translations WHERE text LIKE '%' || :query || '%' AND translator_id = :translatorId")
-    fun searchTranslations(query: String, translatorId: String): Flow<List<TranslationEntity>>
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `QuranDaoSearchTest`).
+     */
+    fun searchTranslations(query: String, translatorId: String): Flow<List<TranslationEntity>> =
+        searchTranslationsLike(escapeLike(query), translatorId)
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchTranslations] instead. */
+    @Query(
+        "SELECT * FROM translations WHERE text LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "AND translator_id = :translatorId"
+    )
+    fun searchTranslationsLike(pattern: String, translatorId: String): Flow<List<TranslationEntity>>
 
     /** The translations the shipped search index named. See [getAyahsWithTextByIds]. */
     @Query(

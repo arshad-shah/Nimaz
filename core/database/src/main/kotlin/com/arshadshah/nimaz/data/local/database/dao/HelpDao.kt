@@ -50,14 +50,3 @@ interface HelpDao {
     fun searchStringsLike(lang: String, pattern: String): Flow<List<HelpStringEntity>>
 
 }
-
-/**
- * Escapes [raw] for use inside a `LIKE` pattern declared with `ESCAPE '\'`, so `%`, `_` and the
- * backslash itself each match only themselves.
- */
-fun escapeLike(raw: String): String = buildString(raw.length) {
-    for (c in raw) {
-        if (c == '\\' || c == '%' || c == '_') append('\\')
-        append(c)
-    }
-}
