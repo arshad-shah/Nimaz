@@ -47,6 +47,7 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerDensity
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.molecules.QaidaColourKey
 import com.arshadshah.nimaz.presentation.components.molecules.qaidaLessonTitle
@@ -157,7 +158,7 @@ fun QaidaReaderScreen(
                             )
                         }
 
-                        state?.status == LessonStatus.LOCKED -> item {
+                        state?.status == LessonStatus.LOCKED -> nimazEmptyStateItem(listState) {
                             NimazEmptyState(
                                 title = title,
                                 message = stringResource(R.string.qaida_lesson_locked_open),

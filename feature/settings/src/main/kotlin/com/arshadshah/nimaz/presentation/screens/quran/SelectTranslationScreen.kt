@@ -47,6 +47,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceCard
 import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceList
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
@@ -164,13 +165,12 @@ fun SelectTranslationScreen(
                 }
 
                 if (grouped.isEmpty()) {
-                    item {
+                    nimazEmptyStateItem(listState) {
                         NimazEmptyState(
                             title = stringResource(R.string.picker_no_matches),
                             message = stringResource(R.string.no_results_hint),
                             icon = Icons.Default.Translate,
                             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }

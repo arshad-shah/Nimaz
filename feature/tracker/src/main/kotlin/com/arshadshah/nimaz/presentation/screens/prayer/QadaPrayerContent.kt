@@ -33,6 +33,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconContainerShape
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconType
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazQadaPrayerItem
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.viewmodel.tracker.QadaPrayersUiState
@@ -75,7 +76,8 @@ fun QadaPrayerList(
             }
 
             if (state.missedPrayers.isEmpty() && !state.isLoading) {
-                item {
+                // Below the summary card, centred in what is left of the screen.
+                nimazEmptyStateItem(scrollbarState) {
                     NimazEmptyState(
                         title = stringResource(R.string.all_caught_up),
                         message = stringResource(R.string.all_caught_up_message)

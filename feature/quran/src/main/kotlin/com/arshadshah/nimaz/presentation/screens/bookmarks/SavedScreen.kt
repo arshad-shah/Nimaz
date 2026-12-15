@@ -2,8 +2,6 @@ package com.arshadshah.nimaz.presentation.screens.bookmarks
 
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.IconButtonDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.annotation.StringRes
@@ -70,6 +68,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoic
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
@@ -298,12 +298,10 @@ fun SavedScreen(
 
             // Centred and wrapping its content, as Khatam's is. The card took `fillMaxSize`, so
             // the message sat at the top of a white card running to the bottom of the screen.
-            state.allBookmarks.isEmpty() -> Box(
+            state.allBookmarks.isEmpty() -> NimazEmptyStateContainer(
                 modifier = Modifier
-                    .fillMaxSize()
                     .padding(paddingValues)
                     .padding(20.dp),
-                contentAlignment = Alignment.Center,
             ) {
                 NimazEmptyState(
                     title = stringResource(R.string.no_bookmarks_yet),
@@ -357,14 +355,14 @@ fun SavedScreen(
                         }
 
                         if (state.filteredBookmarks.isEmpty()) {
-                            item {
+                            // Centred in the space under the search field and tabs, which stay put.
+                            nimazEmptyStateItem(scrollbarState) {
                                 NimazEmptyState(
                                     title = stringResource(R.string.bookmarks_no_matches),
                                     message = stringResource(R.string.bookmarks_no_matches_hint),
                                     icon = Icons.Default.Bookmark,
                                     iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                                         .copy(alpha = 0.5f),
-                                    modifier = Modifier.padding(vertical = 32.dp)
                                 )
                             }
                         }

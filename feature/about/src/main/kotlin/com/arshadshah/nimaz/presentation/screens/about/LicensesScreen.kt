@@ -51,6 +51,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
@@ -201,7 +202,7 @@ private fun LicensesContent(
                 }
 
                 if (state.isEmptyResult) {
-                    item(key = "empty") {
+                    nimazEmptyStateItem(listState, key = "empty") {
                         NimazEmptyState(
                             title = stringResource(R.string.licenses_no_matches_title),
                             message = stringResource(R.string.licenses_no_matches_body),

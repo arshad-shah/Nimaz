@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +52,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSectionHeader
 import com.arshadshah.nimaz.presentation.components.molecules.IslamicEventCard
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -120,7 +122,7 @@ private fun CalendarCompactContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { CalendarSection(state = state, onEvent = onEvent) }
-            eventSections(state, emptyPaneState = false, upcomingGap = 0.dp)
+            eventSections(state, emptyPaneListState = null, upcomingGap = 0.dp)
         }
     }
 }
@@ -154,7 +156,7 @@ private fun CalendarTabletContent(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                eventSections(state, emptyPaneState = true, upcomingGap = 8.dp)
+                eventSections(state, emptyPaneListState = listState, upcomingGap = 8.dp)
             }
         }
     }
@@ -164,13 +166,14 @@ private fun CalendarTabletContent(
  * The selected day's events (or the selected-day card when it has none), then up to five
  * upcoming ones. Both layouts list the same things; they differ in one arm.
  *
- * @param emptyPaneState with nothing at all to list, show a labelled empty state instead of
- *   the selected-day card — on a tablet the events have a pane of their own, and a heading
- *   over a blank half-screen reads as a broken pane (U11).
+ * @param emptyPaneListState non-null when the events have a pane of their own (a tablet): with
+ *   nothing at all to list, show a labelled empty state, centred in that pane, instead of the
+ *   selected-day card — a heading over a blank half-screen reads as a broken pane (U11). The
+ *   pane list's state is what lets the empty state centre below the heading.
  */
 private fun LazyListScope.eventSections(
     state: CalendarUiState,
-    emptyPaneState: Boolean,
+    emptyPaneListState: LazyListState?,
     upcomingGap: Dp,
 ) {
     val dayEvents = state.eventsForSelectedDate
@@ -182,9 +185,9 @@ private fun LazyListScope.eventSections(
             items(dayEvents, key = { "day:${it.id}" }) { IslamicEventCard(event = it) }
         }
 
-        emptyPaneState && upcoming.isEmpty() -> {
+        emptyPaneListState != null && upcoming.isEmpty() -> {
             item { NimazSectionHeader(title = stringResource(R.string.events)) }
-            item {
+            nimazEmptyStateItem(emptyPaneListState) {
                 NimazEmptyState(
                     title = stringResource(R.string.calendar_no_events_title),
                     message = stringResource(R.string.calendar_no_events_message),

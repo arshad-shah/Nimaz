@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.presentation.components.organisms.NimazMenuAction
 import com.arshadshah.nimaz.presentation.components.organisms.NimazSwipeActions
 import androidx.compose.material.icons.filled.Search
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import androidx.compose.foundation.background
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
 import com.arshadshah.nimaz.presentation.components.atoms.NimazFilterChip
@@ -329,7 +330,7 @@ fun ChooseDhikrContent(
                 }
                 // An empty tab used to be a blank list with nothing to say why (U17).
                 if (filtered.isEmpty()) {
-                    item(key = "empty") {
+                    nimazEmptyStateItem(scrollbarState, key = "empty") {
                         val q = query.trim()
                         val (title, message) = when {
                             q.isNotEmpty() -> stringResource(R.string.no_results_format, q) to
@@ -346,7 +347,6 @@ fun ChooseDhikrContent(
                             message = message,
                             icon = if (tab.favorites) Icons.Default.StarBorder else Icons.Default.Search,
                             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
