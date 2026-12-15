@@ -839,7 +839,7 @@ fun QuranReaderScreen(
             val modeInOverflow = canToggleView && fit != ReaderTopBarFit.Full
             NimazBackTopAppBar(
                 title = headerTitle,
-                // Where you are is said once, in the anchor bar below, which is also the control
+                // Where you are is said once, in the position row below, which is also the control
                 // for changing it — so no subtitle here.
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
