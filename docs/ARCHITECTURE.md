@@ -1052,7 +1052,7 @@ The rule, by kind of class:
 - **Something Hilt cannot inject** (a Glance widget, `WidgetTickReceiver`) asks
   `WidgetEntryPoint.applicationScope()`.
 - **A `withContext` hop** takes an injected `@IoDispatcher` / `@DefaultDispatcher` /
-  `@MainDispatcher`, never `Dispatchers.*` inline — `HttpAyahAudioDownloader`, `AdhanAudioManager`,
+  `@MainDispatcher`, never `Dispatchers.*` inline — `QuranAudioManager`, `AdhanAudioManager`,
   `QaidaLessonAudioStore`, `RescheduleNotificationsUseCase`. The one exception is an `object`
   called from a composable, which has nothing to inject: `ContentShareManager.shareBranded` and
   `TafseerPdfExporter.exportOffMain` take the dispatcher as a **parameter** whose default is

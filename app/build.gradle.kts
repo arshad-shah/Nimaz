@@ -448,6 +448,11 @@ dependencies {
     // Media3 ExoPlayer
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    // The recitation stream cache (#714): SimpleCache + CacheDataSource, and the SQLite index
+    // SimpleCache keeps its spans in. Both arrive transitively with exoplayer; named here
+    // because QuranAudioManager uses them directly.
+    implementation(libs.media3.datasource)
+    implementation(libs.media3.database)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)

@@ -1453,6 +1453,8 @@
     <string name="cd_mark_page_unread">Seite als ungelesen markieren</string>
     <string name="cd_page_unread">Seite nicht gelesen</string>
     <string name="quran_page_marked_unread">Seite als ungelesen markiert</string>
+    <string name="quran_audio_verse_skipped">Vers %1$d konnte nicht geladen werden. Weiter mit dem nächsten.</string>
+    <string name="quran_audio_verse_failed">Vers %1$d konnte nicht geladen werden. Prüfe deine Verbindung und tippe auf Wiedergabe, um es erneut zu versuchen.</string>
     <string name="cd_collapse">Einklappen</string>
     <string name="cd_expand">Ausklappen</string>
     <string name="picker_no_matches">Keine Treffer</string>

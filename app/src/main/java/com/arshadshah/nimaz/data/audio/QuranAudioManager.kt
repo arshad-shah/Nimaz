@@ -4,15 +4,18 @@ import androidx.media3.common.C
 import androidx.media3.common.AudioAttributes
 import kotlinx.coroutines.CancellationException
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import androidx.annotation.OptIn
 import androidx.annotation.VisibleForTesting
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MediaSource
 import com.arshadshah.nimaz.core.common.ApplicationScope
 import com.arshadshah.nimaz.core.common.IoDispatcher
 import com.arshadshah.nimaz.core.common.MainDispatcher
@@ -23,9 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,11 +35,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
+import com.arshadshah.nimaz.domain.model.FailedAyah
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.AudioState
@@ -52,12 +51,14 @@ import javax.inject.Singleton
 @Singleton
 class QuranAudioManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val downloader: AyahAudioDownloader,
     /**
-     * Where file transfers run. Injected rather than `Dispatchers.IO` inline so a test can
-     * substitute a test dispatcher — without it the download loop runs on a real thread pool
-     * that `advanceUntilIdle()` cannot drive, and the cancellation behaviour #468 fixed cannot
-     * be asserted at all.
+     * Where the bytes come from: the CDN streamed through one process-wide cache, or a file an
+     * older build downloaded (#714). See [RecitationMediaSources].
+     */
+    private val mediaSources: RecitationMediaSources,
+    /**
+     * Where the disk checks for legacy files run. Injected rather than `Dispatchers.IO` inline so
+     * a test drives it rather than racing a real thread pool.
      */
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     /** What to play when a surah ends — see [NextSurahPlaylistSource]. */
@@ -73,7 +74,9 @@ class QuranAudioManager @Inject constructor(
     private val scope = applicationScope.childScope(mainDispatcher)
     private var player: ExoPlayer? = null
     private var positionTrackingJob: Job? = null
-    private var downloadJob: Job? = null
+
+    /** Resolving the playlist's URIs and handing them to the player. Replaced by each new one. */
+    private var prepareJob: Job? = null
 
     private val _audioState = MutableStateFlow(AudioState())
     override val audioState: StateFlow<AudioState> = _audioState.asStateFlow()
@@ -87,15 +90,19 @@ class QuranAudioManager @Inject constructor(
     private var currentPlaylistIndex: Int = -1
     private var playlistTitle: String = "" // Surah/Juz name for dynamic titles
 
-    // Pre-computed durations (ms) for each playlist item, obtained from MediaMetadataRetriever
-    // before playback starts. This avoids relying on ExoPlayer's lazy timeline parsing.
-    private var precomputedDurations: List<Long> = emptyList()
+    // Per-verse durations, learned from ExoPlayer's timeline as verses load and estimated for
+    // the rest — streaming means no verse's length is known before it is fetched. See
+    // [PlaylistDurations].
+    private var durations = PlaylistDurations(0)
+
+    /** Verses that failed since one last played — see [RecitationFailurePolicy]. */
+    private var consecutiveFailures = 0
+
+    /** Every failure this process has reported; [FailedAyah.occurrence]. */
+    private var failureCount = 0
 
     // ForwardingPlayer that reports total playlist position/duration to MediaSession
     private var forwardingPlayer: ForwardingPlayer? = null
-
-    // Track which files are currently being downloaded to avoid duplicate downloads
-    private val downloadingFiles = ConcurrentHashMap<String, Boolean>()
 
     // Controls whether audio auto-advances to next ayah
     private var continuousPlayback: Boolean = true
@@ -220,35 +227,21 @@ class QuranAudioManager @Inject constructor(
     private val repeatCounter = RecitationRepeatCounter()
 
     /**
-     * Compute total duration across all playlist items.
-     * Uses pre-computed durations (from MediaMetadataRetriever) for accuracy,
-     * since ExoPlayer lazily parses item durations and may report 0 for unloaded items.
+     * Total duration across all playlist items — real for the verses ExoPlayer has loaded,
+     * estimated for the rest, 0 while nothing has loaded. See [PlaylistDurations].
      */
-    private fun computeTotalDuration(): Long {
-        if (precomputedDurations.isNotEmpty()) {
-            return precomputedDurations.sum()
-        }
-        return 0L
-    }
+    private fun computeTotalDuration(): Long = durations.total()
 
-    /**
-     * Compute the cumulative position across all playlist items.
-     * = sum of pre-computed durations of items before currentIndex + current item position.
-     */
-    private fun computeTotalPosition(player: ExoPlayer): Long {
-        val currentIndex = player.currentMediaItemIndex
-        var cumulative = 0L
-        if (precomputedDurations.isNotEmpty()) {
-            for (i in 0 until currentIndex.coerceAtMost(precomputedDurations.size)) {
-                cumulative += precomputedDurations[i]
-            }
-        }
-        return cumulative + player.currentPosition
-    }
+    /** Where the player is in whole-playlist coordinates: the verses before it, plus its offset. */
+    private fun computeTotalPosition(player: ExoPlayer): Long =
+        durations.startOf(player.currentMediaItemIndex) + player.currentPosition
 
     /**
      * Seek to a total playlist position by finding the right media item and offset.
-     * Uses pre-computed durations for accurate item boundary calculation.
+     *
+     * Over estimated durations for verses that have not loaded yet, so a long jump lands near,
+     * not exactly on, the spot — the price of not downloading the surah first. An offset past a
+     * verse's real length is clamped to it.
      */
     override fun seekToTotal(totalPositionMs: Long) {
         val p = player ?: return
@@ -257,37 +250,23 @@ class QuranAudioManager @Inject constructor(
         val total = computeTotalDuration()
         val target = if (total > 0) totalPositionMs.coerceIn(0L, total) else totalPositionMs.coerceAtLeast(0L)
         _audioState.update { it.copy(position = target) }
-        if (precomputedDurations.isEmpty()) {
+        val (index, offset) = durations.locate(totalPositionMs) ?: run {
             p.seekTo(totalPositionMs)
             return
         }
-        var cumulative = 0L
-        for (i in precomputedDurations.indices) {
-            val dur = precomputedDurations[i]
-            if (dur <= 0) continue
-            if (cumulative + dur > totalPositionMs) {
-                val offset = totalPositionMs - cumulative
-                p.seekTo(i, offset)
-                return
-            }
-            cumulative += dur
-        }
-        // Past end — seek to last item at its end
-        val lastIndex = precomputedDurations.size - 1
-        if (lastIndex >= 0) {
-            p.seekTo(lastIndex, precomputedDurations[lastIndex])
-        }
+        val clamped = if (durations.isKnown(index)) offset.coerceAtMost(durations.of(index)) else offset
+        p.seekTo(index, clamped)
     }
 
     companion object {
         /** How often playback position is republished. See [startPositionTracking]. */
         private const val POSITION_TICK_MS = 400L
 
-        /** Concurrent ayah downloads. Enough to saturate a connection, few enough to share it. */
-        private const val MAX_PARALLEL_DOWNLOADS = 5
-
-        /** An ayah still being transferred; renamed to its real name only once it is whole. */
-        private const val PARTIAL_SUFFIX = ".part"
+        /**
+         * Where builds before #714 downloaded every ayah — `filesDir/quran_audio/<edition>/`.
+         * Nothing writes here any more; what is already here is played in preference to the CDN.
+         */
+        private const val LEGACY_DOWNLOAD_DIR = "quran_audio"
 
         // CDN identifiers and bitrates from https://api.alquran.cloud/v1/edition?format=audio&type=versebyverse
         // Pair: (cdnId, bitrate) - some reciters only have 64kbps, others have 128kbps.
@@ -361,7 +340,7 @@ class QuranAudioManager @Inject constructor(
      *
      * @param restartIfPlaying false for the reciter *preview*, which sets the CDN and then
      *   immediately queues its own one-verse playlist; rebuilding the old one first would
-     *   download a whole surah under the new reciter and throw it away a frame later.
+     *   start a whole surah under the new reciter and throw it away a frame later.
      */
     override fun setReciter(reciterId: String?, restartIfPlaying: Boolean) {
         val reciter = QuranReciter.fromId(reciterId)
@@ -383,8 +362,10 @@ class QuranAudioManager @Inject constructor(
     }
 
     @OptIn(UnstableApi::class)
-    private fun getOrCreatePlayer(): ExoPlayer {
-        return player ?: ExoPlayer.Builder(context).build().also { newPlayer ->
+    private fun getOrCreatePlayer(mediaSourceFactory: MediaSource.Factory): ExoPlayer {
+        return player ?: ExoPlayer.Builder(context)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().also { newPlayer ->
             player = newPlayer
             // Recitation is media: take audio focus (pause for a call, duck under navigation) and
             // stop when headphones are unplugged rather than carrying on through the loudspeaker.
@@ -402,6 +383,10 @@ class QuranAudioManager @Inject constructor(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
                         Player.STATE_READY -> {
+                            // A verse is playing, so whatever failed before it was a bad verse
+                            // or a dropped connection that has come back — not a dead one.
+                            consecutiveFailures = 0
+                            recordDurations(newPlayer.currentTimeline)
                             val totalDur = computeTotalDuration()
                             _audioState.update {
                                 it.copy(
@@ -437,19 +422,14 @@ class QuranAudioManager @Inject constructor(
                         }
 
                         Player.STATE_BUFFERING -> {
-                            // Could show buffering indicator if needed
+                            // Streaming: the verse being reached has not arrived yet. The bar
+                            // reads this as busy, which is what it is.
+                            _audioState.update { it.copy(isDownloading = true) }
                         }
 
                         Player.STATE_IDLE -> {
-                            // Player went idle, possibly due to an error - reset for recovery
-                            if (newPlayer.playerError != null) {
-                                _audioState.update {
-                                    it.copy(
-                                        isPlaying = false,
-                                        error = "Playback error: ${newPlayer.playerError?.message}"
-                                    )
-                                }
-                            }
+                            // An error is handled in onPlayerError, which knows which verse.
+                            _audioState.update { it.copy(isDownloading = false) }
                         }
 
                         else -> {}
@@ -458,6 +438,17 @@ class QuranAudioManager @Inject constructor(
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     _audioState.update { it.copy(isPlaying = isPlaying) }
+                }
+
+                override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                    // Each verse's real length arrives as ExoPlayer loads it.
+                    recordDurations(timeline)
+                    val total = computeTotalDuration()
+                    if (total > 0) _audioState.update { it.copy(duration = total) }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    handleVerseFailure(failedIndexOf(newPlayer, error))
                 }
 
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -543,103 +534,185 @@ class QuranAudioManager @Inject constructor(
         }
     }
 
-    /**
-     * Download all ayahs for the playlist in parallel, then start playback.
-     * Shows download progress as files are downloaded.
-     */
-    @VisibleForTesting
-    internal suspend fun downloadAllAyahs(ayahs: List<AyahAudioItem>): List<File> {
-        val files = mutableListOf<File>()
-        val toDownload = mutableListOf<Pair<AyahAudioItem, File>>()
-
-        // First pass: check what needs downloading
-        for (ayah in ayahs) {
-            val audioFile = getCachedFile("ayah_${ayah.ayahGlobalId}.mp3")
-            files.add(audioFile)
-            if (!audioFile.exists() || audioFile.length() == 0L) {
-                toDownload.add(ayah to audioFile)
-            }
+    /** Fold every loaded verse's real duration from [timeline] into [durations]. */
+    private fun recordDurations(timeline: Timeline) {
+        if (timeline.isEmpty) return
+        val window = Timeline.Window()
+        for (i in 0 until timeline.windowCount.coerceAtMost(durations.size)) {
+            val d = timeline.getWindow(i, window).durationMs
+            if (d != C.TIME_UNSET) durations.record(i, d)
         }
-
-        if (toDownload.isEmpty()) {
-            return files
-        }
-
-        _audioState.update {
-            it.copy(
-                isDownloading = true,
-                isPreparing = true,
-                downloadedCount = 0,
-                totalToDownload = toDownload.size
-            )
-        }
-
-        val downloadedCount = java.util.concurrent.atomic.AtomicInteger(0)
-
-        // `coroutineScope { launch { … } }`, not `scope.launch { … }`.
-        //
-        // These used to be started on the manager's own `scope`, which made them
-        // *siblings* of `downloadJob` rather than children of it. So `downloadJob.cancel()`
-        // stopped the waiting and left every download running: they kept writing
-        // `downloadedCount` and `downloadProgress` into the shared audio state, so
-        // switching surah mid-download let the old surah's progress overwrite the new
-        // one's and then jump backwards. Children inherit cancellation; siblings do not.
-        //
-        // A Semaphore rather than `chunked(5) + join`: the old shape waited for the
-        // slowest file in each group of five before starting the next group, so one slow
-        // connection idled four others. This keeps five in flight at all times.
-        withContext(ioDispatcher) {
-            val slots = Semaphore(MAX_PARALLEL_DOWNLOADS)
-            coroutineScope {
-                toDownload.forEach { (ayah, file) ->
-                    ensureActive() // Bail out if the user cancelled.
-                    launch {
-                        slots.withPermit {
-                            val url =
-                                "https://cdn.islamic.network/quran/audio/$reciterBitrate/$reciterCdnId/${ayah.ayahGlobalId}.mp3"
-                            downloadFileSilent(url, file)
-                            val count = downloadedCount.incrementAndGet()
-                            _audioState.update {
-                                it.copy(
-                                    downloadedCount = count,
-                                    downloadProgress = count.toFloat() / toDownload.size
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        _audioState.update {
-            it.copy(
-                isDownloading = false,
-                downloadProgress = 1f
-            )
-        }
-
-        return files
     }
 
     /**
-     * Play all ayahs sequentially using ExoPlayer's gapless playlist feature.
-     * Downloads all files first, then queues them for seamless playback.
+     * Which verse an error belongs to.
+     *
+     * Not simply the current one: ExoPlayer buffers the verses after the playing one, and a
+     * verse that fails while being fetched ahead names its own period in the error. Falls back to
+     * the current verse when the error carries no period.
+     */
+    @OptIn(UnstableApi::class)
+    private fun failedIndexOf(player: Player, error: PlaybackException): Int {
+        val periodId = (error as? ExoPlaybackException)?.mediaPeriodId
+        val timeline = player.currentTimeline
+        if (periodId != null && !timeline.isEmpty) {
+            val periodIndex = timeline.getIndexOfPeriod(periodId.periodUid)
+            if (periodIndex != C.INDEX_UNSET) {
+                return timeline.getPeriod(periodIndex, Timeline.Period()).windowIndex
+            }
+        }
+        return player.currentMediaItemIndex
+    }
+
+    /**
+     * A verse would not load: say so, then skip it or stop on it — [RecitationFailurePolicy].
+     *
+     * Before #714 a verse whose download failed was dropped from the queue in silence, so the
+     * reader heard verse 5 and then 7. The failure is now in [AudioState.failedAyah], and the
+     * playlist keeps every verse in place, so a skip moves past one without shifting the rest.
+     */
+    @VisibleForTesting
+    internal fun handleVerseFailure(failedIndex: Int) {
+        consecutiveFailures++
+        failureCount++
+        val item = ayahPlaylist.getOrNull(failedIndex)
+        val decision = RecitationFailurePolicy.decide(
+            failedIndex = failedIndex,
+            playlistSize = ayahPlaylist.size,
+            consecutiveFailures = consecutiveFailures,
+        )
+        val skipped = decision is RecitationFailurePolicy.Decision.SkipTo
+        val failed = item?.let {
+            FailedAyah(
+                ayahGlobalId = it.ayahGlobalId,
+                surahNumber = it.surahNumber,
+                ayahNumber = it.ayahNumber,
+                skipped = skipped,
+                occurrence = failureCount,
+            )
+        }
+        val p = player
+        when (decision) {
+            is RecitationFailurePolicy.Decision.SkipTo -> {
+                _audioState.update { it.copy(failedAyah = failed, error = null) }
+                if (p != null) {
+                    p.seekTo(decision.index, 0L)
+                    p.prepare()
+                    p.play()
+                }
+            }
+
+            RecitationFailurePolicy.Decision.Halt -> {
+                _audioState.update {
+                    it.copy(
+                        isPlaying = false,
+                        isPreparing = false,
+                        isDownloading = false,
+                        failedAyah = failed,
+                        error = "Could not load the recitation" +
+                            (item?.let { verse -> " of ayah ${verse.ayahNumber}" } ?: ""),
+                    )
+                }
+                // Parked on the verse that failed, so play retries it — see togglePlayPause.
+                if (p != null && failedIndex in 0 until p.mediaItemCount) p.seekTo(failedIndex, 0L)
+            }
+        }
+    }
+
+    /** The file a build before #714 may have downloaded for this verse. Never created here. */
+    private fun legacyAyahFile(cdnId: String, ayahGlobalId: Int): File =
+        File(context.filesDir, "$LEGACY_DOWNLOAD_DIR/$cdnId/ayah_$ayahGlobalId.mp3")
+
+    /**
+     * Hand [items] to a fresh player and start at [startIndex].
+     *
+     * No download pass: every verse is a URI — a legacy file if one is on disk, otherwise the CDN
+     * URL, streamed through the cache — so the first verse plays as soon as it has buffered and
+     * ExoPlayer fetches the ones after it ahead of time (#714). Only the file checks and the
+     * cache's construction run off the main thread.
+     */
+    @OptIn(UnstableApi::class)
+    private fun startQueue(items: List<AyahAudioItem>, startIndex: Int, title: String) {
+        val cdnId = reciterCdnId
+        val bitrate = reciterBitrate
+        prepareJob = scope.launch {
+            try {
+                val (uris, factory) = withContext(ioDispatcher) {
+                    val resolved = items.map { ayah ->
+                        recitationUri(
+                            localFile = legacyAyahFile(cdnId, ayah.ayahGlobalId),
+                            remoteUrl = ayahAudioUrl(bitrate, cdnId, ayah.ayahGlobalId),
+                        )
+                    }
+                    resolved to mediaSources.mediaSourceFactory()
+                }
+
+                val surahTitle = title.ifEmpty { "Quran" }
+                val mediaItems = items.mapIndexed { index, ayah ->
+                    MediaItem.Builder()
+                        .setUri(uris[index])
+                        .setMediaId(ayah.ayahGlobalId.toString())
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(surahTitle)
+                                .setArtist(_audioState.value.reciterName)
+                                .setAlbumTitle(surahTitle)
+                                .build()
+                        )
+                        .build()
+                }
+
+                withContext(mainDispatcher) {
+                    val exoPlayer = getOrCreatePlayer(factory)
+                    exoPlayer.setMediaItems(mediaItems, startIndex, 0L)
+                    // The player is new — the rate the reader chose lives in the state, and
+                    // without this the surah after a handover plays at 1×.
+                    exoPlayer.setPlaybackSpeed(_audioState.value.speed.multiplier)
+                    exoPlayer.prepare()
+                    exoPlayer.play()
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                CrashReporter.recordException(e)
+                _audioState.update {
+                    it.copy(
+                        isPreparing = false,
+                        isDownloading = false,
+                        error = "Error preparing audio: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    /** Drop the player and everything measured against it, ahead of a new playlist. */
+    private fun resetPlayer() {
+        prepareJob?.cancel()
+        prepareJob = null
+        positionTrackingJob?.cancel()
+        forwardingPlayer = null
+        player?.release()
+        player = null
+        consecutiveFailures = 0
+    }
+
+    /**
+     * Play all ayahs sequentially using ExoPlayer's gapless playlist, streaming each one.
+     *
+     * Every verse stays in the queue, failed or not, so playlist index and [ayahPlaylist] index
+     * are always the same verse — see [handleVerseFailure].
      */
     @OptIn(UnstableApi::class)
     fun playAyahsSequentially(ayahs: List<AyahAudioItem>, startIndex: Int = 0, title: String = "") {
-        // Cancel any ongoing download job
-        downloadJob?.cancel()
         // Whoever is calling is choosing what plays next; a roll into the next surah decided a
         // moment ago no longer is. The advance clears the handle before handing over here, so
         // this cancels an advance that lost the race, never the one doing the calling.
         advanceJob?.cancel()
 
         // Release any existing player to ensure a fresh start (avoids stale ENDED state)
-        positionTrackingJob?.cancel()
-        forwardingPlayer = null
-        player?.release()
-        player = null
-        precomputedDurations = emptyList()
+        resetPlayer()
+        durations = PlaylistDurations(ayahs.size)
 
         ayahPlaylist = ayahs
         currentPlaylistIndex = startIndex
@@ -661,7 +734,7 @@ class QuranAudioManager @Inject constructor(
                 // Speed and follow-along belong to the sitting, not to the playlist. Rolling
                 // from one surah into the next is the same sitting, and dropping back to 1×
                 // and un-following at the surah boundary would be the app undoing what the
-                // reader set a minute ago. Re-applied to the new player below.
+                // reader set a minute ago. Re-applied to the new player in startQueue.
                 speed = it.speed,
                 followAlong = it.followAlong
             )
@@ -670,120 +743,11 @@ class QuranAudioManager @Inject constructor(
         // Start the foreground service for media notification
         QuranAudioService.start(context)
 
-        downloadJob = scope.launch {
-            try {
-                // Download all ayahs first
-                val files = downloadAllAyahs(ayahs)
-
-                // Filter out any files that failed to download
-                val validFiles = files.mapIndexedNotNull { index, file ->
-                    if (file.exists() && file.length() > 0) {
-                        index to file
-                    } else {
-                        null
-                    }
-                }
-
-                if (validFiles.isEmpty()) {
-                    _audioState.update {
-                        it.copy(
-                            isPreparing = false,
-                            isActive = false,
-                            error = "Failed to download audio files"
-                        )
-                    }
-                    return@launch
-                }
-
-                // Pre-compute durations from files using MediaMetadataRetriever.
-                // This gives accurate total duration immediately, avoiding the issue where
-                // ExoPlayer lazily parses items and reports 0 for unloaded ones.
-                // On the injected dispatcher, like the downloads: a test drives it, so nothing
-                // here finishes on a real thread after the test has already looked.
-                val durations = withContext(ioDispatcher) {
-                    validFiles.map { (_, file) ->
-                        val retriever = MediaMetadataRetriever()
-                        try {
-                            retriever.setDataSource(file.absolutePath)
-                            retriever.extractMetadata(
-                                MediaMetadataRetriever.METADATA_KEY_DURATION
-                            )?.toLongOrNull() ?: 0L
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (e: Exception) {
-                            CrashReporter.recordException(e)
-                            0L
-                        } finally {
-                            retriever.release()
-                        }
-                    }
-                }
-                precomputedDurations = durations
-
-                // Build media items with metadata for each ayah
-                val surahTitle = title.ifEmpty { "Quran" }
-                val mediaItems = validFiles.map { (_, file) ->
-                    MediaItem.Builder()
-                        .setUri(file.toURI().toString())
-                        .setMediaMetadata(
-                            MediaMetadata.Builder()
-                                .setTitle(surahTitle)
-                                .setArtist(_audioState.value.reciterName)
-                                .setAlbumTitle(surahTitle)
-                                .build()
-                        )
-                        .build()
-                }
-
-                // Find the adjusted start index after filtering
-                val adjustedStartIndex = validFiles.indexOfFirst { it.first >= startIndex }
-                    .takeIf { it >= 0 } ?: 0
-
-                // The queue is what actually plays, so it is what verses are looked up in.
-                // Keeping the full list after a file was dropped put every lookup after the gap
-                // one verse behind — the highlight, the page turn, the "Ayah n" label.
-                val queued = validFiles.map { (index, _) -> ayahs[index] }
-                ayahPlaylist = queued
-                currentPlaylistIndex = adjustedStartIndex
-
-                // Setup player with all media items for gapless playback
-                withContext(mainDispatcher) {
-                    val exoPlayer = getOrCreatePlayer()
-                    exoPlayer.stop()
-                    exoPlayer.clearMediaItems()
-                    exoPlayer.addMediaItems(mediaItems)
-                    exoPlayer.seekTo(adjustedStartIndex, 0L)
-                    // The player is new — the rate the reader chose lives in the state, and
-                    // without this the surah after a handover plays at 1×.
-                    exoPlayer.setPlaybackSpeed(_audioState.value.speed.multiplier)
-                    exoPlayer.prepare()
-                    exoPlayer.play()
-
-                    val first = queued[adjustedStartIndex]
-                    _audioState.update {
-                        it.copy(
-                            isPreparing = false,
-                            duration = durations.sum(),
-                            totalAyahs = queued.size,
-                            currentAyahIndex = adjustedStartIndex,
-                            currentAyahId = first.ayahGlobalId,
-                            currentSurahNumber = first.surahNumber,
-                        )
-                    }
-                }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (e: Exception) {
-                CrashReporter.recordException(e)
-                _audioState.update {
-                    it.copy(
-                        isPreparing = false,
-                        isDownloading = false,
-                        error = "Error preparing audio: ${e.message}"
-                    )
-                }
-            }
+        if (ayahs.isEmpty()) {
+            _audioState.update { it.copy(isPreparing = false, isActive = false) }
+            return
         }
+        startQueue(ayahs, startIndex.coerceIn(0, ayahs.lastIndex), title)
     }
 
     override fun playSurah(surahNumber: Int, surahName: String, ayahs: List<AyahAudioItem>) {
@@ -793,15 +757,25 @@ class QuranAudioManager @Inject constructor(
 
     override fun playAyah(ayahGlobalNumber: Int, surahNumber: Int, ayahNumber: Int) {
         advanceJob?.cancel()
+        resetPlayer()
         // Single ayah play -- creates a 1-item playlist
         val item = AyahAudioItem(ayahGlobalNumber, surahNumber, ayahNumber)
         ayahPlaylist = listOf(item)
         currentPlaylistIndex = 0
+        durations = PlaylistDurations(1)
+        repeatCounter.reset()
         // One verse, asked for by itself: its end is an end, not a boundary to roll over.
         playlistIsAReading = false
         _audioState.update {
             it.copy(
                 isActive = true,
+                isPlaying = false,
+                isPreparing = true,
+                isDownloading = false,
+                error = null,
+                failedAyah = null,
+                position = 0L,
+                duration = 0L,
                 currentTitle = "Ayah $ayahNumber",
                 currentSubtitle = "Surah $surahNumber",
                 totalAyahs = 1,
@@ -814,30 +788,15 @@ class QuranAudioManager @Inject constructor(
         // Start the foreground service for media notification
         QuranAudioService.start(context)
 
-        scope.launch {
-            val audioFile = getCachedFile("ayah_${ayahGlobalNumber}.mp3")
-            if (!audioFile.exists()) {
-                _audioState.update { it.copy(isDownloading = true) }
-                val url =
-                    "https://cdn.islamic.network/quran/audio/$reciterBitrate/$reciterCdnId/${ayahGlobalNumber}.mp3"
-                downloadFileSilent(url, audioFile)
-                _audioState.update { it.copy(isDownloading = false) }
-            }
+        startQueue(listOf(item), startIndex = 0, title = "")
+    }
 
-            if (audioFile.exists() && audioFile.length() > 0) {
-                withContext(mainDispatcher) {
-                    playFile(audioFile)
-                }
-            } else {
-                _audioState.update {
-                    it.copy(
-                        isActive = false,
-                        error = "Failed to download audio"
-                    )
-                }
-                // Stop service if playback failed
-                QuranAudioService.stop(context)
-            }
+    /** What the player was handed, verse by verse — for tests of the local-vs-stream choice. */
+    @VisibleForTesting
+    internal fun queuedUris(): List<String> {
+        val p = player ?: return emptyList()
+        return (0 until p.mediaItemCount).map {
+            p.getMediaItemAt(it).localConfiguration?.uri.toString()
         }
     }
 
@@ -864,6 +823,15 @@ class QuranAudioManager @Inject constructor(
         val p = player ?: return
         if (p.hasNextMediaItem()) {
             p.seekToNextMediaItem()
+            resumeIfHalted(p)
+        }
+    }
+
+    /** After a halt on a failed verse the player is idle; moving off it is a request to play. */
+    private fun resumeIfHalted(p: Player) {
+        if (p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0) {
+            p.prepare()
+            p.play()
         }
     }
 
@@ -878,17 +846,7 @@ class QuranAudioManager @Inject constructor(
             // If at the beginning, restart current ayah
             p.seekTo(0)
         }
-    }
-
-    @OptIn(UnstableApi::class)
-    private fun playFile(file: File) {
-        val exoPlayer = getOrCreatePlayer()
-        exoPlayer.stop()
-        exoPlayer.clearMediaItems()
-        val mediaItem = MediaItem.fromUri(file.toURI().toString())
-        exoPlayer.setMediaItem(mediaItem)
-        exoPlayer.prepare()
-        exoPlayer.play()
+        resumeIfHalted(p)
     }
 
     override fun togglePlayPause() {
@@ -906,7 +864,14 @@ class QuranAudioManager @Inject constructor(
                 }
 
                 Player.STATE_IDLE -> {
-                    // Player is idle with no media — nothing to do
+                    // Idle with a queue means playback halted on a verse that would not load
+                    // (handleVerseFailure parked it there): play is a retry. Idle with no queue
+                    // is nothing to do.
+                    if (p.mediaItemCount > 0) {
+                        _audioState.update { it.copy(error = null, isPreparing = true) }
+                        p.prepare()
+                        p.play()
+                    }
                 }
 
                 else -> {
@@ -917,8 +882,8 @@ class QuranAudioManager @Inject constructor(
     }
 
     override fun stop() {
-        downloadJob?.cancel()
-        downloadJob = null
+        prepareJob?.cancel()
+        prepareJob = null
         advanceJob?.cancel()
         advanceJob = null
         playlistIsAReading = false
@@ -930,8 +895,8 @@ class QuranAudioManager @Inject constructor(
         ayahPlaylist = emptyList()
         currentPlaylistIndex = -1
         playlistTitle = ""
-        precomputedDurations = emptyList()
-        downloadingFiles.clear()
+        durations = PlaylistDurations(0)
+        consecutiveFailures = 0
         // The reciter is a setting, not part of the session: the CDN id stays set, so the
         // name has to stay with it or the next session announces the default reciter while
         // another one is reciting.
@@ -976,14 +941,8 @@ class QuranAudioManager @Inject constructor(
                     ?: super.getContentDuration()
             }
 
-            override fun getBufferedPosition(): Long {
-                val currentIndex = p.currentMediaItemIndex
-                var cumulative = 0L
-                for (i in 0 until currentIndex.coerceAtMost(manager.precomputedDurations.size)) {
-                    cumulative += manager.precomputedDurations[i]
-                }
-                return cumulative + p.bufferedPosition
-            }
+            override fun getBufferedPosition(): Long =
+                manager.durations.startOf(p.currentMediaItemIndex) + p.bufferedPosition
 
             override fun getMediaMetadata(): MediaMetadata {
                 // Return dynamic metadata built from current AudioState so that
@@ -1017,70 +976,9 @@ class QuranAudioManager @Inject constructor(
         seekToTotal(position)
     }
 
-    private fun getCachedFile(filename: String): File {
-        val dir = File(context.filesDir, "quran_audio/$reciterCdnId")
-        dir.mkdirs()
-        return File(dir, filename)
-    }
-
-    /**
-     * Download file without updating state (for batch downloads).
-     * Includes retry logic and timeout for the wait loop.
-     *
-     * The bytes go to a `.part` file beside [destination] and are renamed into place only once
-     * the transfer has finished, so [destination] existing means the ayah is whole. Writing
-     * straight into it meant a cancel — changing surah, pressing stop, the process dying — left
-     * a cut-off file that every later pass took for a finished download, and that verse played
-     * truncated until the app's data was cleared (#701). It also makes the wait below safe: a
-     * second caller that gives up waiting sees no file rather than one still being written.
-     */
-    private suspend fun downloadFileSilent(url: String, destination: File) {
-        // Check if already downloading this file
-        val key = destination.absolutePath
-        if (downloadingFiles.putIfAbsent(key, true) != null) {
-            // Already downloading, wait for it with timeout (max 60s)
-            var waited = 0L
-            while (downloadingFiles.containsKey(key) && waited < 60_000L) {
-                delay(100)
-                waited += 100
-            }
-            return
-        }
-
-        val partial = File(destination.parentFile, destination.name + PARTIAL_SUFFIX)
-        try {
-            withContext(ioDispatcher) {
-                var lastException: Exception? = null
-                val maxRetries = 2
-                for (attempt in 0..maxRetries) {
-                    ensureActive() // Bail out if cancelled
-                    try {
-                        downloader.download(url, partial)
-                        if (!partial.renameTo(destination)) {
-                            throw java.io.IOException("Could not move ${partial.name} into place")
-                        }
-                        return@withContext // Success
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (e: Exception) {
-                        lastException = e
-                        if (attempt < maxRetries) {
-                            delay(1000L) // Wait 1s before retry
-                        }
-                    }
-                }
-                // All retries failed
-                lastException?.let { CrashReporter.recordException(it) }
-            }
-        } finally {
-            // Runs on cancellation too, which is the case that matters.
-            partial.delete()
-            downloadingFiles.remove(key)
-        }
-    }
-
     fun release() {
-        downloadJob?.cancel()
+        prepareJob?.cancel()
+        prepareJob = null
         advanceJob?.cancel()
         advanceJob = null
         playlistIsAReading = false
@@ -1089,8 +987,8 @@ class QuranAudioManager @Inject constructor(
         player?.release()
         player = null
         playlistTitle = ""
-        precomputedDurations = emptyList()
-        downloadingFiles.clear()
+        durations = PlaylistDurations(0)
+        consecutiveFailures = 0
         // The reciter is a setting, not part of the session: the CDN id stays set, so the
         // name has to stay with it or the next session announces the default reciter while
         // another one is reciting.

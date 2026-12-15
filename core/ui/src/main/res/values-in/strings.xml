@@ -1429,6 +1429,8 @@
     <string name="cd_mark_page_unread">Tandai halaman sebagai belum dibaca</string>
     <string name="cd_page_unread">Halaman belum dibaca</string>
     <string name="quran_page_marked_unread">Halaman ditandai belum dibaca</string>
+    <string name="quran_audio_verse_skipped">Ayat %1$d tidak dapat dimuat. Dilanjutkan ke ayat berikutnya.</string>
+    <string name="quran_audio_verse_failed">Ayat %1$d tidak dapat dimuat. Periksa koneksi Anda, lalu tekan putar untuk mencoba lagi.</string>
     <string name="cd_collapse">Ciutkan</string>
     <string name="cd_expand">Perluas</string>
     <string name="picker_no_matches">Tidak ada yang cocok</string>

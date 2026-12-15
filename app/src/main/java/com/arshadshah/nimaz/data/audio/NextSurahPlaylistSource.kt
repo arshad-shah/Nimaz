@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * surah's verses, so the end of the playlist was the end of the sitting. Carrying on needs the
  * next surah's verses, which the player has no way to ask for — hence this seam.
  *
- * Small on purpose, and shaped like [AyahAudioDownloader]: everything about *when* to advance
+ * Small on purpose, and shaped like [RecitationMediaSources]: everything about *when* to advance
  * (the setting, the repeat mode, whether this playlist was a surah at all) stays in
  * [QuranAudioManager]. This only answers "what comes after 17?".
  */
