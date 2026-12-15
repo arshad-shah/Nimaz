@@ -63,6 +63,9 @@ import com.arshadshah.nimaz.domain.calendar.UserHijriCalendar
 import com.arshadshah.nimaz.core.util.PrayerTimesPdfExporter
 import com.arshadshah.nimaz.core.common.formatClockTime
 import com.arshadshah.nimaz.core.common.nextPrayerIndexAt
+import com.arshadshah.nimaz.domain.model.PrayerType
+import com.arshadshah.nimaz.core.common.PrayerSlot
+import com.arshadshah.nimaz.core.common.NextPrayerRules
 import com.arshadshah.nimaz.core.common.formatFastLength
 import com.arshadshah.nimaz.core.common.formatMonthYear
 import com.arshadshah.nimaz.domain.model.DayPrayerTimes
@@ -391,15 +394,26 @@ private fun DayPrayerTimes.instants(): List<Instant?> =
 /**
  * Which of [times] comes next at [now], as an index into [times], or -1 once every one has passed
  * (or none could be computed). A day that has no time for one prayer still names the next one it
- * does have. The choice itself is `nextPrayerIndexAt`, the clock Home's "next prayer" uses.
+ * does have. The choice itself is `nextPrayerIndexAt`, the clock Home's "next prayer" uses, but
+ * with Sunrise left out: the row names the next *prayer*, and Sunrise is not one (owner decision,
+ * 2026-12-15) — between Fajr and sunrise it says Dhuhr.
  */
 internal fun nextPrayerIndexOf(times: List<Instant?>, now: Instant): Int {
     val known = times.withIndex()
         .mapNotNull { (index, time) -> time?.let { index to it } }
         .sortedBy { it.second }
-    val next = nextPrayerIndexAt(known.map { it.second }, now)
+    val slots = known.map { (index, at) ->
+        PrayerSlot(at = at, type = if (index == SUNRISE_INDEX) PrayerType.SUNRISE else null)
+    }
+    val next = nextPrayerIndexAt(slots, now, PrayersOnly)
     return if (next < 0) -1 else known[next].first
 }
+
+/** Sunrise's place in [DayPrayerTimes.instants]. */
+private const val SUNRISE_INDEX = 1
+
+/** The five prayers, and nothing after Isha: today's row falls back to Fajr/Isha then. */
+private val PrayersOnly = NextPrayerRules(countSunrise = false, rollToTomorrow = false)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
