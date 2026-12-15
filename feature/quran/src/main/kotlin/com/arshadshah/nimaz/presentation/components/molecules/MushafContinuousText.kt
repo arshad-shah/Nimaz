@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,20 +29,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.arshadshah.nimaz.core.util.TajweedParser
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -160,24 +152,7 @@ fun MushafContinuousText(
     // One placeholder per combination of marks on this page, drawn by the same glyphs the ayah
     // list uses. Sized in em, so the marks scale with the reader's Arabic font size.
     val markersInlineContent = remember(ayahs, ayahMarkers, arabicFontSize) {
-        ayahs.mapNotNull { ayahMarkers[it.id]?.takeUnless(AyahMarkers::isEmpty) }
-            .distinct()
-            .associate { saved ->
-                saved.inlineId() to InlineTextContent(
-                    Placeholder(
-                        width = (saved.count * MARK_EM_WIDTH).em,
-                        height = MARK_EM_WIDTH.em,
-                        placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
-                    )
-                ) {
-                    AyahSavedMarks(
-                        markers = saved,
-                        iconSize = with(LocalDensity.current) { (arabicFontSize * MARK_EM_ICON).sp.toDp() },
-                        spacing = 0.dp,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
+        ayahMarksInlineContent(ayahs.mapNotNull { ayahMarkers[it.id] }, arabicFontSize)
     }
     // Each verse's words — its text and end marker, not the division signs set beside it.
     val wordsByAyahId = remember(annotatedText) {
@@ -358,42 +333,13 @@ fun MushafContinuousText(
 
 private const val AYAH_TAG = "AYAH"
 
-/** Each mark's share of a line, in em: a glyph of [MARK_EM_ICON] and the space beside it. */
-private const val MARK_EM_WIDTH = 0.6f
-private const val MARK_EM_ICON = 0.5f
-
-/**
- * What the placeholder stands for in the text itself. Not the default U+FFFD, which a screen
- * reader would announce: the glyphs inside carry their own descriptions.
- */
-private const val MARK_ALTERNATE_TEXT = "\u200B"
-
-/** The inline-content id for one combination of marks — a page needs at most seven. */
-private fun AyahMarkers.inlineId(): String =
-    "ayah-marks-" + listOf(isBookmarked, isFavourite, hasNote).joinToString("") { if (it) "1" else "0" }
 private const val WORDS_TAG = "AYAH_WORDS"
-
-/**
- * The structural signs a printed Mushaf carries in and around the text.
- *
- * The page reader showed none of them: a reader following a hizb, looking for the end of a
- * rukūʿ, or checking whether a verse takes a prostration had to leave the page to find out.
- * They are the actual Unicode signs rather than drawn substitutes, so they inherit the
- * Quran font and scale with it. The hizb quarter's ۞ is not among them: it is the text's own.
- */
-private const val SAJDA_SIGN = "۩"   // ۩ — a verse of prostration
-private const val RUKU_SIGN = "ع"    // ع — closes a rukūʿ
 
 /** Where [ayahId]'s text sits in [text], from its [AYAH_TAG] annotation. */
 private fun ayahRange(text: AnnotatedString, ayahId: Int): IntRange? =
     text.getStringAnnotations(AYAH_TAG, 0, text.length)
         .firstOrNull { it.item == ayahId.toString() }
         ?.let { it.start until it.end }
-
-/** Appends one structural sign, tinted so it reads as apparatus rather than as text. */
-private fun AnnotatedString.Builder.appendDivisionMarker(sign: String, color: Color) {
-    withStyle(SpanStyle(color = color)) { append(sign) }
-}
 
 private fun buildMushafAnnotatedString(
     ayahs: List<Ayah>,
@@ -425,20 +371,8 @@ private fun buildMushafAnnotatedString(
             val wordsEnd = length
 
             // ۩ marks a verse of prostration, and the ʿayn closes a rukūʿ — both belong
-            // after the verse rather than before it.
-            if (ayah.sajdaType != null) {
-                append(" ")
-                appendDivisionMarker(SAJDA_SIGN, divisionMarkerColor)
-            }
-            if (ayah.isRukuEnd) {
-                append(" ")
-                appendDivisionMarker(RUKU_SIGN, divisionMarkerColor)
-            }
-            // The reader's own marks come last, after scripture and its apparatus (#718).
-            ayahMarkers[ayah.id]?.takeUnless(AyahMarkers::isEmpty)?.let { saved ->
-                append(" ")
-                appendInlineContent(saved.inlineId(), MARK_ALTERNATE_TEXT)
-            }
+            // after the verse rather than before it; the reader's own marks come last (#718).
+            appendAyahEndApparatus(ayah, ayahMarkers[ayah.id], divisionMarkerColor)
 
             val end = length
 

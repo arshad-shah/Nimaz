@@ -173,8 +173,11 @@ class QuranReaderScreenRenderTest {
 
         render(surahNumber = 18)
 
-        // Twice on purpose: the app bar names it, and the surah heading above verse 1 repeats it.
-        composeRule.onAllNodes(hasText("The Cave")).assertCountEquals(2)
+        // The app bar names it; the surah heading above verse 1 prints the Arabic name, the
+        // printed-Mushaf heading both modes share, and says the English one to a screen reader.
+        composeRule.onAllNodes(hasText("The Cave")).assertCountEquals(1)
+        composeRule.onNodeWithText("الكهف").assertExists()
+        composeRule.onAllNodes(hasContentDescription("The Cave", substring = true)).onFirst().assertExists()
     }
 
     @Test

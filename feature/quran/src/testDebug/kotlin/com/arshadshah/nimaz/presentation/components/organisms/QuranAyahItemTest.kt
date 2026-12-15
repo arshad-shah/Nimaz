@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -56,7 +58,7 @@ class QuranAyahItemTest {
     )
 
     @Test
-    fun `renders the ayah number, and no longer the juz page coordinate`() {
+    fun `the verse number is only in the ornament, and is spoken as Verse N`() {
         composeRule.setThemedContent {
             AyahItem(
                 ayah = ayah(ayahNumber = 5, juzNumber = 1, pageNumber = 3),
@@ -66,11 +68,97 @@ class QuranAyahItemTest {
             )
         }
 
-        // Number badge shows numberInSurah (== ayahNumber)
-        composeRule.onNodeWithText("5").assertExists()
-        // Footer: "Juz 1 • Page 3"
+        // A screen reader hears the number in words: the ornament's numerals are Arabic-Indic.
+        composeRule.onNodeWithContentDescription("Verse 5").assertExists()
+        // The number circle is gone: no Latin number on the row, even with the translation off.
+        composeRule.onNodeWithText("5").assertDoesNotExist()
+        composeRule.onNodeWithText("2:5").assertDoesNotExist()
+        // The Arabic line ends in the ornament, ﴿٥﴾.
+        composeRule.onNode(hasText("\u06F5", substring = true).or(hasText("\u0665", substring = true)))
+            .assertExists()
         // Said once in the reader's anchor bar now, not stamped on every verse.
         composeRule.onNodeWithText("Juz 1 • Page 3").assertDoesNotExist()
+    }
+
+    @Test
+    fun `every verse is spoken with its own number`() {
+        composeRule.setThemedContent {
+            androidx.compose.foundation.layout.Column {
+                AyahItem(ayah = ayah(id = 1, ayahNumber = 1), showTranslation = true, arabicFontSize = 28f, fontSize = 16f)
+                AyahItem(ayah = ayah(id = 2, ayahNumber = 2, translation = "t"), showTranslation = true, arabicFontSize = 28f, fontSize = 16f)
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Verse 1").assertExists()
+        composeRule.onNodeWithContentDescription("Verse 2").assertExists()
+    }
+
+    @Test
+    fun `the translation carries no verse number of its own`() {
+        composeRule.setThemedContent {
+            AyahItem(
+                ayah = ayah(ayahNumber = 5, translation = "All praise is due to Allah"),
+                showTranslation = true,
+                arabicFontSize = 28f,
+                fontSize = 16f,
+            )
+        }
+
+        composeRule.onNodeWithText("All praise is due to Allah").assertExists()
+        composeRule.onNode(hasText("5  All praise", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an ordinary verse reserves no row under it`() {
+        // The 8dp empty badge row every verse used to carry is gone.
+        composeRule.setThemedContent {
+            AyahItem(ayah = ayah(), showTranslation = true, arabicFontSize = 28f, fontSize = 16f)
+        }
+
+        composeRule.onNodeWithTag(AYAH_FOOTER_TAG, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a sajdah verse gets the row, with the sign after the ornament`() {
+        composeRule.setThemedContent {
+            AyahItem(
+                ayah = ayah(sajdaType = SajdaType.OBLIGATORY, sajdaNumber = 1),
+                showTranslation = false,
+                arabicFontSize = 28f,
+                fontSize = 16f,
+            )
+        }
+
+        composeRule.onNodeWithTag(AYAH_FOOTER_TAG, useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasText("\u06E9", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `a verse opening a hizb quarter gets the row`() {
+        composeRule.setThemedContent {
+            AyahItem(
+                ayah = ayah(rubNumber = 6).copy(isRubStart = true),
+                showTranslation = false,
+                arabicFontSize = 28f,
+                fontSize = 16f,
+            )
+        }
+
+        composeRule.onNodeWithTag(AYAH_FOOTER_TAG, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a verse inside a hizb quarter does not get the row`() {
+        composeRule.setThemedContent {
+            AyahItem(
+                ayah = ayah(rubNumber = 6).copy(isRubStart = false),
+                showTranslation = false,
+                arabicFontSize = 28f,
+                fontSize = 16f,
+            )
+        }
+
+        composeRule.onNodeWithTag(AYAH_FOOTER_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -132,7 +220,7 @@ class QuranAyahItemTest {
             )
         }
 
-        composeRule.onNodeWithText("5").performClick()
+        composeRule.onNodeWithContentDescription("Verse 5").performClick()
         assertThat(opened).isEqualTo(1)
     }
 

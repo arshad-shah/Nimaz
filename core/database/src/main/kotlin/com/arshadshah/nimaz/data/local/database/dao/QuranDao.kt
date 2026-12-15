@@ -56,34 +56,52 @@ data class MushafLayoutLineRow(
     val ayahNumberInSurah: Int?
 )
 
+/**
+ * The select every surah query shares: the `surahs` row and its rukūʿ count. Only `surahs.*` is
+ * selected beside the count, so the two tables' shared `start_page` column cannot collide.
+ */
+private const val SURAH_SELECT =
+    "SELECT surahs.*, COALESCE(surah_structure.ruku_count, 0) AS ruku_count FROM surahs " +
+        "LEFT JOIN surah_structure ON surah_structure.surah_id = surahs.number "
+
+/** A `surahs` row with the rukūʿ count joined from `surah_structure`. See [QuranDao.getAllSurahs]. */
+data class SurahRow(
+    @Embedded val surah: SurahEntity,
+    @ColumnInfo(name = "ruku_count") val rukuCount: Int,
+)
+
 @Dao
 interface QuranDao {
     // Surah operations
-    @Query("SELECT * FROM surahs ORDER BY number ASC")
-    fun getAllSurahs(): Flow<List<SurahEntity>>
+    //
+    // Every surah read comes back as a [SurahRow]: the `surahs` row plus its rukūʿ count from
+    // `surah_structure`, joined here so a `Surah` always carries the count its heading prints
+    // ("ركوعاتها ٦"). A LEFT JOIN, so a surah with no structure row still reads (count 0).
+    @Query(SURAH_SELECT + "ORDER BY surahs.number ASC")
+    fun getAllSurahs(): Flow<List<SurahRow>>
 
-    @Query("SELECT * FROM surahs WHERE number = :surahNumber")
-    suspend fun getSurahByNumber(surahNumber: Int): SurahEntity?
+    @Query(SURAH_SELECT + "WHERE surahs.number = :surahNumber")
+    suspend fun getSurahByNumber(surahNumber: Int): SurahRow?
 
-    @Query("SELECT * FROM surahs WHERE revelation_type = :type ORDER BY number ASC")
-    fun getSurahsByRevelationType(type: String): Flow<List<SurahEntity>>
+    @Query(SURAH_SELECT + "WHERE surahs.revelation_type = :type ORDER BY surahs.number ASC")
+    fun getSurahsByRevelationType(type: String): Flow<List<SurahRow>>
 
     /** The surahs the shipped search index named, by number. See [getAyahsWithTextByIds]. */
-    @Query("SELECT * FROM surahs WHERE number IN (:numbers) ORDER BY number ASC")
-    suspend fun getSurahsByNumbers(numbers: List<Int>): List<SurahEntity>
+    @Query(SURAH_SELECT + "WHERE surahs.number IN (:numbers) ORDER BY surahs.number ASC")
+    suspend fun getSurahsByNumbers(numbers: List<Int>): List<SurahRow>
 
     /**
      * [query] is what the person typed, matched as a literal substring: it goes through
      * [escapeLike], so `%` and `_` are not wildcards (#821, `QuranDaoSearchTest`).
      */
-    fun searchSurahs(query: String): Flow<List<SurahEntity>> = searchSurahsLike(escapeLike(query))
+    fun searchSurahs(query: String): Flow<List<SurahRow>> = searchSurahsLike(escapeLike(query))
 
     /** [pattern] must already be escaped with [escapeLike]; call [searchSurahs] instead. */
     @Query(
-        "SELECT * FROM surahs WHERE name_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
-            "OR name_transliteration LIKE '%' || :pattern || '%' ESCAPE '\\'"
+        SURAH_SELECT + "WHERE surahs.name_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR surahs.name_transliteration LIKE '%' || :pattern || '%' ESCAPE '\\'"
     )
-    fun searchSurahsLike(pattern: String): Flow<List<SurahEntity>>
+    fun searchSurahsLike(pattern: String): Flow<List<SurahRow>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSurahs(surahs: List<SurahEntity>)

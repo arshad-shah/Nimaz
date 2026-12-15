@@ -8,7 +8,13 @@ data class Surah(
     val revelationType: RevelationType,
     val ayahCount: Int,
     val orderInMushaf: Int,
-    val startPage: Int = 1
+    val startPage: Int = 1,
+    /**
+     * How many rukūʿ (sections) the surah has, as a printed Mushaf states it in the surah's
+     * heading ("ركوعاتها ٦"). From `surah_structure.ruku_count`; 0 when the content carries no
+     * structure row for the surah, which the heading reads as "not known" and leaves out.
+     */
+    val rukuCount: Int = 0,
 ) {
     // Alias for backwards compatibility
     val numberOfAyahs: Int get() = ayahCount

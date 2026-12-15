@@ -105,7 +105,8 @@ import com.arshadshah.nimaz.presentation.components.molecules.ReaderAnchorBar
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderGoToSheet
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationNowPlaying
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationSheet
-import com.arshadshah.nimaz.presentation.components.molecules.SurahHeaderCartouche
+import com.arshadshah.nimaz.presentation.components.molecules.SurahHeading
+import com.arshadshah.nimaz.presentation.components.molecules.SurahHeadingBasmalah
 import com.arshadshah.nimaz.presentation.components.organisms.AyahItem
 import com.arshadshah.nimaz.presentation.components.organisms.MushafLinePage
 import com.arshadshah.nimaz.presentation.components.organisms.MushafPage
@@ -1182,14 +1183,15 @@ fun QuranReaderScreen(
                             if (state.readingMode == ReadingMode.SURAH) {
                                 state.surahWithAyahs?.let { surahWithAyahs ->
                                     item(key = "banner") {
-                                        SurahHeaderCartouche(
+                                        // The same heading the Mushaf page opens a surah
+                                        // with — one composable, so the modes cannot drift.
+                                        SurahHeading(
                                             surah = surahWithAyahs.surah,
+                                            basmalah = SurahHeadingBasmalah.LIST,
                                             modifier = Modifier.padding(
                                                 horizontal = 12.dp,
                                                 vertical = 8.dp
                                             ),
-                                            showBismillah = (surahNumber ?: 0) != 9 && (surahNumber
-                                                ?: 0) != 1
                                         )
                                     }
                                 }
