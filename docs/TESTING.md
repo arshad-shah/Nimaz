@@ -447,8 +447,10 @@ would see. `src/test` holds the ViewModel and screen tests, `src/testDebug` the 
 
 | Area | Covered by | What it pins |
 |---|---|---|
-| The reader's event table | `viewmodel/QuranViewModelEventsTest` | every event reaching its own handler, and `PrefetchPage` not retitling the reader |
-| Notes, bookmarks, the page layout | `viewmodel/QuranViewModelAnnotationTest` | a note on an unmarked verse *creates* the mark, a note on a marked one updates that row; the optimistic bookmark flip reaching both copies of the verse *and* `bookmarkedAyahIds`, which follows the bookmark stream (#718); the line layout fetched once |
+| The reader's event table | `viewmodel/QuranReaderViewModelEventsTest` | every event reaching its own handler, and `PrefetchPage` not retitling the reader; opening the reader starting none of the Quran home's collectors — verse of the day, reading progress, the khatam card's count, surah info's structure (#722) |
+| The Quran home | `viewmodel/QuranHomeViewModelTest` | the surah list held on its skeleton until Room answers; the verse of the day read once in the persisted translation and re-read on a change; the Page tab following the edition; a fully read khatam completed once |
+| Surah info and the Browse player bar | `viewmodel/SurahInfoViewModelTest`, `QuranRecitationViewModelTest` | "Listen" playing the whole surah continuously, and not at all for a surah the database cannot answer for; the rukūʿ/sajdah tiles loaded once; a slow info read not overwriting a later one; the bar's transport controls reaching the player |
+| Notes, bookmarks, the page layout | `viewmodel/QuranReaderViewModelAnnotationTest` | a note on an unmarked verse *creates* the mark, a note on a marked one updates that row; the optimistic bookmark flip reaching both copies of the verse *and* `bookmarkedAyahIds`, which follows the bookmark stream (#718); the line layout fetched once |
 | A khatam's "today" line | `viewmodel/KhatamDetailPortionTest` | surah/ayah and global ayah id translated between without drift; a portion inside one surah named once and one that crosses named at both ends; a portion past the end left unlabelled |
 | The subject browser | `viewmodel/QuranTopicsBrowseTest`, `QuranTopicsSurahSubjectsTest` | every tab built from one catalogue, so a tab switch runs no query; distinct-verse counts on every card; search results placed in the hierarchy they open in; "this install has no index" versus "this surah has none" |
 | The bookmarks screen's axes | `viewmodel/BookmarksViewModelAxesTest` | corpus and kind as independent filters |
