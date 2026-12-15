@@ -15,6 +15,13 @@ import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
  */
 object NimazBuild {
     const val COMPILE_SDK = 37
+
+    /**
+     * The compileSdk *minor* release. Compose 1.13 (BOM 2026.12.00, material3 1.5.0, #830) refuses
+     * to build against less than 37.1 — enforced only by `checkAarMetadata`, so `compileKotlin`
+     * passes and assemble/test fail. Compile-only: targetSdk, and so runtime behaviour, is unchanged.
+     */
+    const val COMPILE_SDK_MINOR = 2
     const val MIN_SDK = 29
     val JAVA_VERSION: JavaVersion = JavaVersion.VERSION_21
     const val JVM_TOOLCHAIN = 21
@@ -37,6 +44,7 @@ internal val Project.libs: VersionCatalog
  */
 internal fun Project.configureAndroidCommon(extension: CommonExtension) {
     extension.compileSdk = NimazBuild.COMPILE_SDK
+    extension.compileSdkMinor = NimazBuild.COMPILE_SDK_MINOR
     extension.defaultConfig.minSdk = NimazBuild.MIN_SDK
     extension.compileOptions.sourceCompatibility = NimazBuild.JAVA_VERSION
     extension.compileOptions.targetCompatibility = NimazBuild.JAVA_VERSION

@@ -1917,7 +1917,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       strokeWidth = …, color = …, trackColor = …)` (`components/atoms/NimazProgressRing.kt`), not
       a `CircularProgressIndicator(progress = …)`. It clamps `progress` like `NimazProgressTrack`
       and reports a determinate range. Not `KhatamProgressRing`, which carries the khatam palette
-      and prints its own percentage.
+      and prints its own percentage. Since #830 it draws Material 3 Expressive's **wavy** arc
+      (`CircularWavyProgressIndicator`), with the wavelength scaled to the ring (0.4 × diameter,
+      the owner's pick of three) so a big ring gets gentle swells instead of Material's tight
+      ripple; it lies flat below 10% and from 95%. The NaN→0 clamp matters more now: the wavy
+      indicator reads NaN as *indeterminate* and would spin.
+    - **Material 3 Expressive comes in one component at a time (#830)**, inside the `Nimaz*`
+      wrapper, so it reaches every screen through the existing call sites. No app-wide
+      `MaterialExpressiveTheme`/`MotionScheme`, no Expressive colour schemes or shape tokens, no
+      Expressive top bars (the glass-pill `NimazTopAppBar` stays), and never an Expressive
+      component called raw from a screen. Each step ships with before/after renders.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`
@@ -2705,7 +2714,7 @@ PR that bumps Kotlin must bump KSP and the Compose compiler plugin with it (they
 lock-step), or it is closed and done by hand. `:core:rail` is vendored
 (`core/rail/RAIL_VERSION`): a Dependabot PR that touches it is closed and the fix made upstream.
 
-Requires JDK 21 and an Android SDK (compileSdk 37). Set `sdk.dir` in `local.properties` or
+Requires JDK 21 and an Android SDK (compileSdk 37.2 — the `platforms;android-37.2` package). Set `sdk.dir` in `local.properties` or
 `ANDROID_HOME`.
 
 ### Modules
@@ -2981,7 +2990,7 @@ exists so that the build configuration every module shares is stated **once**:
 
 | Plugin id | Applies | Carries |
 |---|---|---|
-| `nimaz.android.application` | `com.android.application` | compileSdk 37, minSdk 29, Java 21, the `-Xannotation-default-target=param-property` compiler arg |
+| `nimaz.android.application` | `com.android.application` | compileSdk 37.2 (`COMPILE_SDK_MINOR`, which Compose 1.13 requires since #830; targetSdk unchanged), minSdk 29, Java 21, the `-Xannotation-default-target=param-property` compiler arg |
 | `nimaz.android.library` | `com.android.library` | the same shared config, plus the `moduleBoundary` and `coverageFloor` guards wired into `check` |
 | `nimaz.jvm.library` | `org.jetbrains.kotlin.jvm` | Java 21 + the JVM toolchain, no Android, and the `androidFreeClasspath` and `coverageFloor` guards wired into `check` — applied by `:core:domain` |
 | `nimaz.android.compose` | `org.jetbrains.kotlin.plugin.compose` | `buildFeatures.compose = true`; reacts to whichever of `AppPlugin`/`LibraryPlugin` the module has |

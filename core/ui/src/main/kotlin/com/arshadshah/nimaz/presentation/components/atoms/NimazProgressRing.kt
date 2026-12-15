@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,6 +30,14 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  * for work of unknown length, and this one always knows how far along it is. Not
  * `KhatamProgressRing` either: that one carries the khatam palette and prints its own percentage,
  * where this one is a bare ring that callers draw their own content over.
+ *
+ * The arc is Material 3 Expressive's **wavy** indicator (#830): it ripples while the work is under
+ * way and lies flat below 10% and from 95% (Material's own amplitude), so a finished ring reads as
+ * finished. The wavelength scales with the ring — a few long, gentle swells on the 80 dp Sync
+ * ring, a light ripple on a 32 dp page badge — rather than Material's fixed tight ripple, which
+ * reads as busy at 80 dp.
+ * The wave is the one change, made here so every ring in the app gets it with no call site
+ * touched.
  *
  * @param progress fraction complete. `NaN` reads as `0f`; everything else is clamped to `0f..1f`.
  * @param size the ring's diameter.
@@ -44,7 +56,9 @@ fun NimazProgressRing(
     contentDescription: String? = null,
 ) {
     val safeProgress = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
-    CircularProgressIndicator(
+    val strokePx = with(LocalDensity.current) { strokeWidth.toPx() }
+    val stroke = remember(strokePx) { Stroke(width = strokePx, cap = StrokeCap.Round) }
+    CircularWavyProgressIndicator(
         progress = { safeProgress },
         modifier = modifier
             .size(size)
@@ -56,10 +70,18 @@ fun NimazProgressRing(
                 }
             ),
         color = color,
-        strokeWidth = strokeWidth,
         trackColor = trackColor,
+        stroke = stroke,
+        trackStroke = stroke,
+        // Wavelength grows with the ring, so an 80 dp ring gets long gentle waves rather than
+        // the default's tight ripple, which reads as busy at that size.
+        wavelength = (size * WAVELENGTH_PER_DIAMETER).coerceAtLeast(MIN_WAVELENGTH),
     )
 }
+
+/** Owner's pick (#830, option C): the wave's length as a share of the ring's diameter. */
+private const val WAVELENGTH_PER_DIAMETER = 0.4f
+private val MIN_WAVELENGTH = 12.dp
 
 // ==================== PREVIEWS ====================
 
