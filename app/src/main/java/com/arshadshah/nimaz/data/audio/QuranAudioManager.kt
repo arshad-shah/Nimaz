@@ -712,7 +712,7 @@ class QuranAudioManager @Inject constructor(
 
         // Release any existing player to ensure a fresh start (avoids stale ENDED state)
         resetPlayer()
-        durations = PlaylistDurations(ayahs.size)
+        durations = PlaylistDurations(ayahs.size, IntArray(ayahs.size) { ayahs[it].textLength })
 
         ayahPlaylist = ayahs
         currentPlaylistIndex = startIndex

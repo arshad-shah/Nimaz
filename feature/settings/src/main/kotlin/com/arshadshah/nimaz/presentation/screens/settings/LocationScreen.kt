@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +69,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.nimazEmptyStateItem
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDefaults
@@ -253,7 +255,7 @@ fun LocationScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (state.isSearchActive) {
-                        searchResults(state, onSelect)
+                        searchResults(state, scrollbarState, onSelect)
                     } else {
                         when (state.tab) {
                             LocationPickerTab.PLACES -> yourPlaces(state, onUseCurrentLocation, onSelect)
@@ -298,6 +300,7 @@ private fun LocationTabs(
 
 private fun LazyListScope.searchResults(
     state: LocationUiState,
+    listState: LazyListState,
     onSelect: (SearchLocation) -> Unit,
 ) {
     if (state.searchResults.isNotEmpty()) {
@@ -315,7 +318,7 @@ private fun LazyListScope.searchResults(
     } else if (!state.isSearching && state.searchedQuery != null &&
         state.searchedQuery == state.searchQuery
     ) {
-        item(key = "no-results") {
+        nimazEmptyStateItem(listState, key = "no-results") {
             NimazEmptyState(
                 title = stringResource(R.string.no_results_format, state.searchQuery),
                 message = stringResource(R.string.no_results_hint),

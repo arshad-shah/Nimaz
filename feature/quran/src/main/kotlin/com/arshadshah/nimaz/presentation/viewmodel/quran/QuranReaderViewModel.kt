@@ -493,7 +493,8 @@ class QuranReaderViewModel @Inject constructor(
             AyahAudioItem(
                 ayahGlobalId = ayah.id,
                 surahNumber = ayah.surahNumber,
-                ayahNumber = ayah.ayahNumber
+                ayahNumber = ayah.ayahNumber,
+                textLength = ayah.textArabic.length,
             )
         }
         // Respect continuousReading setting from QuranReaderScreen
@@ -560,7 +561,8 @@ class QuranReaderViewModel @Inject constructor(
             AyahAudioItem(
                 ayahGlobalId = ayah.id,
                 surahNumber = ayah.surahNumber,
-                ayahNumber = ayah.ayahNumber
+                ayahNumber = ayah.ayahNumber,
+                textLength = ayah.textArabic.length,
             )
         }
         val title = surahTitle ?: _readerState.value.title.ifEmpty {

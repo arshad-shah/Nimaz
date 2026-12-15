@@ -79,6 +79,47 @@ class RecitationQueueTest {
     }
 
     @Test
+    fun `with verse lengths known, an unloaded verse is estimated from the reciter's pace`() {
+        // Al-Baqarah's verses run from a few words to a page. Estimating each unloaded one as
+        // the mean of those loaded made "time left" climb mid-recitation (#714): a long verse
+        // loading raised the mean, and every unloaded verse with it.
+        val durations = PlaylistDurations(size = 3, weights = intArrayOf(10, 30, 20))
+        durations.record(0, 1_000) // 100 ms a letter, at this reciter's pace
+
+        assertThat(durations.of(1)).isEqualTo(3_000)
+        assertThat(durations.of(2)).isEqualTo(2_000)
+        assertThat(durations.total()).isEqualTo(6_000)
+    }
+
+    @Test
+    fun `time left barely moves when a long verse finishes loading`() {
+        val weights = intArrayOf(10, 10, 40, 10)
+        val weighted = PlaylistDurations(size = 4, weights = weights)
+        val meanOnly = PlaylistDurations(size = 4)
+        listOf(weighted, meanOnly).forEach { it.record(0, 1_000); it.record(1, 1_000) }
+        val weightedBefore = weighted.total()
+        val meanBefore = meanOnly.total()
+
+        // The long verse loads, close to what its length predicted.
+        listOf(weighted, meanOnly).forEach { it.record(2, 4_100) }
+
+        // The weighted total moves by about the 100 ms the prediction was off by (a little more:
+        // the pace itself is refined, which nudges the verse still unloaded)...
+        assertThat(weighted.total() - weightedBefore).isIn(com.google.common.collect.Range.closed(100L, 200L))
+        // ...where the mean jumped by more than three seconds.
+        assertThat(meanOnly.total() - meanBefore).isGreaterThan(3_000)
+    }
+
+    @Test
+    fun `a verse with no known length falls back to the mean`() {
+        val durations = PlaylistDurations(size = 3, weights = intArrayOf(10, 0, 20))
+        durations.record(0, 1_000)
+        durations.record(2, 2_000)
+
+        assertThat(durations.of(1)).isEqualTo(1_500)
+    }
+
+    @Test
     fun `a loaded verse's real length replaces its estimate`() {
         val durations = PlaylistDurations(3)
         durations.record(0, 10_000)

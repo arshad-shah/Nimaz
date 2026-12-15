@@ -65,6 +65,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedWidth
 import com.arshadshah.nimaz.presentation.components.atoms.asSegments
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuDivider
 import com.arshadshah.nimaz.presentation.components.molecules.NimazMenuItem
@@ -128,12 +129,13 @@ fun QuranTopicsScreen(
                 .padding(padding),
         ) {
             if (!state.isAvailable) {
-                NimazEmptyState(
-                    title = stringResource(R.string.quran_topics_unavailable_title),
-                    message = stringResource(R.string.quran_topics_unavailable),
-                    icon = Icons.Default.Category,
-                    modifier = Modifier.padding(20.dp),
-                )
+                NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+                    NimazEmptyState(
+                        title = stringResource(R.string.quran_topics_unavailable_title),
+                        message = stringResource(R.string.quran_topics_unavailable),
+                        icon = Icons.Default.Category,
+                    )
+                }
                 return@Column
             }
 
@@ -518,12 +520,13 @@ private fun SearchResults(
     onOpen: (QuranTopic, TopicTree) -> Unit,
 ) {
     if (state.searchResults.isEmpty() && !state.isSearching) {
-        NimazEmptyState(
-            title = stringResource(R.string.quran_topics_no_results_title),
-            message = stringResource(R.string.quran_topics_no_match, state.searchQuery),
-            icon = Icons.Default.SearchOff,
-            modifier = Modifier.padding(20.dp),
-        )
+        NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+            NimazEmptyState(
+                title = stringResource(R.string.quran_topics_no_results_title),
+                message = stringResource(R.string.quran_topics_no_match, state.searchQuery),
+                icon = Icons.Default.SearchOff,
+            )
+        }
         return
     }
     val treeLabels = TREES.associate { it.first to stringResource(it.second) }
