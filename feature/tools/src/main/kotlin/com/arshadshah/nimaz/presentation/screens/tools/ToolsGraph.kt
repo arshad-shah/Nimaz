@@ -39,8 +39,10 @@ fun NavGraphBuilder.toolsGraph(navController: NavController) {
 
     taggedComposable<Route.ZakatHistory>(ScreenTags.ZakatHistory) { backStackEntry ->
         ZakatHistoryScreen(
+            // History is reached only from the calculator, so Back is the way to a new
+            // calculation. A "new calculation" button here pushed a *second* calculator, whose
+            // History icon pushed a second history, and so on: a loop Back had to unwind.
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToCalculator = { navController.navigateFrom(backStackEntry, Route.ZakatCalculator) }
         )
     }
 }

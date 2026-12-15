@@ -177,4 +177,50 @@ class NimazActionPillTest {
     }
 
     private fun assertWithMessage(message: String) = com.google.common.truth.Truth.assertWithMessage(message)
+
+    @Test
+    fun `a disabled action cannot be tapped`() {
+        var taps = 0
+        composeRule.setThemedContent {
+            NimazActionPill {
+                NimazPillActionButton(Icons.Default.Share, "Share", { taps++ }, enabled = false)
+            }
+        }
+        composeRule.onNodeWithContentDescription("Share")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+            .performClick()
+        assertThat(taps).isEqualTo(0)
+    }
+
+    @Test
+    fun `a disabled toggle cannot be switched`() {
+        var taps = 0
+        composeRule.setThemedContent {
+            NimazActionPill {
+                NimazPillActionButton(
+                    Icons.Default.Bookmark, "Saved", { taps++ },
+                    toggle = true, active = false, enabled = false,
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Saved").performClick()
+        assertThat(taps).isEqualTo(0)
+    }
+
+    @Test
+    fun `the primary action is a plain button that reaches the caller`() {
+        var taps = 0
+        composeRule.setThemedContent {
+            NimazActionPill {
+                NimazPillActionButton(
+                    Icons.Default.Share, "Next", { taps++ },
+                    style = NimazPillActionStyle.PRIMARY,
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Next")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertThat(taps).isEqualTo(1)
+    }
 }

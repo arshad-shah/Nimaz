@@ -317,10 +317,8 @@
     <string name="widget_hijri_calendar_description">Zeigt den vollständigen Hidschri-Monatskalender mit heutigen Ereignissen an</string>
     <string name="prayer_status_not_recorded">Nicht erfasst</string>
     <string name="prayer_recorded_count_format">%1$d von %2$d erfasst</string>
-    <string name="back_to_today">Zurück zu heute</string>
     <string name="prayer_not_recorded_note">Die Zeit für dieses Gebet ist verstrichen, ohne dass etwas erfasst wurde. Es gilt erst als versäumt, wenn du es angibst.</string>
     <string name="prayer_unrecorded_banner_action">Überprüfen</string>
-    <string name="prayer_month_section">Dein Monat</string>
     <plurals name="prayer_complete_days">
         <item quantity="one">%1$d vollständiger Tag</item>
         <item quantity="other">%1$d vollständige Tage</item>
@@ -561,7 +559,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Fasten</string>
-    <string name="fasting_current">AKTUELL</string>
     <string name="fasting_ramadan_day">Ramadan – Tag %1$d</string>
     <string name="fasting_fasted">Gefastet</string>
     <string name="fasting_missed">Versäumt</string>
@@ -772,7 +769,6 @@
     <string name="cd_play">Abspielen</string>
     <string name="cd_notes">Notizen</string>
     <string name="cd_next_page">Nächste Seite</string>
-    <string name="cd_new_calculation">Neue Berechnung</string>
     <string name="cd_increase">Erhöhen</string>
     <string name="cd_history">Verlauf</string>
     <string name="cd_dismiss">Verwerfen</string>
@@ -1011,6 +1007,8 @@
     <string name="quran_ayah_topics">Themen</string>
     <string name="quran_continue_next_surah">Zur nächsten Surah fortfahren</string>
     <string name="quran_mark_all_read">Alle Ayahs in dieser Surah als gelesen markieren</string>
+    <string name="quran_fab_mark_read">Als gelesen markieren</string>
+    <string name="quran_fab_next_surah">Nächste Sure</string>
     <string name="no_ayahs_found">Keine Ayahs gefunden.</string>
     <string name="no_chapters_found">Keine Kapitel gefunden</string>
     <string name="prayer_fajr">Fajr</string>
@@ -1853,7 +1851,6 @@
     <string name="fasting_makeup_owed">Offen</string>
     <string name="fasting_makeup_settled">Erledigt</string>
     <string name="fasting_this_day">Dieser Tag</string>
-    <string name="fasting_back_to_today">Zurück zu heute</string>
     <string name="fasting_seg_fasted">Gefastet</string>
     <string name="fasting_seg_not_fasting">Nicht gefastet</string>
     <string name="fasting_seg_exempt">Befreit</string>
@@ -1868,8 +1865,6 @@
     <string name="fasting_why_exempt">Warum befreit?</string>
     <string name="fasting_note_title">Notiz</string>
     <string name="fasting_note_hint">Was ist an diesem Tag passiert?</string>
-    <string name="fasting_log_this_fast">Fasten erfassen</string>
-    <string name="fasting_log_on_the_day">Am Tag selbst erfassen</string>
     <string name="fasting_coming_up">Demnächst</string>
     <string name="fasting_your_month">Dein Monat</string>
     <string name="fasting_sunnah_virtuous">Sunna &amp; verdienstvolle Tage</string>
@@ -2264,4 +2259,9 @@
     <string name="stats_zakat_none_paid">In diesem Zeitraum nichts als gezahlt markiert</string>
     <string name="more_statistics_subtitle">Gebet, Fasten, Koran und mehr</string>
     <string name="more_pin_statistics">Statistik</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Monat öffnen</string>
+    <string name="tracker_earlier_week">Frühere Woche</string>
+    <string name="tracker_later_week">Spätere Woche</string>
+    <string name="fasting_islamic_calendar_row">Alle besonderen Tage und Ereignisse</string>
 </resources>

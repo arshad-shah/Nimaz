@@ -123,11 +123,6 @@ class PrayerTrackerViewModel @Inject constructor(
                 setPrayerStatus(event.prayerName, event.status)
             }
 
-            is PrayerTrackerEvent.ConfirmUnrecordedAsMissed -> {
-                telemetry.featureUsed(DOMAIN, "confirm_unrecorded_missed")
-                confirmUnrecordedAsMissed(event.from, event.to)
-            }
-
             is PrayerTrackerEvent.MarkQadaCompleted -> {
                 telemetry.featureUsed(DOMAIN, "qada_completed")
                 markQadaCompleted(event.record)
@@ -245,17 +240,6 @@ class PrayerTrackerViewModel @Inject constructor(
         // withdrew leaving no row at all would be indistinguishable from one never touched,
         // which is a distinction sync and the widget both care about.
         updatePrayerStatus(prayerName, status ?: PrayerStatus.NOT_PRAYED, isJamaah = false)
-    }
-
-    private fun confirmUnrecordedAsMissed(from: LocalDate, to: LocalDate) {
-        launchSafely(telemetry, DOMAIN, "confirm_unrecorded_missed") {
-            prayerUseCases.markUnrecordedAsMissed(
-                from.toUtcMidnightMillis(),
-                to.toUtcMidnightMillis(),
-            )
-            // No reload. The qada list, the stats and the selected day are all Room-backed
-            // observers of this table, so the write re-emits to every one of them.
-        }
     }
 
     private fun markQadaCompleted(record: PrayerRecord) {

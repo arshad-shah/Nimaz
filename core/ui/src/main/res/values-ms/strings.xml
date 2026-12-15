@@ -310,10 +310,8 @@
     <string name="widget_hijri_calendar_description">Memaparkan kalendar bulan Hijri penuh dengan peristiwa hari ini</string>
     <string name="prayer_status_not_recorded">Belum direkodkan</string>
     <string name="prayer_recorded_count_format">%1$d daripada %2$d direkodkan</string>
-    <string name="back_to_today">Kembali ke hari ini</string>
     <string name="prayer_not_recorded_note">Waktu solat ini telah berlalu tanpa sebarang rekod. Ia tidak dikira tertinggal sehingga anda menyatakannya.</string>
     <string name="prayer_unrecorded_banner_action">Semak</string>
-    <string name="prayer_month_section">Bulan anda</string>
     <plurals name="prayer_complete_days">
         <item quantity="other">%1$d hari lengkap</item>
     </plurals>
@@ -547,7 +545,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Puasa</string>
-    <string name="fasting_current">SEMASA</string>
     <string name="fasting_ramadan_day">Ramadan - Hari %1$d</string>
     <string name="fasting_fasted">Berpuasa</string>
     <string name="fasting_missed">Terlepas</string>
@@ -755,7 +752,6 @@
     <string name="cd_play">Main</string>
     <string name="cd_notes">Nota</string>
     <string name="cd_next_page">Halaman seterusnya</string>
-    <string name="cd_new_calculation">Pengiraan baharu</string>
     <string name="cd_increase">Tambah</string>
     <string name="cd_history">Sejarah</string>
     <string name="cd_dismiss">Tolak</string>
@@ -995,6 +991,8 @@
     <string name="quran_ayah_topics">Topik</string>
     <string name="quran_continue_next_surah">Teruskan ke surah seterusnya</string>
     <string name="quran_mark_all_read">Tandakan semua ayat dalam surah ini sebagai dibaca</string>
+    <string name="quran_fab_mark_read">Tandakan dibaca</string>
+    <string name="quran_fab_next_surah">Surah seterusnya</string>
     <string name="no_ayahs_found">Tiada ayat ditemui.</string>
     <string name="no_chapters_found">Tiada bab ditemui</string>
     <string name="prayer_fajr">Fajr</string>
@@ -1820,7 +1818,6 @@
     <string name="fasting_makeup_owed">Tertunggak</string>
     <string name="fasting_makeup_settled">Selesai</string>
     <string name="fasting_this_day">Hari ini</string>
-    <string name="fasting_back_to_today">Kembali ke hari ini</string>
     <string name="fasting_seg_fasted">Berpuasa</string>
     <string name="fasting_seg_not_fasting">Tidak berpuasa</string>
     <string name="fasting_seg_exempt">Dikecualikan</string>
@@ -1835,8 +1832,6 @@
     <string name="fasting_why_exempt">Mengapa dikecualikan?</string>
     <string name="fasting_note_title">Nota</string>
     <string name="fasting_note_hint">Apa yang berlaku pada hari ini?</string>
-    <string name="fasting_log_this_fast">Rekod puasa ini</string>
-    <string name="fasting_log_on_the_day">Rekod pada hari itu</string>
     <string name="fasting_coming_up">Akan datang</string>
     <string name="fasting_your_month">Bulan anda</string>
     <string name="fasting_sunnah_virtuous">Sunnah &amp; hari utama</string>
@@ -2219,4 +2214,9 @@
     <string name="stats_zakat_none_paid">Tiada yang ditanda dibayar dalam julat ini</string>
     <string name="more_statistics_subtitle">Solat, puasa, Al-Quran dan lain-lain</string>
     <string name="more_pin_statistics">Statistik</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Buka bulan</string>
+    <string name="tracker_earlier_week">Minggu sebelumnya</string>
+    <string name="tracker_later_week">Minggu berikutnya</string>
+    <string name="fasting_islamic_calendar_row">Semua hari kelebihan dan peristiwa</string>
 </resources>

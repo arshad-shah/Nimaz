@@ -319,10 +319,8 @@
     <string name="widget_hijri_calendar_description">Bugünün etkinlikleriyle birlikte Hicri ay takvimini gösterir</string>
     <string name="prayer_status_not_recorded">Kaydedilmedi</string>
     <string name="prayer_recorded_count_format">%2$d namazdan %1$d kaydedildi</string>
-    <string name="back_to_today">Bugüne dön</string>
     <string name="prayer_not_recorded_note">Bu namazın vakti hiçbir kayıt yapılmadan geçti. Siz belirtene kadar kaçırılmış sayılmaz.</string>
     <string name="prayer_unrecorded_banner_action">İncele</string>
-    <string name="prayer_month_section">Ayınız</string>
     <plurals name="prayer_complete_days">
         <item quantity="one">%1$d tam gün</item>
         <item quantity="other">%1$d tam gün</item>
@@ -564,7 +562,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Oruç</string>
-    <string name="fasting_current">MEVCUT</string>
     <string name="fasting_ramadan_day">Ramazan - %1$d. Gün</string>
     <string name="fasting_fasted">Tutuldu</string>
     <string name="fasting_missed">Kaçırıldı</string>
@@ -776,7 +773,6 @@
     <string name="cd_play">Oynat</string>
     <string name="cd_notes">Notlar</string>
     <string name="cd_next_page">Sonraki sayfa</string>
-    <string name="cd_new_calculation">Yeni hesaplama</string>
     <string name="cd_increase">Artır</string>
     <string name="cd_history">Geçmiş</string>
     <string name="cd_dismiss">Kapat</string>
@@ -1017,6 +1013,8 @@
     <string name="quran_ayah_topics">Konular</string>
     <string name="quran_continue_next_surah">Sonraki sureye geç</string>
     <string name="quran_mark_all_read">Bu suredeki tüm ayetleri okundu olarak işaretle</string>
+    <string name="quran_fab_mark_read">Okundu işaretle</string>
+    <string name="quran_fab_next_surah">Sonraki sure</string>
     <string name="no_ayahs_found">Ayet bulunamadı.</string>
     <string name="no_chapters_found">Bölüm bulunamadı</string>
     <string name="prayer_fajr">Sabah</string>
@@ -1859,7 +1857,6 @@
     <string name="fasting_makeup_owed">Borç</string>
     <string name="fasting_makeup_settled">Tamamlandı</string>
     <string name="fasting_this_day">Bu gün</string>
-    <string name="fasting_back_to_today">Bugüne dön</string>
     <string name="fasting_seg_fasted">Oruç tutuldu</string>
     <string name="fasting_seg_not_fasting">Oruç yok</string>
     <string name="fasting_seg_exempt">Muaf</string>
@@ -1874,8 +1871,6 @@
     <string name="fasting_why_exempt">Neden muaf?</string>
     <string name="fasting_note_title">Not</string>
     <string name="fasting_note_hint">Bu gün ne oldu?</string>
-    <string name="fasting_log_this_fast">Bu orucu kaydet</string>
-    <string name="fasting_log_on_the_day">O gün kaydedin</string>
     <string name="fasting_coming_up">Yaklaşanlar</string>
     <string name="fasting_your_month">Ayınız</string>
     <string name="fasting_sunnah_virtuous">Sünnet ve faziletli günler</string>
@@ -2270,4 +2265,9 @@
     <string name="stats_zakat_none_paid">Bu aralıkta ödendi olarak işaretlenen yok</string>
     <string name="more_statistics_subtitle">Namaz, oruç, Kur\'an ve dahası</string>
     <string name="more_pin_statistics">İstatistikler</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Ayı aç</string>
+    <string name="tracker_earlier_week">Önceki hafta</string>
+    <string name="tracker_later_week">Sonraki hafta</string>
+    <string name="fasting_islamic_calendar_row">Tüm faziletli günler ve olaylar</string>
 </resources>

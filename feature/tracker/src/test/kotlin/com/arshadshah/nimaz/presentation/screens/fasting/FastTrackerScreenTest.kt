@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.isSelectable
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.core.common.formatWeekdayDayMonth
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
@@ -52,7 +54,7 @@ import java.time.LocalDate
  * Five sections and two sheets, none of which had ever been composed. Three things here are
  * decided in this file and nowhere else, and each fails silently:
  *
- *  - **Which Ramadan card shows.** The banner runs during Ramadan and the countdown only within
+ *  - **Which Ramadan card shows.** The progress card runs during Ramadan and the countdown only within
  *    thirty days of it. Both at once, or neither, is the failure — and it is a `when` over
  *    ViewModel state that no ViewModel test can see the effect of.
  *  - **Month paging arithmetic.** January's previous month is December *of the year before*, and
@@ -114,7 +116,11 @@ class FastTrackerScreenTest {
         every { this@mockk.makeupState } returns this@FastTrackerScreenTest.makeupState
         every { this@mockk.ramadanState } returns this@FastTrackerScreenTest.ramadanState
         every { this@mockk.calendarState } returns this@FastTrackerScreenTest.calendarState
-        every { onEvent(any()) } answers { events += firstArg<FastingEvent>() }
+        // ShowDays is the week strip reporting the page it settled on, raised on every
+        // composition; the tests here are about what a *tap* raises.
+        every { onEvent(any()) } answers {
+            firstArg<FastingEvent>().let { if (it !is FastingEvent.ShowDays) events += it }
+        }
     }
 
     private fun setContent() {
@@ -122,6 +128,7 @@ class FastTrackerScreenTest {
             FastTrackerScreen(
                 onNavigateBack = { navigations += "back" },
                 onNavigateToMakeup = { navigations += "makeup" },
+                onNavigateToIslamicCalendar = { navigations += "calendar" },
                 viewModel = viewModel,
             )
         }
@@ -129,6 +136,15 @@ class FastTrackerScreenTest {
 
     private fun string(@StringRes res: Int, vararg args: Any): String =
         context.getString(res, *args)
+
+    /** The Ramadan progress card's title, "Ramadan 1448". */
+    private fun ramadanCardTitle() =
+        string(R.string.ramadan_year_format, HijriDateCalculator.toHijri(today).year)
+
+    private fun openMonth() {
+        composeRule.onNodeWithContentDescription(string(R.string.tracker_open_month)).performClick()
+        composeRule.waitForIdle()
+    }
 
     /**
      * The day card's third segment.
@@ -149,7 +165,7 @@ class FastTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_current)).assertDoesNotExist()
+        composeRule.onNodeWithText(ramadanCardTitle()).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fasting_ramadan_starts_in)).assertDoesNotExist()
     }
 
@@ -164,27 +180,27 @@ class FastTrackerScreenTest {
 
         composeRule.onNodeWithText(string(R.string.fasting_ramadan_starts_in)).assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_days)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_current)).assertDoesNotExist()
+        composeRule.onNodeWithText(ramadanCardTitle()).assertDoesNotExist()
     }
 
     @Test
-    fun `during Ramadan the banner takes over from the countdown`() {
+    fun `during Ramadan the progress card takes over from the countdown`() {
         ramadanState.value = ramadanState.value.copy(
             isRamadan = true,
             currentDay = 9,
             fastedDays = 7,
             missedDays = 1,
             remainingDays = 21,
-            // Still inside the window numerically — the banner must win anyway, or the screen
+            // Still inside the window numerically — the progress card must win anyway, or the screen
             // shows a countdown to a Ramadan that has already begun.
             daysUntilRamadan = 0,
             ramadanStartsOn = today,
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_current)).assertExists()
-        // Once. The day card used to badge it as well, saying the same thing twice a screen apart
-        // — and the badge took the slot "Back to today" needs.
+        composeRule.onNodeWithText(ramadanCardTitle()).assertExists()
+        // Once, in the week strip's header. The day card used to badge it as well, and the banner
+        // led with it too: the same fact three times on one screen.
         composeRule.onAllNodesWithText(string(R.string.fasting_ramadan_day, 9)).assertCountEquals(1)
         composeRule.onNodeWithText("7/29").assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_ramadan_starts_in)).assertDoesNotExist()
@@ -215,7 +231,7 @@ class FastTrackerScreenTest {
     }
 
     @Test
-    fun `during Ramadan a day other than today still offers the way back`() {
+    fun `a day other than today offers the way back, in Ramadan as out of it`() {
         ramadanState.value = ramadanState.value.copy(isRamadan = true, currentDay = 9)
         trackerState.value = trackerState.value.copy(
             selectedDate = today.minusDays(5),
@@ -223,7 +239,9 @@ class FastTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.fasting_back_to_today)).performClick()
+        composeRule.onAllNodesWithText(string(R.string.today))
+            .filterToOne(hasClickAction())
+            .performClick()
 
         assertThat(events).containsExactly(FastingEvent.SelectDate(today))
     }
@@ -254,6 +272,7 @@ class FastTrackerScreenTest {
             ),
         )
         setContent()
+        openMonth()
 
         // In the calendar's own header, under the month name — not a second "Your month" heading
         // stacked above it.
@@ -263,42 +282,46 @@ class FastTrackerScreenTest {
 
     @Test
     fun `paging back from January lands in the December before it`() {
-        calendarState.value = calendarState.value.copy(selectedMonth = 1, selectedYear = 2026)
+        calendarState.value = calendarState.value.copy(selectedMonth = 1, selectedYear = 2020)
         setContent()
+        openMonth()
 
         composeRule.onNodeWithContentDescription(string(R.string.cd_previous_month)).performClick()
 
-        // The year rolls with the month. Keeping 2026 would load a month of records a year away
+        // The year rolls with the month. Keeping 2020 would load a month of records a year away
         // and present it as an empty January.
-        assertThat(events).contains(FastingEvent.SelectMonth(12, 2025))
+        assertThat(events).contains(FastingEvent.SelectMonth(12, 2019))
     }
 
     @Test
     fun `paging forward from December lands in the January after it`() {
-        calendarState.value = calendarState.value.copy(selectedMonth = 12, selectedYear = 2026)
+        // In the past: the sheet does not page beyond today's month.
+        calendarState.value = calendarState.value.copy(selectedMonth = 12, selectedYear = 2020)
         setContent()
+        openMonth()
 
         composeRule.onNodeWithContentDescription(string(R.string.cd_next_month)).performClick()
 
-        assertThat(events).contains(FastingEvent.SelectMonth(1, 2027))
+        assertThat(events).contains(FastingEvent.SelectMonth(1, 2021))
     }
 
     @Test
     fun `paging within a year leaves the year alone`() {
-        calendarState.value = calendarState.value.copy(selectedMonth = 6, selectedYear = 2026)
+        calendarState.value = calendarState.value.copy(selectedMonth = 6, selectedYear = 2020)
         setContent()
+        openMonth()
 
         composeRule.onNodeWithContentDescription(string(R.string.cd_previous_month)).performClick()
         composeRule.onNodeWithContentDescription(string(R.string.cd_next_month)).performClick()
 
         assertThat(events).containsExactly(
-            FastingEvent.SelectMonth(5, 2026),
-            FastingEvent.SelectMonth(7, 2026),
+            FastingEvent.SelectMonth(5, 2020),
+            FastingEvent.SelectMonth(7, 2020),
         ).inOrder()
     }
 
     @Test
-    fun `the coming-up row lists the weekly sunnah days and Ayyam al-Beed`() {
+    fun `the coming-up list names the weekly sunnah days and Ayyam al-Beed`() {
         setContent()
 
         composeRule.onNodeWithText(string(R.string.fasting_coming_up)).assertExists()
@@ -318,54 +341,55 @@ class FastTrackerScreenTest {
     }
 
     @Test
-    fun `tapping today's coming-up card selects it and logs it`() {
+    fun `tapping today's coming-up row selects the day, and logs nothing`() {
         onAThursday()
         setContent()
 
         composeRule.onNodeWithText(string(R.string.fasting_thursday)).performClick()
 
-        // Two events, in this order: the tap is "log *that* day", so selecting it first is what
-        // stops the status landing on whichever day was already selected.
-        assertThat(events).containsExactly(
-            FastingEvent.SelectDate(THURSDAY),
-            FastingEvent.SetFastStatus(THURSDAY, FastStatus.FASTED),
-        ).inOrder()
+        // The day card is where a fast is logged; the list is a reminder that leads to it. Its
+        // old card logged from the tap as well -- a second control for the same fact.
+        assertThat(events).containsExactly(FastingEvent.SelectDate(THURSDAY))
     }
 
     @Test
-    fun `a future coming-up card logs nothing`() {
+    fun `a future coming-up row does nothing`() {
         onAThursday()
         setContent()
 
-        // Next Monday has not happened. The old card logged it as fasted from one tap, with no
-        // undo on the card.
+        // Next Monday has not happened, so its row is a reminder with nothing to tap.
         composeRule.onNodeWithText(string(R.string.fasting_monday)).performClick()
 
         assertThat(events).isEmpty()
-        assertThat(
-            composeRule.onAllNodesWithText(string(R.string.fasting_log_on_the_day))
-                .fetchSemanticsNodes()
-        ).isNotEmpty()
     }
 
     @Test
-    fun `tapping a logged coming-up card takes the log back off`() {
+    fun `a logged coming-up row says so`() {
         onAThursday(record = record(THURSDAY, FastStatus.FASTED))
         setContent()
 
         composeRule.onNodeWithText(string(R.string.fasting_logged)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_thursday)).performClick()
-
-        // The same status again, which the ViewModel reads as "clear" — a toggle, so a second
-        // tap is an undo rather than a second log (the ViewModel test pins the clearing).
-        assertThat(events).containsExactly(
-            FastingEvent.SelectDate(THURSDAY),
-            FastingEvent.SetFastStatus(THURSDAY, FastStatus.FASTED),
-        ).inOrder()
     }
 
     @Test
-    fun `today's card reads logged from the day's own record, whatever month the calendar shows`() {
+    fun `the coming-up list ends with the Islamic calendar`() {
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.fasting_islamic_calendar_row)).performClick()
+
+        assertThat(navigations).containsExactly("calendar")
+    }
+
+    @Test
+    fun `the Ramadan day number is in the week strip's header`() {
+        ramadanState.value = ramadanState.value.copy(isRamadan = true, currentDay = 9)
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.fasting_ramadan_day, 9)).assertExists()
+    }
+
+    @Test
+    fun `today's row reads logged from the day's own record, whatever month the calendar shows`() {
         onAThursday(record = record(THURSDAY, FastStatus.FASTED))
         // Paged away: the calendar's records hold nothing for this week.
         calendarState.value = calendarState.value.copy(selectedMonth = 1, selectedYear = 2020)

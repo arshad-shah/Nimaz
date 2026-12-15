@@ -30,7 +30,7 @@ data class FastingTrackerUiState(
      */
     val selectedRecord: FastRecord? = null,
     /**
-     * Records for the seven days the rail shows around [selectedDate] (`dayRailWindow`).
+     * Records for the seven days the week strip shows (its settled page, `FastingEvent.ShowDays`).
      *
      * Not derivable from `FastingCalendarUiState.records`: that query covers one calendar month,
      * and a window straddling a month boundary is half missing from it.
