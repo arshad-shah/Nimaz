@@ -326,6 +326,7 @@ private fun QadaLink(owed: Int, onNavigate: (Route) -> Unit) {
         onClick = { onNavigate(Route.QadaPrayers) },
         variant = NimazButtonVariant.TEXT,
         size = NimazButtonSize.SMALL,
+        inline = true,
     )
 }
 
@@ -337,6 +338,7 @@ private fun MakeupLink(owed: Int, onNavigate: (Route) -> Unit) {
         onClick = { onNavigate(Route.MakeupFasts) },
         variant = NimazButtonVariant.TEXT,
         size = NimazButtonSize.SMALL,
+        inline = true,
     )
 }
 

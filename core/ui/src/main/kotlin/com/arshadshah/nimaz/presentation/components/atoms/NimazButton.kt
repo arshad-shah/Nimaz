@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -126,6 +128,11 @@ enum class NimazButtonType { STANDARD, PILL }
  * @param leadingIcon optional icon shown before the label.
  * @param loading shows a spinner next to the label; implies [enabled] = false.
  * @param fullWidth stretches to the available width.
+ * @param inline a [NimazButtonVariant.TEXT] link that sits in a run of text — a "Still to make up: 5"
+ *   row in a card — rather than in a button row. Its label lines up with the text above it: no
+ *   horizontal content padding, where a plain TEXT button indents its label by
+ *   [NimazButtonSize.horizontalPadding]. It is always 48dp tall, so dropping the padding never
+ *   shrinks the touch target. Only TEXT has no container to pad, so any other variant throws.
  */
 @Suppress("DEPRECATION")
 @Composable
@@ -141,16 +148,18 @@ fun NimazButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     fullWidth: Boolean = false,
+    inline: Boolean = false,
 ) {
+    require(!inline || variant == NimazButtonVariant.TEXT) { "inline is for TEXT buttons only, not $variant" }
     val shape = RoundedCornerShape(size.corner)
-    val contentPadding = PaddingValues(horizontal = size.horizontalPadding, vertical = 0.dp)
+    val contentPadding = PaddingValues(horizontal = if (inline) 0.dp else size.horizontalPadding, vertical = 0.dp)
     val sizedModifier = modifier
         .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-        .height(size.height)
+        .height(if (inline) InlineTouchTarget else size.height)
     val isEnabled = enabled && !loading
 
     val content: @Composable RowScope.() -> Unit = {
-        ButtonContent(text = text, size = size, loading = loading, leadingIcon = leadingIcon)
+        ButtonContent(text = text, size = size, loading = loading, leadingIcon = leadingIcon, inline = inline)
     }
 
     // Normalise deprecated aliases to their replacements.
@@ -225,12 +234,16 @@ fun NimazButton(
     }
 }
 
+/** An [inline][NimazButton] link's height: the 48dp minimum touch target, whatever its [NimazButtonSize]. */
+private val InlineTouchTarget = 48.dp
+
 @Composable
 private fun RowScope.ButtonContent(
     text: String,
     size: NimazButtonSize,
     loading: Boolean,
     leadingIcon: ImageVector?,
+    inline: Boolean,
 ) {
     if (loading) {
         CircularProgressIndicator(
@@ -245,7 +258,17 @@ private fun RowScope.ButtonContent(
             Spacer(Modifier.width(size.gap))
         }
     }
-    Text(text = text, style = textStyleFor(size), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+        text = text,
+        style = textStyleFor(size),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        // Material centres content narrower than the button's 58dp minimum width, and the 48dp
+        // touch target centres a button narrower than itself — either would indent a short inline
+        // link after all. A start-aligned label at least that wide meets both, so nothing centres.
+        textAlign = if (inline) TextAlign.Start else null,
+        modifier = if (inline) Modifier.widthIn(min = ButtonDefaults.MinWidth) else Modifier,
+    )
 }
 
 @Composable

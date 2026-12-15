@@ -1352,8 +1352,10 @@ choosing fidya in the sheet raising `PayFidya` rather than `UpdateMakeupFast`, b
 a payment as a completed fast loses the money and the debt at once.
 `FastingRamadanTest` (6) reaches the arm of `loadRamadan` that runs one month a year, and pins the
 distinction the redesign is built on: **missed** means recorded as not fasted, **unlogged** means
-nobody has said. `FastingStatsAndDebtTest` (12) pins the three statistics windows and that a
-missed Ramadan day creates exactly **one** make-up fast however many times its status is changed.
+nobody has said. `FastingStatsAndDebtTest` (8) pins that a missed Ramadan day creates exactly
+**one** make-up fast however many times its status is changed. Its three statistics windows went
+with `FastingViewModel.statsState`, which no screen read once `FastingStatsScreen` was retired —
+the Statistics page (`StatisticsViewModelTest`) owns fasting's figures now.
 
 #### The tasbih
 

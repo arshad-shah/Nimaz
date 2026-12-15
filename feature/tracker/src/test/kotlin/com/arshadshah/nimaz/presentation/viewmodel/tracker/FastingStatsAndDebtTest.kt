@@ -6,7 +6,6 @@ import com.arshadshah.nimaz.domain.model.ExemptionReason
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.model.MakeupFast
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
 import com.arshadshah.nimaz.domain.repository.FakeZakatSettings
@@ -38,7 +37,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * Statistics windows, and the debt a missed Ramadan fast creates.
+ * The debt a missed Ramadan fast creates. (The statistics windows this file was named for went
+ * with `FastingViewModel.statsState`; the Statistics page owns those now.)
  *
  * Two things here write to the user's record in ways they cannot undo from the screen that
  * caused them:
@@ -50,10 +50,6 @@ import java.time.LocalDate
  *  - **An exemption's reason survives only while the day stays exempt.** Switching a day from
  *    exempt to not-fasted must drop "Travel" with it; carrying it forward would attach a reason
  *    to a claim the user never made, and the reason is what the make-up fast is filed under.
- *
- * The statistics windows are the third: three periods, three spans, and the only thing
- * distinguishing them is the pair of epochs the query is handed. A `when` arm that returned the
- * wrong span would show one period's numbers under another's label.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FastingStatsAndDebtTest {
@@ -95,13 +91,6 @@ class FastingStatsAndDebtTest {
         every { repository.getFastRecordsInRange(any(), any()) } returns flowOf(emptyList())
         every { repository.getPendingMakeupFasts() } returns flowOf(emptyList())
         every { repository.getAllMakeupFasts() } returns flowOf(emptyList())
-        coEvery { repository.getFastingStats(any(), any()) } returns FastingStats(
-            totalFasted = 0, ramadanFasted = 0, voluntaryFasted = 0,
-            pendingMakeupCount = 0, totalFidyaPaid = 0.0,
-            currentStreak = 0, startDate = 0, endDate = 0,
-        )
-        coEvery { repository.getRamadanFastedCount() } returns 0
-        coEvery { repository.getVoluntaryFastCount() } returns 0
         coEvery { repository.getTotalFidyaPaid() } returns 0.0
         coEvery { repository.getMakeupFastCountForDate(any()) } returns 0
     }
@@ -122,73 +111,6 @@ class FastingStatsAndDebtTest {
             FakeZakatSettings(),
             RecordingTelemetry(),
         )
-    }
-
-    /**
-     * The (start, end) epoch pair the stats query was last handed.
-     *
-     * A `mutableList` rather than a `slot`, because the query runs on init as well as on every
-     * period change — mockk refuses to capture into a slot across more than one verified call.
-     */
-    private fun capturedStatsWindow(): Pair<Long, Long> {
-        val starts = mutableListOf<Long>()
-        val ends = mutableListOf<Long>()
-        coVerify { repository.getFastingStats(capture(starts), capture(ends)) }
-        return starts.last() to ends.last()
-    }
-
-    @Test
-    fun `this month asks for the month so far`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.THIS_MONTH))
-        advanceUntilIdle()
-
-        assertThat(vm.statsState.value.period).isEqualTo(FastingStatsPeriod.THIS_MONTH)
-        assertThat(capturedStatsWindow().first)
-            .isEqualTo(today.withDayOfMonth(1).toUtcMidnightMillis())
-    }
-
-    @Test
-    fun `this year asks from the first of January`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.THIS_YEAR))
-        advanceUntilIdle()
-
-        assertThat(capturedStatsWindow().first)
-            .isEqualTo(today.withDayOfYear(1).toUtcMidnightMillis())
-    }
-
-    @Test
-    fun `all time reaches back a decade`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.ALL_TIME))
-        advanceUntilIdle()
-
-        val (start, end) = capturedStatsWindow()
-        assertThat(start).isEqualTo(today.minusYears(10).toUtcMidnightMillis())
-        // The end is exclusive — tomorrow's midnight — so today's own fast is inside every
-        // window rather than falling off the end of all of them.
-        assertThat(end).isEqualTo(today.plusDays(1).toUtcMidnightMillis())
-    }
-
-    @Test
-    fun `reloading statistics keeps the period the user chose`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.onEvent(FastingEvent.SetStatsPeriod(FastingStatsPeriod.THIS_MONTH))
-        advanceUntilIdle()
-
-        vm.onEvent(FastingEvent.LoadStats)
-        advanceUntilIdle()
-
-        assertThat(vm.statsState.value.period).isEqualTo(FastingStatsPeriod.THIS_MONTH)
-        assertThat(vm.statsState.value.isLoading).isFalse()
     }
 
     @Test

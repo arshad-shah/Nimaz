@@ -77,7 +77,6 @@ import com.arshadshah.nimaz.domain.usecase.GetDuasByCategoryUseCase
 import com.arshadshah.nimaz.domain.usecase.GetDuasByOccasionUseCase
 import com.arshadshah.nimaz.domain.usecase.GetFastRecordForDateUseCase
 import com.arshadshah.nimaz.domain.usecase.GetFastRecordsInRangeUseCase
-import com.arshadshah.nimaz.domain.usecase.GetFastingStatsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetFavoriteAsmaUlHusnaUseCase
 import com.arshadshah.nimaz.domain.usecase.GetFavoriteAsmaUnNabiUseCase
 import com.arshadshah.nimaz.domain.usecase.GetFavoriteDuasUseCase
@@ -117,7 +116,6 @@ import com.arshadshah.nimaz.domain.usecase.GetQaidaLettersUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQuranBookmarksUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQuranFavoriteAyahIdsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetQuranFavoritesUseCase
-import com.arshadshah.nimaz.domain.usecase.GetRamadanFastedCountUseCase
 import com.arshadshah.nimaz.domain.usecase.GetReadingProgressUseCase
 import com.arshadshah.nimaz.domain.usecase.GetRecentLocationsUseCase
 import com.arshadshah.nimaz.domain.usecase.GetSajdaAyahsUseCase
@@ -145,7 +143,6 @@ import com.arshadshah.nimaz.domain.usecase.GetTotalCountInRangeUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTotalFidyaPaidUseCase
 import com.arshadshah.nimaz.domain.usecase.GetTotalPaidUseCase
 import com.arshadshah.nimaz.domain.usecase.GetVerseOfTheDayUseCase
-import com.arshadshah.nimaz.domain.usecase.GetVoluntaryFastCountUseCase
 import com.arshadshah.nimaz.domain.usecase.HadithUseCases
 import com.arshadshah.nimaz.domain.usecase.HasThematicContentUseCase
 import com.arshadshah.nimaz.domain.usecase.HelpUseCases
@@ -498,9 +495,6 @@ object UseCaseModule {
             updateFastRecord = UpdateFastRecordUseCase(repository),
             updateFastStatus = UpdateFastStatusUseCase(repository),
             deleteFastRecordByDate = DeleteFastRecordByDateUseCase(repository),
-            getRamadanFastedCount = GetRamadanFastedCountUseCase(repository),
-            getVoluntaryFastCount = GetVoluntaryFastCountUseCase(repository),
-            getFastingStats = GetFastingStatsUseCase(repository),
             getAllMakeupFasts = GetAllMakeupFastsUseCase(repository),
             getPendingMakeupFasts = GetPendingMakeupFastsUseCase(repository),
             getMakeupFastCountForDate = GetMakeupFastCountForDateUseCase(repository),

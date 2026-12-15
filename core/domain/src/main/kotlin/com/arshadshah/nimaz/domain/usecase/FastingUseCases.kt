@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.domain.usecase
 
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.model.MakeupFast
 import com.arshadshah.nimaz.domain.repository.FastingRepository
 import kotlinx.coroutines.flow.Flow
@@ -15,9 +14,6 @@ data class FastingUseCases(
     val updateFastRecord: UpdateFastRecordUseCase,
     val updateFastStatus: UpdateFastStatusUseCase,
     val deleteFastRecordByDate: DeleteFastRecordByDateUseCase,
-    val getRamadanFastedCount: GetRamadanFastedCountUseCase,
-    val getVoluntaryFastCount: GetVoluntaryFastCountUseCase,
-    val getFastingStats: GetFastingStatsUseCase,
     val getAllMakeupFasts: GetAllMakeupFastsUseCase,
     val getPendingMakeupFasts: GetPendingMakeupFastsUseCase,
     val getMakeupFastCountForDate: GetMakeupFastCountForDateUseCase,
@@ -53,19 +49,6 @@ class UpdateFastStatusUseCase @Inject constructor(private val repository: Fastin
 
 class DeleteFastRecordByDateUseCase @Inject constructor(private val repository: FastingRepository) {
     suspend operator fun invoke(date: Long) = repository.deleteFastRecordByDate(date)
-}
-
-class GetRamadanFastedCountUseCase @Inject constructor(private val repository: FastingRepository) {
-    suspend operator fun invoke(): Int = repository.getRamadanFastedCount()
-}
-
-class GetVoluntaryFastCountUseCase @Inject constructor(private val repository: FastingRepository) {
-    suspend operator fun invoke(): Int = repository.getVoluntaryFastCount()
-}
-
-class GetFastingStatsUseCase @Inject constructor(private val repository: FastingRepository) {
-    suspend operator fun invoke(startDate: Long, endDate: Long): FastingStats =
-        repository.getFastingStats(startDate, endDate)
 }
 
 class GetAllMakeupFastsUseCase @Inject constructor(private val repository: FastingRepository) {

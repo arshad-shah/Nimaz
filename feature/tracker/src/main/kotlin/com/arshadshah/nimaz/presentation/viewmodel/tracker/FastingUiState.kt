@@ -3,7 +3,6 @@ package com.arshadshah.nimaz.presentation.viewmodel.tracker
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.model.MakeupFast
 import com.arshadshah.nimaz.domain.model.ZakatDefaults
 import java.time.LocalDate
@@ -126,14 +125,6 @@ data class MakeupFastsUiState(
      * reading "€24.00" and reading "$24.00" against the same number.
      */
     val currency: String = ZakatDefaults.CURRENCY,
-    val isLoading: Boolean = true
-)
-
-data class FastingStatsUiState(
-    val stats: FastingStats? = null,
-    val ramadanFastedCount: Int = 0,
-    val voluntaryFastCount: Int = 0,
-    val period: FastingStatsPeriod = FastingStatsPeriod.THIS_YEAR,
     val isLoading: Boolean = true
 )
 

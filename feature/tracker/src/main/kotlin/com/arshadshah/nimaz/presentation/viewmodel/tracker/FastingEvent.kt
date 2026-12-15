@@ -16,11 +16,9 @@ sealed interface FastingEvent {
     data class ShowDays(val days: List<LocalDate>) : FastingEvent
     data class CompleteMakeupFast(val makeupFastId: Long) : FastingEvent
     data class PayFidya(val makeupFastId: Long, val amount: Double) : FastingEvent
-    data class SetStatsPeriod(val period: FastingStatsPeriod) : FastingEvent
     data object LoadToday : FastingEvent
     data object LoadRamadan : FastingEvent
     data object LoadMakeupFasts : FastingEvent
-    data object LoadStats : FastingEvent
     data class UpdateMakeupFast(val makeupFast: MakeupFast) : FastingEvent
 
     /**

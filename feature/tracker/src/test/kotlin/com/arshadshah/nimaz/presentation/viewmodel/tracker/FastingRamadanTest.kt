@@ -6,7 +6,6 @@ import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.FastRecord
 import com.arshadshah.nimaz.domain.model.FastStatus
 import com.arshadshah.nimaz.domain.model.FastType
-import com.arshadshah.nimaz.domain.model.FastingStats
 import com.arshadshah.nimaz.domain.repository.FakeHijriSettings
 import com.arshadshah.nimaz.domain.repository.FakeZakatSettings
 import com.arshadshah.nimaz.domain.repository.FastingRepository
@@ -90,13 +89,6 @@ class FastingRamadanTest {
         every { repository.getFastRecordsInRange(any(), any()) } returns flowOf(emptyList())
         every { repository.getPendingMakeupFasts() } returns flowOf(emptyList())
         every { repository.getAllMakeupFasts() } returns flowOf(emptyList())
-        coEvery { repository.getFastingStats(any(), any()) } returns FastingStats(
-            totalFasted = 0, ramadanFasted = 0, voluntaryFasted = 0,
-            pendingMakeupCount = 0, totalFidyaPaid = 0.0,
-            currentStreak = 0, startDate = 0, endDate = 0,
-        )
-        coEvery { repository.getRamadanFastedCount() } returns 0
-        coEvery { repository.getVoluntaryFastCount() } returns 0
         coEvery { repository.getTotalFidyaPaid() } returns 0.0
     }
 
