@@ -1,6 +1,8 @@
 name: Worker CI & Deploy
 
-# Validates the Cloudflare Worker on PRs and deploys it on push to dev.
+# Validates the Cloudflare Worker on PRs and deploys it on push to dev — to
+# production (ai.arshadshah.com) and to the staging Worker the live smoke test
+# runs against (`--env staging`, no Play Integrity credentials; #816).
 # Scoped to worker/** so it never runs for Android-only changes and never
 # interferes with the Android PR Checks / Deploy lanes.
 on:
@@ -78,9 +80,51 @@ jobs:
         env:
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
 
+  deploy-staging:
+    name: Deploy staging Worker
+    needs: test
+    # Same trigger as production. Staging (`wrangler deploy --env staging`,
+    # Worker `nimaz-ai-staging`) exists only for the live smoke test below
+    # (#816): it has NO GOOGLE_SERVICE_ACCOUNT_JSON, so Play Integrity is
+    # "unavailable" there and an empty token fails open. Never give it one.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      url: ${{ steps.deploy.outputs.deployment-url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy staging with Wrangler
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          # `env.staging` in wrangler.jsonc: no custom domain, served on
+          # workers.dev. Only the gateway token is pushed — deliberately no
+          # Play Integrity credential.
+          command: deploy --env staging
+          environment: staging
+          secrets: |
+            CLOUDFLARE_AI_TOKEN
+        env:
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+
   smoke-test:
     name: Live smoke test (search-assist)
-    needs: deploy
+    needs: [deploy, deploy-staging]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,12 +133,24 @@ jobs:
     defaults:
       run:
         working-directory: ${{ github.workspace }}
+    env:
+      # The staging Worker's workers.dev URL. The `WORKER_STAGING_URL` repo
+      # variable wins when set; otherwise wrangler-action's deployment-url.
+      STAGING_URL: ${{ vars.WORKER_STAGING_URL || needs.deploy-staging.outputs.url }}
     steps:
-      - name: Health check
+      - name: Health check (production + staging)
         run: |
-          sleep 10   # let the deploy propagate
+          set -euo pipefail
+          if [ -z "$STAGING_URL" ]; then
+            echo "::error::no staging URL — set the WORKER_STAGING_URL repository variable (see docs/ai-ask-with-proof.md)"
+            exit 1
+          fi
+          STAGING_URL="${STAGING_URL%/}"
+          sleep 10   # let the deploys propagate
           curl -fsS https://ai.arshadshah.com/v1/health | tee health.json
           grep -q '"search-assist"' health.json
+          curl -fsS "$STAGING_URL/v1/health" | tee health-staging.json
+          grep -q '"search-assist"' health-staging.json
 
       # Sends the same question twice through the real AI-binding → gateway →
       # Anthropic (Unified Billing) path and verifies the two Anthropic-native
@@ -108,20 +164,31 @@ jobs:
       #     schema is well below that, so cache_read_input_tokens is expected
       #     to stay 0 until the prompt grows past the minimum.
       # The Worker keeps no rate-limit counters — throttling is the AI
-      # Gateway's Rate Limiting rule, sized well above 2 calls/run. An empty
-      # integrityToken passes (verification "unavailable" fails open).
+      # Gateway's Rate Limiting rule, sized well above 2 calls/run.
+      # This runs against the STAGING Worker (#816). Production has Play
+      # Integrity credentials, so an empty integrityToken is "failed" there
+      # and is rejected with ATTESTATION_FAILED/403 — correct, and the reason
+      # the test cannot target it. Staging has no credentials, so the same
+      # empty token is "unavailable" and fails open. Staging runs the same
+      # code against the same `nimaz` gateway, so this still proves forced tool
+      # use survives the real gateway → Anthropic path.
       # Costs ~2 * $0.002 in AI credits.
       - name: Invoke search-assist twice
         run: |
           set -euo pipefail
+          STAGING_URL="${STAGING_URL%/}"
           body='{"capability":"search-assist","integrityToken":"","deviceId":"ci-smoke-${{ github.run_id }}","input":{"question":"What does the Quran say about patience?"}}'
           for i in 1 2; do
             echo "=== call $i ==="
             code=$(curl -sS -D "headers$i.txt" -o "resp$i.json" -w '%{http_code}' \
               -H 'content-type: application/json' \
-              -d "$body" https://ai.arshadshah.com/v1/invoke)
+              -d "$body" "$STAGING_URL/v1/invoke")
             echo "HTTP $code"
             jq . "resp$i.json" || cat "resp$i.json"
+            if [ "$code" = "403" ] && grep -q ATTESTATION_FAILED "resp$i.json"; then
+              echo "::error::staging rejected the empty integrityToken — nimaz-ai-staging has GOOGLE_SERVICE_ACCOUNT_JSON set. Remove it: npx wrangler secret delete GOOGLE_SERVICE_ACCOUNT_JSON --env staging"
+              exit 1
+            fi
             if [ "$code" != "200" ]; then
               echo "::error::invoke $i returned HTTP $code — see the error envelope above for the gateway's reason"
               exit 1
@@ -140,4 +207,4 @@ jobs:
           else
             echo "::notice::no cache read on 2nd call — expected: prompt is below Haiku 4.5's 4096-token cacheable minimum"
           fi
-          echo "Smoke test passed: forced tool use + native response survived the AI binding."
+          echo "Smoke test passed (staging): forced tool use + native response survived the AI Gateway."

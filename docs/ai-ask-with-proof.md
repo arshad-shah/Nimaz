@@ -530,14 +530,16 @@ committed to the repo.
    request rate limit — this replaced the Worker's KV per-device/global daily
    caps as the only throttle. The Worker passes the gateway's 429 through to
    the app as `RATE_LIMITED`.
-5. **Spend limit (recommended):** on the `nimaz` gateway settings, set a
+5. **Spend limit (required — it also caps the unverified staging Worker, §1a):** on the `nimaz` gateway settings, set a
    monthly USD Spend Limit — this replaced the Worker's old KV
    `MONTHLY_BUDGET_USD` tally as the hard cost backstop.
 6. **ZDR (recommended):** enable the gateway's Zero-Data-Retention setting so
    Unified-Billing requests route through ZDR provider endpoints — it matches
    the app's "only the question is sent" promise. (Separate from the
    gateway's own logging toggle, which you can also turn off.)
-7. Deploy: push to `dev` (CI) or `npx wrangler deploy`. The Worker is served at
+7. Deploy: push to `dev` (CI) or `npx wrangler deploy --env=""` (the top-level,
+   production environment — plain `npx wrangler deploy` does the same but
+   warns now that `wrangler.jsonc` also defines `env.staging`; see §1a). The Worker is served at
    the custom domain **`https://ai.arshadshah.com`** (configured via the
    `routes` block in `wrangler.jsonc`; `wrangler deploy` provisions the domain +
    certificate, provided the `arshadshah.com` zone is on the same account). It is
@@ -545,7 +547,10 @@ committed to the repo.
 8. Keep `SKIP_ATTESTATION=false` in production. Use `--var SKIP_ATTESTATION:true`
    only for local `wrangler dev` testing (it bypasses Play Integrity).
 9. Smoke test (post-deploy): CI runs one automatically (`smoke-test` job in
-   `worker_deploy.yml`) — it asks the same question twice and asserts a valid
+   `worker_deploy.yml`) against the **staging** Worker (§1a), because
+   production rejects the test's empty `integrityToken` with
+   `ATTESTATION_FAILED`/403, as it should (#816). It health-checks both
+   Workers, then asks staging the same question twice and asserts a valid
    `{answer, quranRefs, terms, confidence}` body (forced `submit_result` tool
    survives the gateway) and prints the `x-nimaz-usage` headers.
    `cache_read_input_tokens` is expected to be 0 (prompt below Haiku 4.5's
@@ -554,6 +559,42 @@ committed to the repo.
 10. One-time cleanup once the switch is verified in production:
     `npx wrangler secret delete ANTHROPIC_API_KEY` — the old direct-Anthropic
     secret is no longer read by any code.
+
+### 1a. Cloudflare — the staging Worker (for the CI smoke test)
+
+`wrangler.jsonc` defines `env.staging`: a second Worker script,
+**`nimaz-ai-staging`**, built from the same code, with no custom domain
+(`routes: []`) and served on workers.dev. CI deploys it on every push to `dev`
+that touches `worker/**` (`deploy-staging` job: `wrangler deploy --env staging`)
+and pushes `CLOUDFLARE_AI_TOKEN` into it, so it calls the same `nimaz` AI
+Gateway as production. It deliberately has **no `GOOGLE_SERVICE_ACCOUNT_JSON`**:
+verification there is "unavailable" and fails open, so the smoke test's empty
+token reaches Claude. Production has the credential, so the same request is a
+403 there. `test/integrity.test.ts` pins both halves of that split.
+
+The Worker holds no state (no KV, D1, R2 or AI binding), so staging needs no
+Cloudflare resources of its own. One-time steps:
+
+1. **Turn on the account's workers.dev subdomain** if it is not on already
+   (dashboard → Workers & Pages → *Your subdomain*). The staging URL is
+   `https://nimaz-ai-staging.<subdomain>.workers.dev`.
+2. **Optional: set the GitHub repository variable `WORKER_STAGING_URL`** to
+   that URL (Settings → Secrets and variables → Actions → *Variables*). The
+   smoke test uses it when set and otherwise falls back to wrangler-action's
+   `deployment-url` output; it fails with an error naming this variable if
+   neither yields a URL.
+3. **Never set `GOOGLE_SERVICE_ACCOUNT_JSON` on staging.** If someone does, the
+   smoke test fails with an error saying so; undo it with
+   `npx wrangler secret delete GOOGLE_SERVICE_ACCOUNT_JSON --env staging`.
+   (`npx wrangler secret list --env staging` should list only
+   `CLOUDFLARE_AI_TOKEN`.)
+
+**The cost of this.** Staging is an unverified public endpoint on the account's
+AI credits: anyone who finds the URL can ask it questions. The `nimaz`
+gateway's Rate Limiting rule and Spend Limit (steps 1.4 and 1.5) are what bound
+that, and they cover staging and production together, so they are required
+rather than recommended once staging exists. Each CI run costs about
+2 × $0.002.
 
 ### 2. Google Cloud / Play Console (Play Integrity)
 
@@ -577,8 +618,10 @@ fetch fails, which is the intended trade.
 - `CLOUDFLARE_API_TOKEN` — token with Workers + KV edit permission (deploys).
 - `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account id.
 - `CLOUDFLARE_AI_TOKEN` — the gateway's authentication token. CI pushes it as
-  a Worker secret on every deploy (`secrets:` input of wrangler-action), so it
-  never needs a manual `wrangler secret put`.
+  a Worker secret on every deploy, to production and to staging (`secrets:`
+  input of wrangler-action), so it never needs a manual `wrangler secret put`.
+- Repository **variable** (not secret) `WORKER_STAGING_URL` — optional; the
+  staging Worker's workers.dev URL for the smoke test (§1a).
 
 (The Android/deploy secrets — `FIREBASE_CONFIG`, `PLAY_STORE_CONFIG_JSON`,
 `KEYSTORE_*`, `BUMP_APP_*` — are unchanged.)
