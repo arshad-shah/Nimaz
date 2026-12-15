@@ -31,9 +31,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Grain
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -89,11 +92,9 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedWidth
-import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
+import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.tasbih.BeadDesignPickerSheet
 import com.arshadshah.nimaz.presentation.components.molecules.tasbih.TasbihTargetSheet
 import com.arshadshah.nimaz.presentation.components.organisms.NimazTopAppBar
@@ -110,7 +111,7 @@ internal object TasbihTags {
     const val DhikrHeader = "tasbih_dhikr_header"
     const val CountChip = "tasbih_count_chip"
     const val Controls = "tasbih_controls"
-    const val ModeSwitch = "tasbih_mode_switch"
+    const val ModeMenu = "tasbih_mode_menu"
 }
 
 /** On a tablet the frame stays a phone-like column in the middle rather than a stretched one. */
@@ -241,6 +242,7 @@ fun TasbihScreen(
         topBar = {
             TasbihTopBar(
                 beadsMode = beadsMode,
+                onSelectStyle = { style -> viewModel.onEvent(TasbihEvent.SetCounterStyle(style)) },
                 onOpenDesign = { showDesignSheet = true },
                 onNavigateToHistory = onNavigateToHistory,
             )
@@ -265,13 +267,7 @@ fun TasbihScreen(
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                TasbihModeSwitch(
-                    beadsMode = beadsMode,
-                    onSelectStyle = { style -> viewModel.onEvent(TasbihEvent.SetCounterStyle(style)) },
-                    modifier = Modifier
-                        .testTag(TasbihTags.ModeSwitch)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                )
+                Spacer(Modifier.height(8.dp))
 
                 DhikrHeader(
                     arabic = counterState.selectedPreset?.arabicText,
@@ -318,21 +314,48 @@ fun TasbihScreen(
 }
 
 /**
- * The tab's header: the same glass-pill [NimazTopAppBar] as Quran and More (#783), with the bead
- * colours (beads only) and History as its actions. The Beads/Classic switch is content, not
- * chrome, so it sits at the top of the frame ([TasbihModeSwitch]).
+ * The tab's header: the same glass-pill [NimazTopAppBar] as Quran and More (#783). Its actions are
+ * the counter style, as a dropdown like the Quran reader's reading mode — the icon shows the style
+ * you are in — then the bead colours (beads only) and History. Reset, Sound and Vibration stay in
+ * the pill at the bottom, within reach of the thumb that counts.
  */
 // NimazTopAppBar takes Material3's experimental TopAppBarScrollBehavior.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TasbihTopBar(
     beadsMode: Boolean,
+    onSelectStyle: (TasbihCounterStyle) -> Unit,
     onOpenDesign: () -> Unit,
     onNavigateToHistory: () -> Unit,
 ) {
+    var styleMenuExpanded by remember { mutableStateOf(false) }
     NimazTopAppBar(
         title = stringResource(R.string.nav_tab_tasbih),
         actions = {
+            NimazIconButton(
+                icon = (if (beadsMode) TasbihCounterStyle.BEADS else TasbihCounterStyle.CLASSIC).icon,
+                onClick = { styleMenuExpanded = true },
+                contentDescription = stringResource(R.string.tasbih_counter_style),
+                modifier = Modifier.testTag(TasbihTags.ModeMenu),
+            )
+            NimazDropdownMenu(
+                expanded = styleMenuExpanded,
+                onDismissRequest = { styleMenuExpanded = false },
+            ) {
+                NimazDropdownChoiceList(
+                    items = listOf(TasbihCounterStyle.BEADS, TasbihCounterStyle.CLASSIC),
+                ) { style ->
+                    NimazDropdownChoiceRow(
+                        text = stringResource(style.label),
+                        leadingIcon = style.icon,
+                        selected = (style == TasbihCounterStyle.BEADS) == beadsMode,
+                        onClick = {
+                            onSelectStyle(style)
+                            styleMenuExpanded = false
+                        },
+                    )
+                }
+            }
             if (beadsMode) {
                 NimazIconButton(
                     icon = Icons.Default.Palette,
@@ -349,30 +372,18 @@ private fun TasbihTopBar(
     )
 }
 
-/** Beads or Classic: the first thing in the frame, under the header. */
-@Composable
-private fun TasbihModeSwitch(
-    beadsMode: Boolean,
-    onSelectStyle: (TasbihCounterStyle) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    NimazSegmentedControl(
-        options = listOf(
-            stringResource(R.string.tasbih_mode_beads),
-            stringResource(R.string.tasbih_mode_classic)
-        ).asSegments(),
-        selectedIndex = if (beadsMode) 0 else 1,
-        onSelect = { index ->
-            onSelectStyle(
-                if (index == 0) TasbihCounterStyle.BEADS else TasbihCounterStyle.CLASSIC
-            )
-        },
-        modifier = modifier,
-        size = NimazSegmentedSize.SMALL,
-        width = NimazSegmentedWidth.WRAP,
-        purpose = NimazSegmentedPurpose.VIEW,
-    )
-}
+/** Scattered beads for the strand, a counter's digits for the classic count. */
+private val TasbihCounterStyle.icon: ImageVector
+    get() = when (this) {
+        TasbihCounterStyle.BEADS -> Icons.Default.Grain
+        TasbihCounterStyle.CLASSIC -> Icons.Default.Pin
+    }
+
+private val TasbihCounterStyle.label: Int
+    get() = when (this) {
+        TasbihCounterStyle.BEADS -> R.string.tasbih_mode_beads
+        TasbihCounterStyle.CLASSIC -> R.string.tasbih_mode_classic
+    }
 
 /**
  * The dhikr being counted, as one control: its Arabic over its name and a down-chevron. It reads

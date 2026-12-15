@@ -904,7 +904,7 @@ numbers; the file is counted in full against both floors.
 | Today's card is an ordinary card | `MonthlyPrayerTimesTodayCardTest` | drawn for real (`GraphicsMode.NATIVE`, the real `NimazTheme`) and read off a bitmap, light and dark: today's card fill, collapsed and expanded, is the same pixel as another day's; only the header — the filled date tile and "Today ·" — marks it. The whole card used to carry a primary-container gradient, which marked nothing once it was open, since only one day can be |
 | The Hijri caption | `MonthlyPrayerTimesScreenTest`, `HijriDateCalculatorTest` | both months by full name — "Jumada al-Thani – Rajab 1448", not "Jum – Rajab", which is either Jumada — through `HijriDateCalculator.spanLabel`, which the calendar header (C15) uses too |
 | A day with no computable times | `MonthlyPrayerTimesScreenTest` | six `--:--` cells rather than six blanks, and the row still present. At high latitudes this is a real day, not a rendering bug |
-| What a collapsed row says | `MonthlyPrayerTimesScreenTest` | "Fajr 5:45 AM · Isha 7:18 PM" under each date, and not the Hijri date the tile beside it already shows (#788). Today's row names the next prayer instead ("Maghrib 5:48 PM next"), from `nextPrayerIndexAt` — the clock Home reads — with the shared clock pinned by `ProvideNimazClock`; after Isha it falls back to Fajr/Isha; a prayer with no computable time is skipped, never named |
+| What a collapsed row says | `MonthlyPrayerTimesScreenTest` | "Fajr 5:45 AM · Isha 7:18 PM" under each date, and not the Hijri date the tile beside it already shows (#788). Today's row names the next prayer instead ("Maghrib 5:48 PM next"), from `nextPrayerIndexAt` — the clock Home reads — with the shared clock pinned by `ProvideNimazClock`; after Isha it falls back to Fajr/Isha; a prayer with no computable time is skipped, never named; and Sunrise is never named — between Fajr and sunrise it is Dhuhr, since the row names the next *prayer* |
 | Which day the screen is on, and how it says so | `PrayerTimesScreenTest` | the relative label and the "Today" pill that renders only `if (!isToday)`. A screen that loses the pill strands a reader on a day they browsed to |
 | Reaching another day | same | the week rail selects one, and the month button opens the picker and reports the choice. The rail spans ±3 days, so the button is the only route to anything further |
 | Swiping between days | same | the gesture, which is the one people actually use: a drag threshold read with the wrong sign pages backwards |
@@ -1322,7 +1322,7 @@ missed Ramadan day creates exactly **one** make-up fast however many times its s
 
 `TasbihScreenTest` (31) and `TasbihSessionTest` (21) split the counter between what it shows and
 what it stores. The screen test also pins the header (#783): the glass-pill bar titled "Tasbih", with
-the Beads/Classic switch below it at the top of the content and still switching the frame both ways. The count lives in Room, so a lost tap is a permanently wrong total: the session
+the counter style (Beads/Classic) as a dropdown in it, closed until asked for and still switching the frame both ways. The count lives in Room, so a lost tap is a permanently wrong total: the session
 test pins the two-taps-during-the-insert race that used to leave an orphan session and a counter
 reading 1, that a lap writes the **within-lap** count (the database sums `currentCount + laps ×
 target`, so writing the running total would double every lap), that switching dhikr mid-count

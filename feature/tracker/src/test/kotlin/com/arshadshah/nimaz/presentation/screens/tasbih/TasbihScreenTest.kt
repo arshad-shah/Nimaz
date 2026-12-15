@@ -165,50 +165,57 @@ class TasbihScreenTest {
         composeRule.onNodeWithText("9 / 100").assertIsDisplayed()
     }
 
+    /** Opens the counter-style dropdown in the top bar and picks the style labelled [label]. */
+    private fun chooseStyle(label: Int) {
+        composeRule.onNodeWithTag(TasbihTags.ModeMenu).performClick()
+        composeRule.onNodeWithText(string(label)).performClick()
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun `choosing beads reports BEADS and choosing classic reports CLASSIC`() {
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.tasbih_mode_beads)).performClick()
+        chooseStyle(R.string.tasbih_mode_beads)
         assertThat(events).containsExactly(
             TasbihEvent.SetCounterStyle(TasbihCounterStyle.BEADS)
         )
 
         events.clear()
-        composeRule.onNodeWithText(string(R.string.tasbih_mode_classic)).performClick()
+        chooseStyle(R.string.tasbih_mode_classic)
         assertThat(events).containsExactly(
             TasbihEvent.SetCounterStyle(TasbihCounterStyle.CLASSIC)
         )
     }
 
     /**
-     * #783: the header is the glass-pill bar every tab uses, titled "Tasbih", and the
-     * Beads/Classic switch moved out of it to the top of the content. Moving it must not stop it
-     * switching: a tap on Beads turns the frame into beads (its palette action appears), and a tap
-     * on Classic turns it back.
+     * The header is the glass-pill bar every tab uses, titled "Tasbih" (#783), and the counter
+     * style is a dropdown in it, like the Quran reader's reading mode — not a switch in the
+     * content. The dropdown is closed until asked for, and the dhikr comes first in the frame.
+     * A pick still switches: Beads turns the frame into beads (its palette action appears), and
+     * Classic turns it back.
      */
     @Test
-    fun `the header is the Tasbih title bar and the mode switch under it still switches`() {
+    fun `the counter style is a dropdown in the Tasbih title bar and still switches`() {
         setContent()
 
-        val title = composeRule.onNode(
-            hasText(string(R.string.nav_tab_tasbih)) and isHeading()
-        ).assertIsDisplayed().getUnclippedBoundsInRoot()
-        val switch = composeRule.onNodeWithTag(TasbihTags.ModeSwitch).getUnclippedBoundsInRoot()
-        val dhikr = composeRule.onNodeWithTag(TasbihTags.DhikrHeader).getUnclippedBoundsInRoot()
-        assertThat(switch.top.value).isAtLeast(title.bottom.value)
-        assertThat(switch.bottom.value).isAtMost(dhikr.top.value)
+        composeRule.onNode(hasText(string(R.string.nav_tab_tasbih)) and isHeading())
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(string(R.string.tasbih_counter_style))
+            .assertIsDisplayed()
+        // No switch in the content: the style names appear only once the menu opens.
+        composeRule.onNodeWithText(string(R.string.tasbih_mode_beads)).assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
             .assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.tasbih_mode_beads)).performClick()
-        composeRule.waitForIdle()
+        chooseStyle(R.string.tasbih_mode_beads)
         assertThat(counterState.value.counterStyle).isEqualTo(TasbihCounterStyle.BEADS)
         composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
             .assertIsDisplayed()
+        // The menu closes on a pick.
+        composeRule.onNodeWithText(string(R.string.tasbih_mode_classic)).assertDoesNotExist()
 
-        composeRule.onNodeWithText(string(R.string.tasbih_mode_classic)).performClick()
-        composeRule.waitForIdle()
+        chooseStyle(R.string.tasbih_mode_classic)
         assertThat(counterState.value.counterStyle).isEqualTo(TasbihCounterStyle.CLASSIC)
         composeRule.onNodeWithContentDescription(string(R.string.tasbih_bead_design))
             .assertDoesNotExist()

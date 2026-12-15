@@ -11512,7 +11512,7 @@
    "dir": "feature/prayer",
    "kind": "feature",
    "ktFiles": 28,
-   "lines": 5646,
+   "lines": 5660,
    "manifest": {
     "components": 0,
     "present": false
@@ -11620,7 +11620,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10250,
+   "lines": 10261,
    "manifest": {
     "components": 0,
     "present": false
