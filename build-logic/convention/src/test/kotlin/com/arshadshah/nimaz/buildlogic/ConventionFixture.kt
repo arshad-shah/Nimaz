@@ -48,13 +48,20 @@ object ConventionFixture {
         buildScript: String,
         imports: List<String> = emptyList(),
         task: String = "printConventions",
-    ): BuildResult = runner(dir, plugins, buildScript, imports, task).build()
+    ): BuildResult = runner(dir, plugins, buildScript, imports, task).forwardOutput().build()
 
     /**
      * As [run], but asserts the build **fails** and hands back the result to inspect.
      *
      * A guard task that has never been seen to fail is not known to work — `androidFreeClasspath`
      * passing on a module with nothing wrong with it proves only that it runs.
+     *
+     * **Output is not forwarded**, unlike [run]. The failure here is the expected result, but a
+     * forwarded one lands in the CI log as `FAILURE: Build failed with an exception` / `BUILD
+     * FAILED` from inside a passing test — and `gh run view --log-failed` prints the whole step,
+     * so that text sits above the step's real failure and gets read first. It did, on three
+     * Dependabot PRs. The output is still on the returned [BuildResult] for assertions, and
+     * `buildAndFail` puts it in the exception message if the build unexpectedly succeeds.
      */
     fun runAndFail(
         dir: File,
@@ -127,7 +134,6 @@ object ConventionFixture {
         return GradleRunner.create()
             .withProjectDir(dir)
             .withArguments(task, "--stacktrace")
-            .forwardOutput()
     }
 
     /** Reads the `REPORT key=value` lines a fixture printed. */

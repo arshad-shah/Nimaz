@@ -87,5 +87,8 @@ class JvmLibraryConventionPluginTest {
 
         assertThat(result.output).contains("must stay Android-free")
         assertThat(result.output).contains("androidx.annotation")
+        // Names the project in words. The fixture is a root project, whose `path` is a bare
+        // `:` — and "`: is a pure JVM module`" read as a real `:core:domain` failure in CI.
+        assertThat(result.output).contains("root project 'fixture' is a pure JVM module")
     }
 }

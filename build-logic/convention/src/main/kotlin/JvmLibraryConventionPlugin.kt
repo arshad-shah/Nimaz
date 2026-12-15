@@ -53,7 +53,12 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             val classpaths = configurations
                 .matching { it.name.endsWith("Classpath") && it.isCanBeResolved }
                 .associate { it.name to it.incoming.artifacts.resolvedArtifacts }
-            val projectPath = project.path
+            // `displayName`, not `path`: the root project's path is a bare `:`, which is what the
+            // TestKit fixture below is, and "`: is a pure JVM module`" in a CI log reads as a
+            // real failure with the module name lost. Dependabot PRs #826/#831/#832 were all
+            // first misdiagnosed from exactly that line. `project ':core:domain'` /
+            // `root project 'fixture'` cannot be mistaken for each other.
+            val projectName = project.displayName
 
             doLast {
                 val offenders = classpaths.entries
@@ -68,7 +73,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
 
                 check(offenders.isEmpty()) {
                     buildString {
-                        appendLine("$projectPath is a pure JVM module and must stay Android-free.")
+                        appendLine("$projectName is a pure JVM module and must stay Android-free.")
                         appendLine("These Android components are on its classpath:")
                         offenders.forEach { appendLine("  - $it") }
                         append("Invert the dependency behind a domain port instead — ")

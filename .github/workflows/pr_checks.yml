@@ -85,6 +85,24 @@ jobs:
           owner: arshad-shah
           repositories: nimaz-data
 
+      # A Dependabot-triggered run reads *Dependabot* secrets, never Actions secrets, so on a
+      # Dependabot PR the step above fails unless NIMAZ_DATA_APP_ID / NIMAZ_DATA_APP_PRIVATE_KEY
+      # also exist under Settings -> Secrets -> Dependabot. The build then passes only if the
+      # restored Gradle cache happens to hold the pinned artifact — #832 did, #826 (which bumped
+      # setup-gradle, so restored nothing) did not. Say so at the top of the run rather than
+      # leaving it to be inferred from a `fetchNimazData` failure minutes later.
+      # See docs/CONTENT_REPO_AUTH.md "Dependabot".
+      - name: Explain a missing content-repo credential
+        if: steps.nimaz-data-token.outcome == 'failure'
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "::warning title=No content-repo credential on a Dependabot run::Dependabot runs receive Dependabot secrets, not Actions secrets. Add NIMAZ_DATA_APP_ID and NIMAZ_DATA_APP_PRIVATE_KEY under Settings > Secrets and variables > Dependabot (docs/CONTENT_REPO_AUTH.md). Until then fetchNimazData passes only on a Gradle-cache hit."
+          else
+            echo "::warning title=No content-repo credential::The GitHub App token could not be minted (missing secrets, or a fork PR). fetchNimazData will fail unless the Gradle cache holds the pinned artifact. See docs/CONTENT_REPO_AUTH.md."
+          fi
+
       - name: Export the content-repo credential
         env:
           TOKEN: ${{ steps.nimaz-data-token.outputs.token }}
