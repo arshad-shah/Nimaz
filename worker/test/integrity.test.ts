@@ -10,9 +10,13 @@ import {
   resetIntegrityOutageState,
 } from "../src/middleware/integrity";
 import {
+  GATEWAY_HOST,
+  GATEWAY_PATH,
   generateServiceAccountJson,
   makeAssistInput,
+  makeAssistOutput,
   makeEnvelope,
+  mockAnthropicToolResponse,
 } from "./helpers";
 
 const DECODE_HOST = "https://playintegrity.googleapis.com";
@@ -87,6 +91,19 @@ describe("integrity verification", () => {
       checkIntegrity(
         { ...env, SKIP_ATTESTATION: "false", GOOGLE_SERVICE_ACCOUNT_JSON: undefined },
         REAL_TOKEN,
+        Date.now(),
+      ),
+    ).resolves.toBe("unavailable");
+  });
+
+  it("returns unavailable for an empty token when no service account is configured", async () => {
+    // The staging Worker's state (#816): no credentials, so there is nothing
+    // to verify against and the CI smoke test's empty token fails open. No
+    // interceptors are registered, so this also proves no Google call.
+    await expect(
+      checkIntegrity(
+        { ...env, SKIP_ATTESTATION: "false", GOOGLE_SERVICE_ACCOUNT_JSON: undefined },
+        "",
         Date.now(),
       ),
     ).resolves.toBe("unavailable");
@@ -319,6 +336,34 @@ describe("integrity gating (integration)", () => {
     );
     expect(res.status).toBe(403);
     expect(((await res.json()) as any).error.code).toBe("ATTESTATION_FAILED");
+  });
+
+  // #816: the post-deploy smoke test sends an empty token to the *staging*
+  // Worker, which has no GOOGLE_SERVICE_ACCOUNT_JSON. These two cases pin
+  // both halves of that split: unconfigured → the request reaches Claude;
+  // configured (production) → the same body is a 403.
+  it("lets an empty integrityToken through when no service account is configured (staging)", async () => {
+    fetchMock
+      .get(GATEWAY_HOST)
+      .intercept({ path: GATEWAY_PATH, method: "POST" })
+      .reply(200, mockAnthropicToolResponse(makeAssistOutput()));
+
+    const res = await app.request(
+      "/v1/invoke",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          makeEnvelope(makeAssistInput(), {
+            integrityToken: "",
+            deviceId: "ci-smoke-staging",
+          }),
+        ),
+      },
+      { ...env, SKIP_ATTESTATION: "false", GOOGLE_SERVICE_ACCOUNT_JSON: undefined },
+    );
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).answer.length).toBeGreaterThan(0);
   });
 
   it("rejects a short integrityToken with ATTESTATION_FAILED/403", async () => {
