@@ -103,6 +103,7 @@ class QuranRepositoryImplReadingTest {
     fun `the reader's surah carries its ruku count`() = runTest {
         every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow(number = 1, rukuCount = 1)))
         coEvery { quranDao.getSurahByNumber(1) } returns surahRow(number = 1, rukuCount = 1)
+        every { quranDao.getAyahsWithTextBySurah(1) } returns flowOf(listOf(ayah(id = 1)))
 
         assertThat(repository.getSurahWithAyahs(1, null).first()!!.surah.rukuCount).isEqualTo(1)
     }
