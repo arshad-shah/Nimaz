@@ -37,6 +37,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
@@ -136,12 +137,13 @@ fun SurahBackgroundScreen(
                     ),
                 )
 
-                sections.isEmpty() -> NimazEmptyState(
-                    title = stringResource(R.string.quran_topics_unavailable_title),
-                    message = stringResource(R.string.quran_topics_unavailable),
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                    modifier = Modifier.padding(20.dp),
-                )
+                sections.isEmpty() -> NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+                    NimazEmptyState(
+                        title = stringResource(R.string.quran_topics_unavailable_title),
+                        message = stringResource(R.string.quran_topics_unavailable),
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                    )
+                }
 
                 else -> {
                     NimazScrollSpyIndex(
