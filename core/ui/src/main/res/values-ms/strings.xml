@@ -994,6 +994,8 @@
     <string name="quran_ayah_topics">Topik</string>
     <string name="quran_continue_next_surah">Teruskan ke surah seterusnya</string>
     <string name="quran_mark_all_read">Tandakan semua ayat dalam surah ini sebagai dibaca</string>
+    <string name="quran_fab_mark_read">Tandakan dibaca</string>
+    <string name="quran_fab_next_surah">Surah seterusnya</string>
     <string name="no_ayahs_found">Tiada ayat ditemui.</string>
     <string name="no_chapters_found">Tiada bab ditemui</string>
     <string name="prayer_fajr">Fajr</string>

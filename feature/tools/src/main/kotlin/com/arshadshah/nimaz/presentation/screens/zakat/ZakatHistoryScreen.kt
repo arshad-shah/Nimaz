@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -57,6 +56,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFab
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazButtonVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
@@ -117,15 +117,15 @@ fun ZakatHistoryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            // Named while the list is at rest, folded to the icon once it scrolls under the bar.
+            NimazFab(
                 onClick = onNavigateToCalculator,
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                NimazIcon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.cd_new_calculation)
-                )
-            }
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.cd_new_calculation),
+                label = stringResource(R.string.cd_new_calculation),
+                expanded = scrollBehavior.state.collapsedFraction < 0.5f,
+                containerColor = MaterialTheme.colorScheme.primary,
+            )
         }
     ) { paddingValues ->
         val error = historyState.error

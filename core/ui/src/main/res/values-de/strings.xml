@@ -1010,6 +1010,8 @@
     <string name="quran_ayah_topics">Themen</string>
     <string name="quran_continue_next_surah">Zur nächsten Surah fortfahren</string>
     <string name="quran_mark_all_read">Alle Ayahs in dieser Surah als gelesen markieren</string>
+    <string name="quran_fab_mark_read">Als gelesen markieren</string>
+    <string name="quran_fab_next_surah">Nächste Sure</string>
     <string name="no_ayahs_found">Keine Ayahs gefunden.</string>
     <string name="no_chapters_found">Keine Kapitel gefunden</string>
     <string name="prayer_fajr">Fajr</string>

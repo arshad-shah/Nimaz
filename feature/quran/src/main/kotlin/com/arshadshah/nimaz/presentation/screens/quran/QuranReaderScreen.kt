@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -77,6 +76,7 @@ import com.arshadshah.nimaz.domain.model.MushafScript
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFab
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazProgressPill
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
@@ -866,28 +866,29 @@ fun QuranReaderScreen(
                 val allRead = surahAyahIds.isNotEmpty() &&
                         surahAyahIds.all { it in state.khatamReadAyahIds }
 
+                // Icon-only while reading, so it covers less of the Arabic; named once the reader
+                // reaches the surah's end, which is when marking it or moving on is the next step.
+                val atSurahEnd by remember { derivedStateOf { !listState.canScrollForward } }
                 when {
-                    !allRead -> FloatingActionButton(
+                    !allRead -> NimazFab(
                         onClick = {
                             viewModel.onEvent(
                                 QuranReaderEvent.MarkSurahAsReadForKhatam(khatamSurah.surah.number)
                             )
                         },
-                    ) {
-                        NimazIcon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = stringResource(R.string.quran_mark_all_read),
-                        )
-                    }
+                        icon = Icons.Filled.CheckCircle,
+                        contentDescription = stringResource(R.string.quran_mark_all_read),
+                        label = stringResource(R.string.quran_fab_mark_read),
+                        expanded = atSurahEnd,
+                    )
 
-                    khatamSurah.surah.number < 114 -> FloatingActionButton(
+                    khatamSurah.surah.number < 114 -> NimazFab(
                         onClick = { onNavigateToNextSurah(khatamSurah.surah.number + 1) },
-                    ) {
-                        NimazIcon(
-                            imageVector = NimazIcons.Next,
-                            contentDescription = stringResource(R.string.quran_continue_next_surah),
-                        )
-                    }
+                        icon = NimazIcons.Next,
+                        contentDescription = stringResource(R.string.quran_continue_next_surah),
+                        label = stringResource(R.string.quran_fab_next_surah),
+                        expanded = atSurahEnd,
+                    )
                 }
             }
         },

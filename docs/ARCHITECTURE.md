@@ -1928,6 +1928,22 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `MaterialExpressiveTheme`/`MotionScheme`, no Expressive colour schemes or shape tokens, no
       Expressive top bars (the glass-pill `NimazTopAppBar` stays), and never an Expressive
       component called raw from a screen. Each step ships with before/after renders.
+      Adopted so far:
+      - **`NimazProgressRing`**: the wavy arc (step 1, above).
+      - **`NimazSegmentedControl`**: shape motion only (step 2). The selected cell springs
+        into a full pill on `MaterialTheme.motionScheme.fastSpatialSpec()`, and a pressed cell
+        squares off. The tray and the lift stay; colour still goes only on the label. The stock
+        `ButtonGroup` was rejected because it fills the selected button with colour, the look
+        the lift replaced.
+      - **`NimazLoadingState`**: the contained morphing `LoadingIndicator` (the owner's pick of
+        three: a teal medallion) for FULLSCREEN/SECTION spinners of 32 dp or more. It cycles an
+        eight-point star, an octagon and a sixteen-point shamsa. Inline and small spinners keep
+        the plain ring. The experimental opt-in is confined to one private function.
+      - **A floating action button is `NimazFab`** (step 2): Expressive's extended FAB, which
+        names its action (`label`) and folds to the icon when `expanded` is false. The reader
+        shows it icon-only while reading and named at the surah's end, and Zakat history folds
+        it when its list scrolls under the bar. `FloatingActionButtonGuardTest` fails any raw
+        Material FAB outside the atom.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`

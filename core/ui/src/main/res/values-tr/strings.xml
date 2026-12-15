@@ -1016,6 +1016,8 @@
     <string name="quran_ayah_topics">Konular</string>
     <string name="quran_continue_next_surah">Sonraki sureye geç</string>
     <string name="quran_mark_all_read">Bu suredeki tüm ayetleri okundu olarak işaretle</string>
+    <string name="quran_fab_mark_read">Okundu işaretle</string>
+    <string name="quran_fab_next_surah">Sonraki sure</string>
     <string name="no_ayahs_found">Ayet bulunamadı.</string>
     <string name="no_chapters_found">Bölüm bulunamadı</string>
     <string name="prayer_fajr">Sabah</string>

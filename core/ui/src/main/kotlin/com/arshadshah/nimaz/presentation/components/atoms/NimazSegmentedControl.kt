@@ -5,6 +5,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +23,10 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,6 +106,20 @@ private const val DisabledContentAlpha = 0.38f
 /** How far the selected cell lifts out of the tray. */
 private val SelectedLift = 2.dp
 
+/*
+ * Material 3 Expressive shape motion (#830). The house look is unchanged — a recessed tray, the
+ * selected cell lifted out of it, colour only on the label — but the shapes now move: the
+ * selected cell springs into a full pill, an unselected cell is a soft square, and a cell squares
+ * off a little under the finger. RoundedCornerShape clamps a corner to half the cell's height, so
+ * [PillCorner] is "fully round" at every size. Expressive's stock ButtonGroup was not used: it
+ * fills the selected button with colour, the exact look the lift replaced.
+ */
+private val PillCorner = 24.dp
+private val CellCorner = 12.dp
+private val PressedCorner = 8.dp
+/** The tray's corner: the pill's plus the tray's 4 dp padding, so the two stay concentric. */
+private val TrayCorner = 28.dp
+
 /** Convenience for the common case: plain labels, all taking the same selected tone. */
 fun List<String>.asSegments(tone: NimazTone = NimazTone.ACCENT): List<NimazSegmentedOption> =
     map { NimazSegmentedOption(label = it, selectedTone = tone) }
@@ -138,8 +156,8 @@ fun NimazSegmentedControl(
     purpose: NimazSegmentedPurpose = NimazSegmentedPurpose.VALUE,
     enabled: Boolean = true,
 ) {
-    val trackShape = RoundedCornerShape(15.dp)
-    val cellShape = RoundedCornerShape(12.dp)
+    val trackShape = RoundedCornerShape(TrayCorner)
+    val shapeSpring = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
 
     Row(
         modifier = modifier
@@ -180,6 +198,18 @@ fun NimazSegmentedControl(
                 label = "segment_lift"
             )
             val resolvedContent = resolveSegmentContentColor(contentColor, enabled)
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val corner by animateDpAsState(
+                targetValue = when {
+                    pressed && enabled -> PressedCorner
+                    selected -> PillCorner
+                    else -> CellCorner
+                },
+                animationSpec = shapeSpring,
+                label = "segment_corner"
+            )
+            val cellShape = RoundedCornerShape(corner)
 
             Surface(
                 modifier = Modifier
@@ -195,6 +225,8 @@ fun NimazSegmentedControl(
                     .clip(cellShape)
                     .selectable(
                         selected = selected,
+                        interactionSource = interactionSource,
+                        indication = ripple(),
                         enabled = enabled,
                         role = purpose.role,
                         onClick = { onSelect(index) }

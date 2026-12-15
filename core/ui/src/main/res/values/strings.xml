@@ -1361,6 +1361,8 @@
     <!-- Quran Reader Screen -->
     <string name="quran_continue_next_surah">Continue to next surah</string>
     <string name="quran_mark_all_read">Mark all ayahs in this surah as read</string>
+    <string name="quran_fab_mark_read">Mark read</string>
+    <string name="quran_fab_next_surah">Next surah</string>
 
     <!-- Empty states -->
     <string name="no_ayahs_found">No ayahs found.</string>
