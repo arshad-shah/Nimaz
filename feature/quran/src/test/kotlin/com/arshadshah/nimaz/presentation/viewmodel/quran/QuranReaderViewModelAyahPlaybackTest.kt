@@ -128,6 +128,7 @@ class QuranReaderViewModelAyahPlaybackTest {
         audioManager,
         settingsRepository,
         khatamUseCases,
+        mockk(relaxed = true),
         RecordingTelemetry(),
         FakeStringProvider(),
     )

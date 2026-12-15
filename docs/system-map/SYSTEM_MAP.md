@@ -12,10 +12,10 @@
 | `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 33 | 6815 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2216 | 0.80 | 0.80 | 0 |
-| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 46 | 8571 | 0.80 | 0.80 | 0 |
-| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 48 | 6659 | 0.80 | 0.80 | — |
+| `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 47 | 8690 | 0.80 | 0.80 | 0 |
+| `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 50 | 6761 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 141 | 13459 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 145 | 13642 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 161 | 32774 | 0.80 | 0.80 | — |
@@ -25,9 +25,9 @@
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3427 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 6 | 755 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5660 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24580 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24727 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2412 | 0.80 | 0.80 | — |
-| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13280 | 0.80 | 0.80 | — |
+| `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13282 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2103 | 0.80 | 0.75 | — |
 | `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10261 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 38 | 3783 | 0.80 | 0.80 | 7 |
@@ -137,13 +137,13 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 ## Storage
 
 - Room `NimazDatabase` (`:core:database`) — version 25, 36 entities, 1 views
-- Room `NimazUserDatabase` (`:core:database`) — version 2, 15 entities, 0 views
+- Room `NimazUserDatabase` (`:core:database`) — version 3, 17 entities, 0 views
 - DataStore `nimaz_announcements` (`:core:datastore`, `AnnouncementLocalDataSource.kt`)
 - DataStore `nimaz_preferences` (`:core:datastore`, `PreferencesDataStore.kt`)
 
 ## Dependency injection
 
-114 `@Binds`/`@Provides` bindings. Interface → implementation:
+117 `@Binds`/`@Provides` bindings. Interface → implementation:
 
 - `LibraryRepository` → `LibraryRepositoryImpl` (binds, `:app` `LicensesModule`)
 - `AdhanDownloader` → `ServiceAdhanDownloader` (binds, `:app` `RepositoryModule`)
@@ -172,6 +172,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `PrayerRepository` → `PrayerRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `ProphetRepository` → `ProphetRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `QaidaRepository` → `QaidaRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
+- `QuranReadingRepository` → `QuranReadingRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `QuranRepository` → `QuranRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `StringProvider` → `AndroidStringProvider` (binds, `:core:data` `DataBindingsModule`)
 - `TafseerRepository` → `TafseerRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
@@ -217,6 +218,7 @@ Use-case bundles and what each is built from:
 - `PrayerUseCases` ← `PrayerRepository` — `UseCaseModule.providePrayerUseCases`
 - `ProphetUseCases` ← `ProphetRepository` — `UseCaseModule.provideProphetUseCases`
 - `QaidaUseCases` ← `QaidaRepository` — `UseCaseModule.provideQaidaUseCases`
+- `QuranReadingUseCases` ← `QuranReadingRepository` — `UseCaseModule.provideQuranReadingUseCases`
 - `QuranUseCases` ← `QuranRepository` — `UseCaseModule.provideQuranUseCases`
 - `TafseerUseCases` ← `TafseerRepository`, `QuranRepository` — `UseCaseModule.provideTafseerUseCases`
 - `TasbihUseCases` ← `TasbihRepository` — `UseCaseModule.provideTasbihUseCases`
@@ -648,6 +650,10 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `CachedRecitationMediaSources` [impl · :app]
   - `QuranPreferences` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
+  - `QuranReadingUseCases` [usecase · :core:domain]
+    - `QuranReadingRepository` [port · :core:domain]
+      - `QuranReadingRepositoryImpl` [impl · :core:data]
+        - `QuranReadingDao` [room · :core:database]
   - `QuranUseCases` [usecase · :core:domain]
     - `QuranRepository` [port · :core:domain] ↑
 - **`QuranRecitationViewModel`** — screens: `BrowseRecitationPlayer`, `QuranBrowseScreen`
@@ -933,6 +939,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `ProphetDao` [room · :core:database]
     - `QaidaDao` [room · :core:database]
     - `QuranDao` [room · :core:database]
+    - `QuranReadingDao` [room · :core:database]
     - `ReadingProgressDao` [room · :core:database]
     - `TafseerDao` [room · :core:database]
     - `TafseerUserDao` [room · :core:database]
@@ -948,6 +955,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
     - `PrayerDao` [room · :core:database] ↑
     - `PreferencesDataStore` [datastore · :core:datastore] ↑
     - `ProgressDao` [room · :core:database] ↑
+    - `QuranReadingDao` [room · :core:database] ↑
     - `ReadingProgressDao` [room · :core:database] ↑
     - `TafseerUserDao` [room · :core:database] ↑
     - `TasbihDao` [room · :core:database] ↑

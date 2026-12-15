@@ -1,5 +1,7 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
+import com.arshadshah.nimaz.domain.reading.VisibleAyah
+
 /** What the reader can ask of [QuranReaderViewModel]. */
 sealed interface QuranReaderEvent {
     data class LoadSurah(val surahNumber: Int) : QuranReaderEvent
@@ -35,6 +37,18 @@ sealed interface QuranReaderEvent {
     ) : QuranReaderEvent
 
     data object ToggleTranslation : QuranReaderEvent
+
+    /**
+     * The verses now on screen, in reading order — for the Qur'an reading log, which decides from
+     * these and the time between reports which verses were actually read (`QuranReadingDetector`).
+     */
+    data class VisibleAyahsChanged(val ayahs: List<VisibleAyah>) : QuranReaderEvent
+
+    /** The reader left the foreground (another app, screen off, or closed): stop the reading clock. */
+    data object ReaderPaused : QuranReaderEvent
+
+    /** The reader is in the foreground again. */
+    data object ReaderResumed : QuranReaderEvent
 
     // Audio events. The plain transport controls are [QuranRecitationEvent]s, which are reader
     // events too; these two need the reader's own state to decide what to play.

@@ -225,6 +225,9 @@ import com.arshadshah.nimaz.domain.usecase.UpdateReadingPositionUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionCountUseCase
 import com.arshadshah.nimaz.domain.usecase.UpdateSessionTargetUseCase
 import com.arshadshah.nimaz.domain.usecase.ZakatUseCases
+import com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases
+import com.arshadshah.nimaz.domain.usecase.RecordQuranReadingUseCase
+import com.arshadshah.nimaz.domain.repository.QuranReadingRepository
 import com.arshadshah.nimaz.domain.usecase.calendar.BuildCalendarMonthUseCase
 import com.arshadshah.nimaz.domain.usecase.calendar.CalendarUseCases
 import com.arshadshah.nimaz.domain.usecase.calendar.GetEventsForDateUseCase
@@ -549,6 +552,14 @@ object UseCaseModule {
             deleteCalculation = DeleteCalculationUseCase(repository)
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideQuranReadingUseCases(
+        repository: QuranReadingRepository
+    ): QuranReadingUseCases = QuranReadingUseCases(
+        recordReading = RecordQuranReadingUseCase(repository),
+    )
 
     @Provides
     @Singleton

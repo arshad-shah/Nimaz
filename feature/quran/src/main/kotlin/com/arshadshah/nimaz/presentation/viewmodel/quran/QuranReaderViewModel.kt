@@ -19,6 +19,14 @@ import com.arshadshah.nimaz.domain.model.QuranBookmark
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
+import com.arshadshah.nimaz.domain.usecase.QuranReadingUseCases
+import com.arshadshah.nimaz.domain.model.QuranReadAyah
+import com.arshadshah.nimaz.domain.reading.QuranReadingDetector
+import com.arshadshah.nimaz.domain.reading.ReadingCredit
+import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import com.arshadshah.nimaz.presentation.theme.QuranArabicFont
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel.Companion.PAGE_JOB_WINDOW
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -62,6 +70,7 @@ class QuranReaderViewModel @Inject constructor(
     private val audioManager: QuranPlayback,
     private val quranSettings: QuranPreferences,
     private val khatamUseCases: KhatamUseCases,
+    private val readingUseCases: QuranReadingUseCases,
     private val telemetry: Telemetry,
     private val strings: StringProvider,
     /**
@@ -227,6 +236,14 @@ class QuranReaderViewModel @Inject constructor(
                 event.juz,
                 event.saveNow,
             )
+
+            is QuranReaderEvent.VisibleAyahsChanged ->
+                onReadingCredit(readingDetector.onVisible(event.ayahs, clock.millis()), flush = false)
+
+            QuranReaderEvent.ReaderPaused ->
+                onReadingCredit(readingDetector.onPause(clock.millis()), flush = true)
+
+            QuranReaderEvent.ReaderResumed -> readingDetector.onResume(clock.millis())
 
             QuranReaderEvent.ToggleTranslation -> {
                 // Flipped inside the update so the read and the write are one operation. Read
@@ -939,6 +956,50 @@ class QuranReaderViewModel @Inject constructor(
 
     private var positionSaveJob: Job? = null
 
+    // --- The Qur'an reading log -------------------------------------------------------------
+    //
+    // The detector decides what was read; this only carries its answers to the database. Verses
+    // are written as they are credited (a few a minute at most). Seconds are held and written once
+    // a minute, or when the reader leaves the foreground, so scrolling is not a stream of writes.
+
+    private val readingDetector = QuranReadingDetector()
+    private var readingDay: Long = today()
+    private var pendingReadingMillis = 0L
+
+    private fun today(): Long = LocalDate.now(clock).toUtcMidnightMillis()
+
+    private fun onReadingCredit(credit: ReadingCredit, flush: Boolean) {
+        val day = today()
+        if (day != readingDay) {
+            // Past midnight: what was pending belongs to the day it was read on, and every verse
+            // can be read again on the new one.
+            writeReading(readingDay, emptyList(), takePendingSeconds(all = true))
+            readingDetector.startNewDay()
+            readingDay = day
+        }
+        pendingReadingMillis += credit.activeMillis
+        val ayahs = credit.ayahs.map { QuranReadAyah(ayahId = it.id, surah = it.surah, page = it.page) }
+        val writeTime = flush || ayahs.isNotEmpty() || pendingReadingMillis >= READING_FLUSH_MS
+        val seconds = if (writeTime) takePendingSeconds(all = flush) else 0L
+        writeReading(day, ayahs, seconds)
+    }
+
+    /** Whole seconds pending; the remainder carries over unless [all]. */
+    private fun takePendingSeconds(all: Boolean): Long {
+        val seconds = pendingReadingMillis / 1_000
+        pendingReadingMillis = if (all) 0L else pendingReadingMillis % 1_000
+        return seconds
+    }
+
+    private fun writeReading(day: Long, ayahs: List<QuranReadAyah>, seconds: Long) {
+        if (ayahs.isEmpty() && seconds <= 0) return
+        launchSafely(telemetry, AppAnalytics.Feature.QURAN, "record_reading") {
+            // The pause that leaves the reader is often the last thing before this ViewModel is
+            // cleared; the write it starts must finish rather than be cancelled with the scope.
+            withContext(NonCancellable) { readingUseCases.recordReading(day, ayahs, seconds) }
+        }
+    }
+
     private fun observeActiveKhatam() {
         launchSafely(telemetry, AppAnalytics.Feature.QURAN, "observe_active_khatam") {
             activeKhatamStream.collect { snapshot ->
@@ -1012,5 +1073,8 @@ class QuranReaderViewModel @Inject constructor(
 
         /** How long the reader must stay on a verse before its position is saved. */
         const val POSITION_SAVE_QUIET_MS = 1_000L
+
+        /** How much reading time is held before it is written without a pause to prompt it. */
+        const val READING_FLUSH_MS = 60_000L
     }
 }

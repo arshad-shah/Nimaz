@@ -108,6 +108,7 @@ class SyncRoundTripTest {
             mockk<ProphetDao>(relaxed = true), mockk<HadithDao>(relaxed = true), srcBookmarkDao,
             srcProgressDao, srcReadingProgressDao, mockk<DuaDao>(relaxed = true),
             mockk<QaidaDao>(relaxed = true), srcLocationDao, srcPreferences, srcCustomPresetDao,
+            mockk(relaxed = true),
         )
     }
 
@@ -127,6 +128,7 @@ class SyncRoundTripTest {
             locationDao = locationDao,
             preferencesDataStore = preferences,
             customPresetDao = customPresetDao,
+            quranReadingDao = mockk(relaxed = true),
         )
     }
 

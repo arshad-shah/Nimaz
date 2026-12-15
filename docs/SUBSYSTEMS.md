@@ -876,6 +876,31 @@ Two Room `@Database`es, both provided in `core/di/DatabaseModule.kt` (which stay
   column the user database added later *with a default* out of its straight copies, so a legacy
   `zakat_history` without `currency` still copies; a missing column without a default still fails
   the copy loudly, as before.
+  **User schema v3** adds the **Qur'an reading log** through `AutoMigration(from = 2, to = 3)` —
+  two new tables, no existing row touched:
+  - `quran_read_ayahs` (`QuranReadAyahEntity`, key `(date, ayah_id)`, plus `surah`, `page`,
+    `read_at`, `updated_at`) — one row per verse **read** per local day (`date` = UTC midnight of
+    the local day, like every per-day row here). `surah` and `page` are copied in so the statistics
+    group without the content database, which cannot be joined.
+  - `quran_reading_days` (`QuranReadingDayEntity`, key `date`, `seconds`, `updated_at`) — time
+    spent reading per day.
+
+  **What counts as read** is decided in `:core:domain` by `domain/reading/QuranReadingDetector`,
+  a pure class, never by the database: the reader (`QuranReaderScreen`) reports the verses on
+  screen — the verse list's items at least half visible, or the settled mushaf page(s) — and
+  `ON_PAUSE`/`ON_RESUME`; `QuranReaderViewModel` passes them to the detector with the injected
+  `Clock`. Time counts only in the foreground with verses on screen, at most **five minutes** for
+  one unchanged screen; it is spent on the visible verses **in reading order**, and each verse needs
+  **60 ms per Arabic letter, at least 1.5 s**. A fling credits nothing; a page left open for half a
+  minute credits the page. Verses are written as they are credited; seconds are held and written
+  once a minute or on pause (inside `NonCancellable`, because the pause on leaving is often the last
+  event before the ViewModel is cleared). Khatam ticks (`khatam_ayahs`) are unchanged and separate:
+  they are what the user *marked*, this is what the reader *saw*.
+  `reading_progress.totalAyahsRead` and `currentKhatmaCount` are still never incremented — the log
+  replaces what they were for. Nothing sends it anywhere: it leaves the device only with the user database itself — the user's own backup ([Backup and device transfer](#backup-and-device-transfer)) and device-to-device sync
+  ([§10](#10-device-to-device-sync)) and is cleared by `UserDataRepositoryImpl.clearAllUserData`.
+  `QuranReadingDetectorTest`, `QuranReadingDaoTest`, `QuranReaderReadingLogTest` and
+  `UserDatabaseMigrationTest.migrate2To3_*` (instrumented) pin it.
 
 **Qaida stars: the third is for coming back.** Qaida progress is two kinds of row in the user
 database's `progress` table, unchanged: `QAIDA_LESSON` (`state` = status, `score` = stars,
@@ -1807,7 +1832,7 @@ destroyed ViewModel and its dead scope reachable for the life of the process.
 | `data/sync/SyncSignal.kt` | control-message protocol |
 | `presentation/viewmodel/SyncViewModel.kt` | orchestrator (`@HiltViewModel`, proper UDF) |
 
-**What syncs.** `SyncDataExporter.export()` pulls 14 DAOs + the full DataStore dump (`exportAllPreferences()`) into one `SyncPayload`: Quran bookmarks/favorites/progress, prayer/fast/makeup records, tasbih, khatam, tafseer highlights/notes, zakat, name/prophet favorites, hadith/dua bookmarks + dua progress, qaida progress, and **favorite locations only** (the active-location flag is deliberately never carried, so a sync never changes the receiver's prayer times). That promise used to be broken by the preferences block: `PrayerRepositoryImpl.observeCalculationSettings` computes times from the `latitude`/`longitude` preferences, and they synced, so a sync moved the receiver's prayer times to wherever the sender was. They, `location_name`, `current_location_id` and the other device-local keys are now in `PreferenceCodec.NOT_SYNCED` ([§6](#6-preferences-datastore)), and keys the receiving build does not declare are dropped. `SyncData.categories()` is the single source of truth for the UI summary; a reflection-based test fails the build if a `SyncPayload` field is added without a matching category.
+**What syncs.** `SyncDataExporter.export()` pulls 15 DAOs + the full DataStore dump (`exportAllPreferences()`) into one `SyncPayload`: Quran bookmarks/favorites/progress, prayer/fast/makeup records, tasbih, khatam, tafseer highlights/notes, zakat, name/prophet favorites, hadith/dua bookmarks + dua progress, qaida progress, the **Qur'an reading log** (`quranReadAyahs` merge as a union; `quranReadingDays` keep the **larger** of the two days' seconds — never the sum, which would double-count every repeated sync), and **favorite locations only** (the active-location flag is deliberately never carried, so a sync never changes the receiver's prayer times). That promise used to be broken by the preferences block: `PrayerRepositoryImpl.observeCalculationSettings` computes times from the `latitude`/`longitude` preferences, and they synced, so a sync moved the receiver's prayer times to wherever the sender was. They, `location_name`, `current_location_id` and the other device-local keys are now in `PreferenceCodec.NOT_SYNCED` ([§6](#6-preferences-datastore)), and keys the receiving build does not declare are dropped. `SyncData.categories()` is the single source of truth for the UI summary; a reflection-based test fails the build if a `SyncPayload` field is added without a matching category.
 
 **Transport.** `kotlinx.serialization` JSON, GZIP-compressed, over `Strategy.P2P_POINT_TO_POINT` (`SERVICE_ID = "com.arshadshah.nimaz.sync"`). Handshake: sender advertises, receiver discovers → auto `requestConnection` → user confirms via `authenticationDigits`. State is `StateFlow<ConnectionState>` (sealed). Payloads multiplex over one channel: a `0x1F` prefix (GZIP magic byte) distinguishes compressed **data** from `SyncSignal` JSON; **BYTES** is used when ≤ 31 KB, else a **FILE** payload (`cacheDir/sync_export.gz`). `SyncSignal` (sealed) carries control messages (`Ready`/`Cancel`/`ImportStarted`/`ImportProgress`/`ImportComplete`/`Ack`) so the sender mirrors the receiver's import progress.
 

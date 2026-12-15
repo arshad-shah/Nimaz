@@ -10,6 +10,9 @@ data class SyncPayload(
     val bookmarks: List<SyncBookmark> = emptyList(),
     val favorites: List<SyncFavorite> = emptyList(),
     val readingProgress: SyncReadingProgress? = null,
+    /** The Qur'an reading log (user schema v3). Empty from a peer on an older version. */
+    val quranReadAyahs: List<SyncQuranReadAyah> = emptyList(),
+    val quranReadingDays: List<SyncQuranReadingDay> = emptyList(),
     // Prayer & Fasting
     val prayerRecords: List<SyncPrayerRecord> = emptyList(),
     val fastRecords: List<SyncFastRecord> = emptyList(),
@@ -171,6 +174,8 @@ fun SyncPayload.categories(): List<SyncCategory> = listOf(
     SyncCategory("bookmarks", bookmarks.size),
     SyncCategory("favorites", favorites.size),
     SyncCategory("readingProgress", if (readingProgress != null) 1 else 0, isFlag = true),
+    SyncCategory("quranReadAyahs", quranReadAyahs.size),
+    SyncCategory("quranReadingDays", quranReadingDays.size),
     SyncCategory("prayerRecords", prayerRecords.size),
     SyncCategory("fastRecords", fastRecords.size),
     SyncCategory("makeupFasts", makeupFasts.size),
@@ -325,6 +330,25 @@ data class SyncKhatam(
     val createdAt: Long,
     val startedAt: Long?,
     val completedAt: Long?,
+    val updatedAt: Long
+)
+
+/** One verse read on one day — `quran_read_ayahs`. */
+@Serializable
+data class SyncQuranReadAyah(
+    val date: Long,
+    val ayahId: Int,
+    val surah: Int,
+    val page: Int,
+    val readAt: Long,
+    val updatedAt: Long
+)
+
+/** Seconds read on one day — `quran_reading_days`. */
+@Serializable
+data class SyncQuranReadingDay(
+    val date: Long,
+    val seconds: Long,
     val updatedAt: Long
 )
 

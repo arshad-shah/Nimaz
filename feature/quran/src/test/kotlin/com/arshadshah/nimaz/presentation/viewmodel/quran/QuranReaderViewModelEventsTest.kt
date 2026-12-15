@@ -131,6 +131,7 @@ class QuranReaderViewModelEventsTest {
         audioManager,
         settings,
         khatamUseCases,
+        mockk(relaxed = true),
         telemetry,
         FakeStringProvider(),
     )

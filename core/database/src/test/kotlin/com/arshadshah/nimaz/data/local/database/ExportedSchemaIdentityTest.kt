@@ -59,10 +59,13 @@ class ExportedSchemaIdentityTest {
         /** v2 (C3) adds `zakat_history.currency` through `AutoMigration(1, 2)`. */
         const val USER_V2_IDENTITY_HASH = "679d9a942287d843bbf5e256e5e60585"
 
+        /** v3: the Qur'an reading log (`quran_read_ayahs`, `quran_reading_days`). */
+        const val USER_V3_IDENTITY_HASH = "b61a13ea87dfdfcffb2909cdb1ec0212"
+
         /** 36 `@Entity` plus the `AyahWithText` `@DatabaseView`. */
         const val CONTENT_ENTITY_COUNT = 36
         const val CONTENT_VIEW_COUNT = 1
-        const val USER_ENTITY_COUNT = 15
+        const val USER_ENTITY_COUNT = 17
 
         /**
          * `18.json` was never exported. Pre-existing — it predates the module split and is
@@ -116,7 +119,13 @@ class ExportedSchemaIdentityTest {
         assertThat(database.getValue("version").jsonPrimitive.int)
             .isEqualTo(NIMAZ_USER_DATABASE_VERSION)
         assertThat(database.getValue("identityHash").jsonPrimitive.content)
-            .isEqualTo(USER_V2_IDENTITY_HASH)
+            .isEqualTo(USER_V3_IDENTITY_HASH)
+    }
+
+    @Test
+    fun `the user database's v2 schema is still there for its auto-migration to v3`() {
+        val v2 = schemaJson(NimazUserDatabase::class.java, 2)
+        assertThat(v2.getValue("identityHash").jsonPrimitive.content).isEqualTo(USER_V2_IDENTITY_HASH)
     }
 
     @Test

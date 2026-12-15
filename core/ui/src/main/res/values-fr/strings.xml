@@ -1240,6 +1240,8 @@
     <string name="sync_item_bookmarks">Marque-pages</string>
     <string name="sync_item_favorites">Favoris</string>
     <string name="sync_item_reading_progress">Progression de lecture</string>
+    <string name="sync_item_quran_read_ayahs">Versets du Coran lus</string>
+    <string name="sync_item_quran_reading_days">Temps de lecture du Coran</string>
     <string name="sync_item_prayer_records">Registres de prières</string>
     <string name="sync_item_fast_records">Registres de jeûne</string>
     <string name="sync_item_makeup_fasts">Jeûnes de rattrapage</string>
