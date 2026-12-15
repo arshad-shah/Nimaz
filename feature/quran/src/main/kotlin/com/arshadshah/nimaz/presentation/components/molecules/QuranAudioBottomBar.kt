@@ -55,6 +55,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazSlider
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPlayPauseButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButtonStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
@@ -232,7 +233,7 @@ private fun CompactPlayerBar(
                     .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PlayPauseButton(isPlaying = state.isPlaying, isBusy = state.isBusy, onClick = onPlayClick)
+                NimazPlayPauseButton(isPlaying = state.isPlaying, isBusy = state.isBusy, onClick = onPlayClick)
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -393,7 +394,7 @@ private fun TabletPlayerBar(
                         description = stringResource(R.string.cd_previous_ayah_audio),
                         onClick = onPreviousAyah,
                     )
-                    PlayPauseButton(
+                    NimazPlayPauseButton(
                         isPlaying = state.isPlaying,
                         isBusy = state.isBusy,
                         onClick = onPlayClick,
@@ -468,32 +469,6 @@ private fun positionLine(state: PlayerBarState): String = listOfNotNull(
     state.pageNumber.takeIf { it > 0 }
         ?.let { stringResource(R.string.audio_position_page_format, it) },
 ).joinToString(" · ")
-
-/** The one big control: a filled 48dp circle. */
-@Composable
-internal fun PlayPauseButton(
-    isPlaying: Boolean,
-    isBusy: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (isBusy) {
-        Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            NimazLoadingState(variant = NimazLoadingVariant.INLINE, spinnerSize = 24.dp)
-        }
-    } else {
-        NimazIconButton(
-            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            onClick = onClick,
-            contentDescription = stringResource(
-                if (isPlaying) R.string.cd_pause else R.string.cd_play
-            ),
-            style = NimazIconButtonStyle.FILLED,
-            size = NimazIconButtonSize.LARGE,
-            modifier = modifier,
-        )
-    }
-}
 
 @Composable
 internal fun TransportButton(icon: ImageVector, description: String, onClick: () -> Unit) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPlayPauseDefaults
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
@@ -87,7 +88,6 @@ class AudioPlayerLayoutTest {
      */
     private fun assertPhoneBar(maxBarHeight: Float) {
         listOf(
-            str(R.string.cd_pause),
             str(R.string.cd_previous_ayah_audio),
             str(R.string.cd_next_ayah_audio),
             str(R.string.recitation_settings),
@@ -96,6 +96,11 @@ class AudioPlayerLayoutTest {
                 .assertTouchHeightIsEqualTo(48.dp)
                 .assertTouchWidthIsEqualTo(48.dp)
         }
+        // The one big control is a little wider than tall (#830): it morphs between a round
+        // pill and a soft square, and a square footprint would make the pill a circle.
+        composeRule.onNodeWithContentDescription(str(R.string.cd_pause))
+            .assertTouchHeightIsEqualTo(NimazPlayPauseDefaults.Height)
+            .assertTouchWidthIsEqualTo(NimazPlayPauseDefaults.Width)
         // One slim bar: the seek bar is in the sheet, not here.
         assertThat(composeRule.onAllNodes(hasSlider).fetchSemanticsNodes()).isEmpty()
 

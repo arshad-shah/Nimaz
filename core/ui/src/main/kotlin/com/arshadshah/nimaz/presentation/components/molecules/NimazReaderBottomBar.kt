@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,25 +15,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.arshadshah.nimaz.presentation.components.atoms.NavArrowDirection
 import com.arshadshah.nimaz.presentation.components.atoms.NimazActionPill
-import com.arshadshah.nimaz.presentation.components.atoms.NimazNavArrowButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazPillSize
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionStyle
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIcons
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 
 /**
- * The shared reader bottom bar used by the Dua, Hadith and Tafseer readers: prev/next arrows
- * flanking a [NimazActionPill] (whose contents the caller supplies via [actions]) in a single
- * row, with the position beneath it as "current / total". When [pageCount] <= 1 only the pill
- * shows (no arrows or indicator).
+ * The shared reader bottom bar used by the Dua, Hadith and Tafseer readers: one floating
+ * [NimazActionPill] holding the previous arrow, the caller's [actions], and the next arrow as the
+ * pill's filled main action, with the position beneath it as "current / total". When
+ * [pageCount] <= 1 the arrows and the position are left out and only the actions show.
  *
- * The arrows are [ARROW_SIZE] — the pill's own height — and sit on its centre line. They used
- * to be 48dp beside a pill that had grown to 60dp, so the row looked stepped.
- *
- * The position is **always** text. Short pagers used to get dots and long ones a counter, so the
- * Dua reader said where you were in one way and the Hadith reader in another; "1 / 2" reads the
- * same in every reader and to TalkBack.
+ * The position is **always** text, and always **under** the pill. Inside it, among buttons, a
+ * number read as one more thing to tap (owner, #830). Short pagers used to get dots and long ones
+ * a counter, so the readers said where you were in different ways; "1 / 2" reads the same in
+ * every reader and to TalkBack.
  *
  * @param canGoPrevious whether the previous arrow is live; by default "not on the first page".
  *   Tafseer overrides it, because its arrows step through a long commentary's pages before
@@ -64,27 +61,27 @@ fun NimazReaderBottomBar(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        // Material 3 Expressive (#830): one floating toolbar. The arrows sit inside it with the
+        // actions — "next" as the pill's filled main action — rather than as two loose circles
+        // either side. The position stays underneath as text: inside, among buttons, a number
+        // read as one more thing to tap (owner, #830).
+        NimazActionPill {
             if (hasPager) {
-                NimazNavArrowButton(
-                    direction = NavArrowDirection.PREVIOUS,
-                    enabled = canGoPrevious,
-                    onClick = onPrev,
+                NimazPillActionButton(
+                    icon = NimazIcons.Previous,
                     contentDescription = prevContentDescription,
-                    size = ARROW_SIZE,
+                    onClick = onPrev,
+                    enabled = canGoPrevious,
                 )
             }
-            NimazActionPill(content = actions)
+            actions()
             if (hasPager) {
-                NimazNavArrowButton(
-                    direction = NavArrowDirection.NEXT,
-                    enabled = canGoNext,
-                    onClick = onNext,
+                NimazPillActionButton(
+                    icon = NimazIcons.Next,
                     contentDescription = nextContentDescription,
-                    size = ARROW_SIZE,
+                    onClick = onNext,
+                    enabled = canGoNext,
+                    style = NimazPillActionStyle.PRIMARY,
                 )
             }
         }
@@ -100,8 +97,6 @@ fun NimazReaderBottomBar(
     }
 }
 
-/** The arrows' size: a regular [NimazActionPill]'s height (48dp buttons inside 6dp). */
-private val ARROW_SIZE = NimazPillSize.REGULAR.button + NimazPillSize.REGULAR.padding * 2
 
 // ==================== PREVIEWS ====================
 
