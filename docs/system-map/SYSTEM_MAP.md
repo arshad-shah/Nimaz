@@ -9,13 +9,13 @@
 
 | Module | Kind | Plugins | .kt files | Lines | Line floor | Branch floor | Manifest components |
 |---|---|---|---:|---:|---:|---:|---:|
-| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 32 | 6839 | 0.80 | — | 8 |
+| `:app` | app | `nimaz.android.application`, `nimaz.android.compose`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `kotlin-parcelize`, `com.mikepenz.aboutlibraries.plugin.android`, `androidx.baselineprofile`, `jacoco` (+ conditional `com.google.firebase.crashlytics`, `com.google.firebase.firebase-perf`, `com.google.gms.google-services`) | 33 | 6874 | 0.80 | — | 8 |
 | `:baselineprofile` | test | `com.android.test`, `androidx.baselineprofile` | 1 | 185 | — | — | — |
 | `:core:common` | core | `nimaz.android.library`, `jacoco` | 18 | 2152 | 0.80 | 0.80 | 0 |
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 46 | 8570 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 47 | 6550 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 140 | 13368 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 140 | 13390 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1066 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 161 | 32731 | 0.80 | 0.80 | — |
@@ -25,7 +25,7 @@
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3427 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 6 | 755 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5606 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 85 | 23897 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 85 | 23916 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2371 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13274 | 0.80 | 0.80 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2103 | 0.80 | 0.75 | — |
@@ -147,11 +147,11 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 - `LibraryRepository` → `LibraryRepositoryImpl` (binds, `:app` `LicensesModule`)
 - `AdhanDownloader` → `ServiceAdhanDownloader` (binds, `:app` `RepositoryModule`)
-- `AyahAudioDownloader` → `HttpAyahAudioDownloader` (binds, `:app` `RepositoryModule`)
 - `NextSurahPlaylistSource` → `QuranNextSurahPlaylistSource` (binds, `:app` `RepositoryModule`)
 - `PrayerAlarmScheduler` → `PrayerNotificationScheduler` (binds, `:app` `RepositoryModule`)
 - `PrayerNotificationTester` → `PrayerNotificationScheduler` (binds, `:app` `RepositoryModule`)
 - `QuranPlayback` → `QuranAudioManager` (binds, `:app` `RepositoryModule`)
+- `RecitationMediaSources` → `CachedRecitationMediaSources` (binds, `:app` `RepositoryModule`)
 - `WidgetRefresher` → `WorkManagerWidgetRefresher` (binds, `:app` `RepositoryModule`)
 - `AiRepository` → `AiRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
 - `AnnouncementRepository` → `AnnouncementRepositoryImpl` (binds, `:core:data` `DataBindingsModule`)
@@ -612,8 +612,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
         - `QuranDao` [room · :core:database]
   - `QuranPlayback` [port · :core:domain]
     - `QuranAudioManager` [impl · :app]
-      - `AyahAudioDownloader` [port · :app]
-        - `HttpAyahAudioDownloader` [impl · :app]
       - `NextSurahPlaylistSource` [port · :app]
         - `QuranNextSurahPlaylistSource` [impl · :app]
           - `QuranRepository` [port · :core:domain]
@@ -623,6 +621,8 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
                 - `SearchIndexDao` [room · :core:database]
               - `QuranDao` [room · :core:database] ↑
               - `ReadingProgressDao` [room · :core:database]
+      - `RecitationMediaSources` [port · :app]
+        - `CachedRecitationMediaSources` [impl · :app]
   - `QuranPreferences` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore]
   - `QuranUseCases` [usecase · :core:domain]
@@ -818,8 +818,6 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
           - `SystemTodayProvider` [impl · :core:domain]
   - `QuranPlayback` [port · :core:domain]
     - `QuranAudioManager` [impl · :app]
-      - `AyahAudioDownloader` [port · :app]
-        - `HttpAyahAudioDownloader` [impl · :app]
       - `NextSurahPlaylistSource` [port · :app]
         - `QuranNextSurahPlaylistSource` [impl · :app]
           - `QuranRepository` [port · :core:domain]
@@ -829,6 +827,8 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
                 - `SearchIndexDao` [room · :core:database]
               - `QuranDao` [room · :core:database]
               - `ReadingProgressDao` [room · :core:database]
+      - `RecitationMediaSources` [port · :app]
+        - `CachedRecitationMediaSources` [impl · :app]
   - `QuranUseCases` [usecase · :core:domain]
     - `QuranRepository` [port · :core:domain] ↑
   - `RescheduleNotificationsUseCase` [usecase · :core:domain] ↑

@@ -209,27 +209,6 @@
     "component": "SingletonComponent",
     "declaredIn": ":app",
     "dependsOn": [
-     "HttpAyahAudioDownloader"
-    ],
-    "dependsOnFqn": [
-     "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
-    ],
-    "diModule": "RepositoryModule",
-    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/RepositoryModule.kt",
-    "function": "bindAyahAudioDownloader",
-    "implementation": "HttpAyahAudioDownloader",
-    "implementationFqn": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
-    "kind": "binds",
-    "qualifier": null,
-    "type": "AyahAudioDownloader",
-    "typeFqn": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-    "typeText": "AyahAudioDownloader",
-    "via": "binds"
-   },
-   {
-    "component": "SingletonComponent",
-    "declaredIn": ":app",
-    "dependsOn": [
      "QuranNextSurahPlaylistSource"
     ],
     "dependsOnFqn": [
@@ -308,6 +287,27 @@
     "type": "QuranPlayback",
     "typeFqn": "com.arshadshah.nimaz.domain.repository.QuranPlayback",
     "typeText": "QuranPlayback",
+    "via": "binds"
+   },
+   {
+    "component": "SingletonComponent",
+    "declaredIn": ":app",
+    "dependsOn": [
+     "CachedRecitationMediaSources"
+    ],
+    "dependsOnFqn": [
+     "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
+    ],
+    "diModule": "RepositoryModule",
+    "file": "app/src/main/java/com/arshadshah/nimaz/core/di/RepositoryModule.kt",
+    "function": "bindRecitationMediaSources",
+    "implementation": "CachedRecitationMediaSources",
+    "implementationFqn": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
+    "kind": "binds",
+    "qualifier": null,
+    "type": "RecitationMediaSources",
+    "typeFqn": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+    "typeText": "RecitationMediaSources",
     "via": "binds"
    },
    {
@@ -7231,24 +7231,24 @@
    {
     "edges": [
      [
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
-     ],
-     [
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource"
-     ],
-     [
-      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader"
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranAudioManager",
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
      ],
      [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
+     ],
+     [
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
      ],
      [
       "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
@@ -7337,16 +7337,10 @@
       "name": "PreferencesDataStore"
      },
      {
-      "id": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "kind": "port",
-      "module": ":app",
-      "name": "AyahAudioDownloader"
-     },
-     {
-      "id": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
       "kind": "impl",
       "module": ":app",
-      "name": "HttpAyahAudioDownloader"
+      "name": "CachedRecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
@@ -7365,6 +7359,12 @@
       "kind": "impl",
       "module": ":app",
       "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
@@ -8888,24 +8888,24 @@
       "com.arshadshah.nimaz.domain.repository.SettingsRepository"
      ],
      [
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader"
-     ],
-     [
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource"
-     ],
-     [
-      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
-      "com.arshadshah.nimaz.data.audio.AyahAudioDownloader"
      ],
      [
       "com.arshadshah.nimaz.data.audio.QuranAudioManager",
       "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
      ],
      [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
+     ],
+     [
       "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
      ],
      [
       "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
@@ -9102,16 +9102,10 @@
       "name": "AdhanAudioManager"
      },
      {
-      "id": "com.arshadshah.nimaz.data.audio.AyahAudioDownloader",
-      "kind": "port",
-      "module": ":app",
-      "name": "AyahAudioDownloader"
-     },
-     {
-      "id": "com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader",
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
       "kind": "impl",
       "module": ":app",
-      "name": "HttpAyahAudioDownloader"
+      "name": "CachedRecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
@@ -9130,6 +9124,12 @@
       "kind": "impl",
       "module": ":app",
       "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
      },
      {
       "id": "com.arshadshah.nimaz.data.local.database.dao.LocationDao",
@@ -10489,8 +10489,8 @@
    },
    "dir": "app",
    "kind": "app",
-   "ktFiles": 32,
-   "lines": 6839,
+   "ktFiles": 33,
+   "lines": 6874,
    "manifest": {
     "components": 8,
     "present": true
@@ -10627,7 +10627,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 140,
-   "lines": 13368,
+   "lines": 13390,
    "manifest": {
     "components": 0,
     "present": false
@@ -10844,7 +10844,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 85,
-   "lines": 23897,
+   "lines": 23916,
    "manifest": {
     "components": 0,
     "present": false
