@@ -141,6 +141,7 @@ class PrayerTrackerScreenTest {
                 onNavigateBack = { navigations += "back" },
                 onNavigateToStats = { navigations += "stats" },
                 onNavigateToQada = { navigations += "qada" },
+                onNavigateToLocation = { navigations += "location" },
                 viewModel = viewModel,
             )
         }
@@ -251,13 +252,15 @@ class PrayerTrackerScreenTest {
 
         composeRule.onNodeWithText(bannerText(14)).assertExists()
         composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
-        assertThat(events).contains(
-            PrayerTrackerEvent.ConfirmUnrecordedAsMissed(from = firstDay, to = today.minusDays(1))
-        )
+        assertThat(events).contains(PrayerTrackerEvent.SelectDate(firstDay))
     }
 
+    /**
+     * "Review" used to fire ConfirmUnrecordedAsMissed: one tap, no confirmation and no undo, and
+     * up to 35 prayers written into the qada list as missed. It now opens the day to review.
+     */
     @Test
-    fun `confirming the review asks for the seven days behind today, not today itself`() {
+    fun `review opens the first day of the week with something unrecorded`() {
         // Tracking began before the window, so the whole week is the user's to review.
         historyState.value = historyState.value.copy(
             records = listOf(record(today.minusDays(8), PrayerName.FAJR, PrayerStatus.PRAYED)),
@@ -266,14 +269,32 @@ class PrayerTrackerScreenTest {
 
         composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
 
-        // Today is excluded: its later prayers have not happened yet, and marking them missed
-        // would be an accusation about a day still in progress.
-        assertThat(events).contains(
-            PrayerTrackerEvent.ConfirmUnrecordedAsMissed(
-                from = today.minusDays(7),
-                to = today.minusDays(1),
-            )
+        assertThat(events).contains(PrayerTrackerEvent.SelectDate(today.minusDays(7)))
+    }
+
+    @Test
+    fun `review skips the days that are already fully logged`() {
+        historyState.value = historyState.value.copy(
+            records = (3..7L).flatMap { wholeDay(today.minusDays(it), PrayerStatus.PRAYED) },
         )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
+
+        assertThat(events).contains(PrayerTrackerEvent.SelectDate(today.minusDays(2)))
+    }
+
+    @Test
+    fun `review never marks anything missed`() {
+        historyState.value = historyState.value.copy(
+            records = listOf(record(today.minusDays(8), PrayerName.FAJR, PrayerStatus.PRAYED)),
+        )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_unrecorded_banner_action)).performClick()
+
+        assertThat(events.filterIsInstance<PrayerTrackerEvent.ConfirmUnrecordedAsMissed>()).isEmpty()
+        assertThat(events.filterIsInstance<PrayerTrackerEvent.SetPrayerStatus>()).isEmpty()
     }
 
     /**
@@ -400,6 +421,23 @@ class PrayerTrackerScreenTest {
     }
 
     @Test
+    fun `with no schedule the card offers to set a location`() {
+        trackerState.value = trackerState.value.copy(prayerTimes = null)
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.location_set_prompt)).performClick()
+
+        assertThat(navigations).containsExactly("location")
+    }
+
+    @Test
+    fun `with a schedule the card does not ask for a location`() {
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.location_set_prompt)).assertDoesNotExist()
+    }
+
+    @Test
     fun `a past day summarises what was recorded rather than counting down to it`() {
         val yesterday = today.minusDays(1)
         trackerState.value = trackerState.value.copy(
@@ -411,7 +449,30 @@ class PrayerTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.prayer_day_summary_past, 5, 5)).assertExists()
+        composeRule.onNodeWithText(string(R.string.prayer_day_complete)).assertExists()
+    }
+
+    /**
+     * It used to read "Day complete · 3 of 5 prayed" directly under "3 of 5 recorded" — calling
+     * an incomplete day complete, and repeating the count it sat under.
+     */
+    @Test
+    fun `a partly logged past day is not called complete`() {
+        val yesterday = today.minusDays(1)
+        trackerState.value = trackerState.value.copy(
+            selectedDate = yesterday,
+            prayerTimes = times(yesterday),
+        )
+        historyState.value = historyState.value.copy(
+            records = TRACKED_PRAYERS.take(3).map { record(yesterday, it, PrayerStatus.PRAYED) },
+        )
+        setContent()
+
+        composeRule.onNodeWithText(string(R.string.prayer_day_complete)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.prayer_day_past_hint)).assertExists()
+        // The count appears once — the header line — not again in the lede.
+        composeRule.onAllNodesWithText(string(R.string.prayer_recorded_count_format, 3, 5))
+            .assertCountEquals(1)
     }
 
     @Test
@@ -422,7 +483,7 @@ class PrayerTrackerScreenTest {
         )
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.back_to_today)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.back_to_today)).performClick()
 
         assertThat(events).contains(PrayerTrackerEvent.SelectDate(today))
     }
@@ -431,7 +492,7 @@ class PrayerTrackerScreenTest {
     fun `today's card offers no way back to today`() {
         setContent()
 
-        composeRule.onNodeWithText(string(R.string.back_to_today)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(string(R.string.back_to_today)).assertDoesNotExist()
     }
 
     @Test
@@ -490,7 +551,10 @@ class PrayerTrackerScreenTest {
 
     @Test
     fun `a day with nothing on it is described as not recorded, not as missed`() {
-        historyState.value = historyState.value.copy(records = emptyList())
+        // Tracking began before yesterday, so yesterday is genuinely unrecorded.
+        historyState.value = historyState.value.copy(
+            records = listOf(record(today.minusDays(5), PrayerName.FAJR, PrayerStatus.PRAYED)),
+        )
         setContent()
 
         // The distinction the whole redesign turns on: "nobody has said" is not an accusation,
@@ -501,6 +565,47 @@ class PrayerTrackerScreenTest {
         composeRule.onNodeWithContentDescription(
             string(R.string.a11y_prayer_state_missed, today.minusDays(1).formatFullDate())
         ).assertDoesNotExist()
+    }
+
+    /** #5: before the first record the app was not tracking, so there is nothing "unrecorded". */
+    @Test
+    fun `a day before tracking began is not described as not recorded`() {
+        val firstDay = today.minusDays(1)
+        historyState.value = historyState.value.copy(
+            records = listOf(record(firstDay, PrayerName.FAJR, PrayerStatus.PRAYED)),
+        )
+        setContent()
+
+        val before = today.minusDays(2)
+        composeRule.onNodeWithContentDescription(
+            string(R.string.a11y_prayer_state_not_recorded, before.formatFullDate())
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(before.formatFullDate()).assertExists()
+    }
+
+    /**
+     * #4: a day in progress is judged on the prayers already due. Today with Fajr and Dhuhr
+     * logged and the rest still ahead used to be an amber "partial" dot.
+     */
+    @Test
+    fun `today with every passed prayer logged is not described as partial`() {
+        val later = today.atTime(23, 59)
+        trackerState.value = trackerState.value.copy(
+            prayerTimes = times(today).copy(asr = later, maghrib = later, isha = later),
+        )
+        historyState.value = historyState.value.copy(
+            records = fullyLoggedWeek() +
+                    record(today, PrayerName.FAJR, PrayerStatus.PRAYED) +
+                    record(today, PrayerName.DHUHR, PrayerStatus.PRAYED),
+        )
+        setContent()
+
+        composeRule.onNodeWithContentDescription(
+            string(R.string.a11y_prayer_state_partial, today.formatFullDate())
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            string(R.string.a11y_prayer_state_prayed, today.formatFullDate())
+        ).assertExists()
     }
 
     @Test

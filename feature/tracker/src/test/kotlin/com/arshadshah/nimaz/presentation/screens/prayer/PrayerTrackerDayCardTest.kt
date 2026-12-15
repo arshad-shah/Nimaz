@@ -79,7 +79,7 @@ class PrayerTrackerDayCardTest {
                 expandedPrayer = null,
                 onExpandedChange = {},
                 onSetStatus = { _, _ -> },
-                onBackToToday = {},
+                onSetLocation = {},
             )
         }
     }

@@ -199,6 +199,9 @@ private const val SkySamples = 48
  * @param nowPosition where "now" is as a day fraction, or `null` on any day that is not today.
  * @param window the current prayer's window, outlined in gold; a start after its end crosses
  *   midnight (see [windowSpans]).
+ * @param showTimes whether each prayer's time is printed under its name. The Prayer Tracker turns
+ *   it off: its rows already print every time directly beneath the strip, so the card said each
+ *   one twice. The times stay in [contentDescription] either way.
  */
 @Composable
 fun NimazPrayerDayStrip(
@@ -209,6 +212,7 @@ fun NimazPrayerDayStrip(
     modifier: Modifier = Modifier,
     nowPosition: Float? = null,
     window: ClosedFloatingPointRange<Float>? = null,
+    showTimes: Boolean = true,
 ) {
     val accent = NimazPrayerDayStripDefaults.accent()
     val changedText = NimazPrayerDayStripDefaults.changedTextColor()
@@ -260,14 +264,16 @@ fun NimazPrayerDayStrip(
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                     )
-                    Text(
-                        text = point.shortTime,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (point.changed) changedText else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                    )
+                    if (showTimes) {
+                        Text(
+                            text = point.shortTime,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (point.changed) changedText else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                     if (showStatus) {
                         val dotModifier = Modifier.padding(top = 4.dp)
                         val status = point.status

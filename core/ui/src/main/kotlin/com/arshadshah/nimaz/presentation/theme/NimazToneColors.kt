@@ -34,6 +34,11 @@ object NimazToneColors {
     /**
      * Text, icon or fill colour carrying the tone's meaning — the part the eye reads as
      * "this is good" or "this needs attention".
+     *
+     * Text-safe on the light theme's surfaces and on the tone's own [container] — at least 4.5:1
+     * for every coloured tone (`NimazToneColorsContrastTest` pins it). Because it is also the
+     * fill of a progress track, that takes the deeper shade in light mode too. A status dot reads
+     * [fill] instead, which stays closer to the legend hues.
      */
     @Composable
     fun foreground(tone: NimazTone): Color = when (tone) {
@@ -46,14 +51,36 @@ object NimazToneColors {
         // after the tests passed. The app is already split on this: `NimazSwitch`'s SUCCESS
         // variant uses the green token, while `NimazBadgeDefaults` uses tertiary. Green is the
         // side that means what the tone says, so the atom layer takes it. See ARCHITECTURE §9.
-        NimazTone.SUCCESS -> NimazColors.Success
+        //
+        // In light mode the *ink* shade, not the 500: this is the colour text, icons and
+        // hairlines are drawn in, and Green 500 is 2.3:1 on white — a selected "Fasted" segment
+        // and an "On time" label measured under 2:1 on their own tint. `SuccessInk` is 6:1+.
+        // Dark mode keeps the 500, which already passes on the dark surfaces.
+        NimazTone.SUCCESS -> if (LocalIsDarkTheme.current) NimazColors.Success else NimazColors.SuccessInk
         // Amber, for the same reason: the scheme's secondary is the brand gold, which reads as
-        // decoration rather than as "needs attention".
-        NimazTone.WARNING -> NimazColors.Warning
+        // decoration rather than as "needs attention". Ink in light mode, as above (Amber 500 is
+        // 2.2:1 on white).
+        NimazTone.WARNING -> if (LocalIsDarkTheme.current) NimazColors.Warning else NimazColors.WarningInk
         NimazTone.ERROR -> MaterialTheme.colorScheme.error
         // Inherits whatever the enclosing content colour is, which is the whole point of a
         // transparent tone: it takes the surface's word for it.
         NimazTone.TRANSPARENT -> LocalContentColor.current
+    }
+
+    /**
+     * The colour a small **non-text** mark is filled with — a status dot, a legend swatch.
+     *
+     * Not [foreground]: that is tuned for text, and in light mode it is the deep ink shade, which
+     * made a "partial" dot brown beside the calendar's orange "partial" bar and its legend. A mark
+     * only needs WCAG's 3:1 non-text ratio, which the 600s clear on white (the 500s did not), so
+     * SUCCESS and WARNING fill with the 600s in light mode and keep the 500s in dark. Every other
+     * tone is its [foreground].
+     */
+    @Composable
+    fun fill(tone: NimazTone): Color = when (tone) {
+        NimazTone.SUCCESS -> if (LocalIsDarkTheme.current) NimazColors.Success else NimazColors.SuccessFill
+        NimazTone.WARNING -> if (LocalIsDarkTheme.current) NimazColors.Warning else NimazColors.WarningFill
+        else -> foreground(tone)
     }
 
     /**
