@@ -1930,11 +1930,16 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       component called raw from a screen. Each step ships with before/after renders.
       Adopted so far:
       - **`NimazProgressRing`**: the wavy arc (step 1, above).
-      - **`NimazSegmentedControl`**: shape motion only (step 2). The selected cell springs
-        into a full pill on `MaterialTheme.motionScheme.fastSpatialSpec()`, and a pressed cell
-        squares off. The tray and the lift stay; colour still goes only on the label. The stock
-        `ButtonGroup` was rejected because it fills the selected button with colour, the look
-        the lift replaced.
+      - **`NimazSegmentedControl`**: one white pill that slides between cells on
+        `MaterialTheme.motionScheme.defaultSpatialSpec()`, and a pressed cell's content springs
+        down a touch (step 2). The tray, the lift and the label-only colour stay. The first pass
+        cross-faded a fill and shadow *per cell*, and every switch flashed grey on the device: a
+        fade to `Color.Transparent` (transparent black), a shadow showing through a half-faded fill,
+        and a grey press ripple. A single opaque pill has nothing to fade, so keep it single. The
+        stock `ButtonGroup` was rejected because it fills the selected button with colour.
+      - **A segmented control in a horizontal scroll inside a padded list bleeds to the screen
+        edges and puts the gutter back inside the scroll** (`SavedKindTabs`), or the scroll's
+        clip slices the tray's rounded end off 20 dp short of the screen.
       - **`NimazLoadingState`**: the contained morphing `LoadingIndicator` (the owner's pick of
         three: a teal medallion) for FULLSCREEN/SECTION spinners of 32 dp or more. It cycles an
         eight-point star, an octagon and a sixteen-point shamsa. Inline and small spinners keep
