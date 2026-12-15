@@ -104,6 +104,12 @@ data class QuranReaderUiState(
      * field that silently overwrites it.
      */
     val ayahNotes: Map<Int, String> = emptyMap(),
+    /**
+     * Every bookmarked verse, by ayah id, live from the bookmark stream. The Mushaf pages draw
+     * their markers from this (#718), not from [Ayah.isBookmarked]: that flag is stamped on an
+     * ayah when its page is fetched, so a page already in [pageCache] kept the old answer.
+     */
+    val bookmarkedAyahIds: Set<Int> = emptySet(),
 ) {
     /** Whether to render stored line-accurate pages instead of flowing ayahs into a page. */
     val useLineAccurateLayout: Boolean get() = mushafScript.isLineAccurate
