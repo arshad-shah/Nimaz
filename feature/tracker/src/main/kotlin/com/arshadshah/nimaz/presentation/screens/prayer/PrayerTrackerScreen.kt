@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -77,6 +78,7 @@ fun PrayerTrackerScreen(
     onNavigateBack: () -> Unit,
     onNavigateToStats: () -> Unit,
     onNavigateToQada: () -> Unit,
+    onNavigateToLocation: () -> Unit,
     viewModel: PrayerTrackerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.trackerState.collectAsStateWithLifecycle()
@@ -133,17 +135,20 @@ fun PrayerTrackerScreen(
     // The review starts where tracking did. A day before the first record the user ever made is
     // not unrecorded — on a fresh install the app was not on the device — so a week reaching
     // back past it fabricated a debt of 35 minutes after onboarding (#766).
-    val reviewFrom = remember(recordsByDate, today) {
-        reviewWindowStart(today, recordsByDate.keys.minOrNull()?.let { LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY)) })
+    val firstRecord = remember(recordsByDate) {
+        recordsByDate.keys.minOrNull()?.let { LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY)) }
     }
-    val unrecordedCount = remember(recordsByDate, now, reviewFrom) {
-        if (reviewFrom == null) 0
+    val reviewFrom = remember(firstRecord, today) { reviewWindowStart(today, firstRecord) }
+    val unrecordedByDay = remember(recordsByDate, now, reviewFrom) {
+        if (reviewFrom == null) emptyList()
         else generateSequence(reviewFrom) { it.plusDays(1) }
             .takeWhile { it.isBefore(today) }
-            .sumOf { day ->
-                statusesOn(day).values.count { it == PrayerDisplayStatus.NOT_RECORDED }
-            }
+            .map { day -> day to statusesOn(day).values.count { it == PrayerDisplayStatus.NOT_RECORDED } }
+            .toList()
     }
+    val unrecordedCount = unrecordedByDay.sumOf { it.second }
+    // Where "Review" takes the user: the earliest day in the window with something to record.
+    val firstUnrecordedDay = unrecordedByDay.firstOrNull { it.second > 0 }?.first
 
     NimazScreenScaffold(
         topBar = {
@@ -151,6 +156,18 @@ fun PrayerTrackerScreen(
                 title = stringResource(R.string.prayer_tracker_title),
                 onBackClick = onNavigateBack,
                 actions = {
+                    // In the top bar rather than the day card: as a text button beside the date
+                    // it pushed the date onto two lines in every locale longer than English.
+                    if (state.selectedDate != today) {
+                        NimazIconButton(
+                            onClick = {
+                                expandedPrayer = null
+                                viewModel.onEvent(PrayerTrackerEvent.SelectDate(today))
+                            },
+                            icon = Icons.Default.Today,
+                            contentDescription = stringResource(R.string.back_to_today),
+                        )
+                    }
                     NimazIconButton(
                         onClick = onNavigateToStats,
                         icon = Icons.Default.BarChart,
@@ -178,6 +195,7 @@ fun PrayerTrackerScreen(
                     DayRail(
                         selectedDate = state.selectedDate,
                         today = today,
+                        firstRecord = firstRecord,
                         statusesOn = ::statusesOn,
                         onSelect = { date ->
                             expandedPrayer = null
@@ -202,10 +220,7 @@ fun PrayerTrackerScreen(
                         onSetStatus = { prayer, status ->
                             viewModel.onEvent(PrayerTrackerEvent.SetPrayerStatus(prayer, status))
                         },
-                        onBackToToday = {
-                            expandedPrayer = null
-                            viewModel.onEvent(PrayerTrackerEvent.SelectDate(today))
-                        },
+                        onSetLocation = onNavigateToLocation,
                     )
                 }
 
@@ -219,12 +234,14 @@ fun PrayerTrackerScreen(
                             ),
                             variant = NimazBannerVariant.WARNING,
                             actionLabel = stringResource(R.string.prayer_unrecorded_banner_action),
+                            // Review means *review*: open the first day with something unrecorded,
+                            // where each prayer can be logged as what it actually was. This used
+                            // to fire ConfirmUnrecordedAsMissed — one tap, no confirmation, no
+                            // undo, and up to 35 prayers written into the qada list as missed.
                             onAction = {
+                                expandedPrayer = null
                                 viewModel.onEvent(
-                                    PrayerTrackerEvent.ConfirmUnrecordedAsMissed(
-                                        from = reviewFrom ?: today,
-                                        to = today.minusDays(1),
-                                    )
+                                    PrayerTrackerEvent.SelectDate(firstUnrecordedDay ?: reviewFrom ?: today)
                                 )
                             },
                         )
@@ -236,6 +253,7 @@ fun PrayerTrackerScreen(
                         displayedMonth = displayedMonth,
                         selectedDate = state.selectedDate,
                         today = today,
+                        firstRecord = firstRecord,
                         statusesOn = ::statusesOn,
                         onMonthChange = { displayedMonth = it },
                         onDateSelected = { date ->
@@ -306,12 +324,21 @@ internal enum class DayBucket {
  * absence of a done one. A day whose unfulfilled prayers are all `NOT_RECORDED`/`UPCOMING`, with
  * nothing asserted as missed, is [DayBucket.ALL_UNRECORDED] (a ring) -- the whole point of the
  * redesign is that "no record" and "you missed these" are different claims.
+ *
+ * Only prayers that are due count: on today, the [PrayerDisplayStatus.UPCOMING] ones are left out,
+ * so a day on which every passed prayer is logged is [DayBucket.ALL_DONE] so far. `null` when
+ * nothing is due yet (today before Fajr, or no schedule) — there is nothing to mark.
  */
-internal fun Map<PrayerName, PrayerDisplayStatus>.bucket(): DayBucket {
-    val done = values.count { it.isDone() }
-    val hasMissed = values.any { it == PrayerDisplayStatus.MISSED }
+internal fun Map<PrayerName, PrayerDisplayStatus>.bucket(): DayBucket? {
+    // Only what is *due*. On today the later prayers are UPCOMING, and counting them made a day
+    // with every passed prayer logged read as PARTIAL — an amber "you fell short" at lunchtime.
+    // A past day has no UPCOMING entries, so this changes nothing there.
+    val due = values.filter { it != PrayerDisplayStatus.UPCOMING }
+    if (due.isEmpty()) return null
+    val done = due.count { it.isDone() }
+    val hasMissed = due.any { it == PrayerDisplayStatus.MISSED }
     return when {
-        done == TRACKED_PRAYERS.size -> DayBucket.ALL_DONE
+        done == due.size -> DayBucket.ALL_DONE
         done > 0 -> DayBucket.PARTIAL
         hasMissed -> DayBucket.HAS_MISSED
         else -> DayBucket.ALL_UNRECORDED
@@ -329,6 +356,7 @@ private fun DayBucket.dotSpec(): NimazStatusDotSpec = when (this) {
 private fun DayRail(
     selectedDate: LocalDate,
     today: LocalDate,
+    firstRecord: LocalDate?,
     statusesOn: (LocalDate) -> Map<PrayerName, PrayerDisplayStatus>,
     onSelect: (LocalDate) -> Unit,
 ) {
@@ -346,7 +374,9 @@ private fun DayRail(
     NimazDayRail(
         days = days.map { date ->
             val isFuture = date.isAfter(today)
-            val bucket = if (isFuture) null else statusesOn(date).bucket()
+            // A day before the first record predates tracking: nothing to mark, not "unrecorded".
+            val bucket = if (isFuture || date.predatesTracking(firstRecord)) null
+            else statusesOn(date).bucket()
             val localizedDate = date.formatFullDate()
             NimazDayRailItem(
                 weekdayLabel = date.dayOfWeek
@@ -376,7 +406,8 @@ private fun DayRail(
                         localizedDate
                     )
 
-                    null -> "$localizedDate, ${stringResource(R.string.upcoming)}"
+                    null -> if (isFuture) "$localizedDate, ${stringResource(R.string.upcoming)}"
+                    else localizedDate
                 },
             )
         },
@@ -390,6 +421,7 @@ private fun MonthSection(
     displayedMonth: YearMonth,
     selectedDate: LocalDate,
     today: LocalDate,
+    firstRecord: LocalDate?,
     statusesOn: (LocalDate) -> Map<PrayerName, PrayerDisplayStatus>,
     onMonthChange: (YearMonth) -> Unit,
     onDateSelected: (LocalDate) -> Unit,
@@ -426,15 +458,16 @@ private fun MonthSection(
             selectionStyle = SelectionStyle.BORDER,
             legendItems = monthLegend(),
             dayStateProvider = { date ->
-                if (date.isAfter(today)) {
+                val statuses = if (date.isAfter(today) || date.predatesTracking(firstRecord)) null
+                else statusesOn(date)
+                // Shared with the rail's bucket() so the calendar ring and the rail dot can
+                // never disagree about the same day -- see bucket()'s doc comment for why
+                // UPCOMING must not be conflated with a genuine MISSED assertion.
+                val bucket = statuses?.bucket()
+                if (statuses == null || bucket == null) {
                     CalendarDayState()
                 } else {
-                    val statuses = statusesOn(date)
                     val done = statuses.values.count { it.isDone() }
-                    // Shared with the rail's bucket() so the calendar ring and the rail dot can
-                    // never disagree about the same day -- see bucket()'s doc comment for why
-                    // UPCOMING must not be conflated with a genuine MISSED assertion.
-                    val bucket = statuses.bucket()
                     CalendarDayState(
                         indicatorBar = done.toFloat() / TRACKED_PRAYERS.size,
                         indicatorBarColor = when (bucket) {
@@ -477,6 +510,15 @@ private fun monthLegend(): List<CalendarLegendItem> = listOf(
         indicatorStyle = NimazStatusDotStyle.OUTLINED,
     ),
 )
+
+/**
+ * Whether this day comes before the user's [firstRecord] — or there is no record at all. Such a
+ * day is not "not recorded": the app was not tracking yet (on a fresh install it was not on the
+ * device), so the rail and the calendar draw nothing for it rather than a warning ring. The same
+ * boundary [reviewWindowStart] uses for the banner (#766).
+ */
+internal fun LocalDate.predatesTracking(firstRecord: LocalDate?): Boolean =
+    firstRecord == null || isBefore(firstRecord)
 
 /**
  * The first day the unrecorded-prayer review looks at: a week behind [today], or the day of the

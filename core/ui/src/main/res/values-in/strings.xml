@@ -327,7 +327,8 @@
     <string name="prayer_next_in">%1$s dalam %2$s</string>
     <string name="prayer_day_complete">Hari selesai</string>
     <string name="prayer_day_times_passed">Semua waktu salat hari ini telah lewat</string>
-    <string name="prayer_day_summary_past">Hari selesai · %1$d dari %2$d dikerjakan</string>
+    <string name="prayer_day_past_hint">Ketuk shalat untuk mengubah catatannya</string>
+    <string name="prayer_picker_on_time">Tepat</string>
     <string name="prayer_day_upcoming">Hari mendatang</string>
     <string name="prayer_day_no_schedule">Waktu salat tidak tersedia</string>
     <string name="prayer_tracker_title">Pelacak Shalat</string>
@@ -1833,6 +1834,7 @@
     <string name="fasting_note_title">Catatan</string>
     <string name="fasting_note_hint">Apa yang terjadi pada hari ini?</string>
     <string name="fasting_log_this_fast">Catat puasa ini</string>
+    <string name="fasting_log_on_the_day">Catat pada harinya</string>
     <string name="fasting_coming_up">Akan datang</string>
     <string name="fasting_your_month">Bulan Anda</string>
     <string name="fasting_sunnah_virtuous">Sunnah &amp; hari utama</string>

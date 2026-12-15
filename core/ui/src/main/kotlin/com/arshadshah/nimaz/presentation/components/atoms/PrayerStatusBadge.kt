@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.model.PrayerDisplayStatus
+import com.arshadshah.nimaz.presentation.model.featureColor
 import com.arshadshah.nimaz.presentation.model.tone
 
 /**
@@ -15,7 +16,8 @@ import com.arshadshah.nimaz.presentation.model.tone
  *
  * - PRAYED  → SUCCESS/SOFT (green)
  * - LATE    → ACCENT/SOFT (blue)
- * - QADA    → PROMINENT/SOFT (purple)
+ * - QADA    → the qada feature colour, SOFT (purple — see [featureColor]; PROMINENT alone
+ *   resolved to the same primary as LATE, so the two pills were indistinguishable)
  * - MISSED  → ERROR/SOFT (red)
  * - NOT_RECORDED → WARNING/OUTLINED (gold ring — absence of information)
  * - UPCOMING → MUTED/SOFT (surface-2 / secondary text)
@@ -28,14 +30,21 @@ fun PrayerStatusBadge(
     modifier: Modifier = Modifier,
     size: NimazBadgeSize = NimazBadgeSize.SMALL,
 ) {
+    val emphasis = if (status == PrayerDisplayStatus.NOT_RECORDED)
+        NimazBadgeEmphasis.OUTLINED
+    else
+        NimazBadgeEmphasis.SOFT
+    val feature = status.featureColor()
     NimazBadge(
         text = status.label(),
         tone = status.tone(),
         size = size,
-        emphasis = if (status == PrayerDisplayStatus.NOT_RECORDED)
-            NimazBadgeEmphasis.OUTLINED
-        else
-            NimazBadgeEmphasis.SOFT,
+        emphasis = emphasis,
+        colors = if (feature != null) {
+            NimazBadgeDefaults.feature(color = feature, emphasis = emphasis)
+        } else {
+            NimazBadgeDefaults.colors(tone = status.tone(), emphasis = emphasis)
+        },
         modifier = modifier,
     )
 }

@@ -338,7 +338,8 @@
     <string name="prayer_next_in">%2$s içinde %1$s</string>
     <string name="prayer_day_complete">Gün tamamlandı</string>
     <string name="prayer_day_times_passed">Bugünün tüm namaz vakitleri geçti</string>
-    <string name="prayer_day_summary_past">Gün tamamlandı · %2$d namazdan %1$d kılındı</string>
+    <string name="prayer_day_past_hint">Kaydı değiştirmek için bir namaza dokunun</string>
+    <string name="prayer_picker_on_time">Vaktinde</string>
     <string name="prayer_day_upcoming">Yaklaşan gün</string>
     <string name="prayer_day_no_schedule">Namaz vakitleri kullanılamıyor</string>
     <string name="prayer_tracker_title">Namaz Takibi</string>
@@ -1873,6 +1874,7 @@
     <string name="fasting_note_title">Not</string>
     <string name="fasting_note_hint">Bu gün ne oldu?</string>
     <string name="fasting_log_this_fast">Bu orucu kaydet</string>
+    <string name="fasting_log_on_the_day">O gün kaydedin</string>
     <string name="fasting_coming_up">Yaklaşanlar</string>
     <string name="fasting_your_month">Ayınız</string>
     <string name="fasting_sunnah_virtuous">Sünnet ve faziletli günler</string>

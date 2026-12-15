@@ -11179,7 +11179,7 @@
    "dir": "app",
    "kind": "app",
    "ktFiles": 33,
-   "lines": 6815,
+   "lines": 6853,
    "manifest": {
     "components": 8,
     "present": true
@@ -11316,7 +11316,7 @@
    "dir": "core/domain",
    "kind": "core",
    "ktFiles": 141,
-   "lines": 13459,
+   "lines": 13466,
    "manifest": {
     "components": 0,
     "present": false
@@ -11382,8 +11382,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 163,
-   "lines": 33118,
+   "ktFiles": 165,
+   "lines": 33465,
    "manifest": {
     "components": 0,
     "present": false
@@ -11533,7 +11533,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 94,
-   "lines": 24604,
+   "lines": 24585,
    "manifest": {
     "components": 0,
     "present": false
@@ -11620,7 +11620,7 @@
    "dir": "feature/tracker",
    "kind": "feature",
    "ktFiles": 35,
-   "lines": 10276,
+   "lines": 10393,
    "manifest": {
     "components": 0,
     "present": false

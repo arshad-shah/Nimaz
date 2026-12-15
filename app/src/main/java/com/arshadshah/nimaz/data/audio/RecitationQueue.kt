@@ -28,13 +28,25 @@ internal fun recitationUri(localFile: File, remoteUrl: String): String =
  *
  * Downloading everything first meant every duration could be read off the files before the first
  * note. Streaming means a verse's length is known only once ExoPlayer has loaded it — the playing
- * one and the few it buffers ahead. Until then a verse is **estimated** as the mean of the ones
- * that are known, so the whole-surah scrubber has a plausible length from the first verse and
- * tightens as the sitting goes on. With nothing known yet the total is 0, which callers read as
- * "fall back to the current item's own duration".
+ * one and the few it buffers ahead. Until then a verse is **estimated**, so the whole-surah
+ * scrubber has a plausible length from the first verse and tightens as the sitting goes on. With
+ * nothing known yet the total is 0, which callers read as "fall back to the current item's own
+ * duration".
+ *
+ * The estimate is the reciter's **pace times the verse's length**: the milliseconds per letter of
+ * the verses already loaded, applied to each unloaded verse's Arabic text ([weights]). It used to
+ * be the plain mean of the loaded verses, and since verses range from a few words to a page,
+ * "time left" climbed mid-recitation whenever a long verse loaded and dragged the mean up (#714).
+ * A verse whose length is unknown (weight 0), or a playlist built without weights, falls back to
+ * that mean.
+ *
+ * @param weights each verse's Arabic text length, index for index; `null` when not known.
  */
-internal class PlaylistDurations(val size: Int) {
+internal class PlaylistDurations(val size: Int, private val weights: IntArray? = null) {
     private val known = LongArray(size) { UNKNOWN }
+
+    private fun weightOf(index: Int): Int =
+        weights?.getOrNull(index)?.coerceAtLeast(0) ?: 0
 
     /** Record a verse's real duration; ignores unknown/non-positive values and bad indices. */
     fun record(index: Int, durationMs: Long) {
@@ -44,31 +56,55 @@ internal class PlaylistDurations(val size: Int) {
 
     fun isKnown(index: Int): Boolean = index in 0 until size && known[index] != UNKNOWN
 
-    private fun estimate(): Long {
+    /** What the estimate is built from, worked out once per question rather than per verse. */
+    private class Pace(val mean: Long, val msPerUnit: Double?)
+
+    private fun pace(): Pace {
         var sum = 0L
         var count = 0
-        for (d in known) if (d != UNKNOWN) { sum += d; count++ }
-        return if (count == 0) 0L else sum / count
+        var weightedSum = 0L
+        var weightTotal = 0L
+        for (i in 0 until size) {
+            val d = known[i]
+            if (d == UNKNOWN) continue
+            sum += d
+            count++
+            val w = weightOf(i)
+            if (w > 0) { weightedSum += d; weightTotal += w }
+        }
+        val mean = if (count == 0) 0L else sum / count
+        val msPerUnit = if (weightTotal > 0) weightedSum.toDouble() / weightTotal else null
+        return Pace(mean, msPerUnit)
     }
+
+    private fun estimateOf(index: Int, pace: Pace): Long {
+        val w = weightOf(index)
+        val rate = pace.msPerUnit
+        return if (w > 0 && rate != null) Math.round(rate * w) else pace.mean
+    }
+
+    private fun durationOf(index: Int, pace: Pace): Long =
+        known[index].takeIf { it != UNKNOWN } ?: estimateOf(index, pace)
 
     /** The real duration of [index] if loaded, else the estimate. */
     fun of(index: Int): Long {
         if (index !in 0 until size) return 0L
-        return known[index].takeIf { it != UNKNOWN } ?: estimate()
+        return durationOf(index, pace())
     }
 
     fun total(): Long {
-        val est = estimate()
+        val pace = pace()
+        if (pace.mean == 0L) return 0L
         var sum = 0L
-        for (d in known) sum += if (d != UNKNOWN) d else est
+        for (i in 0 until size) sum += durationOf(i, pace)
         return sum
     }
 
     /** Where verse [index] starts, in whole-playlist milliseconds. */
     fun startOf(index: Int): Long {
-        val est = estimate()
+        val pace = pace()
         var sum = 0L
-        for (i in 0 until index.coerceIn(0, size)) sum += known[i].takeIf { it != UNKNOWN } ?: est
+        for (i in 0 until index.coerceIn(0, size)) sum += durationOf(i, pace)
         return sum
     }
 
@@ -78,14 +114,15 @@ internal class PlaylistDurations(val size: Int) {
      */
     fun locate(totalMs: Long): Pair<Int, Long>? {
         if (size == 0 || total() <= 0L) return null
+        val pace = pace()
         var cumulative = 0L
         for (i in 0 until size) {
-            val d = of(i)
+            val d = durationOf(i, pace)
             if (d <= 0L) continue
             if (cumulative + d > totalMs) return i to (totalMs - cumulative).coerceAtLeast(0L)
             cumulative += d
         }
-        return (size - 1) to of(size - 1)
+        return (size - 1) to durationOf(size - 1, pace)
     }
 
     private companion object {

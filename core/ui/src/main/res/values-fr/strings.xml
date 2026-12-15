@@ -345,7 +345,8 @@
     <string name="prayer_next_in">%1$s dans %2$s</string>
     <string name="prayer_day_complete">Journée terminée</string>
     <string name="prayer_day_times_passed">Toutes les heures de prière d’aujourd’hui sont passées</string>
-    <string name="prayer_day_summary_past">Journée terminée · %1$d sur %2$d effectuées</string>
+    <string name="prayer_day_past_hint">Touchez une prière pour modifier son enregistrement</string>
+    <string name="prayer_picker_on_time">À l\'heure</string>
     <string name="prayer_day_upcoming">Journée à venir</string>
     <string name="prayer_day_no_schedule">Horaires de prière indisponibles</string>
     <string name="prayer_tracker_title">Suivi de prière</string>
@@ -1903,6 +1904,7 @@
     <string name="fasting_note_title">Note</string>
     <string name="fasting_note_hint">Que s\'est-il passé ce jour-là ?</string>
     <string name="fasting_log_this_fast">Enregistrer ce jeûne</string>
+    <string name="fasting_log_on_the_day">À enregistrer le jour même</string>
     <string name="fasting_coming_up">À venir</string>
     <string name="fasting_your_month">Votre mois</string>
     <string name="fasting_sunnah_virtuous">Sunna et jours méritoires</string>
