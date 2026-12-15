@@ -99,7 +99,7 @@ eleven feature modules at once. PR 12 of #551 split it; the file is now 281 line
 | `quranGraph` | 19 | | `aboutGraph` | 7 |
 | `contentGraph` | 20 | | `searchGraph` | 4 |
 | `settingsGraph` | 20 | | `toolsGraph` | 2 |
-| `trackerGraph` | 14 | | `calendarGraph` | 2 |
+| `trackerGraph` | 12 | | `calendarGraph` | 2 |
 | `prayerGraph` | 5 | | `onboardingGraph` | 1 |
 | `statsGraph` | 1 | | `homeGraph` | 1 |
 
@@ -233,13 +233,13 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph P["Prayer"]
-        PrayerTracker --> PrayerStats & QadaPrayers
+        PrayerTracker --> QadaPrayers
         PrayerTimes
         MonthlyPrayerTimes
     end
 
     subgraph F["Fasting"]
-        FastingHome --> FastingTracker & FastingStats & MakeupFasts
+        FastingHome --> FastingTracker & MakeupFasts
     end
 
     subgraph T["Tasbih"]
@@ -278,7 +278,7 @@ flowchart LR
 
 All routes live in `core/navigation/Routes.kt` and are wired in the eleven feature graph
 extensions (`NavGraph.kt` calls them; it registers nothing itself)
-(97 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
+(95 `composable<Route.X>` destinations). `data object` = no args; `data class` = typed args.
 Every route below also has a `ScreenTags` entry of the same name.
 
 ### 3.1 Bottom navigation (`BottomNavDestination`)
@@ -338,7 +338,6 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `PrayerTimes` | — | PrayerTimesScreen |
 | `PrayerTracker` | — | PrayerTrackerScreen |
-| `PrayerStats` | — | PrayerStatsScreen |
 | `QadaPrayers` | — | QadaPrayersScreen |
 | `MonthlyPrayerTimes` | — | MonthlyPrayerTimesScreen |
 
@@ -347,7 +346,6 @@ Every route below also has a `ScreenTags` entry of the same name.
 |-------|------|--------|
 | `FastingHome` | — | FastTrackerScreen |
 | `FastingTracker` | — | FastTrackerScreen |
-| `FastingStats` | — | (fasting stats) |
 | `MakeupFasts` | — | MakeupFastsScreen |
 
 > **`Route.MakeupFasts` is back**, and this note is kept rather than deleted because it used to
@@ -550,12 +548,12 @@ only its CTA disappears.
 | `qibla` | `Qibla` |
 | `prayer/times` | `PrayerTimes` |
 | `prayer/tracker` | `PrayerTracker` |
-| `prayer/stats` | `PrayerStats` |
+| `prayer/stats` | `Statistics` with `area = "prayer"` — the central page on its Prayer area. It opened `PrayerStats` until that screen was removed |
 | `prayer/qada` | `QadaPrayers` |
 | `prayer/monthly` | `MonthlyPrayerTimes` |
 | `fasting` | `FastingHome` |
 | `fasting/tracker` | `FastingTracker` |
-| `fasting/stats` | `FastingStats` |
+| `fasting/stats` | `Statistics` with `area = "fasting"` — the central page on its Fasting area. It opened `FastingStats`, a third route over the fasting tracker, until that was removed |
 | `zakat` | `ZakatCalculator` |
 | `zakat/history` | `ZakatHistory` |
 | `calendar` | `IslamicCalendar` |

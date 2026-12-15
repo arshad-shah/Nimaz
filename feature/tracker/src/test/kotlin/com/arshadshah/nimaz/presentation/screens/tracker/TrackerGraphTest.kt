@@ -49,18 +49,16 @@ class TrackerGraphTest {
         }.toList()
 
     @Test
-    fun `all fourteen tracker destinations are registered`() {
+    fun `all twelve tracker destinations are registered`() {
         val routes = destinations().mapNotNull { it.route }
 
-        assertThat(routes).hasSize(14)
+        assertThat(routes).hasSize(12)
         listOf(
             Route.PrayerTracker::class,
-            Route.PrayerStats::class,
             Route.QadaPrayers::class,
             Route.Tasbih::class,
             Route.FastingHome::class,
             Route.FastingTracker::class,
-            Route.FastingStats::class,
             Route.MakeupFasts::class,
             Route.TasbihHome::class,
             Route.TasbihCounter::class,
@@ -84,22 +82,21 @@ class TrackerGraphTest {
     }
 
     @Test
-    fun `the three prayer-tracking destinations resolve in their own right`() {
+    fun `the two prayer-tracking destinations resolve in their own right`() {
         // Split out of `prayerGraph` in PR 18 of #551 — they live in `screens/prayer` but drive
-        // `viewmodel/tracker`. All three are reached directly: the tracker from the menu, stats
-        // and qada from inside it.
+        // `viewmodel/tracker`. Both are reached directly: the tracker from the menu, qada from
+        // inside it. Its statistics moved to `:feature:stats` (#845).
         assertStartDestination(Route.PrayerTracker)
-        assertStartDestination(Route.PrayerStats)
         assertStartDestination(Route.QadaPrayers)
     }
 
     @Test
-    fun `all four fasting destinations resolve in their own right`() {
-        // `FastingHome`, `FastingTracker` and `FastingStats` are three routes over one screen,
-        // kept because shipped announcements and deep links name each of them.
+    fun `all three fasting destinations resolve in their own right`() {
+        // `FastingHome` and `FastingTracker` are two routes over one screen, kept because shipped
+        // announcements and deep links name each. `FastingStats` was a third, until the
+        // announcement key it served moved to the central Statistics page (#845).
         assertStartDestination(Route.FastingHome)
         assertStartDestination(Route.FastingTracker)
-        assertStartDestination(Route.FastingStats)
         assertStartDestination(Route.MakeupFasts)
     }
 

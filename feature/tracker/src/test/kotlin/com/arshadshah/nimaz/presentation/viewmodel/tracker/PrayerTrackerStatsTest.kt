@@ -93,49 +93,12 @@ class PrayerTrackerStatsTest {
     }
 
     @Test
-    fun `the month window ends today and starts a month back, not a month and a day`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-        statsRanges.clear()
+    fun `the month window ends today and starts a month back, not a month and a day`() {
+        // The streak card's month is computed from this window on every load.
+        val today = LocalDate.of(2026, 3, 31)
 
-        vm.onEvent(PrayerTrackerEvent.SetStatsPeriod(StatsPeriod.MONTH))
-        advanceUntilIdle()
-
-        val today = LocalDate.now()
-        val (start, end) = statsRanges.first()
-
-        assertThat(start).isEqualTo(today.minusMonths(1).plusDays(1).toUtcMidnightMillis())
-        assertThat(end).isEqualTo(today.plusDays(1).toUtcMidnightMillis())
-    }
-
-    // -- The race (T18) ----------------------------------------------------
-
-    @Test
-    fun `an earlier period cannot leave its numbers under a later chip`() = runTest {
-        // The slow query is the one the user moves away from — the shape that loses the race.
-        coEvery { prayerUseCases.getPrayerStats(any(), any()) } coAnswers {
-            val start = firstArg<Long>()
-            val end = secondArg<Long>()
-            statsRanges += start to end
-            if (end - start > 8 * MILLIS_PER_DAY) {
-                delay(500)
-                stats(totalPrayed = 150)   // MONTH
-            } else {
-                delay(10)
-                stats(totalPrayed = 35)    // WEEK
-            }
-        }
-
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(PrayerTrackerEvent.SetStatsPeriod(StatsPeriod.MONTH))
-        advanceTimeBy(20)                  // the month read is still in flight
-        vm.onEvent(PrayerTrackerEvent.SetStatsPeriod(StatsPeriod.WEEK))
-        advanceUntilIdle()
-
-        assertThat(vm.statsState.value.period).isEqualTo(StatsPeriod.WEEK)
-        assertThat(vm.statsState.value.stats?.totalPrayed).isEqualTo(35)
+        assertThat(statsWindow(StatsPeriod.MONTH, today))
+            .isEqualTo(LocalDate.of(2026, 3, 1) to today)
     }
 
     // -- Reactivity (T18) --------------------------------------------------
