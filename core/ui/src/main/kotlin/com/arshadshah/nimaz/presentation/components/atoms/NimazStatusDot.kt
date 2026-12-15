@@ -51,6 +51,12 @@ enum class NimazStatusDotSize(val diameter: Dp) {
 data class NimazStatusDotSpec(
     val tone: NimazTone,
     val style: NimazStatusDotStyle = NimazStatusDotStyle.FILLED,
+    /**
+     * A feature colour that paints instead of [tone]'s — for a status whose colour is domain art
+     * rather than a tone (made-up prayers are purple everywhere, and no [NimazTone] is). [tone]
+     * still says what the status *means*; this only changes the paint. `null` paints the tone.
+     */
+    val color: Color? = null,
 )
 
 /** Ring thickness. One value, because a ring that varies with diameter reads as a smudge. */
@@ -76,7 +82,7 @@ fun NimazStatusDot(
     contentDescription: String? = null,
 ) {
     NimazStatusDot(
-        color = NimazToneColors.foreground(spec.tone),
+        color = spec.color ?: NimazToneColors.fill(spec.tone),
         modifier = modifier,
         style = spec.style,
         size = size,

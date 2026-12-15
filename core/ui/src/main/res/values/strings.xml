@@ -1420,7 +1420,8 @@
     <string name="prayer_next_in">%1$s in %2$s</string>
     <string name="prayer_day_complete">Day complete</string>
     <string name="prayer_day_times_passed">All of today’s prayer times have passed</string>
-    <string name="prayer_day_summary_past" tools:ignore="PluralsCandidate">Day complete · %1$d of %2$d prayed</string>
+    <string name="prayer_day_past_hint">Tap a prayer to change what is recorded</string>
+    <string name="prayer_picker_on_time">On time</string>
     <string name="prayer_day_upcoming">Upcoming day</string>
     <string name="prayer_day_no_schedule">Prayer times unavailable</string>
 

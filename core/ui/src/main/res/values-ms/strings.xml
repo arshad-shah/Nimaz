@@ -327,7 +327,8 @@
     <string name="prayer_next_in">%1$s dalam %2$s</string>
     <string name="prayer_day_complete">Hari selesai</string>
     <string name="prayer_day_times_passed">Semua waktu solat hari ini telah berlalu</string>
-    <string name="prayer_day_summary_past">Hari selesai · %1$d daripada %2$d ditunaikan</string>
+    <string name="prayer_day_past_hint">Ketik solat untuk mengubah rekodnya</string>
+    <string name="prayer_picker_on_time">Tepat</string>
     <string name="prayer_day_upcoming">Hari akan datang</string>
     <string name="prayer_day_no_schedule">Waktu solat tidak tersedia</string>
     <string name="prayer_tracker_title">Penjejak Solat</string>
