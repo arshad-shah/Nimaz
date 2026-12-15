@@ -1430,6 +1430,8 @@
     <string name="cd_mark_page_unread">Tanda halaman sebagai belum dibaca</string>
     <string name="cd_page_unread">Halaman belum dibaca</string>
     <string name="quran_page_marked_unread">Halaman ditanda belum dibaca</string>
+    <string name="quran_audio_verse_skipped">Ayat %1$d tidak dapat dimuatkan. Beralih ke ayat seterusnya.</string>
+    <string name="quran_audio_verse_failed">Ayat %1$d tidak dapat dimuatkan. Semak sambungan anda, kemudian tekan main untuk cuba lagi.</string>
     <string name="cd_collapse">Kuncupkan</string>
     <string name="cd_expand">Kembangkan</string>
     <string name="picker_no_matches">Tiada padanan</string>

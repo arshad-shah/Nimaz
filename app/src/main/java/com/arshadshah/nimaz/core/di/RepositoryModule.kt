@@ -1,11 +1,11 @@
 package com.arshadshah.nimaz.core.di
 
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
-import com.arshadshah.nimaz.data.audio.AyahAudioDownloader
-import com.arshadshah.nimaz.data.audio.HttpAyahAudioDownloader
+import com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources
 import com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource
 import com.arshadshah.nimaz.data.audio.QuranAudioManager
 import com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource
+import com.arshadshah.nimaz.data.audio.RecitationMediaSources
 import com.arshadshah.nimaz.data.platform.ServiceAdhanDownloader
 import com.arshadshah.nimaz.data.widget.WorkManagerWidgetRefresher
 import com.arshadshah.nimaz.domain.repository.AdhanDownloader
@@ -30,7 +30,7 @@ import javax.inject.Singleton
  * | Implementation | Why it cannot move |
  * |---|---|
  * | `QuranAudioManager` | `MainActivity` holds one too; behind the `QuranPlayback` port |
- * | `HttpAyahAudioDownloader`, `QuranNextSurahPlaylistSource` | collaborators of the above |
+ * | `CachedRecitationMediaSources`, `QuranNextSurahPlaylistSource` | collaborators of the above |
  * | `ServiceAdhanDownloader` | starts `AdhanDownloadService`, a manifest entry point |
  * | `WorkManagerWidgetRefresher` | the WorkManager half of the `WidgetRefresher` port |
  * | `PrayerNotificationScheduler` | one `AppR.drawable.ic_stat_nimaz` line; two ports |
@@ -56,15 +56,16 @@ abstract class RepositoryModule {
     abstract fun bindQuranPlayback(impl: QuranAudioManager): QuranPlayback
 
     /**
-     * The byte transfer behind an ayah download, and only that — see [AyahAudioDownloader].
-     * A seam rather than a direct `URL.openConnection()` so the download path in
-     * `QuranAudioManager` can be driven by a test without a network.
+     * Where recitation bytes come from — the CDN through one process-wide `SimpleCache`, or a
+     * file an older build downloaded. See [RecitationMediaSources]. Media3 lives only in `:app`,
+     * and so does its one consumer, so the binding does too (rule 5).
      */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     @Binds
     @Singleton
-    abstract fun bindAyahAudioDownloader(
-        impl: HttpAyahAudioDownloader
-    ): AyahAudioDownloader
+    abstract fun bindRecitationMediaSources(
+        impl: CachedRecitationMediaSources
+    ): RecitationMediaSources
 
     /**
      * What continuous playback rolls into when a surah ends — the other half of a setting that

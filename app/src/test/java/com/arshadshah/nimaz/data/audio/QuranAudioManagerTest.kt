@@ -1,8 +1,15 @@
 package com.arshadshah.nimaz.data.audio
 
 import android.content.Context
+import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.test.core.app.ApplicationProvider
 import com.arshadshah.nimaz.domain.model.QuranReciter
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
@@ -10,7 +17,7 @@ import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.repository.AyahAudioItem
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,8 +37,8 @@ import org.robolectric.annotation.Config
  * The Quran player's session state: who is reciting, what repeats, how fast, and what happens
  * when a surah runs out.
  *
- * `QuranAudioManagerDownloadTest` covers the transfer loop and its cancellation. This covers
- * everything the reader can *ask for* — the settings that survive a surah handover, the two
+ * `RecitationQueueTest` covers the pure half of streaming (#714) — URI choice, durations, the
+ * failure rule. This covers everything the reader can *ask for* — the settings that survive a surah handover, the two
  * repeat modes ExoPlayer cannot express, and the three separate reasons a finished surah does
  * **not** roll into the next one. Between them the file was at 20%.
  *
@@ -58,23 +65,22 @@ class QuranAudioManagerTest {
         Dispatchers.resetMain()
     }
 
-    /** Writes a small file so the manager sees the download as having succeeded. */
-    private class WritingDownloader : AyahAudioDownloader {
-        val calls = mutableListOf<String>()
-        val count = AtomicInteger(0)
-        override suspend fun download(url: String, destination: File) {
-            calls += url
-            count.incrementAndGet()
-            destination.parentFile?.mkdirs()
-            destination.writeBytes(ByteArray(64))
-        }
+    /**
+     * The player's bytes, with no network and no `SimpleCache`: every open fails. Nothing in
+     * these tests needs a verse to actually sound — they assert what the manager queued and
+     * what it reports — and a real cache cannot be built twice on one folder in one process.
+     */
+    private class OfflineMediaSources : RecitationMediaSources {
+        override fun mediaSourceFactory(): MediaSource.Factory =
+            ProgressiveMediaSource.Factory(DataSource.Factory { NoNetworkDataSource() })
     }
 
-    /** Always fails, so the "nothing downloaded" arms are reachable. */
-    private class FailingDownloader : AyahAudioDownloader {
-        override suspend fun download(url: String, destination: File) {
-            throw java.io.IOException("no network")
-        }
+    private class NoNetworkDataSource : DataSource {
+        override fun addTransferListener(transferListener: TransferListener) = Unit
+        override fun open(dataSpec: DataSpec): Long = throw IOException("no network in a unit test")
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = C.RESULT_END_OF_INPUT
+        override fun getUri(): Uri? = null
+        override fun close() = Unit
     }
 
     private object NoNextSurah : NextSurahPlaylistSource {
@@ -92,9 +98,8 @@ class QuranAudioManagerTest {
     }
 
     private fun manager(
-        downloader: AyahAudioDownloader = WritingDownloader(),
         next: NextSurahPlaylistSource = NoNextSurah,
-    ) = QuranAudioManager(context, downloader, dispatcher, next, TestScope(dispatcher), dispatcher)
+    ) = QuranAudioManager(context, OfflineMediaSources(), dispatcher, next, TestScope(dispatcher), dispatcher)
 
     private fun playlist(count: Int, surah: Int = 1): List<AyahAudioItem> =
         (1..count).map { AyahAudioItem(ayahGlobalId = it, surahNumber = surah, ayahNumber = it) }
@@ -123,21 +128,19 @@ class QuranAudioManagerTest {
     }
 
     @Test
-    fun `the reciter decides the URL the next verse is fetched from`() = runTest(dispatcher) {
-        val downloader = WritingDownloader()
-        val manager = manager(downloader)
+    fun `the reciter decides the URL the next verse is streamed from`() = runTest(dispatcher) {
+        val manager = manager()
         manager.setReciter(QuranReciter.SUDAIS.id, restartIfPlaying = false)
 
         manager.playAyah(ayahGlobalNumber = 262, surahNumber = 2, ayahNumber = 255)
         advanceUntilIdle()
 
-        assertThat(downloader.calls.single()).contains("ar.abdurrahmaansudais")
+        assertThat(manager.queuedUris().single()).contains("ar.abdurrahmaansudais/262.mp3")
     }
 
     @Test
     fun `a reciter with no CDN entry still resolves to a working edition`() = runTest(dispatcher) {
-        val downloader = WritingDownloader()
-        val manager = manager(downloader)
+        val manager = manager()
         val uncatalogued = QuranReciter.entries
             .firstOrNull { it !in QuranAudioManager.RECITER_CDN_MAP.keys }
 
@@ -145,7 +148,7 @@ class QuranAudioManagerTest {
         manager.playAyah(1, 1, 1)
         advanceUntilIdle()
 
-        assertThat(downloader.calls.single()).contains("cdn.islamic.network")
+        assertThat(manager.queuedUris().single()).contains("cdn.islamic.network")
     }
 
     // ── The settings that belong to the sitting ─────────────────────────────────
@@ -320,44 +323,131 @@ class QuranAudioManagerTest {
         assertThat(manager.audioState.value.totalAyahs).isEqualTo(1)
     }
 
-    @Test
-    fun `a verse that will not download reports an error instead of silence`() = runTest(dispatcher) {
-        val manager = manager(FailingDownloader())
+    // ── Streaming (#714) ────────────────────────────────────────────────────────
 
-        manager.playAyah(1, 1, 1)
+    @Test
+    fun `a surah is queued whole at once, with nothing downloaded first`() = runTest(dispatcher) {
+        // Was: every verse downloaded before the first MediaItem existed — 286 files before
+        // Al-Baqarah's first word, and again at every continuous-playback surah boundary.
+        val manager = manager()
+
+        manager.playSurah(2, "Al-Baqarah", playlist(286, surah = 2))
         advanceUntilIdle()
 
-        assertThat(manager.audioState.value.error).isNotNull()
-        assertThat(manager.audioState.value.isActive).isFalse()
+        val uris = manager.queuedUris()
+        assertThat(uris).hasSize(286)
+        assertThat(uris.all { it.startsWith("https://cdn.islamic.network/") }).isTrue()
+        assertThat(manager.getPlayer()).isNotNull()
     }
 
     @Test
-    fun `a surah whose files all fail to download reports an error, not an empty player`() =
+    fun `a verse an older build downloaded is played from disk, the rest streamed`() =
         runTest(dispatcher) {
-            val manager = manager(FailingDownloader())
+            val manager = manager()
+            manager.setReciter(QuranReciter.SUDAIS.id, restartIfPlaying = false)
+            val edition = QuranAudioManager.RECITER_CDN_MAP.getValue(QuranReciter.SUDAIS).first
+            File(context.filesDir, "quran_audio/$edition/ayah_2.mp3").apply {
+                parentFile!!.mkdirs()
+                writeBytes(ByteArray(64))
+            }
 
-            manager.playSurah(18, "Al-Kahf", playlist(3, surah = 18))
+            manager.playSurah(1, "Al-Fatiha", playlist(3, surah = 1))
             advanceUntilIdle()
 
-            assertThat(manager.audioState.value.error).isNotNull()
-            assertThat(manager.audioState.value.isPreparing).isFalse()
-            assertThat(manager.audioState.value.isActive).isFalse()
+            val uris = manager.queuedUris()
+            assertThat(uris[0]).startsWith("https://")
+            assertThat(uris[1]).startsWith("file:")
+            assertThat(uris[1]).endsWith("ayah_2.mp3")
+            assertThat(uris[2]).startsWith("https://")
         }
 
     @Test
-    fun `a second request for the same verse does not fetch it twice`() = runTest(dispatcher) {
-        // Two screens can ask for the same ayah at once; downloading it twice wastes the
-        // reader's data and races two writers onto one file.
-        val downloader = WritingDownloader()
-        val manager = manager(downloader)
+    fun `a verse that will not load is reported and skipped, not dropped in silence`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            manager.playSurah(1, "Al-Fatiha", playlist(7, surah = 1))
+            advanceUntilIdle()
 
+            manager.handleVerseFailure(failedIndex = 2)
+
+            val failed = manager.audioState.value.failedAyah
+            assertThat(failed).isNotNull()
+            assertThat(failed!!.ayahNumber).isEqualTo(3)
+            assertThat(failed.skipped).isTrue()
+            assertThat(manager.audioState.value.error).isNull()
+        }
+
+    @Test
+    fun `a skipped verse stays in the queue, so every verse after it keeps its place`() =
+        runTest(dispatcher) {
+            // The download pass used to drop the verse and rebuild the playlist around the gap.
+            // Streaming keeps all seven; the skip is a seek past one, and verse 4 is still index 3.
+            val manager = manager()
+            manager.playSurah(1, "Al-Fatiha", playlist(7, surah = 1))
+            advanceUntilIdle()
+
+            manager.handleVerseFailure(failedIndex = 0)
+
+            assertThat(manager.queuedUris()).hasSize(7)
+            assertThat(manager.audioState.value.totalAyahs).isEqualTo(7)
+            assertThat(manager.queuedUris()[3]).endsWith("/4.mp3")
+        }
+
+    @Test
+    fun `failures in a row stop playback with an error rather than racing through the surah`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            manager.playSurah(18, "Al-Kahf", playlist(10, surah = 18))
+            advanceUntilIdle()
+
+            repeat(RecitationFailurePolicy.MAX_CONSECUTIVE_FAILURES) { manager.handleVerseFailure(it) }
+
+            val state = manager.audioState.value
+            assertThat(state.failedAyah!!.skipped).isFalse()
+            assertThat(state.failedAyah!!.ayahNumber).isEqualTo(3)
+            assertThat(state.error).isNotNull()
+            assertThat(state.isPlaying).isFalse()
+            assertThat(state.isPreparing).isFalse()
+            // Halted, not torn down: the bar stays, and play retries.
+            assertThat(state.isActive).isTrue()
+        }
+
+    @Test
+    fun `every failure is a new event, even of the same verse`() = runTest(dispatcher) {
+        val manager = manager()
         manager.playAyah(1, 1, 1)
         advanceUntilIdle()
+
+        manager.handleVerseFailure(0)
+        val first = manager.audioState.value.failedAyah!!.occurrence
+        manager.handleVerseFailure(0)
+        val second = manager.audioState.value.failedAyah!!.occurrence
+
+        assertThat(second).isGreaterThan(first)
+    }
+
+    @Test
+    fun `a single verse that will not load halts with an error`() = runTest(dispatcher) {
+        val manager = manager()
         manager.playAyah(1, 1, 1)
         advanceUntilIdle()
 
-        // The second call finds the cached file and never reaches the downloader.
-        assertThat(downloader.count.get()).isEqualTo(1)
+        manager.handleVerseFailure(0)
+
+        assertThat(manager.audioState.value.failedAyah!!.skipped).isFalse()
+        assertThat(manager.audioState.value.error).isNotNull()
+    }
+
+    @Test
+    fun `a new playlist clears the last failure`() = runTest(dispatcher) {
+        val manager = manager()
+        manager.playSurah(1, "Al-Fatiha", playlist(7, surah = 1))
+        advanceUntilIdle()
+        manager.handleVerseFailure(2)
+
+        manager.playSurah(18, "Al-Kahf", playlist(10, surah = 18))
+
+        assertThat(manager.audioState.value.failedAyah).isNull()
     }
 
     // ── Transport with nothing loaded ───────────────────────────────────────────
@@ -406,16 +496,18 @@ class QuranAudioManagerTest {
     }
 
     @Test
-    fun `stopping mid-download cancels the transfer rather than letting it finish`() =
+    fun `stopping before the queue is built leaves no player behind`() =
         runTest(dispatcher) {
+            // The queue is built in a coroutine; a stop that lands first must cancel it, not
+            // let it build a player for a session that has already ended.
             val manager = manager()
             manager.playSurah(18, "Al-Kahf", playlist(50, surah = 18))
 
             manager.stop()
             advanceUntilIdle()
 
-            assertThat(manager.audioState.value.isDownloading).isFalse()
-            assertThat(manager.audioState.value.downloadedCount).isEqualTo(0)
+            assertThat(manager.getPlayer()).isNull()
+            assertThat(manager.audioState.value.isActive).isFalse()
         }
 
     // ── Continuous playback ─────────────────────────────────────────────────────
@@ -519,33 +611,6 @@ class QuranAudioManagerTest {
 
         assertThat(manager.advanceToNextSurah()).isFalse()
     }
-
-    // ── Q4, Q5, Q6 ──────────────────────────────────────────────────────────────
-
-    /** Fails only for the verse whose global id is [failingId]. */
-    private class FailsOneDownloader(private val failingId: Int) : AyahAudioDownloader {
-        override suspend fun download(url: String, destination: File) {
-            if (url.endsWith("/$failingId.mp3")) throw java.io.IOException("not found")
-            destination.parentFile?.mkdirs()
-            destination.writeBytes(ByteArray(64))
-        }
-    }
-
-    @Test
-    fun `a verse that fails to download does not shift every verse after it`() =
-        runTest(dispatcher) {
-            // Verse 1 is dropped from the queue. The player's first item is then verse 2, and
-            // the state has to say so — otherwise every highlight and page turn after it is one
-            // verse behind for the rest of the surah.
-            val manager = manager(FailsOneDownloader(failingId = 1))
-
-            manager.playSurah(1, "Al-Fatiha", playlist(7, surah = 1))
-            advanceUntilIdle()
-
-            val state = manager.audioState.value
-            assertThat(state.isPreparing).isFalse()
-            assertThat(state.currentAyahId).isEqualTo(2)
-        }
 
     @Test
     fun `stopping keeps the chosen reciter's name for the next session`() = runTest(dispatcher) {

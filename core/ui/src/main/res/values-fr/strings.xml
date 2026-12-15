@@ -1480,6 +1480,8 @@
     <string name="cd_mark_page_unread">Marquer la page comme non lue</string>
     <string name="cd_page_unread">Page non lue</string>
     <string name="quran_page_marked_unread">Page marquée comme non lue</string>
+    <string name="quran_audio_verse_skipped">Impossible de charger le verset %1$d. Passage au suivant.</string>
+    <string name="quran_audio_verse_failed">Impossible de charger le verset %1$d. Vérifiez votre connexion, puis appuyez sur lecture pour réessayer.</string>
     <string name="cd_collapse">Réduire</string>
     <string name="cd_expand">Développer</string>
     <string name="picker_no_matches">Aucun résultat</string>

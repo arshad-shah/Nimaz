@@ -1459,6 +1459,8 @@
     <string name="cd_mark_page_unread">Sayfayı okunmadı olarak işaretle</string>
     <string name="cd_page_unread">Sayfa okunmadı</string>
     <string name="quran_page_marked_unread">Sayfa okunmadı olarak işaretlendi</string>
+    <string name="quran_audio_verse_skipped">%1$d. ayet yüklenemedi. Sonrakine geçildi.</string>
+    <string name="quran_audio_verse_failed">%1$d. ayet yüklenemedi. Bağlantınızı kontrol edip yeniden denemek için oynat düğmesine basın.</string>
     <string name="cd_collapse">Daralt</string>
     <string name="cd_expand">Genişlet</string>
     <string name="picker_no_matches">Eşleşme yok</string>
