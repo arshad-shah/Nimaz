@@ -13,11 +13,10 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -46,14 +45,12 @@ class QuranReaderPositionTest {
 
     private val readerState = MutableStateFlow(QuranReaderUiState(isLoading = false))
     private val audioState = MutableStateFlow(AudioState())
-    private val events = mutableListOf<QuranEvent>()
+    private val events = mutableListOf<QuranReaderEvent>()
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns this@QuranReaderPositionTest.readerState
-        every { bookmarksState } returns MutableStateFlow(QuranBookmarksUiState())
         every { audioState } returns this@QuranReaderPositionTest.audioState
-        every { homeState } returns MutableStateFlow(QuranHomeUiState())
-        every { onEvent(any()) } answers { events += firstArg<QuranEvent>() }
+        every { onEvent(any()) } answers { events += firstArg<QuranReaderEvent>() }
     }
 
     private val baqarah = Surah(
@@ -86,7 +83,7 @@ class QuranReaderPositionTest {
     private val verses = (1..60).map { ayah(it) }
 
     private fun lastPosition() =
-        events.filterIsInstance<QuranEvent.UpdateReadingPosition>().last()
+        events.filterIsInstance<QuranReaderEvent.UpdateReadingPosition>().last()
 
     private fun list() = composeRule.onNode(hasScrollToIndexAction())
 
@@ -197,7 +194,7 @@ class QuranReaderPositionTest {
         composeRule.onNodeWithText(str(R.string.reader_mode_mushaf)).performClick()
         composeRule.waitForIdle()
 
-        val pages = events.filterIsInstance<QuranEvent.LoadPage>().map { it.pageNumber }
+        val pages = events.filterIsInstance<QuranReaderEvent.LoadPage>().map { it.pageNumber }
         assertThat(pages).contains(10)
         assertThat(pages).doesNotContain(2)
     }
@@ -219,9 +216,9 @@ class QuranReaderPositionTest {
         composeRule.onNodeWithText(str(R.string.ayah_action_repeat)).performClick()
         composeRule.waitForIdle()
 
-        val repeat = events.filterIsInstance<QuranEvent.SetRecitationRepeat>().single()
+        val repeat = events.filterIsInstance<QuranRecitationEvent.SetRecitationRepeat>().single()
         assertThat(repeat.repeat).isEqualTo(RecitationRepeat.Ayah(RecitationRepeat.DEFAULT_TIMES))
-        val play = events.filterIsInstance<QuranEvent.PlayAyahAudio>().single()
+        val play = events.filterIsInstance<QuranReaderEvent.PlayAyahAudio>().single()
         assertThat(play.ayahNumber).isEqualTo(2)
         assertThat(events.indexOf(repeat)).isLessThan(events.indexOf(play))
     }

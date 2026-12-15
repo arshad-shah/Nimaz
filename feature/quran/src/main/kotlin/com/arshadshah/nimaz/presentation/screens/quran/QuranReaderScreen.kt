@@ -111,9 +111,10 @@ import com.arshadshah.nimaz.presentation.components.organisms.dismissAyahPopupOn
 import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafAyahActionsState
 import com.arshadshah.nimaz.presentation.components.organisms.rememberMushafPopupHost
 import com.arshadshah.nimaz.presentation.components.organisms.showsTranslationButton
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import kotlinx.coroutines.launch
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
@@ -141,13 +142,12 @@ fun QuranReaderScreen(
     /** The active khatam, opened from the top bar's progress pill. */
     onNavigateToKhatam: (khatamId: Long) -> Unit = {},
     onPageModeChanged: (Boolean) -> Unit = {},
-    viewModel: QuranViewModel = hiltViewModel()
+    viewModel: QuranReaderViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by viewModel.readerState.collectAsStateWithLifecycle()
     val audioState by viewModel.audioState.collectAsStateWithLifecycle()
-    val homeState by viewModel.homeState.collectAsStateWithLifecycle()
-    val surahByNumber = remember(homeState.surahs) { homeState.surahs.associateBy { it.number } }
+    val surahByNumber = remember(state.surahs) { state.surahs.associateBy { it.number } }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var usePageView by rememberSaveable { mutableStateOf(false) }
@@ -230,7 +230,7 @@ fun QuranReaderScreen(
                 )
                 val ayah = ayahs[idx]
                 viewModel.onEvent(
-                    QuranEvent.UpdateReadingPosition(
+                    QuranReaderEvent.UpdateReadingPosition(
                         surah = ayah.surahNumber,
                         ayah = ayah.numberInSurah,
                         page = ayah.page,
@@ -246,9 +246,9 @@ fun QuranReaderScreen(
     // Load based on which param is provided
     LaunchedEffect(surahNumber, juzNumber, pageNumber) {
         when {
-            juzNumber != null -> viewModel.onEvent(QuranEvent.LoadJuz(juzNumber))
-            pageNumber != null -> viewModel.onEvent(QuranEvent.LoadPage(pageNumber))
-            surahNumber != null -> viewModel.onEvent(QuranEvent.LoadSurah(surahNumber))
+            juzNumber != null -> viewModel.onEvent(QuranReaderEvent.LoadJuz(juzNumber))
+            pageNumber != null -> viewModel.onEvent(QuranReaderEvent.LoadPage(pageNumber))
+            surahNumber != null -> viewModel.onEvent(QuranReaderEvent.LoadSurah(surahNumber))
         }
     }
 
@@ -268,8 +268,8 @@ fun QuranReaderScreen(
         } else {
             pendingScrollRestore = true
             when {
-                surahNumber != null -> viewModel.onEvent(QuranEvent.LoadSurah(surahNumber))
-                juzNumber != null -> viewModel.onEvent(QuranEvent.LoadJuz(juzNumber))
+                surahNumber != null -> viewModel.onEvent(QuranReaderEvent.LoadSurah(surahNumber))
+                juzNumber != null -> viewModel.onEvent(QuranReaderEvent.LoadJuz(juzNumber))
             }
         }
     }
@@ -303,7 +303,7 @@ fun QuranReaderScreen(
         val ayah = ayahs[ayahIdx]
 
         viewModel.onEvent(
-            QuranEvent.UpdateReadingPosition(
+            QuranReaderEvent.UpdateReadingPosition(
                 surah = ayah.surahNumber,
                 ayah = ayah.numberInSurah,
                 page = ayah.page,
@@ -519,15 +519,15 @@ fun QuranReaderScreen(
                 val rightPage = settledIndex * 2 + 1 // lower page number (right side)
                 val leftPage = settledIndex * 2 + 2  // higher page number (left side)
                 if (rightPage in 1..totalPages) {
-                    viewModel.onEvent(QuranEvent.LoadPage(rightPage))
+                    viewModel.onEvent(QuranReaderEvent.LoadPage(rightPage))
                 }
                 if (leftPage in 1..totalPages) {
-                    viewModel.onEvent(QuranEvent.LoadPage(leftPage))
+                    viewModel.onEvent(QuranReaderEvent.LoadPage(leftPage))
                 }
             } else {
                 val settledPage = settledIndex + 1
                 if (settledPage in 1..totalPages) {
-                    viewModel.onEvent(QuranEvent.LoadPage(settledPage))
+                    viewModel.onEvent(QuranReaderEvent.LoadPage(settledPage))
                 }
             }
         }
@@ -536,7 +536,7 @@ fun QuranReaderScreen(
     // What the player is about, worked out once for the bar and for the recitation sheet.
     // In page mode, use current page's ayahs for audio playback. In 16-line mode the
     // pager index is an IndoPak page number (1-548) — an unrelated scheme from the
-    // Madani-keyed pageCache (populated via QuranEvent.LoadPage) — so it must be
+    // Madani-keyed pageCache (populated via QuranReaderEvent.LoadPage) — so it must be
     // resolved from the IndoPak layout cache instead, or the bar shows/plays the wrong
     // ayah (#280 review).
     val currentPageAyahsForAudio = if (pagerState != null) {
@@ -610,14 +610,14 @@ fun QuranReaderScreen(
     val playerJuz = (playingAyah ?: currentReaderAyah.takeIf { !audioState.isActive })?.juz ?: 0
     val onPlayerPlayClick: () -> Unit = {
         if (audioState.isPlaying) {
-            viewModel.onEvent(QuranEvent.PauseAudio)
+            viewModel.onEvent(QuranRecitationEvent.PauseAudio)
         } else if (audioState.isActive && !audioState.isPreparing) {
-            viewModel.onEvent(QuranEvent.ResumeAudio)
+            viewModel.onEvent(QuranRecitationEvent.ResumeAudio)
         } else if (!audioState.isPreparing && currentReaderAyah != null) {
             // Start audio from the currently displayed ayah, not the
             // surah's first — preserves the reader's context.
             viewModel.onEvent(
-                QuranEvent.PlayAyahAudio(
+                QuranReaderEvent.PlayAyahAudio(
                     ayahGlobalId = currentReaderAyah.id,
                     surahNumber = currentReaderAyah.surahNumber,
                     ayahNumber = currentReaderAyah.numberInSurah
@@ -840,9 +840,9 @@ fun QuranReaderScreen(
 
                     else -> null
                 },
-                onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
-                onNextAyah = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
-                onPreviousAyah = { viewModel.onEvent(QuranEvent.PreviousAyahAudio) },
+                onSeek = { viewModel.onEvent(QuranRecitationEvent.SeekAudioTo(it)) },
+                onNextAyah = { viewModel.onEvent(QuranRecitationEvent.NextAyahAudio) },
+                onPreviousAyah = { viewModel.onEvent(QuranRecitationEvent.PreviousAyahAudio) },
                 onExpand = { showRecitationSheet = true },
             )
         },
@@ -870,7 +870,7 @@ fun QuranReaderScreen(
                     !allRead -> FloatingActionButton(
                         onClick = {
                             viewModel.onEvent(
-                                QuranEvent.MarkSurahAsReadForKhatam(khatamSurah.surah.number)
+                                QuranReaderEvent.MarkSurahAsReadForKhatam(khatamSurah.surah.number)
                             )
                         },
                     ) {
@@ -941,7 +941,7 @@ fun QuranReaderScreen(
                         onKhatamTogglePage = { pageAyahs ->
                             val ids = pageAyahs.map { it.id }
                             val wasRead = ids.all { it in state.khatamReadAyahIds }
-                            viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                            viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
                             // Unticking a page is the one that loses something, so it is the
                             // one that can be undone — the same event again marks it read.
                             if (wasRead) {
@@ -952,7 +952,7 @@ fun QuranReaderScreen(
                                         duration = SnackbarDuration.Short,
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
-                                        viewModel.onEvent(QuranEvent.TogglePageKhatam(ids))
+                                        viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
                                     }
                                 }
                             }
@@ -1206,7 +1206,7 @@ fun QuranReaderScreen(
                                     onQuickActions = { tap -> listPopupHost.show(ayah, tap) },
                                     onOpenActions = { sheetAyahId = ayah.id },
                                     onKhatamToggle = {
-                                        viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
+                                        viewModel.onEvent(QuranReaderEvent.ToggleKhatamAyah(ayah.id))
                                     },
                                     // No rule under the final verse — there is nothing below it to
                                     // divide from, and the line would hang over the list's padding.
@@ -1221,12 +1221,12 @@ fun QuranReaderScreen(
                             state = listPopup,
                             onPlayClick = { ayah ->
                                 viewModel.onEvent(
-                                    QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                    QuranReaderEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                                 )
                             },
                             onBookmarkClick = { ayah ->
                                 viewModel.onEvent(
-                                    QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                                    QuranReaderEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                                 )
                             },
                             onTafseerClick = { ayah ->
@@ -1268,11 +1268,11 @@ fun QuranReaderScreen(
             },
             onGoToJuz = { juz ->
                 val idx = displayAyahs.indexOfFirst { it.juz == juz }
-                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranEvent.LoadJuz(juz))
+                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranReaderEvent.LoadJuz(juz))
             },
             onGoToPage = { page ->
                 val idx = displayAyahs.indexOfFirst { it.page == page }
-                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranEvent.LoadPage(page))
+                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranReaderEvent.LoadPage(page))
             },
             onDismiss = { showGoToSheet = false },
         )
@@ -1290,7 +1290,7 @@ fun QuranReaderScreen(
             onDismiss = { noteAyahId = null },
             onSave = { note ->
                 viewModel.onEvent(
-                    QuranEvent.SetAyahNote(
+                    QuranReaderEvent.SetAyahNote(
                         ayahId = ayah.id,
                         surahNumber = ayah.surahNumber,
                         ayahNumber = ayah.numberInSurah,
@@ -1319,11 +1319,11 @@ fun QuranReaderScreen(
                 showRecitationSheet = false
                 onNavigateToReciters()
             },
-            onRepeatChange = { viewModel.onEvent(QuranEvent.SetRecitationRepeat(it)) },
-            onSpeedChange = { viewModel.onEvent(QuranEvent.SetPlaybackSpeed(it)) },
-            onFollowAlongChange = { viewModel.onEvent(QuranEvent.SetFollowAlong(it)) },
+            onRepeatChange = { viewModel.onEvent(QuranRecitationEvent.SetRecitationRepeat(it)) },
+            onSpeedChange = { viewModel.onEvent(QuranRecitationEvent.SetPlaybackSpeed(it)) },
+            onFollowAlongChange = { viewModel.onEvent(QuranRecitationEvent.SetFollowAlong(it)) },
             onStop = {
-                viewModel.onEvent(QuranEvent.StopAudio)
+                viewModel.onEvent(QuranRecitationEvent.StopAudio)
                 showRecitationSheet = false
             },
             onDismiss = { showRecitationSheet = false },
@@ -1347,9 +1347,9 @@ fun QuranReaderScreen(
                 positionMs = audioState.position,
                 durationMs = audioState.duration,
                 onPlayPause = onPlayerPlayClick,
-                onPrevious = { viewModel.onEvent(QuranEvent.PreviousAyahAudio) },
-                onNext = { viewModel.onEvent(QuranEvent.NextAyahAudio) },
-                onSeek = { viewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
+                onPrevious = { viewModel.onEvent(QuranRecitationEvent.PreviousAyahAudio) },
+                onNext = { viewModel.onEvent(QuranRecitationEvent.NextAyahAudio) },
+                onSeek = { viewModel.onEvent(QuranRecitationEvent.SeekAudioTo(it)) },
             ).takeIf { audioState.isActive || audioState.isPreparing },
         )
     }
@@ -1375,7 +1375,7 @@ fun QuranReaderScreen(
                 onPlayFromHere = {
                     close()
                     viewModel.onEvent(
-                        QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 // Repeat this verse: the player's ayah repeat (keeping the count the reader
@@ -1385,20 +1385,20 @@ fun QuranReaderScreen(
                     close()
                     val repeat = audioState.repeat as? RecitationRepeat.Ayah
                         ?: RecitationRepeat.Ayah(RecitationRepeat.DEFAULT_TIMES)
-                    viewModel.onEvent(QuranEvent.SetRecitationRepeat(repeat))
+                    viewModel.onEvent(QuranRecitationEvent.SetRecitationRepeat(repeat))
                     viewModel.onEvent(
-                        QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onBookmark = {
                     viewModel.onEvent(
-                        QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                     close()
                 },
                 onFavourite = {
                     viewModel.onEvent(
-                        QuranEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.ToggleFavorite(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                     close()
                 },
@@ -1430,7 +1430,7 @@ fun QuranReaderScreen(
                     }
                 },
                 onMarkReadForKhatam = {
-                    viewModel.onEvent(QuranEvent.ToggleKhatamAyah(ayah.id))
+                    viewModel.onEvent(QuranReaderEvent.ToggleKhatamAyah(ayah.id))
                     close()
                 },
                 // Only in Mushaf view, where the translation is not already on the page — the
@@ -1485,7 +1485,7 @@ private fun ReaderMushafPage(
     /** The popup's More: open the full verse sheet. */
     onMoreClick: (Ayah) -> Unit,
     ayahById: Map<Int, Ayah>,
-    onEvent: (QuranEvent) -> Unit,
+    onEvent: (QuranReaderEvent) -> Unit,
     onNavigateToTafseer: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
     followHighlight: Boolean = false,
@@ -1501,7 +1501,7 @@ private fun ReaderMushafPage(
         // this effect would not re-fire for a page that is still composed.
         LaunchedEffect(pageNumber, state.mushafScript) {
             if (pageNumber !in state.mushafPageLayoutCache) {
-                onEvent(QuranEvent.LoadMushafPageLayout(pageNumber))
+                onEvent(QuranReaderEvent.LoadMushafPageLayout(pageNumber))
             }
         }
         if (layout == null) {
@@ -1517,12 +1517,12 @@ private fun ReaderMushafPage(
                 ayahLookup = { ayahById[it] },
                 onBookmarkClick = { ayah ->
                     onEvent(
-                        QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
                     onEvent(
-                        QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onTafseerClick = { ayah ->
@@ -1538,7 +1538,7 @@ private fun ReaderMushafPage(
         // `pageCache`, and this page may still be composed when it does.
         LaunchedEffect(pageNumber, state.mushafScript, state.selectedTranslatorId) {
             if (pageNumber !in state.pageCache) {
-                onEvent(QuranEvent.PrefetchPage(pageNumber))
+                onEvent(QuranReaderEvent.PrefetchPage(pageNumber))
             }
         }
         // Not fetched yet — distinct from a fetched page that happens to be empty, which
@@ -1558,12 +1558,12 @@ private fun ReaderMushafPage(
                 tajweedUnderline = state.tajweedUnderline,
                 onBookmarkClick = { ayah ->
                     onEvent(
-                        QuranEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.ToggleBookmark(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onPlayClick = { ayah ->
                     onEvent(
-                        QuranEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
+                        QuranReaderEvent.PlayAyahAudio(ayah.id, ayah.surahNumber, ayah.numberInSurah)
                     )
                 },
                 onTafseerClick = { ayah ->

@@ -20,11 +20,9 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranBookmarksUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -58,17 +56,13 @@ class QuranReaderPageModeTest {
     val composeRule = createComponentComposeRule()
 
     private val readerState = MutableStateFlow(QuranReaderUiState(isLoading = false))
-    private val bookmarksState = MutableStateFlow(QuranBookmarksUiState())
     private val audioState = MutableStateFlow(AudioState())
-    private val homeState = MutableStateFlow(QuranHomeUiState())
-    private val events = mutableListOf<QuranEvent>()
+    private val events = mutableListOf<QuranReaderEvent>()
 
-    private val viewModel: QuranViewModel = mockk(relaxed = true) {
+    private val viewModel: QuranReaderViewModel = mockk(relaxed = true) {
         every { readerState } returns this@QuranReaderPageModeTest.readerState
-        every { bookmarksState } returns this@QuranReaderPageModeTest.bookmarksState
         every { audioState } returns this@QuranReaderPageModeTest.audioState
-        every { homeState } returns this@QuranReaderPageModeTest.homeState
-        every { onEvent(any()) } answers { events += firstArg<QuranEvent>() }
+        every { onEvent(any()) } answers { events += firstArg<QuranReaderEvent>() }
     }
 
     private val cave = Surah(
@@ -175,7 +169,7 @@ class QuranReaderPageModeTest {
 
         render(pageNumber = 293)
 
-        assertThat(events).contains(QuranEvent.LoadPage(293))
+        assertThat(events).contains(QuranReaderEvent.LoadPage(293))
     }
 
     // ---- A line-accurate page ----
@@ -227,7 +221,7 @@ class QuranReaderPageModeTest {
 
         render(pageNumber = 293)
 
-        assertThat(events.filterIsInstance<QuranEvent.LoadMushafPageLayout>()).isNotEmpty()
+        assertThat(events.filterIsInstance<QuranReaderEvent.LoadMushafPageLayout>()).isNotEmpty()
     }
 
     @Test
@@ -318,7 +312,7 @@ class QuranReaderPageModeTest {
         composeRule.onNodeWithText(str(R.string.undo)).performClick()
         composeRule.waitForIdle()
 
-        val toggles = events.filterIsInstance<QuranEvent.TogglePageKhatam>()
+        val toggles = events.filterIsInstance<QuranReaderEvent.TogglePageKhatam>()
         assertThat(toggles.map { it.ayahIds }).containsExactly(
             verses.map { it.id },
             verses.map { it.id },

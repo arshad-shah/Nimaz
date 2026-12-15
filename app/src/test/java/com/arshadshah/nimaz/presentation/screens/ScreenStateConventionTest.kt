@@ -200,7 +200,7 @@ class ScreenStateConventionTest {
      *
      * Named files, not a directory. This started as "any screen in the feature's package",
      * which is wrong wherever one package serves several ViewModels: `quran/` holds the
-     * screens for `QuranViewModel`, `SurahThematicViewModel`, `TafseerChaptersViewModel`
+     * screens for `QuranReaderViewModel`, `SurahThematicViewModel`, `TafseerChaptersViewModel`
      * and `QuranTopicsViewModel`, so the moment the thematic screens learned to render an
      * error, the other two states **passed without a line of their code changing**. A
      * false pass in a ratchet is worse than no ratchet: it retires the entry that was
@@ -243,7 +243,9 @@ class ScreenStateConventionTest {
         "OnboardingUiState.kt" to setOf("OnboardingScreen.kt"),
         "PrayerTrackerUiState.kt" to setOf("PrayerTrackerScreen.kt"),
         "QiblaUiState.kt" to setOf("QiblaScreen.kt"),
-        "QuranUiState.kt" to setOf("QuranHomeScreen.kt", "QuranReaderScreen.kt"),
+        "QuranHomeUiState.kt" to setOf("QuranHomeScreen.kt"),
+        "QuranReaderUiState.kt" to setOf("QuranReaderScreen.kt"),
+        "SurahInfoUiState.kt" to setOf("SurahInfoSheetHost.kt"),
         "SearchUiState.kt" to setOf("SearchScreen.kt"),
         "SurahThematicUiState.kt" to setOf(
             "SurahBackgroundScreen.kt", "SurahPassagesScreen.kt",

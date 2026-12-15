@@ -36,7 +36,7 @@ class SurahThematicViewModel @Inject constructor(
      * The same surah's thematic layer as one object, for the surah **info** screen — which
      * summarises what the other two screens then show in full.
      *
-     * `QuranViewModel` used to load this itself, from `loadSurahInfo`, into its own
+     * `QuranViewModel` (since split, #722) used to load this itself, from `loadSurahInfo`, into its own
      * `_surahThematic`. That was the same three reads against the same use cases producing the
      * same state class, in the ViewModel this one exists precisely to keep the prose screens
      * out of: its KDoc above says so, and the split was half-done because the info screen still

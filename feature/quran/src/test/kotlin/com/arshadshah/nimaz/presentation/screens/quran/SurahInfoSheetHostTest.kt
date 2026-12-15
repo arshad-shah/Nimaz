@@ -11,9 +11,9 @@ import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahOverview
 import com.arshadshah.nimaz.presentation.screens.str
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeUiState
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoUiState
+import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahThematicEvent
 import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahThematicUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.SurahThematicViewModel
@@ -45,15 +45,15 @@ class SurahInfoSheetHostTest {
     @get:Rule
     val composeRule = createComponentComposeRule()
 
-    private val homeState = MutableStateFlow(QuranHomeUiState())
+    private val infoState = MutableStateFlow(SurahInfoUiState())
     private val thematic = MutableStateFlow(SurahThematicUiState())
 
-    private val quranEvents = mutableListOf<QuranEvent>()
+    private val quranEvents = mutableListOf<SurahInfoEvent>()
     private val thematicEvents = mutableListOf<SurahThematicEvent>()
 
-    private val quranViewModel: QuranViewModel = mockk(relaxed = true) {
-        every { this@mockk.homeState } returns this@SurahInfoSheetHostTest.homeState
-        every { onEvent(any()) } answers { quranEvents += firstArg<QuranEvent>() }
+    private val quranViewModel: SurahInfoViewModel = mockk(relaxed = true) {
+        every { this@mockk.state } returns this@SurahInfoSheetHostTest.infoState
+        every { onEvent(any()) } answers { quranEvents += firstArg<SurahInfoEvent>() }
     }
 
     private val thematicViewModel: SurahThematicViewModel = mockk(relaxed = true) {
@@ -104,10 +104,9 @@ class SurahInfoSheetHostTest {
         passageCount: Int = 4,
         subjectCount: Int = 6,
     ) {
-        homeState.value = QuranHomeUiState(
+        infoState.value = SurahInfoUiState(
             surahs = surahs,
             pagination = MushafPagination.fallback(MushafScript.INDOPAK_16),
-            isLoading = false,
         )
         thematic.value = SurahThematicUiState(
             overview = summary?.let {
@@ -131,7 +130,7 @@ class SurahInfoSheetHostTest {
     fun `raising the sheet asks both view models for the surah`() {
         render(surahNumber = 3)
 
-        assertThat(quranEvents).contains(QuranEvent.LoadSurahInfo(3))
+        assertThat(quranEvents).contains(SurahInfoEvent.LoadSurahInfo(3))
         assertThat(thematicEvents).contains(SurahThematicEvent.Load(3))
     }
 
@@ -179,7 +178,7 @@ class SurahInfoSheetHostTest {
 
         composeRule.onNodeWithText(str(R.string.listen)).performClick()
 
-        assertThat(quranEvents).contains(QuranEvent.PlaySurahFromInfo(3))
+        assertThat(quranEvents).contains(SurahInfoEvent.PlaySurahFromInfo(3))
     }
 
     @Test
@@ -197,12 +196,11 @@ class SurahInfoSheetHostTest {
     // ---- Option B: the surah's whole span, over the real data ----
 
     private fun loadedFromShippedData() {
-        homeState.value = QuranHomeUiState(
+        infoState.value = SurahInfoUiState(
             surahs = com.arshadshah.nimaz.domain.model.QuranStructureFixture.surahs,
             pagination = com.arshadshah.nimaz.domain.model.QuranStructureFixture.pagination,
             rukuCounts = com.arshadshah.nimaz.domain.model.QuranStructureFixture.rukuCounts,
             sajdahSurahs = com.arshadshah.nimaz.domain.model.QuranStructureFixture.sajdahSurahs,
-            isLoading = false,
         )
     }
 

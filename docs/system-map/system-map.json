@@ -7251,6 +7251,563 @@
       "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
      ],
      [
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.KhatamDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.ReadingProgressDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.KhatamRepository",
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
+      "com.arshadshah.nimaz.domain.repository.KhatamRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
+      "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+      "com.arshadshah.nimaz.domain.time.TodayProvider"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+      "com.arshadshah.nimaz.domain.usecase.QuranUseCases"
+     ]
+    ],
+    "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/QuranHomeViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "KhatamDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.QuranDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QuranDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.ReadingProgressDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ReadingProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "KhatamRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "QuranRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.KhatamRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "KhatamRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranPreferences"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
+      "kind": "impl",
+      "module": ":core:domain",
+      "name": "SystemTodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "TodayProvider"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "KhatamUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "QuranUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranHomeViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:quran",
+      "name": "QuranHomeViewModel"
+     }
+    ],
+    "screens": [
+     "QuranHomeScreen"
+    ],
+    "viewModel": "QuranHomeViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
+      "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
+      "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
+     ],
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.KhatamDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.ReadingProgressDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.KhatamRepository",
+      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QuranPlayback",
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences",
+      "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
+      "com.arshadshah.nimaz.domain.repository.KhatamRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
+      "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "com.arshadshah.nimaz.domain.repository.QuranPlayback"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "com.arshadshah.nimaz.domain.usecase.QuranUseCases"
+     ]
+    ],
+    "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/QuranReaderViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
+      "kind": "datastore",
+      "module": ":core:datastore",
+      "name": "PreferencesDataStore"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
+      "kind": "impl",
+      "module": ":app",
+      "name": "CachedRecitationMediaSources"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
+      "kind": "port",
+      "module": ":app",
+      "name": "NextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "kind": "impl",
+      "module": ":app",
+      "name": "QuranAudioManager"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
+      "kind": "impl",
+      "module": ":app",
+      "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "KhatamDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.QuranDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QuranDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.ReadingProgressDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ReadingProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "KhatamRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "QuranRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.KhatamRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "KhatamRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranPlayback"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranPreferences"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "KhatamUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
+      "kind": "usecase",
+      "module": ":core:domain",
+      "name": "QuranUseCases"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:quran",
+      "name": "QuranReaderViewModel"
+     }
+    ],
+    "screens": [
+     "QuranReaderScreen"
+    ],
+    "viewModel": "QuranReaderViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
+      "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
+      "com.arshadshah.nimaz.domain.repository.QuranRepository"
+     ],
+     [
+      "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources"
+     ],
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.BookmarkDao"
+     ],
+     [
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "com.arshadshah.nimaz.data.local.user.ReadingProgressDao"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QuranPlayback",
+      "com.arshadshah.nimaz.data.audio.QuranAudioManager"
+     ],
+     [
+      "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl"
+     ],
+     [
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationViewModel",
+      "com.arshadshah.nimaz.domain.repository.QuranPlayback"
+     ]
+    ],
+    "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/QuranRecitationViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationViewModel",
+    "nodes": [
+     {
+      "id": "com.arshadshah.nimaz.data.audio.CachedRecitationMediaSources",
+      "kind": "impl",
+      "module": ":app",
+      "name": "CachedRecitationMediaSources"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.NextSurahPlaylistSource",
+      "kind": "port",
+      "module": ":app",
+      "name": "NextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.QuranAudioManager",
+      "kind": "impl",
+      "module": ":app",
+      "name": "QuranAudioManager"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.QuranNextSurahPlaylistSource",
+      "kind": "impl",
+      "module": ":app",
+      "name": "QuranNextSurahPlaylistSource"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.audio.RecitationMediaSources",
+      "kind": "port",
+      "module": ":app",
+      "name": "RecitationMediaSources"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.database.dao.QuranDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "QuranDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "kind": "engine",
+      "module": ":core:database",
+      "name": "ContentSearchIndex"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.search.SearchIndexDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "SearchIndexDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.BookmarkDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "BookmarkDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.local.user.ReadingProgressDao",
+      "kind": "room",
+      "module": ":core:database",
+      "name": "ReadingProgressDao"
+     },
+     {
+      "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
+      "kind": "impl",
+      "module": ":core:data",
+      "name": "QuranRepositoryImpl"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranPlayback",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranPlayback"
+     },
+     {
+      "id": "com.arshadshah.nimaz.domain.repository.QuranRepository",
+      "kind": "port",
+      "module": ":core:domain",
+      "name": "QuranRepository"
+     },
+     {
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationViewModel",
+      "kind": "viewmodel",
+      "module": ":feature:quran",
+      "name": "QuranRecitationViewModel"
+     }
+    ],
+    "screens": [
+     "BrowseRecitationPlayer",
+     "QuranBrowseScreen"
+    ],
+    "viewModel": "QuranRecitationViewModel"
+   },
+   {
+    "edges": [
+     [
+      "com.arshadshah.nimaz.data.local.search.ContentSearchIndex",
+      "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
+     ],
+     [
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
      ],
@@ -7391,14 +7948,6 @@
       "com.arshadshah.nimaz.data.local.search.SearchIndexDao"
      ],
      [
-      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
-      "com.arshadshah.nimaz.data.local.database.dao.KhatamDao"
-     ],
-     [
-      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
-      "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
-     ],
-     [
       "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
       "com.arshadshah.nimaz.data.local.database.dao.QuranDao"
      ],
@@ -7415,10 +7964,6 @@
       "com.arshadshah.nimaz.data.local.user.ReadingProgressDao"
      ],
      [
-      "com.arshadshah.nimaz.domain.repository.KhatamRepository",
-      "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl"
-     ],
-     [
       "com.arshadshah.nimaz.domain.repository.QuranPlayback",
       "com.arshadshah.nimaz.data.audio.QuranAudioManager"
      ],
@@ -7431,40 +7976,24 @@
       "com.arshadshah.nimaz.core.datastore.PreferencesDataStore"
      ],
      [
-      "com.arshadshah.nimaz.domain.time.TodayProvider",
-      "com.arshadshah.nimaz.domain.time.SystemTodayProvider"
-     ],
-     [
-      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
-      "com.arshadshah.nimaz.domain.repository.KhatamRepository"
-     ],
-     [
       "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
       "com.arshadshah.nimaz.domain.repository.QuranRepository"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel",
       "com.arshadshah.nimaz.domain.repository.QuranPlayback"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel",
       "com.arshadshah.nimaz.domain.repository.settings.QuranPreferences"
      ],
      [
-      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
-      "com.arshadshah.nimaz.domain.time.TodayProvider"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
-      "com.arshadshah.nimaz.domain.usecase.KhatamUseCases"
-     ],
-     [
-      "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
+      "com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel",
       "com.arshadshah.nimaz.domain.usecase.QuranUseCases"
      ]
     ],
-    "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/QuranViewModel.kt",
-    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
+    "file": "feature/quran/src/main/kotlin/com/arshadshah/nimaz/presentation/viewmodel/quran/SurahInfoViewModel.kt",
+    "fqn": "com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel",
     "nodes": [
      {
       "id": "com.arshadshah.nimaz.core.datastore.PreferencesDataStore",
@@ -7503,12 +8032,6 @@
       "name": "RecitationMediaSources"
      },
      {
-      "id": "com.arshadshah.nimaz.data.local.database.dao.KhatamDao",
-      "kind": "room",
-      "module": ":core:database",
-      "name": "KhatamDao"
-     },
-     {
       "id": "com.arshadshah.nimaz.data.local.database.dao.QuranDao",
       "kind": "room",
       "module": ":core:database",
@@ -7539,22 +8062,10 @@
       "name": "ReadingProgressDao"
      },
      {
-      "id": "com.arshadshah.nimaz.data.repository.KhatamRepositoryImpl",
-      "kind": "impl",
-      "module": ":core:data",
-      "name": "KhatamRepositoryImpl"
-     },
-     {
       "id": "com.arshadshah.nimaz.data.repository.QuranRepositoryImpl",
       "kind": "impl",
       "module": ":core:data",
       "name": "QuranRepositoryImpl"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.repository.KhatamRepository",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "KhatamRepository"
      },
      {
       "id": "com.arshadshah.nimaz.domain.repository.QuranPlayback",
@@ -7575,44 +8086,22 @@
       "name": "QuranPreferences"
      },
      {
-      "id": "com.arshadshah.nimaz.domain.time.SystemTodayProvider",
-      "kind": "impl",
-      "module": ":core:domain",
-      "name": "SystemTodayProvider"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.time.TodayProvider",
-      "kind": "port",
-      "module": ":core:domain",
-      "name": "TodayProvider"
-     },
-     {
-      "id": "com.arshadshah.nimaz.domain.usecase.KhatamUseCases",
-      "kind": "usecase",
-      "module": ":core:domain",
-      "name": "KhatamUseCases"
-     },
-     {
       "id": "com.arshadshah.nimaz.domain.usecase.QuranUseCases",
       "kind": "usecase",
       "module": ":core:domain",
       "name": "QuranUseCases"
      },
      {
-      "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel",
+      "id": "com.arshadshah.nimaz.presentation.viewmodel.quran.SurahInfoViewModel",
       "kind": "viewmodel",
       "module": ":feature:quran",
-      "name": "QuranViewModel"
+      "name": "SurahInfoViewModel"
      }
     ],
     "screens": [
-     "BrowseRecitationPlayer",
-     "QuranBrowseScreen",
-     "QuranHomeScreen",
-     "QuranReaderScreen",
      "SurahInfoSheetHost"
     ],
-    "viewModel": "QuranViewModel"
+    "viewModel": "SurahInfoViewModel"
    },
    {
     "edges": [
@@ -11043,8 +11532,8 @@
    },
    "dir": "feature/quran",
    "kind": "feature",
-   "ktFiles": 86,
-   "lines": 24258,
+   "ktFiles": 94,
+   "lines": 24580,
    "manifest": {
     "components": 0,
     "present": false

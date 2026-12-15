@@ -277,7 +277,7 @@ fun QuranSettingsScreen(
                             }
                         )
                         NimazMenuDivider(inset = false)
-                        // The Quran reader has always read this preference (QuranViewModel ->
+                        // The Quran reader has always read this preference (QuranReaderViewModel ->
                         // AyahItem.fontSize) but no screen ever offered a control for it, unlike
                         // the Dua and Hadith settings screens — so Quran translation size was
                         // stuck at its 16sp default for everyone.

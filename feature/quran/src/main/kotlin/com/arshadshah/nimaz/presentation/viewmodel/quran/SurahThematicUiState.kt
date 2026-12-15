@@ -8,10 +8,9 @@ import com.arshadshah.nimaz.presentation.viewmodel.UiError
 /**
  * One surah's background and its passage outline — the two screens that carry the long stuff.
  *
- * Deliberately *not* [QuranViewModel]. That one loads the surah list, the bookmarks, the
- * favourites, the active khatam, the verse of the day and the audio session on construction,
- * which is the right shape for the Qur'an home and the reader and a lot to spin up to draw a
- * page of prose. These two screens want one surah, one query, and the size the reader sets
+ * Deliberately *not* [QuranReaderViewModel]. That one loads the surah list, the bookmarks, the
+ * favourites, the active khatam, the reader settings and the audio session on construction,
+ * which is the right shape for the reader and a lot to spin up to draw a page of prose. These two screens want one surah, one query, and the size the reader sets
  * its translation in.
  */
 data class SurahBackgroundState(

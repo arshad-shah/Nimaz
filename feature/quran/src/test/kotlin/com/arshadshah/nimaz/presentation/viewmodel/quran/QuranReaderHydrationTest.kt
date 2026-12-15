@@ -1,7 +1,5 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
-import java.time.LocalDate
-import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.core.text.FakeStringProvider
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
@@ -22,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -32,7 +29,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * What the Quran surfaces show *before* their data arrives.
+ * What the reader does *before* its settings arrive.
+ *
+ * The home list's half of this — the surah list staying on its skeleton until Room answers —
+ * moved to `QuranHomeViewModelTest` when `QuranViewModel` was split (#722).
  *
  * Both defects here are invisible in a test that hands the ViewModel data instantly, which is
  * why neither was caught: they only exist in the window between construction and the first
@@ -98,40 +98,7 @@ class QuranReaderHydrationTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        QuranViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeTodayProvider(LocalDate.now()), FakeStringProvider())
-
-    // R1 — the home list must stay on its skeleton until Room answers.
-
-    @Test
-    fun `the surah list is still loading before Room has emitted`() = runTest {
-        every { useCases.getSurahList() } returns flow {
-            delay(100)
-            emit(surahs)
-        }
-
-        val vm = viewModel()
-        advanceTimeBy(50)
-
-        // `stateIn(…, SharingStarted.Eagerly, emptyList())` published its seed here — an empty
-        // list with `isLoading = false`, which Quran Home renders as "nothing here" — one or
-        // more frames before the database produced a single row.
-        assertThat(vm.homeState.value.isLoading).isTrue()
-        assertThat(vm.homeState.value.surahs).isEmpty()
-    }
-
-    @Test
-    fun `the surah list resolves once Room emits`() = runTest {
-        every { useCases.getSurahList() } returns flow {
-            delay(100)
-            emit(surahs)
-        }
-
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        assertThat(vm.homeState.value.isLoading).isFalse()
-        assertThat(vm.homeState.value.surahs.map { it.number }).containsExactly(1, 2)
-    }
+        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeStringProvider())
 
     // R2 — the reader must open in the user's translation, once.
 
@@ -145,7 +112,7 @@ class QuranReaderHydrationTest {
         }
 
         val vm = viewModel()
-        vm.onEvent(QuranEvent.LoadSurah(2))
+        vm.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
 
         // `QuranReaderUiState.selectedTranslatorId` defaults to `sahih_international`, so
@@ -162,7 +129,7 @@ class QuranReaderHydrationTest {
         every { settingsRepository.quranTranslatorId } returns translator
 
         val vm = viewModel()
-        vm.onEvent(QuranEvent.LoadSurah(2))
+        vm.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
         requestedTranslators.clear()
 
