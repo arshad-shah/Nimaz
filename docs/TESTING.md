@@ -915,6 +915,7 @@ numbers; the file is counted in full against both floors.
 | The calibration sheet | `QiblaCalibrationSheetTest` | every accuracy the sensor can report has its own word — the label changing as you wave the phone is the whole point of the sheet — plus the gesture, the three steps and the way out. The frame clock is pinned manually: the figure-8 animation never lets it idle |
 | The AR overlay's words | `ArQiblaViewTest` | outside the 60° field of view the overlay says so in words and names the shorter way round. A beam clamped to the screen edge is indistinguishable from one pointing just off frame, so someone with their back to Mecca is shown an arrow that looks right |
 | The AR overlay's geometry | `QiblaArtTest` | drawn into a bitmap: nothing at all without a location, a beam that lands where the qibla is rather than in the middle of the screen, a sweep arc when it is behind you, and a dimmed — not dropped — beam on an unreliable compass |
+| The Qibla header and where the location went | `QiblaTopBarTest` | the bar is the glass-pill `NimazTopAppBar` titled "Qibla" as a heading, with the camera and calibrate actions and no location or accuracy text (#783); `QiblaLocationLine` — now under the turn instruction — names the place, says "Compass: Medium" rather than a bare "Medium", is translated, and still shows the accuracy with no place |
 | The night-worship window's other two states | `NightWorshipScreenTest` | loading is guarded on `lastThirdAt == null` too, so a refresh does not blank a live countdown; a failure is reported **inline** so the hub's other cards survive it, with a retry that dispatches |
 | The manual retry and the failed night | `NightWorshipRefreshTest` | `Refresh` is the only way out of a failed hub without leaving the screen, and it is a separate path from the observation `init` starts, with its own error handling. A settings read that throws is reported rather than reaching `viewModelScope`'s uncaught handler |
 | The five prayer destinations | `PrayerGraphTest` | all five register, and each resolves as a start destination in its own right. `Qibla` is registered twice over under two routes — a graph registering only one works from the tools hub and crashes from the bottom bar |
@@ -1302,8 +1303,9 @@ missed Ramadan day creates exactly **one** make-up fast however many times its s
 
 #### The tasbih
 
-`TasbihScreenTest` (30) and `TasbihSessionTest` (21) split the counter between what it shows and
-what it stores. The count lives in Room, so a lost tap is a permanently wrong total: the session
+`TasbihScreenTest` (31) and `TasbihSessionTest` (21) split the counter between what it shows and
+what it stores. The screen test also pins the header (#783): the glass-pill bar titled "Tasbih", with
+the Beads/Classic switch below it at the top of the content and still switching the frame both ways. The count lives in Room, so a lost tap is a permanently wrong total: the session
 test pins the two-taps-during-the-insert race that used to leave an orphan session and a counter
 reading 1, that a lap writes the **within-lap** count (the database sums `currentCount + laps ×
 target`, so writing the running total would double every lap), that switching dhikr mid-count

@@ -147,8 +147,6 @@ fun QiblaScreen(
     NimazScreenScaffold(
         topBar = {
             QiblaTopBar(
-                locationName = chrome.locationName,
-                accuracy = chrome.accuracy,
                 isArMode = isArMode,
                 onCameraToggle = {
                     if (isArMode) viewModel.onEvent(QiblaEvent.SetArMode(false))
@@ -228,6 +226,7 @@ fun QiblaScreen(
                         rotationToQibla = state.rotationToQibla,
                         isCompassReady = state.isCompassReady,
                         accuracy = state.compassData.accuracy,
+                        locationName = chrome.locationName,
                         hasQiblaInfo = state.qiblaInfo != null,
                         onCalibrate = { viewModel.onEvent(QiblaEvent.ShowCalibrationDialog) }
                     )
