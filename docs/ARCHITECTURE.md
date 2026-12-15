@@ -2695,6 +2695,16 @@ bundle exec fastlane android test
 ./gradlew assembleDebug
 ```
 
+### Dependency updates
+
+`.github/dependabot.yml` asks for version updates weekly, against `dev`, for Gradle (the
+`libs.versions.toml` catalog), the Worker's npm packages and the GitHub Actions in
+`.github/workflows` (#804). Minor and patch bumps come grouped into one PR per ecosystem; a
+major bump comes alone. None merges itself: each goes through the full gate above, and a
+PR that bumps Kotlin must bump KSP and the Compose compiler plugin with it (they move in
+lock-step), or it is closed and done by hand. `:core:rail` is vendored
+(`core/rail/RAIL_VERSION`): a Dependabot PR that touches it is closed and the fix made upstream.
+
 Requires JDK 21 and an Android SDK (compileSdk 37). Set `sdk.dir` in `local.properties` or
 `ANDROID_HOME`.
 
