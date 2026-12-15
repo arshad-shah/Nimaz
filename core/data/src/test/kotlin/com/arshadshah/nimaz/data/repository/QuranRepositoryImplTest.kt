@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.data.local.database.dao.AyahWithText
 import com.arshadshah.nimaz.data.local.database.dao.QuranDao
 import com.arshadshah.nimaz.data.local.database.entity.AyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.ReadingProgressEntity
+import com.arshadshah.nimaz.data.local.database.dao.SurahRow
 import com.arshadshah.nimaz.data.local.database.entity.SurahEntity
 import com.arshadshah.nimaz.data.local.database.entity.TranslationEntity
 import com.arshadshah.nimaz.data.local.search.ContentSearchIndex
@@ -63,7 +64,7 @@ class QuranRepositoryImplTest {
 
         // No index unless a test says so: that is the state of an install that predates it.
         coEvery { searchIndex.isAvailable() } returns false
-        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahEntity()))
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow()))
 
         repository = QuranRepositoryImpl(quranDao, bookmarkDao, readingProgressDao, searchIndex)
     }
@@ -294,7 +295,7 @@ class QuranRepositoryImplTest {
             coEvery { searchIndex.isAvailable() } returns true
             coEvery { searchIndex.refs("fatiha", SearchKind.SURAH, null, any()) } returns
                 listOf("1", "1", "not-a-number")
-            coEvery { quranDao.getSurahsByNumbers(listOf(1)) } returns listOf(surahEntity())
+            coEvery { quranDao.getSurahsByNumbers(listOf(1)) } returns listOf(surahRow())
 
             val results = repository.searchSurahs("fatiha").first()
 
@@ -306,7 +307,7 @@ class QuranRepositoryImplTest {
     @Test
     fun `surah search falls back to LIKE without an index`() = runTest {
         coEvery { searchIndex.isAvailable() } returns false
-        every { quranDao.searchSurahs("fatiha") } returns flowOf(listOf(surahEntity()))
+        every { quranDao.searchSurahs("fatiha") } returns flowOf(listOf(surahRow()))
 
         val results = repository.searchSurahs("fatiha").first()
 
@@ -401,16 +402,24 @@ class QuranRepositoryImplTest {
         currentKhatmaCount = currentKhatmaCount,
     )
 
-    private fun surahEntity() = SurahEntity(
-        id = 1,
-        number = 1,
-        nameArabic = "الفاتحة",
-        nameEnglish = "The Opening",
-        nameTransliteration = "Al-Fatihah",
-        revelationType = "meccan",
-        versesCount = 7,
-        orderRevealed = 5,
-        startPage = 1,
+    private fun surahRow(
+        id: Int = 1,
+        number: Int = 1,
+        revelationType: String = "meccan",
+        rukuCount: Int = 1,
+    ) = SurahRow(
+        surah = SurahEntity(
+            id = id,
+            number = number,
+            nameArabic = "الفاتحة",
+            nameEnglish = "The Opening",
+            nameTransliteration = "Al-Fatihah",
+            revelationType = revelationType,
+            versesCount = 7,
+            orderRevealed = 5,
+            startPage = 1,
+        ),
+        rukuCount = rukuCount,
     )
 
     private fun ayahWithText(id: Int) = AyahWithText(

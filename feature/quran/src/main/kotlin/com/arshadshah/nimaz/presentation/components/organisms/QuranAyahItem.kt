@@ -1,65 +1,62 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
-import androidx.compose.material3.IconButtonDefaults
-import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.toSize
-import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
-import com.arshadshah.nimaz.presentation.components.molecules.AyahSavedMarks
-import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.core.util.TajweedParser
 import com.arshadshah.nimaz.domain.model.Ayah
@@ -70,22 +67,44 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeDefaults
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeEmphasis
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeShape
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadgeSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
-import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazDivider
+import com.arshadshah.nimaz.presentation.components.atoms.NimazIconButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
-import com.arshadshah.nimaz.presentation.components.atoms.QuranVerseText
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
+import com.arshadshah.nimaz.presentation.components.molecules.AyahTap
+import com.arshadshah.nimaz.presentation.components.molecules.appendAyahEndApparatus
+import com.arshadshah.nimaz.presentation.components.molecules.ayahMarksInlineContent
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
 import com.arshadshah.nimaz.presentation.foundation.text.appendAyahEndMarker
 import com.arshadshah.nimaz.presentation.foundation.text.getDisplayArabicText
 import com.arshadshah.nimaz.presentation.foundation.text.hasLeadingBismillah
 import com.arshadshah.nimaz.presentation.theme.AmiriFontFamily
+import com.arshadshah.nimaz.presentation.theme.ArabicTextStyles
+import com.arshadshah.nimaz.presentation.theme.LocalIsDarkTheme
 import com.arshadshah.nimaz.presentation.theme.NimazColors
 import com.arshadshah.nimaz.presentation.theme.NimazPalette
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
+import com.arshadshah.nimaz.presentation.theme.QuranSurfaceColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
 import com.arshadshah.nimaz.presentation.theme.asTranslationText
 
+/** The verse's side margins. 20dp (the prototype's) made long verses wrap to an extra line. */
+private val AyahSideMargin = 15.dp
+
+/**
+ * One verse of the list reader, **flowing** (the owner's Alt A): borderless, closed by a hairline.
+ *
+ * - The verse number lives only in the gold end-of-ayah ornament, as Arabic-Indic numerals, the
+ *   way a printed Mushaf numbers its verses. There is no Latin number — the owner chose that even
+ *   with the translation hidden. A screen reader hears "Verse N" on every verse, from semantics.
+ * - After the ornament, on the same line and glued to it with no-break spaces: ۩ for a verse of
+ *   prostration, ع closing a rukūʿ, then the reader's bookmark / favourite / note as real icons —
+ *   exactly what the Mushaf page sets there, through the same helper
+ *   ([appendAyahEndApparatus]), so a marked verse looks the same in both modes.
+ * - The words for those signs (sajdah, hizb quarter, rukūʿ) and the khatam tick sit in one small
+ *   row under the verse, drawn only when there is something in it: an ordinary verse reserves no
+ *   space for it.
+ */
 @Composable
 internal fun AyahItem(
     ayah: Ayah,
@@ -146,11 +165,38 @@ internal fun AyahItem(
     val rowCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val lastDown = remember { arrayOf(Offset.Zero) }
     val sheetLabel = stringResource(R.string.more)
+    // The ornament's numerals are Arabic-Indic and there is no other number on the row, so the
+    // number is said in words: every verse, whatever is shown.
+    val verseLabel = stringResource(R.string.reader_verse_cd, ayah.numberInSurah)
+
+    // The words under the verse, worked out first: the row is drawn only when one applies.
+    val sajdaLabel = ayah.sajdaType?.let {
+        stringResource(if (it == SajdaType.OBLIGATORY) R.string.sajdah_wajib else R.string.sajdah)
+    }
+    // Hizb quarter — marked on the verse that *opens* the quarter, the way a printed Mushaf
+    // marks it. `rubNumber` counts all 240 quarters in the book; `quarterInHizb` is the 1..4
+    // position within the hizb.
+    val quarterLabel = if (ayah.isRubStart) {
+        when (ayah.quarterInHizb) {
+            1 -> stringResource(R.string.hizb_format, ayah.hizbOfQuarter)
+            2 -> stringResource(R.string.hizb_quarter_format, ayah.hizbOfQuarter)
+            3 -> stringResource(R.string.hizb_half_format, ayah.hizbOfQuarter)
+            4 -> stringResource(R.string.hizb_three_quarter_format, ayah.hizbOfQuarter)
+            else -> null
+        }
+    } else {
+        null
+    }
+    // Rukūʿ — on the verse that *closes* the section, as the ع after it does in print.
+    val rukuLabel = ayah.rukuNumber?.takeIf { ayah.isRukuEnd }
+        ?.let { stringResource(R.string.ruku_format, it) }
+    val hasFooter = sajdaLabel != null || quarterLabel != null || rukuLabel != null || isKhatamMode
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(bgColor)
+            .semantics { contentDescription = verseLabel }
             // Said only of the one verse it is true of: "not selected" on every other verse
             // would be noise on a screen of a hundred rows.
             .then(if (isSelected) Modifier.semantics { selected = true } else Modifier)
@@ -191,57 +237,106 @@ internal fun AyahItem(
             )
     ) {
         Column(
-            // 14dp top and bottom, against 6dp before. Two verses used to sit 12dp apart with a
-            // 0.5dp line at 30% opacity between them — a rule you have to go looking for, on a
-            // screen whose whole job is telling one verse from the next. The gap and the rule do
-            // the work together; neither is enough alone.
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 14.dp)
+            modifier = Modifier.padding(
+                start = AyahSideMargin,
+                end = AyahSideMargin,
+                top = 10.dp,
+                // The row under the verse brings its own height; without it the verse needs
+                // the room before the rule itself.
+                bottom = if (hasFooter) 4.dp else 12.dp,
+            )
         ) {
-            // Number badge, and — only with a khatam running — the read mark. The permanent
-            // five-icon action pill that used to sit opposite is gone: it drew five icons per
-            // verse, thirty on a screenful, for actions a reader wants on one verse at a time.
-            // Tapping the row opens the sheet that holds all of them, and four more besides.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            AyahArabicLine(
+                ayah = ayah,
+                markers = AyahMarkers(
+                    isBookmarked = ayah.isBookmarked,
+                    isFavourite = isFavorite,
+                    hasNote = hasNote,
+                ),
+                arabicFontSize = arabicFontSize,
+                arabicFontFamily = arabicFontFamily,
+                showTajweed = showTajweed,
+                tajweedUnderline = tajweedUnderline,
+                isDarkTheme = isDarkTheme,
+            )
+
+            // Transliteration: how the Arabic above it sounds, so it follows the Arabic. A plain
+            // italic line — the outlined box it used to sit in went for the reason the
+            // translation's did: a box per verse is a border per verse.
+            val transliteration = ayah.transliteration
+            if (showTransliteration && transliteration != null) {
+                Text(
+                    text = transliteration,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = fontSize.sp,
+                        lineHeight = (fontSize * 1.5f).sp,
+                        fontStyle = FontStyle.Italic,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                )
+            }
+
+            val translation = ayah.translation
+            if (showTranslation && translation != null) {
+                // Plain text, not an outlined box. The catalogue ships right-to-left
+                // translations (Urdu), so the paragraph direction comes from the text itself
+                // rather than from the app's locale — see `asTranslationText`.
+                Text(
+                    text = translation,
+                    style = MaterialTheme.typography.bodyMedium
+                        .asTranslationText(translationLanguage, fontSize.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+
+            if (hasFooter) {
                 Row(
+                    modifier = Modifier
+                        .testTag(AYAH_FOOTER_TAG)
+                        .fillMaxWidth()
+                        .heightIn(min = 32.dp)
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = ayah.numberInSurah.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                    sajdaLabel?.let {
+                        NimazBadge(
+                            text = it,
+                            shape = NimazBadgeShape.ROUNDED,
+                            size = NimazBadgeSize.SMALL,
+                            colors = NimazBadgeDefaults.feature(
+                                color = NimazPalette.Red600,
+                                emphasis = NimazBadgeEmphasis.SOFT
+                            )
                         )
                     }
-                    // Tiny marks for what has been done to this verse. The sheet is where you
-                    // bookmark, favourite and annotate, and once it closes there was nothing left
-                    // on the row to say you had — so a reader scrolling back could not find their
-                    // own marks without opening every verse. Not buttons: 14dp glyphs, tapped
-                    // through to the same sheet as the rest of the row.
-                    AyahSavedMarks(
-                        AyahMarkers(
-                            isBookmarked = ayah.isBookmarked,
-                            isFavourite = isFavorite,
-                            hasNote = hasNote,
+                    quarterLabel?.let {
+                        NimazBadge(
+                            text = it,
+                            tone = NimazTone.SUCCESS,
+                            emphasis = NimazBadgeEmphasis.SOFT,
+                            shape = NimazBadgeShape.ROUNDED,
+                            size = NimazBadgeSize.SMALL
                         )
-                    )
+                    }
+                    rukuLabel?.let {
+                        NimazBadge(
+                            text = it,
+                            tone = NimazTone.ACCENT,
+                            emphasis = NimazBadgeEmphasis.SOFT,
+                            shape = NimazBadgeShape.ROUNDED,
+                            size = NimazBadgeSize.SMALL
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
                     if (isKhatamMode) {
                         NimazIconButton(
                             icon = if (isKhatamRead) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                             onClick = onKhatamToggle,
-                            contentDescription = if (isKhatamRead) stringResource(R.string.cd_mark_as_unread) else stringResource(
-                                R.string.cd_mark_as_read
+                            contentDescription = stringResource(
+                                if (isKhatamRead) R.string.cd_mark_as_unread else R.string.cd_mark_as_read
                             ),
                             colors = IconButtonDefaults.iconButtonColors(
                                 contentColor = if (isKhatamRead) NimazColors.Success
@@ -251,24 +346,52 @@ internal fun AyahItem(
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(12.dp))
+        // A hairline inset to the verse's own margins, held back to 70%: the boundary between
+        // two verses, not a rule across the screen.
+        if (showDivider) {
+            NimazDivider(
+                modifier = Modifier.padding(horizontal = AyahSideMargin),
+                alpha = 0.7f,
+            )
+        }
+    }
+}
 
-            // Arabic text with ayah end marker (with optional tajweed colors)
-            val displayText = ayah.getDisplayArabicText()
-            val textColor = MaterialTheme.colorScheme.onBackground
-            // Ayah end-marker: gold brackets + teal number, matching the ornament language.
-            val markerBracketColor = NimazColors.Gold500
-            val markerNumberColor = MaterialTheme.colorScheme.primary
+/**
+ * The verse's Arabic, its gold end-of-ayah ornament, and what follows the ornament — one
+ * right-to-left paragraph, aligned to the right edge as a printed page sets it.
+ *
+ * With tajweed on (and the verse carrying it) the text is coloured by rule, and a tap on a
+ * coloured word explains the rule (#294); otherwise it is plain ink and a tap falls through to
+ * the row.
+ */
+@Composable
+private fun AyahArabicLine(
+    ayah: Ayah,
+    markers: AyahMarkers,
+    arabicFontSize: Float,
+    arabicFontFamily: FontFamily,
+    showTajweed: Boolean,
+    tajweedUnderline: Boolean,
+    isDarkTheme: Boolean,
+) {
+    val textColor = MaterialTheme.colorScheme.onBackground
+    // Ayah end-marker: gold brackets + teal number, matching the ornament language.
+    val markerBracketColor = NimazColors.Gold500
+    val markerNumberColor = MaterialTheme.colorScheme.primary
+    val signColor = NimazColors.Gold500
+    val textTajweed = ayah.textTajweed?.takeIf { showTajweed }
 
-            val textTajweed = ayah.textTajweed
-            if (showTajweed && textTajweed != null) {
-                // Render with tajweed colors using BasicText
-                val tajweedAnnotated = remember(
-                    textTajweed, isDarkTheme, ayah.numberInSurah,
-                    textColor, markerBracketColor, markerNumberColor, tajweedUnderline
-                ) {
-                    val parsed = TajweedParser.parse(
+    val annotated = remember(
+        ayah, textTajweed, isDarkTheme, textColor, markerBracketColor, markerNumberColor,
+        signColor, tajweedUnderline, markers,
+    ) {
+        buildAnnotatedString {
+            if (textTajweed != null) {
+                append(
+                    TajweedParser.parse(
                         tajweedText = textTajweed,
                         isDarkTheme = isDarkTheme,
                         defaultColor = textColor,
@@ -276,166 +399,64 @@ internal fun AyahItem(
                         annotateRules = true,  // enable tap-to-explain (#294)
                         underlineRules = tajweedUnderline
                     )
-                    // Append the coloured end marker to the tajweed text
-                    buildAnnotatedString {
-                        append(parsed)
-                        append(" ")
-                        appendAyahEndMarker(ayah.numberInSurah, markerBracketColor, markerNumberColor)
-                    }
-                }
-                // Tap a coloured tajweed word to explain its rule (#294) — mirrors the
-                // continuous mushaf page, so the verse-list reader is no longer dead.
-                var tappedRuleCode by remember { mutableStateOf<String?>(null) }
-                var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-                BasicText(
-                    text = tajweedAnnotated,
-                    onTextLayout = { result -> textLayoutResult = result },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(tajweedAnnotated) {
+                )
+            } else {
+                withStyle(SpanStyle(color = textColor)) { append(ayah.getDisplayArabicText()) }
+            }
+            // No-break spaces from here on: the ornament, the signs and the marks travel as
+            // one unit, so none of them can wrap onto a line of its own.
+            append(NO_BREAK_SPACE)
+            appendAyahEndMarker(ayah.numberInSurah, markerBracketColor, markerNumberColor)
+            appendAyahEndApparatus(ayah, markers, signColor, separator = NO_BREAK_SPACE)
+        }
+    }
+    val inlineContent = remember(markers, arabicFontSize) {
+        ayahMarksInlineContent(listOf(markers), arabicFontSize)
+    }
+
+    var tappedRuleCode by remember { mutableStateOf<String?>(null) }
+    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        BasicText(
+            text = annotated,
+            inlineContent = inlineContent,
+            onTextLayout = { result -> textLayoutResult = result },
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (textTajweed == null) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(annotated) {
                             detectTapGestures { position ->
                                 val layout = textLayoutResult ?: return@detectTapGestures
                                 val offset = layout.getOffsetForPosition(position)
-                                tajweedAnnotated.getStringAnnotations(
+                                annotated.getStringAnnotations(
                                     tag = TajweedParser.RULE_TAG, start = offset, end = offset
                                 ).firstOrNull()?.let { tappedRuleCode = it.item }
                             }
-                        },
-                    style = TextStyle(
-                        fontFamily = arabicFontFamily,
-                        fontSize = arabicFontSize.sp,
-                        lineHeight = (arabicFontSize * 2).sp,
-                        textDirection = TextDirection.Rtl,
-                        color = textColor
-                    )
-                )
-                tappedRuleCode?.let { code ->
-                    TajweedRuleSheet(ruleCode = code, onDismiss = { tappedRuleCode = null })
-                }
-            } else {
-                QuranVerseText(
-                    arabicText = displayText,
-                    verseNumber = ayah.numberInSurah,
-                    customFontSize = arabicFontSize.sp.value,
-                    fontFamily = arabicFontFamily
-                )
-            }
-
-            // Translation
-            val translation = ayah.translation
-            if (showTranslation && translation != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                // Plain text, not an outlined box. A box per verse drew 114 borders down a surah
-                // to separate two things that are already separated by script and direction.
-                Text(
-                    text = translation,
-                    // The catalogue ships right-to-left translations (Urdu), so the paragraph
-                    // direction has to come from the text itself rather than from the app's
-                    // locale — otherwise Urdu renders left-aligned with its punctuation on the
-                    // wrong side. TextAlign.Start then follows the resolved direction.
-                    style = MaterialTheme.typography.bodyMedium
-                        .asTranslationText(translationLanguage, fontSize.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // Transliteration
-            val transliteration = ayah.transliteration
-            if (showTransliteration && transliteration != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                NimazCard(style = NimazCardStyle.OUTLINED, tone = NimazTone.SUCCESS, elevation = 0.dp) {
-                    Text(
-                        text = transliteration,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = fontSize.sp,
-                            lineHeight = (fontSize * 1.5f).sp
-                        ),
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-
-            // Indicators row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (ayah.sajdaType != null) {
-                        NimazBadge(
-                            text = if (ayah.sajdaType == SajdaType.OBLIGATORY) stringResource(R.string.sajdah_wajib) else stringResource(
-                                R.string.sajdah
-                            ),
-                            shape = NimazBadgeShape.ROUNDED,
-                            size = NimazBadgeSize.SMALL,
-                            colors = NimazBadgeDefaults.feature(
-                                color = NimazPalette.Red600,
-                                emphasis = NimazBadgeEmphasis.SOFT
-                            )
-                        )
-                    }
-
-                    // Hizb quarter — marked on the verse that *opens* the quarter, the way a
-                    // printed Mushaf marks it. This used to render on every verse that merely fell
-                    // inside a quarter, and read `rubNumber` (a counter over all 240 quarters in
-                    // the book) as though it were the 1..4 position within a hizb — so the four
-                    // quarters at the very start of the Quran got a label and the other 236 got
-                    // an empty string, i.e. no marker at all.
-                    if (ayah.isRubStart) {
-                        val quarterLabel = when (ayah.quarterInHizb) {
-                            1 -> stringResource(R.string.hizb_format, ayah.hizbOfQuarter)
-                            2 -> stringResource(R.string.hizb_quarter_format, ayah.hizbOfQuarter)
-                            3 -> stringResource(R.string.hizb_half_format, ayah.hizbOfQuarter)
-                            4 -> stringResource(R.string.hizb_three_quarter_format, ayah.hizbOfQuarter)
-                            else -> ""
-                        }
-                        if (quarterLabel.isNotEmpty()) {
-                            NimazBadge(
-                                text = quarterLabel,
-                                tone = NimazTone.SUCCESS,
-                                emphasis = NimazBadgeEmphasis.SOFT,
-                                shape = NimazBadgeShape.ROUNDED,
-                                size = NimazBadgeSize.SMALL
-                            )
                         }
                     }
-
-                    // Rukūʿ — the surah's own sections, from the `rukus` table. Same badge
-                    // language as the hizb quarter beside it, but on the verse that *closes*
-                    // the section: the ʿayn (ع) ends a rukūʿ in a printed Mushaf rather than
-                    // announcing it. Al-Fātiḥah is one rukūʿ, so this shows on 1:7, not 1:1.
-                    val rukuNumber = ayah.rukuNumber
-                    if (ayah.isRukuEnd && rukuNumber != null) {
-                        NimazBadge(
-                            text = stringResource(R.string.ruku_format, rukuNumber),
-                            tone = NimazTone.ACCENT,
-                            emphasis = NimazBadgeEmphasis.SOFT,
-                            shape = NimazBadgeShape.ROUNDED,
-                            size = NimazBadgeSize.SMALL
-                        )
-                    }
-                }
-
-                // The juz/page badge that used to close this row is gone: it repeated the same
-                // coordinate on every verse for a fact that changes about once a page. It is said
-                // once now, in the reader's anchor bar (`ReaderAnchorBar`).
-            }
-        }
-
-        // Full-bleed, and outside the verse's own padding: a rule that stops 15dp short of
-        // either edge reads as an underline belonging to the verse above it. Running edge to
-        // edge, it reads as the boundary between two rows, which is what it is.
-        if (showDivider) {
-            NimazDivider()
-        }
+                ),
+            style = ArabicTextStyles.quranLarge.copy(
+                fontFamily = arabicFontFamily,
+                fontSize = arabicFontSize.sp,
+                lineHeight = (arabicFontSize * 2).sp,
+                textAlign = TextAlign.Start,
+                textDirection = TextDirection.Rtl,
+                color = textColor,
+            ),
+        )
+    }
+    tappedRuleCode?.let { code ->
+        TajweedRuleSheet(ruleCode = code, onDismiss = { tappedRuleCode = null })
     }
 }
+
+private const val NO_BREAK_SPACE = "\u00A0"
+
+/** The row of labels under a verse, for tests: it exists only when it has something to say. */
+internal const val AYAH_FOOTER_TAG = "ayah_footer"
 
 /**
  * Showcase of every [AyahItem] state: plain, active bookmark/favourite, audio

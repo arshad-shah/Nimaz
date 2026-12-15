@@ -5,6 +5,7 @@ import com.arshadshah.nimaz.data.local.database.dao.MushafLayoutLineRow
 import com.arshadshah.nimaz.data.local.database.dao.PageAyahRangeRow
 import com.arshadshah.nimaz.data.local.database.dao.QuranDao
 import com.arshadshah.nimaz.data.local.database.entity.AyahEntity
+import com.arshadshah.nimaz.data.local.database.dao.SurahRow
 import com.arshadshah.nimaz.data.local.database.entity.SurahEntity
 import com.arshadshah.nimaz.data.local.database.entity.SurahInfoEntity
 import com.arshadshah.nimaz.data.local.database.entity.SurahStructureEntity
@@ -65,7 +66,7 @@ class QuranRepositoryImplReadingTest {
         searchIndex = mockk(relaxed = true)
         coEvery { searchIndex.isAvailable() } returns false
         every { bookmarkDao.observeBookmarkedIds(BookmarkKind.AYAH) } returns flowOf(emptyList())
-        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahEntity()))
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow()))
         repository = QuranRepositoryImpl(quranDao, bookmarkDao, readingProgressDao, searchIndex)
     }
 
@@ -82,6 +83,39 @@ class QuranRepositoryImplReadingTest {
         assertThat(surah.startPage).isEqualTo(1)
     }
 
+    // ── the rukūʿ count a surah heading prints ("ركوعاتها ٦") ────────────────
+
+    @Test
+    fun `a surah carries the ruku count joined onto its row`() = runTest {
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow(number = 30, rukuCount = 6)))
+
+        assertThat(repository.getAllSurahs().first().single().rukuCount).isEqualTo(6)
+    }
+
+    @Test
+    fun `a surah read by number carries its ruku count`() = runTest {
+        coEvery { quranDao.getSurahByNumber(2) } returns surahRow(number = 2, rukuCount = 40)
+
+        assertThat(repository.getSurahByNumber(2)!!.rukuCount).isEqualTo(40)
+    }
+
+    @Test
+    fun `the reader's surah carries its ruku count`() = runTest {
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow(number = 1, rukuCount = 1)))
+        coEvery { quranDao.getSurahByNumber(1) } returns surahRow(number = 1, rukuCount = 1)
+
+        assertThat(repository.getSurahWithAyahs(1, null).first()!!.surah.rukuCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `a surah with no structure row reads as an unknown ruku count of zero`() = runTest {
+        // The DAO's LEFT JOIN coalesces a missing `surah_structure` row to 0; the heading
+        // leaves the count out rather than printing "ركوعاتها ٠".
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow(rukuCount = 0)))
+
+        assertThat(repository.getAllSurahs().first().single().rukuCount).isEqualTo(0)
+    }
+
     @Test
     fun `a surah number the corpus does not hold reports none`() = runTest {
         coEvery { quranDao.getSurahByNumber(115) } returns null
@@ -91,7 +125,7 @@ class QuranRepositoryImplReadingTest {
 
     @Test
     fun `a surah number the corpus holds comes back as a domain surah`() = runTest {
-        coEvery { quranDao.getSurahByNumber(1) } returns surahEntity()
+        coEvery { quranDao.getSurahByNumber(1) } returns surahRow()
 
         assertThat(repository.getSurahByNumber(1)!!.nameTransliteration).isEqualTo("Al-Fatihah")
     }
@@ -99,7 +133,7 @@ class QuranRepositoryImplReadingTest {
     @Test
     fun `the revelation filter is queried with the stored lowercase value`() = runTest {
         every { quranDao.getSurahsByRevelationType("medinan") } returns
-            flowOf(listOf(surahEntity().copy(number = 2, revelationType = "medinan")))
+            flowOf(listOf(surahRow(number = 2, revelationType = "medinan")))
 
         val surahs = repository.getSurahsByRevelationType(RevelationType.MEDINAN).first()
 
@@ -113,7 +147,7 @@ class QuranRepositoryImplReadingTest {
     fun `a surah's verses are fetched by its row id, not by its number`() = runTest {
         // The surah's primary key and its printed number are not the same column.
         every { quranDao.getAllSurahs() } returns
-            flowOf(listOf(surahEntity().copy(id = 42, number = 7)))
+            flowOf(listOf(surahRow(id = 42, number = 7)))
         every { quranDao.getAyahsWithTextBySurah(42) } returns flowOf(listOf(ayah(id = 954)))
 
         val ayahs = repository.getAyahsBySurah(7).first()
@@ -123,7 +157,7 @@ class QuranRepositoryImplReadingTest {
 
     @Test
     fun `a surah number with no row yields an empty reader rather than every verse`() = runTest {
-        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahEntity()))
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow()))
 
         assertThat(repository.getAyahsBySurah(115).first()).isEmpty()
         verifyNoAyahFetch()
@@ -374,7 +408,7 @@ class QuranRepositoryImplReadingTest {
 
     @Test
     fun `a surah opens with its verses, translations and bookmarks in one read`() = runTest {
-        coEvery { quranDao.getSurahByNumber(1) } returns surahEntity()
+        coEvery { quranDao.getSurahByNumber(1) } returns surahRow()
         every { quranDao.getAyahsWithTextBySurah(1) } returns
             flowOf(listOf(ayah(id = 1), ayah(id = 2)))
         every {
@@ -569,16 +603,24 @@ class QuranRepositoryImplReadingTest {
     private fun verifyNoAyahFetch() =
         coVerify(exactly = 0) { quranDao.getAyahsWithTextBySurah(any()) }
 
-    private fun surahEntity() = SurahEntity(
-        id = 1,
-        number = 1,
-        nameArabic = "الفاتحة",
-        nameEnglish = "The Opening",
-        nameTransliteration = "Al-Fatihah",
-        revelationType = "meccan",
-        versesCount = 7,
-        orderRevealed = 5,
-        startPage = 1,
+    private fun surahRow(
+        id: Int = 1,
+        number: Int = 1,
+        revelationType: String = "meccan",
+        rukuCount: Int = 1,
+    ) = SurahRow(
+        surah = SurahEntity(
+            id = id,
+            number = number,
+            nameArabic = "الفاتحة",
+            nameEnglish = "The Opening",
+            nameTransliteration = "Al-Fatihah",
+            revelationType = revelationType,
+            versesCount = 7,
+            orderRevealed = 5,
+            startPage = 1,
+        ),
+        rukuCount = rukuCount,
     )
 
     private fun ayah(id: Int) = AyahWithText(

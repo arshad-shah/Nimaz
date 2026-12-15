@@ -31,7 +31,9 @@ class QuranDaoTest {
         seedFatihah()
 
         assertThat(dao.getAllSurahs().first()).hasSize(1)
-        assertThat(dao.getSurahByNumber(1)!!.nameEnglish).isEqualTo("Al-Fatihah")
+        assertThat(dao.getSurahByNumber(1)!!.surah.nameEnglish).isEqualTo("Al-Fatihah")
+        // No `surah_structure` row was seeded: the LEFT JOIN still returns the surah, count 0.
+        assertThat(dao.getSurahByNumber(1)!!.rukuCount).isEqualTo(0)
         assertThat(dao.getAyahsBySurah(1).first()).hasSize(3)
         assertThat(dao.getAyahsByJuz(1).first()).hasSize(3)
         assertThat(dao.getAyahsByPage(1).first()).hasSize(3)

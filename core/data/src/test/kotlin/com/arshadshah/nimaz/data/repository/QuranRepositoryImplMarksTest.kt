@@ -4,6 +4,7 @@ import com.arshadshah.nimaz.data.local.database.dao.AyahWithText
 import com.arshadshah.nimaz.data.local.database.dao.QuranDao
 import com.arshadshah.nimaz.data.local.database.entity.AyahEntity
 import com.arshadshah.nimaz.data.local.database.entity.ReadingProgressEntity
+import com.arshadshah.nimaz.data.local.database.dao.SurahRow
 import com.arshadshah.nimaz.data.local.database.entity.SurahEntity
 import com.arshadshah.nimaz.data.local.database.entity.TranslationEntity
 import com.arshadshah.nimaz.data.local.search.ContentSearchIndex
@@ -60,7 +61,7 @@ class QuranRepositoryImplMarksTest {
         readingProgressDao = mockk(relaxed = true)
         searchIndex = mockk(relaxed = true)
         coEvery { searchIndex.isAvailable() } returns false
-        every { quranDao.getAllSurahs() } returns flowOf(listOf(surah()))
+        every { quranDao.getAllSurahs() } returns flowOf(listOf(surahRow()))
         repository = QuranRepositoryImpl(quranDao, bookmarkDao, readingProgressDao, searchIndex)
     }
 
@@ -296,10 +297,18 @@ class QuranRepositoryImplMarksTest {
 
     // ── fixtures ──────────────────────────────────────────────────────────────
 
-    private fun surah() = SurahEntity(
-        id = 1, number = 1, nameArabic = "الفاتحة", nameEnglish = "The Opening",
-        nameTransliteration = "Al-Fatihah", revelationType = "meccan", versesCount = 7,
-        orderRevealed = 5, startPage = 1,
+    private fun surahRow(
+        id: Int = 1,
+        number: Int = 1,
+        revelationType: String = "meccan",
+        rukuCount: Int = 1,
+    ) = SurahRow(
+        surah = SurahEntity(
+            id = id, number = number, nameArabic = "الفاتحة", nameEnglish = "The Opening",
+            nameTransliteration = "Al-Fatihah", revelationType = revelationType, versesCount = 7,
+            orderRevealed = 5, startPage = 1,
+        ),
+        rukuCount = rukuCount,
     )
 
     // ---- #703: verse flows follow bookmark writes ----
