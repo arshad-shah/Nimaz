@@ -36,18 +36,20 @@ class RamadanCardsTest {
         context.getString(res, *args)
 
     @Test
-    fun `the banner reports the day, the progress and the three counts`() {
+    fun `the banner reports the year, the progress and the three counts`() {
         composeRule.setThemedContent {
             RamadanBanner(
                 fastedDays = 7,
                 totalDays = 30,
-                currentDay = 8,
+                hijriYear = 1448,
                 missedDays = 1,
                 remainingDays = 22,
             )
         }
 
-        composeRule.onNodeWithText(string(R.string.fasting_ramadan_day, 8)).assertExists()
+        composeRule.onNodeWithText(string(R.string.ramadan_year_format, 1448)).assertExists()
+        // The day number is the week strip's, not the card's.
+        composeRule.onNodeWithText(string(R.string.fasting_ramadan_day, 8)).assertDoesNotExist()
         composeRule.onNodeWithText("7/30").assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_fasted)).assertExists()
         composeRule.onNodeWithText(string(R.string.fasting_missed)).assertExists()
@@ -58,7 +60,7 @@ class RamadanCardsTest {
     @Test
     fun `the banner's stat row is withheld when there are no counts to show`() {
         composeRule.setThemedContent {
-            RamadanBanner(fastedDays = 0, totalDays = 0, currentDay = 1)
+            RamadanBanner(fastedDays = 0, totalDays = 0, hijriYear = 1448)
         }
 
         // `totalDays = 0` is the day Ramadan is detected before the record set has loaded. The
@@ -71,7 +73,7 @@ class RamadanCardsTest {
     @Test
     fun `the banner reports whichever counts it is given`() {
         composeRule.setThemedContent {
-            RamadanBanner(fastedDays = 4, totalDays = 30, currentDay = 5, missedDays = 1)
+            RamadanBanner(fastedDays = 4, totalDays = 30, hijriYear = 1448, missedDays = 1)
         }
 
         // The three counts are independently optional: the calendar's caller supplies missed and

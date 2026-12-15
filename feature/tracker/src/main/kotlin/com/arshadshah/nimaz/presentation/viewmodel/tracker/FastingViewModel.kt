@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
-import com.arshadshah.nimaz.presentation.foundation.calendar.dayRailWindow
+import com.arshadshah.nimaz.presentation.foundation.calendar.weekStripPage
 import javax.inject.Inject
 import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
@@ -116,6 +116,7 @@ class FastingViewModel @Inject constructor(
 
     init {
         loadToday()
+        loadDays(weekStripPage(todayProvider.today(), 0))
         loadRamadan()
         observeLocationAndLoadPrayerTimes()
         loadCalendarMonth()
@@ -203,6 +204,7 @@ class FastingViewModel @Inject constructor(
         when (event) {
             is FastingEvent.SelectDate -> selectDate(event.date)
             is FastingEvent.SelectMonth -> selectMonth(event.month, event.year)
+            is FastingEvent.ShowDays -> loadDays(event.days)
             is FastingEvent.CompleteMakeupFast -> {
                 telemetry.featureUsed(DOMAIN, "complete_makeup")
                 // Status/type only — never the user's exemption reason or note text.
@@ -276,22 +278,22 @@ class FastingViewModel @Inject constructor(
             }
         }
 
-        loadWeekAround(date)
         loadScheduleForSelectedDate()
     }
 
     /**
-     * The seven days the rail shows around [date] — [dayRailWindow], the same window the rail
-     * draws, so a cell can never be on screen without its record having been asked for.
+     * The records for the days the week strip shows — its settled page, raised as
+     * [FastingEvent.ShowDays] — so a cell can never be on screen without its record having been
+     * asked for. Before the strip reports anything, the page that ends on today.
      *
-     * A separate query from the calendar month's on purpose: a window that straddles a month
-     * boundary is half missing from a single-month range, so the rail would silently drop the
+     * A separate query from the calendar month's on purpose: a week that straddles a month
+     * boundary is half missing from a single-month range, so the strip would silently drop the
      * markers on one side of the first of the month.
      */
-    private fun loadWeekAround(date: LocalDate) {
+    private fun loadDays(window: List<LocalDate>) {
+        if (window.isEmpty()) return
         weekJob?.cancel()
 
-        val window = dayRailWindow(date)
         val startEpoch = window.first().toUtcMidnightMillis()
         val endEpoch = window.last().plusDays(1).toUtcMidnightMillis()
 

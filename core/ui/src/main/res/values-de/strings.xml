@@ -317,10 +317,8 @@
     <string name="widget_hijri_calendar_description">Zeigt den vollständigen Hidschri-Monatskalender mit heutigen Ereignissen an</string>
     <string name="prayer_status_not_recorded">Nicht erfasst</string>
     <string name="prayer_recorded_count_format">%1$d von %2$d erfasst</string>
-    <string name="back_to_today">Zurück zu heute</string>
     <string name="prayer_not_recorded_note">Die Zeit für dieses Gebet ist verstrichen, ohne dass etwas erfasst wurde. Es gilt erst als versäumt, wenn du es angibst.</string>
     <string name="prayer_unrecorded_banner_action">Überprüfen</string>
-    <string name="prayer_month_section">Dein Monat</string>
     <plurals name="prayer_complete_days">
         <item quantity="one">%1$d vollständiger Tag</item>
         <item quantity="other">%1$d vollständige Tage</item>
@@ -561,7 +559,6 @@
 
     <!-- Fasting Tracker Screen -->
     <string name="fasting_title">Fasten</string>
-    <string name="fasting_current">AKTUELL</string>
     <string name="fasting_ramadan_day">Ramadan – Tag %1$d</string>
     <string name="fasting_fasted">Gefastet</string>
     <string name="fasting_missed">Versäumt</string>
@@ -1851,7 +1848,6 @@
     <string name="fasting_makeup_owed">Offen</string>
     <string name="fasting_makeup_settled">Erledigt</string>
     <string name="fasting_this_day">Dieser Tag</string>
-    <string name="fasting_back_to_today">Zurück zu heute</string>
     <string name="fasting_seg_fasted">Gefastet</string>
     <string name="fasting_seg_not_fasting">Nicht gefastet</string>
     <string name="fasting_seg_exempt">Befreit</string>
@@ -1866,8 +1862,6 @@
     <string name="fasting_why_exempt">Warum befreit?</string>
     <string name="fasting_note_title">Notiz</string>
     <string name="fasting_note_hint">Was ist an diesem Tag passiert?</string>
-    <string name="fasting_log_this_fast">Fasten erfassen</string>
-    <string name="fasting_log_on_the_day">Am Tag selbst erfassen</string>
     <string name="fasting_coming_up">Demnächst</string>
     <string name="fasting_your_month">Dein Monat</string>
     <string name="fasting_sunnah_virtuous">Sunna &amp; verdienstvolle Tage</string>
@@ -2153,4 +2147,9 @@
     <string name="nav_tab_home">Startseite</string>
     <string name="nav_tab_tasbih">Tasbih</string>
     <string name="nav_tab_qibla">Qibla</string>
+    <!-- Tracker week strip and month sheet -->
+    <string name="tracker_open_month">Monat öffnen</string>
+    <string name="tracker_earlier_week">Frühere Woche</string>
+    <string name="tracker_later_week">Spätere Woche</string>
+    <string name="fasting_islamic_calendar_row">Alle besonderen Tage und Ereignisse</string>
 </resources>

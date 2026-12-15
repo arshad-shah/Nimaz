@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -25,12 +26,14 @@ import com.arshadshah.nimaz.core.common.countdownOf
 import com.arshadshah.nimaz.core.common.dayFraction
 import com.arshadshah.nimaz.core.common.formatClock
 import com.arshadshah.nimaz.core.common.formatFullDate
+import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerTimes
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.presentation.model.PrayerDisplayStatus
 import com.arshadshah.nimaz.presentation.model.dotSpec
+import com.arshadshah.nimaz.presentation.model.featureColor
 import com.arshadshah.nimaz.presentation.model.isDone
 import com.arshadshah.nimaz.presentation.model.tone
 import com.arshadshah.nimaz.presentation.components.atoms.NimazBadge
@@ -109,6 +112,14 @@ fun PrayerTrackerDayCard(
                         text = selectedDate.formatFullDate(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                    // The Hijri date, as the fasting card has under its own: the two trackers' day
+                    // cards read the same way, and a prayer day is a Hijri day too.
+                    val hijri = remember(selectedDate) { HijriDateCalculator.toHijri(selectedDate) }
+                    Text(
+                        text = hijri.formatted(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(
                         modifier = Modifier.padding(top = 6.dp),
@@ -376,10 +387,10 @@ private fun PrayerRow(
             options = options.map { candidate ->
                 NimazSegmentedOption(
                     label = candidate.pickerLabel(),
-                    // Late/Made up cannot be told apart here: both tones resolve to primary and
-                    // NimazSegmentedOption takes a tone, not a colour. The badge and dot carry
-                    // the qada purple (PrayerDisplayStatus.featureColor).
                     selectedTone = candidate.displayed().tone(),
+                    // Made up is the qada purple, as its badge and dot are: by tone alone it
+                    // resolved to primary, the same as Late beside it.
+                    selectedColor = candidate.displayed().featureColor(),
                 )
             },
             selectedIndex = options.indexOfFirst { it.displayed() == status }.takeIf { it >= 0 },

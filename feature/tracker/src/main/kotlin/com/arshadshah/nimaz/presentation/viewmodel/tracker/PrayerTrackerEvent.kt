@@ -23,16 +23,6 @@ sealed interface PrayerTrackerEvent {
         val status: PrayerStatus?,
     ) : PrayerTrackerEvent
 
-    /**
-     * Confirm every unrecorded prayer in an inclusive date range as missed.
-     *
-     * The only path into the qada list. Raised by the tracker's review banner.
-     */
-    data class ConfirmUnrecordedAsMissed(
-        val from: LocalDate,
-        val to: LocalDate,
-    ) : PrayerTrackerEvent
-
     data class MarkQadaCompleted(val record: PrayerRecord) : PrayerTrackerEvent
     data class SetStatsPeriod(val period: StatsPeriod) : PrayerTrackerEvent
     data class LoadHistory(val startDate: LocalDate, val endDate: LocalDate) : PrayerTrackerEvent

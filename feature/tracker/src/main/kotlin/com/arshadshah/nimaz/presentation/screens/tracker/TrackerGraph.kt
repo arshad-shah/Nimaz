@@ -73,6 +73,9 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 
@@ -80,6 +83,9 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 
@@ -87,6 +93,9 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
+            onNavigateToIslamicCalendar = {
+                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
+            },
         )
     }
 

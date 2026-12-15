@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -201,84 +203,86 @@ class FastingComingUpTest {
     }
 
     @Test
-    fun `a card reports the fast and offers to log it`() {
-        var logged: LocalDate? = null
+    fun `a row for a day that has arrived selects it`() {
+        var selected: LocalDate? = null
         composeRule.setThemedContent {
-            ComingUpRow(
+            ComingUpList(
                 fasts = listOf(
                     ComingUpFast(
                         "Today", "Thursday fast", "Weekly sunnah", today,
                         isLogged = false, canLog = true,
                     ),
                 ),
-                onToggleFast = { logged = it },
+                onSelectDay = { selected = it },
+                onOpenCalendar = {},
             )
         }
 
-        composeRule.onNodeWithText(string(R.string.fasting_log_this_fast)).assertExists()
         composeRule.onNodeWithText("Thursday fast").performClick()
 
-        assertThat(logged).isEqualTo(today)
+        assertThat(selected).isEqualTo(today)
     }
 
     @Test
-    fun `an already-logged card says so instead of inviting a second log`() {
+    fun `a logged row says so, once`() {
         composeRule.setThemedContent {
-            ComingUpRow(
+            ComingUpList(
                 fasts = listOf(
                     ComingUpFast(
                         "Today", "Thursday fast", "Weekly sunnah", today,
                         isLogged = true, canLog = true,
                     ),
                 ),
-                onToggleFast = {},
+                onSelectDay = {},
+                onOpenCalendar = {},
             )
         }
 
-        composeRule.onNodeWithText(string(R.string.fasting_logged)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_log_this_fast)).assertDoesNotExist()
+        composeRule.onAllNodesWithText(string(R.string.fasting_logged)).assertCountEquals(1)
     }
 
     @Test
-    fun `a logged card's tap is the same toggle, so a second tap clears it`() {
-        var toggled: LocalDate? = null
+    fun `a future row is not a control`() {
+        var selected: LocalDate? = null
         composeRule.setThemedContent {
-            ComingUpRow(
-                fasts = listOf(
-                    ComingUpFast(
-                        "Today", "Thursday fast", "Weekly sunnah", today,
-                        isLogged = true, canLog = true,
-                    ),
-                ),
-                onToggleFast = { toggled = it },
-            )
-        }
-
-        composeRule.onNodeWithText("Thursday fast").performClick()
-
-        assertThat(toggled).isEqualTo(today)
-    }
-
-    @Test
-    fun `a future card is not a control and says when it can be logged`() {
-        var toggled: LocalDate? = null
-        composeRule.setThemedContent {
-            ComingUpRow(
+            ComingUpList(
                 fasts = listOf(
                     ComingUpFast(
                         "Next: 17 Aug", "Monday fast", "Weekly sunnah", today.plusDays(4),
                         isLogged = false, canLog = false,
                     ),
                 ),
-                onToggleFast = { toggled = it },
+                onSelectDay = { selected = it },
+                onOpenCalendar = {},
             )
         }
 
         composeRule.onNodeWithText("Monday fast").assertHasNoClickAction().performClick()
 
-        assertThat(toggled).isNull()
-        composeRule.onNodeWithText(string(R.string.fasting_log_on_the_day)).assertExists()
-        composeRule.onNodeWithText(string(R.string.fasting_log_this_fast)).assertDoesNotExist()
+        assertThat(selected).isNull()
+        composeRule.onNodeWithText("Next: 17 Aug · Weekly sunnah").assertExists()
+    }
+
+    @Test
+    fun `the list shows three fasts and hands the rest to the calendar`() {
+        var opened = false
+        composeRule.setThemedContent {
+            ComingUpList(
+                fasts = (1..5).map {
+                    ComingUpFast(
+                        "In $it days", "Fast $it", "Weekly sunnah", today.plusDays(it.toLong()),
+                        isLogged = false, canLog = false,
+                    )
+                },
+                onSelectDay = {},
+                onOpenCalendar = { opened = true },
+            )
+        }
+
+        composeRule.onNodeWithText("Fast 3").assertExists()
+        composeRule.onNodeWithText("Fast 4").assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.islamic_calendar)).performClick()
+        assertThat(opened).isTrue()
     }
 
     private companion object {

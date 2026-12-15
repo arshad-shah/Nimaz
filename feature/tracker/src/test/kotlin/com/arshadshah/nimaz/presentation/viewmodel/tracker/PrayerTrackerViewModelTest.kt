@@ -2,7 +2,6 @@ package com.arshadshah.nimaz.presentation.viewmodel.tracker
 
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
 import com.arshadshah.nimaz.domain.time.FakeTodayProvider
-import com.arshadshah.nimaz.core.common.toUtcMidnightMillis
 import com.arshadshah.nimaz.domain.model.PrayerName
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.usecase.PrayerUseCases
@@ -25,11 +24,12 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * [PrayerTrackerEvent.SetPrayerStatus] and [PrayerTrackerEvent.ConfirmUnrecordedAsMissed].
+ * [PrayerTrackerEvent.SetPrayerStatus].
  *
  * `SetPrayerStatus` replaces `MarkPrayerPrayed`/`MarkPrayerMissed`, which between them reached
- * only two of the four statuses the app already stores and renders. `ConfirmUnrecordedAsMissed`
- * is the only way a prayer now enters the qada list.
+ * only two of the four statuses the app already stores and renders. A prayer enters the qada list
+ * by being logged as missed, one at a time; the bulk `ConfirmUnrecordedAsMissed` had no caller
+ * left once the review banner stopped raising it, and was deleted.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrayerTrackerViewModelTest {
@@ -106,21 +106,6 @@ class PrayerTrackerViewModelTest {
         // "stamped only for a fulfilled prayer".
         coVerify {
             prayerUseCases.updatePrayerStatus(any(), PrayerName.FAJR, PrayerStatus.MISSED, null, false)
-        }
-    }
-
-    @Test
-    fun `ConfirmUnrecordedAsMissed passes the inclusive range it was given`() = runTest {
-        val from = LocalDate.of(2026, 8, 6)
-        val to = LocalDate.of(2026, 8, 12)
-
-        viewModel.onEvent(PrayerTrackerEvent.ConfirmUnrecordedAsMissed(from, to))
-        advanceUntilIdle()
-
-        coVerify {
-            prayerUseCases.markUnrecordedAsMissed(
-                from.toUtcMidnightMillis(), to.toUtcMidnightMillis()
-            )
         }
     }
 }

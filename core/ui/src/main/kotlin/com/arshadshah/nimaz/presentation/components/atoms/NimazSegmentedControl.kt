@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.presentation.components.atoms
 
+import androidx.compose.runtime.getValue
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -22,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,12 +45,17 @@ import com.arshadshah.nimaz.presentation.theme.ThemeMode
  *
  * @param selectedTone the colour this cell takes **while selected** — cells may differ, which is
  *   the case that made the control necessary: "fasted" wants green while "exempt" wants amber.
+ * @param selectedColor overrides [selectedTone] with a resolved colour, for a status whose colour
+ *   is domain art rather than a tone — the prayer picker's "Made up" is the qada purple
+ *   (`PrayerDisplayStatus.featureColor()`), which no [NimazTone] carries. The same escape hatch
+ *   `NimazStatusDotSpec.color` is. Pass a colour that reads as text on `surface`.
  */
 data class NimazSegmentedOption(
     val label: String,
     val icon: ImageVector? = null,
     val selectedTone: NimazTone = NimazTone.ACCENT,
     val contentDescription: String? = null,
+    val selectedColor: Color? = null,
 )
 
 /** Cell padding and glyph scale. */
@@ -167,7 +172,7 @@ fun NimazSegmentedControl(
             )
             val contentColor by animateColorAsState(
                 targetValue = if (selected) {
-                    NimazToneColors.foreground(option.selectedTone)
+                    option.selectedColor ?: NimazToneColors.foreground(option.selectedTone)
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },

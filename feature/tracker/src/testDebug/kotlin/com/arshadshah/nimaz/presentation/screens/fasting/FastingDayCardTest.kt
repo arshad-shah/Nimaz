@@ -78,7 +78,6 @@ class FastingDayCardTest {
         onSetStatus: (FastStatus) -> Unit = {},
         onOpenExemption: () -> Unit = {},
         onOpenNote: () -> Unit = {},
-        onBackToToday: () -> Unit = {},
     ) {
         composeRule.setThemedContent {
             FastingDayCard(
@@ -86,7 +85,6 @@ class FastingDayCardTest {
                 onSetStatus = onSetStatus,
                 onOpenExemption = onOpenExemption,
                 onOpenNote = onOpenNote,
-                onBackToToday = onBackToToday,
             )
         }
     }
@@ -172,21 +170,10 @@ class FastingDayCardTest {
     }
 
     @Test
-    fun `Back to today is absent when the selection is today`() {
-        render(state())
+    fun `the card offers no Back to today of its own`() {
+        // The week strip's Today pill is the way back, the same on both trackers.
+        render(state(date = LocalDate.of(2026, 8, 11), isToday = false))
         composeRule.onNodeWithText("Back to today").assertDoesNotExist()
-    }
-
-    @Test
-    fun `Back to today appears and reports when another day is selected`() {
-        var went = false
-        render(
-            state(date = LocalDate.of(2026, 8, 11), isToday = false),
-            onBackToToday = { went = true },
-        )
-        composeRule.onNodeWithText("Back to today").assertIsDisplayed()
-        composeRule.onNodeWithText("Back to today").performClick()
-        assertThat(went).isTrue()
     }
 
     @Test
