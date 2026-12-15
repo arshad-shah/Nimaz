@@ -1255,11 +1255,16 @@ The index is **compiled into the content artifact** by `nimaz-data`'s build, nev
   **once**, so an install made before the index shipped has no index and cannot get one without a
   reinstall. `QuranRepositoryImpl`, `HadithRepositoryImpl` and `DuaRepositoryImpl` ask
   `searchIndex.isAvailable()` and fall back to exactly the search those installs already had.
-  `LocationDao`'s `LIKE` is untouched — a small user-facing table with no Arabic in it.
-- **Help search is a `LIKE` over typed text, so the wildcards are escaped.** `HelpDao.searchStrings`
-  runs the query through `escapeLike` (`dao/HelpDao.kt`) and matches with `ESCAPE '\'`, so `%`,
-  `_` and `\` are literal: a search for `100%` used to match every string holding `100` (#734,
-  `HelpDaoTest`). The other `LIKE` fallbacks above still pass `%`/`_` through as wildcards.
+  `LocationDao`'s `LIKE` is not a fallback at all and has no index — a small user-facing table with no Arabic in it.
+- **Every `LIKE` over typed text escapes its wildcards.** `HelpDao.searchStrings`, `DuaDao.searchDuas`,
+  `HadithDao.searchHadiths`/`searchHadithsInBook`, `QuranDao.searchSurahs`/`searchAyahsWithText`/
+  `searchTranslations` and `LocationDao.searchLocations` are default methods that run the query
+  through `escapeLike` (`dao/LikeEscape.kt`) and hand it to a `…Like` `@Query` matching with
+  `ESCAPE '\'`, so `%`, `_` and `\` are literal: a search for `100%` used to match every row
+  holding `100`, and a lone `_` every row there was (#734 for help, #821 for the rest;
+  `HelpDaoTest`, `DuaDaoSearchTest`, `HadithDaoSearchTest`, `QuranDaoSearchTest`,
+  `LocationDaoTest`). A new `LIKE` search follows the same shape — callers never see the
+  `…Like` query.
 
 **Rules / patterns.**
 - **A schema change requires a migration.** Bump `@Database(version = …)` and add a `MIGRATION_x_y`. Room runs migrations **even after `createFromAsset`**, so every migration must work for both fresh installs (asset already has newer tables → `CREATE TABLE IF NOT EXISTS` is a no-op) and upgraders (tables created empty / columns added).

@@ -36,8 +36,19 @@ interface DuaDao {
     @Query("SELECT * FROM duas WHERE id = :duaId")
     suspend fun getDuaById(duaId: Int): DuaEntity?
 
-    @Query("SELECT * FROM duas WHERE title_english LIKE '%' || :query || '%' OR translation LIKE '%' || :query || '%' OR text_arabic LIKE '%' || :query || '%'")
-    fun searchDuas(query: String): Flow<List<DuaEntity>>
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `DuaDaoSearchTest`).
+     */
+    fun searchDuas(query: String): Flow<List<DuaEntity>> = searchDuasLike(escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchDuas] instead. */
+    @Query(
+        "SELECT * FROM duas WHERE title_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR translation LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR text_arabic LIKE '%' || :pattern || '%' ESCAPE '\\'"
+    )
+    fun searchDuasLike(pattern: String): Flow<List<DuaEntity>>
 
     /** The duas the shipped search index named (#330). See [DuaDao.searchDuas]. */
     @Query("SELECT * FROM duas WHERE id IN (:ids) ORDER BY id ASC")

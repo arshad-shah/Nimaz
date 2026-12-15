@@ -53,8 +53,19 @@ interface HadithDao {
     @Query("SELECT * FROM hadiths WHERE reference = :reference LIMIT 1")
     suspend fun getHadithByReference(reference: String): HadithEntity?
 
-    @Query("SELECT * FROM hadiths WHERE text_english LIKE '%' || :query || '%' OR text_arabic LIKE '%' || :query || '%'")
-    fun searchHadiths(query: String): Flow<List<HadithEntity>>
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `HadithDaoSearchTest`).
+     */
+    fun searchHadiths(query: String): Flow<List<HadithEntity>> =
+        searchHadithsLike(escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchHadiths] instead. */
+    @Query(
+        "SELECT * FROM hadiths WHERE text_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR text_arabic LIKE '%' || :pattern || '%' ESCAPE '\\'"
+    )
+    fun searchHadithsLike(pattern: String): Flow<List<HadithEntity>>
 
     /**
      * The hadiths the shipped search index named (#330).
@@ -66,8 +77,17 @@ interface HadithDao {
     @Query("SELECT * FROM hadiths WHERE id IN (:ids) ORDER BY book_id, number_in_book")
     suspend fun getHadithsByIds(ids: List<Int>): List<HadithEntity>
 
-    @Query("SELECT * FROM hadiths WHERE book_id = :bookId AND (text_english LIKE '%' || :query || '%' OR text_arabic LIKE '%' || :query || '%')")
-    fun searchHadithsInBook(bookId: Int, query: String): Flow<List<HadithEntity>>
+    /** [searchHadiths], within one book; [query] is escaped the same way. */
+    fun searchHadithsInBook(bookId: Int, query: String): Flow<List<HadithEntity>> =
+        searchHadithsInBookLike(bookId, escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchHadithsInBook] instead. */
+    @Query(
+        "SELECT * FROM hadiths WHERE book_id = :bookId AND (" +
+            "text_english LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR text_arabic LIKE '%' || :pattern || '%' ESCAPE '\\')"
+    )
+    fun searchHadithsInBookLike(bookId: Int, pattern: String): Flow<List<HadithEntity>>
 
     @Query("SELECT * FROM hadiths WHERE grade = :grade COLLATE NOCASE ORDER BY book_id, number_in_book")
     fun getHadithsByGrade(grade: String): Flow<List<HadithEntity>>

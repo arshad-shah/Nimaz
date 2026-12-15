@@ -56,8 +56,20 @@ interface LocationDao {
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun getLocationById(id: Long): LocationEntity?
 
-    @Query("SELECT * FROM locations WHERE name LIKE '%' || :query || '%' OR city LIKE '%' || :query || '%' OR country LIKE '%' || :query || '%'")
-    fun searchLocations(query: String): Flow<List<LocationEntity>>
+    /**
+     * [query] is what the person typed, matched as a literal substring: it goes through
+     * [escapeLike], so `%` and `_` are not wildcards (#821, `LocationDaoTest`).
+     */
+    fun searchLocations(query: String): Flow<List<LocationEntity>> =
+        searchLocationsLike(escapeLike(query))
+
+    /** [pattern] must already be escaped with [escapeLike]; call [searchLocations] instead. */
+    @Query(
+        "SELECT * FROM locations WHERE name LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR city LIKE '%' || :pattern || '%' ESCAPE '\\' " +
+            "OR country LIKE '%' || :pattern || '%' ESCAPE '\\'"
+    )
+    fun searchLocationsLike(pattern: String): Flow<List<LocationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLocation(location: LocationEntity): Long

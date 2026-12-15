@@ -10581,8 +10581,8 @@
    },
    "dir": "core/database",
    "kind": "core",
-   "ktFiles": 47,
-   "lines": 6581,
+   "ktFiles": 48,
+   "lines": 6659,
    "manifest": {
     "components": 0,
     "present": false
