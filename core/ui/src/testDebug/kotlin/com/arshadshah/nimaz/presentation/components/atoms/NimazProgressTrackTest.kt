@@ -100,4 +100,60 @@ class NimazProgressTrackTest {
         }
         composeRule.waitForIdle()
     }
+
+    // Material 3 Expressive (#830): progress *toward* something waves; three cases stay flat.
+    // The wavy bar is Material's indicator, which reports its value to accessibility; the flat
+    // one is drawn by hand and does not, so ProgressBarRangeInfo tells the two apart.
+    private val reportsProgress =
+        androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+            androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo
+        )
+
+    private fun wavyBars() = composeRule.onAllNodes(reportsProgress).fetchSemanticsNodes().size
+
+    @Test
+    fun `a medium bar waves by default`() {
+        composeRule.setThemedContent { NimazProgressTrack(progress = 0.5f) }
+        assertThat(wavyBars()).isEqualTo(1)
+    }
+
+    @Test
+    fun `a thick bar waves too`() {
+        composeRule.setThemedContent {
+            NimazProgressTrack(progress = 0.5f, size = NimazProgressSize.THICK)
+        }
+        assertThat(wavyBars()).isEqualTo(1)
+    }
+
+    @Test
+    fun `a thin bar stays flat`() {
+        composeRule.setThemedContent {
+            NimazProgressTrack(progress = 0.5f, size = NimazProgressSize.THIN, contentDescription = "thin")
+        }
+        assertThat(wavyBars()).isEqualTo(0)
+        composeRule.onNodeWithContentDescription("thin").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the gradient strip stays flat`() {
+        composeRule.setThemedContent { NimazProgressTrack(progress = 0.5f, gradient = true) }
+        assertThat(wavyBars()).isEqualTo(0)
+    }
+
+    @Test
+    fun `a chart that opts out stays flat`() {
+        composeRule.setThemedContent {
+            NimazProgressTrack(progress = 0.5f, wave = false, contentDescription = "count")
+        }
+        assertThat(wavyBars()).isEqualTo(0)
+        composeRule.onNodeWithContentDescription("count").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a wavy bar keeps its content description`() {
+        composeRule.setThemedContent {
+            NimazProgressTrack(progress = 0.3f, contentDescription = "khatam")
+        }
+        composeRule.onNodeWithContentDescription("khatam").assertIsDisplayed()
+    }
 }

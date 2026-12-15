@@ -80,9 +80,9 @@ class NimazActionPillRenderTest {
             }
         }
         assertThat(close(bitmap.getPixel(30, 12), scheme.primary)).isTrue()
-        assertThat(close(bitmap.getPixel(82, 12), scheme.surfaceContainerHigh)).isTrue()
+        assertThat(close(bitmap.getPixel(82, 12), scheme.surfaceContainer)).isTrue()
         // And the padding above the buttons is pill, not button: the even 6dp.
-        assertThat(close(bitmap.getPixel(30, 3), scheme.surfaceContainerHigh)).isTrue()
+        assertThat(close(bitmap.getPixel(30, 3), scheme.surfaceContainer)).isTrue()
     }
 
     @Test
@@ -109,7 +109,7 @@ class NimazActionPillRenderTest {
             }
         }
         // No fill.
-        assertThat(close(bitmap.getPixel(30, 12), scheme.surfaceContainerHigh)).isTrue()
+        assertThat(close(bitmap.getPixel(30, 12), scheme.surfaceContainer)).isTrue()
         // The icon (19..41 square) is drawn in the error colour.
         var errorInk = 0
         for (x in 19..41) for (y in 19..41) if (close(bitmap.getPixel(x, y), scheme.error, 10)) errorInk++

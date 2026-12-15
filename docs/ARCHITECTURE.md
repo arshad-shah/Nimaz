@@ -1956,6 +1956,42 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       `MaterialExpressiveTheme`/`MotionScheme`, no Expressive colour schemes or shape tokens, no
       Expressive top bars (the glass-pill `NimazTopAppBar` stays), and never an Expressive
       component called raw from a screen. Each step ships with before/after renders.
+      Adopted so far:
+      - **`NimazProgressRing`**: the wavy arc (step 1, above).
+      - **`NimazSegmentedControl`**: one white pill that slides between cells on
+        `MaterialTheme.motionScheme.defaultSpatialSpec()`, and a pressed cell's content springs
+        down a touch (step 2). The tray, the lift and the label-only colour stay. The first pass
+        cross-faded a fill and shadow *per cell*, and every switch flashed grey on the device: a
+        fade to `Color.Transparent` (transparent black), a shadow showing through a half-faded fill,
+        and a grey press ripple. A single opaque pill has nothing to fade, so keep it single. The
+        stock `ButtonGroup` was rejected because it fills the selected button with colour.
+      - **A segmented control in a horizontal scroll inside a padded list bleeds to the screen
+        edges and puts the gutter back inside the scroll** (`SavedKindTabs`), or the scroll's
+        clip slices the tray's rounded end off 20 dp short of the screen.
+      - **`NimazLoadingState`**: the contained morphing `LoadingIndicator` (the owner's pick of
+        three: a teal medallion) for FULLSCREEN/SECTION spinners of 32 dp or more. It cycles an
+        eight-point star, an octagon and a sixteen-point shamsa. Inline and small spinners keep
+        the plain ring. The experimental opt-in is confined to one private function.
+      - **A floating action button is `NimazFab`** (step 2): Expressive's extended FAB, which
+        names its action (`label`) and folds to the icon when `expanded` is false. The reader
+        shows it icon-only while reading and named at the surah's end. Zakat history has **no**
+        FAB: it is reached only from the calculator, so a "new calculation" button there pushed
+        a second calculator and looped. `FloatingActionButtonGuardTest` fails any raw
+        Material FAB outside the atom.
+      - **`NimazProgressTrack`**: MEDIUM and THICK bars wave gently (`LinearWavyProgressIndicator`,
+        the ring's long wavelength). THIN bars and the gradient strip stay flat, and a caller
+        whose bars measure quantities rather than progress passes `wave = false` (the Quran
+        topic chart).
+      - **`NimazPlayPauseButton`**: the player's one big control, round while paused and a soft
+        square while playing, springing between them. It is a plain button, not Material's
+        toggle, so TalkBack keeps saying "Play"/"Pause". Every player uses it.
+      - **`NimazActionPill`** is the floating toolbar's container (its colour token, a full pill,
+        no outline), measured as before. **`NimazReaderBottomBar`** holds its arrows *inside*
+        the pill (next as the `PRIMARY` filled action) with the position as text underneath:
+        a number among buttons read as something to tap. It reaches every reader bar, the
+        hadith collection, Tasbih's controls and the verse popup.
+      - **Rejected:** the connected `ButtonGroup`. It fills the chosen button with colour, which
+        in light mode differs from every other selector in the app.
     - a **progress line along a container's edge** — the 3dp, square-ended line across the top
       of the recitation player and along the bottom of the Mushaf page bar — is
       `NimazProgressLine(progress, contentDescription = …)`

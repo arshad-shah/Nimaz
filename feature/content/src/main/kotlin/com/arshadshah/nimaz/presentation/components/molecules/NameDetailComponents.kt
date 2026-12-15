@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
+import com.arshadshah.nimaz.presentation.components.atoms.NimazFab
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.theme.NimazSpacing
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
@@ -38,21 +38,18 @@ fun FavoriteFab(
     accent: NamesAccent,
     onClick: () -> Unit,
 ) {
-    FloatingActionButton(
+    NimazFab(
         onClick = onClick,
+        icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+        contentDescription = if (isFavorite) {
+            stringResource(R.string.remove_from_favorites)
+        } else {
+            stringResource(R.string.add_to_favorites)
+        },
         containerColor = accent.chipContainer,
-        contentColor = accent.onChipContainer
-    ) {
-        NimazIcon(
-            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = if (isFavorite) {
-                stringResource(R.string.remove_from_favorites)
-            } else {
-                stringResource(R.string.add_to_favorites)
-            },
-            tint = if (isFavorite) MaterialTheme.colorScheme.error else accent.onChipContainer
-        )
-    }
+        contentColor = accent.onChipContainer,
+        iconTint = if (isFavorite) MaterialTheme.colorScheme.error else null,
+    )
 }
 
 /**

@@ -10,14 +10,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +62,9 @@ enum class NimazProgressSize(val height: Dp) {
  *   role resolves to "whatever reads on top of this card's own gradient".
  * @param contentDescription accessibility label; `null` leaves the bar decorative, which is
  *   correct when an adjacent label already states the numbers it is drawing.
+ * @param wave draws the filled part as a gentle wave (Material 3 Expressive, #830). It applies
+ *   only to MEDIUM and THICK bars without a gradient. Pass `false` where the bars measure
+ *   quantities rather than progress toward a goal, such as a chart of counts.
  */
 @Composable
 fun NimazProgressTrack(
@@ -67,11 +76,22 @@ fun NimazProgressTrack(
     trackColor: Color? = null,
     fillColor: Color? = null,
     contentDescription: String? = null,
+    wave: Boolean = true,
 ) {
     val safeProgress = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
     val resolvedFill = fillColor ?: NimazToneColors.foreground(tone)
     val bed = trackColor ?: NimazToneColors.container(tone)
     val shape = RoundedCornerShape(percent = 50)
+
+    // Material 3 Expressive (#830): progress toward something waves gently, matching
+    // NimazProgressRing. Three cases stay flat, on purpose: a THIN bar (dozens of them in the
+    // surah list would shimmer), the gradient strip (the wavy indicator paints one colour), and a
+    // caller that passes `wave = false` because its bars *measure* rather than progress — a
+    // count-per-surah chart that waved would read as "in progress".
+    if (wave && !gradient && size != NimazProgressSize.THIN) {
+        NimazWavyTrack(safeProgress, resolvedFill, bed, size, modifier, contentDescription)
+        return
+    }
 
     val semanticsModifier = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
@@ -173,3 +193,41 @@ private fun NimazProgressTrackLightPreview() {
 private fun NimazProgressTrackDarkPreview() {
     NimazTheme(themeMode = ThemeMode.DARK) { NimazProgressTrackShowcase() }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NimazWavyTrack(
+    progress: Float,
+    fill: Color,
+    bed: Color,
+    size: NimazProgressSize,
+    modifier: Modifier,
+    contentDescription: String?,
+) {
+    val strokePx = with(LocalDensity.current) { size.height.toPx() }
+    val stroke = remember(strokePx) { Stroke(width = strokePx, cap = StrokeCap.Round) }
+    LinearWavyProgressIndicator(
+        progress = { progress },
+        modifier = modifier
+            .fillMaxWidth()
+            // Room for the wave above and below the stroke; the flat bar was the stroke alone.
+            .height(size.height * WAVE_HEIGHT_FACTOR)
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                }
+            ),
+        color = fill,
+        trackColor = bed,
+        stroke = stroke,
+        trackStroke = stroke,
+        // The long, gentle wave the owner picked for the ring (option C), at bar scale.
+        wavelength = WAVELENGTH,
+    )
+}
+
+private const val WAVE_HEIGHT_FACTOR = 2.6f
+private val WAVELENGTH = 72.dp
+

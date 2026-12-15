@@ -22,6 +22,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
+import com.arshadshah.nimaz.presentation.components.atoms.NimazPlayPauseButton
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedSize
 import com.arshadshah.nimaz.presentation.components.atoms.NimazSwitch
@@ -116,7 +117,7 @@ fun RecitationSheet(
                                 description = stringResource(R.string.cd_previous_ayah_audio),
                                 onClick = playing.onPrevious,
                             )
-                            PlayPauseButton(
+                            NimazPlayPauseButton(
                                 isPlaying = playing.isPlaying,
                                 isBusy = playing.isBusy,
                                 onClick = playing.onPlayPause,

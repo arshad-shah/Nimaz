@@ -11586,8 +11586,8 @@
    },
    "dir": "core/ui",
    "kind": "core",
-   "ktFiles": 163,
-   "lines": 33067,
+   "ktFiles": 165,
+   "lines": 33465,
    "manifest": {
     "components": 0,
     "present": false
@@ -11652,7 +11652,7 @@
    "dir": "feature/content",
    "kind": "feature",
    "ktFiles": 74,
-   "lines": 11021,
+   "lines": 11018,
    "manifest": {
     "components": 0,
     "present": false
@@ -11737,7 +11737,7 @@
    "dir": "feature/quran",
    "kind": "feature",
    "ktFiles": 94,
-   "lines": 24735,
+   "lines": 24732,
    "manifest": {
     "components": 0,
     "present": false
@@ -11803,7 +11803,7 @@
    "dir": "feature/tools",
    "kind": "feature",
    "ktFiles": 6,
-   "lines": 2103,
+   "lines": 2090,
    "manifest": {
     "components": 0,
     "present": false

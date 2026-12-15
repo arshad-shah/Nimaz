@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,10 +115,13 @@ fun NimazLoadingState(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CircularProgressIndicator(
-                    color = color,
-                    modifier = if (spinnerSize != null) Modifier.size(spinnerSize) else Modifier,
-                )
+                if (spinnerSize == null || spinnerSize >= MIN_MORPHING_SIZE) {
+                    NimazMorphingIndicator(color = color, size = spinnerSize ?: MORPHING_SIZE)
+                } else {
+                    // A spinner standing in for a small control (a 24 dp play glyph) keeps the
+                    // plain ring: a morphing star that small reads as a smudge.
+                    CircularProgressIndicator(color = color, modifier = Modifier.size(spinnerSize))
+                }
                 if (message != null) {
                     Text(
                         text = message,
@@ -126,6 +134,40 @@ fun NimazLoadingState(
     }
 }
 
+/**
+ * Material 3 Expressive's morphing loading indicator (#830), in its contained (medallion) form,
+ * cycling through the app's own
+ * geometry — an eight-point star (the Rub el Hizb), an octagon and a sixteen-point shamsa — rather
+ * than Material's default blobs, so the wait echoes the medallions elsewhere in the app.
+ *
+ * `LoadingIndicator` is still experimental in material3 1.5.0; the opt-in is confined to this one
+ * private function, so an API change touches one file.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NimazMorphingIndicator(color: Color, size: Dp) {
+    ContainedLoadingIndicator(
+        modifier = Modifier.size(size),
+        indicatorColor = color,
+        // The owner's pick of three (teal medallion): the star morphs inside a soft disc of the
+        // brand's container tint, like the medallions on the Qaida path and the Names screens.
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        polygons = NimazLoadingShapes,
+    )
+}
+
+/** The shapes the morphing indicator cycles through, built once. */
+private val NimazLoadingShapes: List<RoundedPolygon> by lazy {
+    listOf(
+        RoundedPolygon.star(numVerticesPerRadius = 8, innerRadius = 0.58f, rounding = CornerRounding(0.06f)),
+        RoundedPolygon(numVertices = 8, rounding = CornerRounding(0.2f)),
+        RoundedPolygon.star(numVerticesPerRadius = 16, innerRadius = 0.82f, rounding = CornerRounding(0.06f)),
+        RoundedPolygon(numVertices = 8, rounding = CornerRounding(0.2f)),
+    ).map { it.normalized() }
+}
+
+private val MORPHING_SIZE = 48.dp
+private val MIN_MORPHING_SIZE = 32.dp
 private val INLINE_SPINNER_SIZE = 16.dp
 private val INLINE_SPINNER_STROKE = 2.dp
 private val SECTION_VERTICAL_PADDING = 32.dp

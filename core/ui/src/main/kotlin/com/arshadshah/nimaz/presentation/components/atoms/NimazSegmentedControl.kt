@@ -2,10 +2,14 @@ package com.arshadshah.nimaz.presentation.components.atoms
 
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,26 +23,38 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.presentation.theme.NimazTheme
 import com.arshadshah.nimaz.presentation.theme.NimazToneColors
 import com.arshadshah.nimaz.presentation.theme.ThemeMode
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * One cell of a [NimazSegmentedControl].
@@ -102,6 +118,26 @@ private const val DisabledContentAlpha = 0.38f
 /** How far the selected cell lifts out of the tray. */
 private val SelectedLift = 2.dp
 
+/*
+ * Material 3 Expressive motion (#830). The house look is unchanged — a recessed tray, the
+ * selected cell lifted out of it as a white pill, colour only on the label — but the pill is now
+ * **one** element that slides between cells on the motion scheme's spatial spring, and a pressed
+ * cell's content shrinks a touch and springs back.
+ *
+ * Why one sliding pill rather than a fill per cell: the first Expressive pass cross-faded each
+ * cell's own white fill and shadow, and on a device every switch flashed grey. Three causes, all
+ * of them that design: the fade to `Color.Transparent` (transparent *black*) passed through grey;
+ * a cell's shadow showed through its own half-faded fill; and the press ripple painted a grey
+ * cell before the white one arrived. A single opaque pill has nothing to fade, so there is nothing
+ * to flash, and the ripple is gone because the pill's own arrival is the feedback. Expressive's
+ * stock ButtonGroup was not used: it fills the selected button with colour, the exact look the
+ * lift replaced.
+ */
+private val PillCorner = 24.dp
+private const val PressedScale = 0.95f
+/** The tray's corner: the pill's plus the tray's 4 dp padding, so the two stay concentric. */
+private val TrayCorner = 28.dp
+
 /** Convenience for the common case: plain labels, all taking the same selected tone. */
 fun List<String>.asSegments(tone: NimazTone = NimazTone.ACCENT): List<NimazSegmentedOption> =
     map { NimazSegmentedOption(label = it, selectedTone = tone) }
@@ -138,77 +174,115 @@ fun NimazSegmentedControl(
     purpose: NimazSegmentedPurpose = NimazSegmentedPurpose.VALUE,
     enabled: Boolean = true,
 ) {
-    val trackShape = RoundedCornerShape(15.dp)
-    val cellShape = RoundedCornerShape(12.dp)
+    val trackShape = RoundedCornerShape(TrayCorner)
+    val pillShape = RoundedCornerShape(PillCorner)
+    val pressSpring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val slideSpring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
-    Row(
+    // Where each cell sits in the row, in px (left edge, width), recorded as the row lays out.
+    val cellBounds = remember(options.size) { mutableStateListOf<Pair<Float, Float>?>().apply { repeat(options.size) { add(null) } } }
+    val target = selectedIndex?.let { cellBounds.getOrNull(it) }
+    val pillX = remember { Animatable(0f) }
+    val pillWidth = remember { Animatable(0f) }
+    var pillShown by remember { mutableStateOf(false) }
+    LaunchedEffect(target) {
+        if (target == null) {
+            pillShown = false
+        } else if (!pillShown) {
+            // First appearance (or after "nothing chosen"): the pill appears in place rather than
+            // sliding in from the tray's left edge.
+            pillX.snapTo(target.first)
+            pillWidth.snapTo(target.second)
+            pillShown = true
+        } else {
+            launch { pillX.animateTo(target.first, slideSpring) }
+            pillWidth.animateTo(target.second, slideSpring)
+        }
+    }
+    val pillColor = MaterialTheme.colorScheme.surface
+    val lift = if (enabled) SelectedLift else 0.dp
+
+    Box(
         modifier = modifier
             .then(if (width == NimazSegmentedWidth.FILL) Modifier.fillMaxWidth() else Modifier)
             .clip(trackShape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        options.forEachIndexed { index, option ->
-            // Equality, not a bounds check: an index outside the list matches no cell and so
-            // selects none, which is what a "nothing chosen yet" caller wants. Keep it
-            // equality-based — an index lookup here would turn that case into a crash.
-            val selected = selectedIndex == index
+        if (pillShown) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(
+                            Constraints.fixed(pillWidth.value.roundToInt().coerceAtLeast(0), constraints.maxHeight)
+                        )
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            // Physical x on purpose: the cell bounds were recorded physically,
+                            // so the pill lands under the right cell in RTL too.
+                            placeable.place(pillX.value.roundToInt(), 0)
+                        }
+                    }
+                    .shadow(lift, pillShape)
+                    .background(pillColor, pillShape)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .then(if (width == NimazSegmentedWidth.FILL) Modifier.fillMaxWidth() else Modifier)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            options.forEachIndexed { index, option ->
+                // Equality, not a bounds check: an index outside the list matches no cell and so
+                // selects none, which is what a "nothing chosen yet" caller wants. Keep it
+                // equality-based — an index lookup here would turn that case into a crash.
+                val selected = selectedIndex == index
+                val contentColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        NimazToneColors.foreground(option.selectedTone)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(SelectionAnimationMillis),
+                    label = "segment_content"
+                )
+                val resolvedContent = resolveSegmentContentColor(contentColor, enabled)
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
+                val scale by animateFloatAsState(
+                    targetValue = if (pressed && enabled) PressedScale else 1f,
+                    animationSpec = pressSpring,
+                    label = "segment_press"
+                )
 
-            val background by animateColorAsState(
-                targetValue = if (selected) {
-                    MaterialTheme.colorScheme.surface
-                } else {
-                    Color.Transparent
-                },
-                animationSpec = tween(SelectionAnimationMillis),
-                label = "segment_background"
-            )
-            val contentColor by animateColorAsState(
-                targetValue = if (selected) {
-                    NimazToneColors.foreground(option.selectedTone)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                animationSpec = tween(SelectionAnimationMillis),
-                label = "segment_content"
-            )
-            val lift by animateDpAsState(
-                targetValue = if (selected && enabled) SelectedLift else 0.dp,
-                animationSpec = tween(SelectionAnimationMillis),
-                label = "segment_lift"
-            )
-            val resolvedContent = resolveSegmentContentColor(contentColor, enabled)
-
-            Surface(
-                modifier = Modifier
-                    .then(
-                        if (width == NimazSegmentedWidth.FILL) Modifier.weight(1f) else Modifier
-                    )
-                    // Clipped *before* selectable, or the ripple is a square over a rounded
-                    // pill: `Surface(shape)` clips its own drawing, not the indication of a
-                    // modifier applied outside it.
-                    // 48dp is the minimum touch height (D6). The cells used to be 34–41dp tall,
-                    // easy to mis-tap on the fasting, repeat and speed controls.
-                    .heightIn(min = NimazSegmentedDefaults.MinCellHeight)
-                    .clip(cellShape)
-                    .selectable(
-                        selected = selected,
-                        enabled = enabled,
-                        role = purpose.role,
-                        onClick = { onSelect(index) }
-                    ),
-                shape = cellShape,
-                color = background,
-                contentColor = resolvedContent,
-                shadowElevation = lift,
-            ) {
                 Column(
-                    modifier = Modifier.padding(
-                        vertical = size.verticalPadding,
-                        horizontal = width.horizontalPadding,
-                    ),
+                    modifier = Modifier
+                        .then(
+                            if (width == NimazSegmentedWidth.FILL) Modifier.weight(1f) else Modifier
+                        )
+                        .onPlaced { coordinates ->
+                            if (index < cellBounds.size) {
+                                cellBounds[index] = coordinates.positionInParent().x to coordinates.size.width.toFloat()
+                            }
+                        }
+                        // 48dp is the minimum touch height (D6). The cells used to be 34–41dp
+                        // tall, easy to mis-tap on the fasting, repeat and speed controls.
+                        .heightIn(min = NimazSegmentedDefaults.MinCellHeight)
+                        .clip(pillShape)
+                        .selectable(
+                            selected = selected,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            enabled = enabled,
+                            role = purpose.role,
+                            onClick = { onSelect(index) }
+                        )
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .padding(
+                            vertical = size.verticalPadding,
+                            horizontal = width.horizontalPadding,
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
                 ) {
