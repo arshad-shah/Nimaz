@@ -1,8 +1,6 @@
 package com.arshadshah.nimaz.domain.repository
 
-import com.arshadshah.nimaz.domain.model.AsrCalculation
-import com.arshadshah.nimaz.domain.model.CalculationMethod
-import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
 
 /**
@@ -25,27 +23,35 @@ import com.arshadshah.nimaz.domain.model.PrayerType
  * minute adjustments were dropped, and every app open cancelled the Jumu'ah reminder (S1). Every
  * caller now goes through `RescheduleNotificationsUseCase`, which reads each value from settings,
  * and a new caller that forgets one is a compile error rather than a wrong alarm.
+ *
+ * **The calculation inputs arrive as one [PrayerCalculationSettings]** (#717), the snapshot
+ * `PrayerRepository.observeCalculationSettings()` produces for Home and the widgets. It used to be
+ * six scalars — latitude, longitude, method, school, high-latitude rule, adjustments — that
+ * `RescheduleNotificationsUseCase` re-read from preferences by hand, and the implementation fed
+ * them straight to `PrayerTimeCalculator` in three places. Any change to how a setting is parsed,
+ * defaulted or resolved landed in the repository only, and the adhan fired at a different minute
+ * from the one Home showed. The implementation now computes every time through
+ * `PrayerRepository.getDaySchedule` / `getSunnahNightTimes` under this snapshot, so there is one
+ * settings path and one calculation entry point.
  */
 interface PrayerAlarmScheduler {
 
     /**
      * Schedule (or cancel) every prayer alarm for today from the values given.
      *
+     * @param calculationSettings the reader's resolved calculation settings. A
+     *   [fallback][com.arshadshah.nimaz.domain.model.ResolvedLocation.isFallback] location means
+     *   none was set: no prayer alarm is armed for a city the reader is not in.
      * @param enabledPrayers null means "every prayer", which is what the pre-per-prayer-toggle
      *   callers meant; an empty set means none.
      * @param preReminders lead time in minutes per prayer. A prayer absent from the map gets no
      *   pre-reminder — that is how "off" is expressed, rather than a zero offset.
      */
     suspend fun scheduleTodaysPrayerNotifications(
-        latitude: Double,
-        longitude: Double,
+        calculationSettings: PrayerCalculationSettings,
         notificationsEnabled: Boolean,
         enabledPrayers: Set<PrayerType>?,
         preReminders: Map<PrayerType, Int>,
-        calculationMethod: CalculationMethod,
-        asrCalculation: AsrCalculation,
-        highLatitudeRule: HighLatitudeRule?,
-        adjustments: Map<PrayerType, Int>,
         fridayReminderEnabled: Boolean,
         fridayReminderMinutes: Int,
     )

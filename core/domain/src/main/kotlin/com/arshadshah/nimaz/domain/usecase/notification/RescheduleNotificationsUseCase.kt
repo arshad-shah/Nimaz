@@ -1,11 +1,8 @@
 package com.arshadshah.nimaz.domain.usecase.notification
 
 import com.arshadshah.nimaz.core.common.IoDispatcher
-import com.arshadshah.nimaz.domain.model.AsrCalculation
-import com.arshadshah.nimaz.domain.model.CalculationMethod
-import com.arshadshah.nimaz.domain.model.HighLatitudeRule
-import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
+import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.repository.enabledPrayerTypes
 import com.arshadshah.nimaz.domain.repository.preReminderMinutesByPrayer
@@ -37,9 +34,18 @@ import javax.inject.Inject
  *
  * Reading DataStore here closes both, and being a use case means no ViewModel can reintroduce
  * either by passing its own state in — there is nothing to pass.
+ *
+ * **The calculation settings are the repository's, not a re-read** (#717). This used to rebuild
+ * them from `userPreferences` plus six `xxxAdjustment.first()` reads and its own
+ * `CalculationMethod.fromString` / `HighLatitudeRule.fromString` calls — a second copy of
+ * `PrayerRepository.observeCalculationSettings()`, which is what Home and the widgets read. The
+ * next change to how a setting is parsed or defaulted would have landed in one copy, and the adhan
+ * would have fired at a different minute from the one on screen. One snapshot, taken here, is
+ * passed whole.
  */
 class RescheduleNotificationsUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val prayerRepository: PrayerRepository,
     private val scheduler: PrayerAlarmScheduler,
     /**
      * Where the scheduler call runs. It is blocking — `AlarmManager` IPC per alarm — and the
@@ -51,36 +57,17 @@ class RescheduleNotificationsUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke() {
-        val prefs = settingsRepository.userPreferences.first()
-
-        val adjustments = mapOf(
-            PrayerType.FAJR to settingsRepository.fajrAdjustment.first(),
-            PrayerType.SUNRISE to settingsRepository.sunriseAdjustment.first(),
-            PrayerType.DHUHR to settingsRepository.dhuhrAdjustment.first(),
-            PrayerType.ASR to settingsRepository.asrAdjustment.first(),
-            PrayerType.MAGHRIB to settingsRepository.maghribAdjustment.first(),
-            PrayerType.ISHA to settingsRepository.ishaAdjustment.first(),
-        )
+        val calculationSettings = prayerRepository.observeCalculationSettings().first()
 
         withContext(dispatcher) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = prefs.latitude,
-                longitude = prefs.longitude,
+                calculationSettings = calculationSettings,
                 notificationsEnabled = settingsRepository.prayerNotificationsEnabled.first(),
                 // `enabledPrayerTypes()` already existed beside `preReminderMinutesByPrayer()` and
                 // reads the same six flags off the repository — BootReceiver has been using it all
                 // along. The ViewModel built its own set from state instead.
                 enabledPrayers = settingsRepository.enabledPrayerTypes(),
                 preReminders = settingsRepository.preReminderMinutesByPrayer(),
-                calculationMethod = CalculationMethod.fromString(prefs.calculationMethod),
-                asrCalculation = AsrCalculation.fromString(prefs.asrCalculation),
-                // The domain's own parser, which accepts both the "MIDDLE_OF_NIGHT" and
-                // "MIDDLE_OF_THE_NIGHT" spellings. It replaces a hand-rolled string remap wrapped
-                // in `catch (_: Exception) { null }` — so a persisted value the remap did not cover
-                // silently dropped the high-latitude correction the user had chosen. At 60°N that
-                // moves Fajr and Isha by hours, with no report and nothing on screen to explain it.
-                highLatitudeRule = HighLatitudeRule.fromString(settingsRepository.highLatitudeRule.first()),
-                adjustments = adjustments,
                 fridayReminderEnabled = settingsRepository.fridayReminderEnabled.first(),
                 fridayReminderMinutes = settingsRepository.fridayReminderMinutes.first(),
             )

@@ -1,5 +1,6 @@
 package com.arshadshah.nimaz.core.common
 
+import com.arshadshah.nimaz.domain.model.PrayerType
 import kotlin.time.Instant
 
 /**
@@ -31,11 +32,74 @@ import kotlin.time.Instant
  */
 
 /**
- * Index of the first prayer in [sorted] (ascending by instant) that has not yet started, or `-1`
- * once every prayer of the day has passed.
+ * The two rules on which surfaces legitimately disagree about "which prayer is next", named.
+ *
+ * Until #717 each disagreement was a separate copy of the function: the widgets had their own
+ * `nextPrayerIndex` over epoch millis, the Next Prayer widget's data source a third inline
+ * `firstOrNull { it > now }`, and which rule a surface followed was implied by which entries its
+ * caller happened to put in the list. Now there is one implementation, [nextPrayerIndexAt], and
+ * a surface states its rules.
+ *
+ * @property countSunrise whether Sunrise can be "next". It is a time, not a prayer — the end of
+ *   Fajr's window — so a five-prayer grid skips it; a countdown widget names it, because "sunrise
+ *   in 20 min" is what a reader still inside Fajr wants to know.
+ * @property rollToTomorrow whether, once today's last prayer has passed, the next one is
+ *   tomorrow's first. A countdown needs something to count to all evening; a grid of *today's*
+ *   prayers has nothing to highlight after Isha, and highlighting today's Fajr would be wrong.
+ *   Entries flagged as tomorrow's are only ever chosen under this rule.
+ */
+data class NextPrayerRules(
+    val countSunrise: Boolean,
+    val rollToTomorrow: Boolean,
+) {
+    companion object {
+        /**
+         * Every entry as given, nothing after the last — the timetable on Home and the prayer
+         * times screen, which list exactly what they show.
+         */
+        val Timetable = NextPrayerRules(countSunrise = true, rollToTomorrow = false)
+
+        /** The Next Prayer widget: Sunrise counts, and after Isha it counts down to tomorrow's Fajr. */
+        val NextPrayerWidget = NextPrayerRules(countSunrise = true, rollToTomorrow = true)
+
+        /** The Prayer Times widget: the five prayers only, and nothing highlighted after Isha. */
+        val PrayerTimesWidget = NextPrayerRules(countSunrise = false, rollToTomorrow = false)
+    }
+}
+
+/**
+ * One entry a [nextPrayerIndexAt] call chooses from.
+ *
+ * @property type null when the caller has only instants; such an entry is never treated as Sunrise.
+ * @property isTomorrow true for an entry from the following day, which only
+ *   [NextPrayerRules.rollToTomorrow] may pick.
+ */
+data class PrayerSlot(
+    val at: Instant,
+    val type: PrayerType? = null,
+    val isTomorrow: Boolean = false,
+)
+
+/**
+ * **The** "which prayer is next" rule: the index in [slots] (ascending by instant) of the first
+ * entry [rules] allow that has not yet started, or `-1` when none is left.
+ *
+ * "Not yet started" is strictly after [now]: at exactly Dhuhr the next prayer is Asr. An instant
+ * at or before the epoch — the widgets persist `0L` for "unknown" — is therefore never chosen.
+ */
+fun nextPrayerIndexAt(slots: List<PrayerSlot>, now: Instant, rules: NextPrayerRules): Int =
+    slots.indexOfFirst { slot ->
+        slot.at > now &&
+            (rules.countSunrise || slot.type != PrayerType.SUNRISE) &&
+            (rules.rollToTomorrow || !slot.isTomorrow)
+    }
+
+/**
+ * [nextPrayerIndexAt] for a caller holding only instants, under [NextPrayerRules.Timetable]:
+ * the index of the first one that has not yet started, or `-1` once every one has passed.
  */
 fun nextPrayerIndexAt(sorted: List<Instant>, now: Instant): Int =
-    sorted.indexOfFirst { it > now }
+    nextPrayerIndexAt(sorted.map { PrayerSlot(it) }, now, NextPrayerRules.Timetable)
 
 /**
  * Index of the prayer currently in effect: the last one that has started. Returns `-1` before the

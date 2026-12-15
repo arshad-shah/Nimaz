@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.arshadshah.nimaz.core.util.PrayerNotificationScheduler
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
+import com.arshadshah.nimaz.domain.model.resolveLocation
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -43,6 +45,14 @@ class PrayerNotificationSchedulerTest {
     @Before
     fun setup() = hiltRule.inject()
 
+    private val makkah = PrayerCalculationSettings(
+        location = resolveLocation(21.4225, 39.8262, "Makkah"),
+        calculationMethod = CalculationMethod.UMM_AL_QURA,
+        asrCalculation = AsrCalculation.STANDARD,
+        highLatitudeRule = null,
+        adjustments = emptyMap(),
+    )
+
     @Test
     fun construction_registersAllNotificationChannels() {
         // Touch the injected singleton so its init block has definitely run.
@@ -62,15 +72,10 @@ class PrayerNotificationSchedulerTest {
     @Test
     fun scheduleTodaysPrayerNotifications_doesNotThrow() = kotlinx.coroutines.runBlocking {
         scheduler.scheduleTodaysPrayerNotifications(
-            latitude = 21.4225,
-            longitude = 39.8262,
+            calculationSettings = makkah,
             notificationsEnabled = true,
             enabledPrayers = PrayerType.entries.toSet(),
             preReminders = PrayerType.entries.associateWith { 15 },
-            calculationMethod = CalculationMethod.UMM_AL_QURA,
-            asrCalculation = AsrCalculation.STANDARD,
-            highLatitudeRule = null,
-            adjustments = emptyMap(),
             fridayReminderEnabled = false,
             fridayReminderMinutes = 60,
         )
@@ -79,15 +84,10 @@ class PrayerNotificationSchedulerTest {
     @Test
     fun cancellation_entryPoints_areSafe() = kotlinx.coroutines.runBlocking {
         scheduler.scheduleTodaysPrayerNotifications(
-            latitude = 21.4225,
-            longitude = 39.8262,
+            calculationSettings = makkah,
             notificationsEnabled = true,
             enabledPrayers = null,
             preReminders = emptyMap(),
-            calculationMethod = CalculationMethod.UMM_AL_QURA,
-            asrCalculation = AsrCalculation.STANDARD,
-            highLatitudeRule = null,
-            adjustments = emptyMap(),
             fridayReminderEnabled = false,
             fridayReminderMinutes = 60,
         )

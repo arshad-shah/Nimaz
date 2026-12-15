@@ -1,5 +1,8 @@
 package com.arshadshah.nimaz.presentation.screens.settings
 
+import com.arshadshah.nimaz.core.common.NextPrayerRules
+import com.arshadshah.nimaz.core.common.PrayerSlot
+import com.arshadshah.nimaz.core.common.nextPrayerIndexAt
 import java.text.NumberFormat
 import androidx.compose.foundation.background
 import com.arshadshah.nimaz.presentation.theme.NimazLayout
@@ -981,11 +984,14 @@ private fun buildWidgetPreviewData(
             )
         }
 
-        // Find next prayer
-        val nextPrayerIndex = prayerTimes.indexOfFirst { prayerTime ->
-            val prayerLocalTime = prayerTime.time.toLocalDateTime(timeZone)
-            prayerLocalTime.time > localTime.time
-        }
+        // Find next prayer — the app's one rule, under the Next Prayer widget's rules, since this
+        // previews that widget. Tomorrow's Fajr is not in the list, so after Isha this is -1 and
+        // the fallback below supplies it.
+        val nextPrayerIndex = nextPrayerIndexAt(
+            prayerTimes.map { PrayerSlot(at = it.time, type = it.type) },
+            currentTime,
+            NextPrayerRules.NextPrayerWidget,
+        )
 
         val nextPrayer = prayerTimes.getOrNull(nextPrayerIndex)
         val nextPrayerName = nextPrayer?.type?.displayName?.let { context.prayerShortName(it) }

@@ -1,8 +1,13 @@
 package com.arshadshah.nimaz.domain.worship
 
+import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
+import com.arshadshah.nimaz.domain.model.resolveLocation
 import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository
+import com.arshadshah.nimaz.domain.usecase.prayerCalculationSettings
+import java.time.ZoneId
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -13,34 +18,29 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Integration test for [NextWorshipResolver] using the REAL [PrayerTimeCalculator] and a mocked
- * [SettingsRepository]. Verifies enabled-filtering, the "near" window, and nearest selection.
+ * Integration test for [NextWorshipResolver] using the REAL [PrayerTimeCalculator] (behind
+ * [FakePrayerTimetableRepository]) and a mocked [SettingsRepository] for the worship toggles.
+ * Verifies enabled-filtering, the "near" window, nearest selection, and that the calculation
+ * settings come from the repository rather than being re-read by hand (#717).
  */
 class NextWorshipResolverTest {
 
     private lateinit var settings: SettingsRepository
+    private lateinit var prayers: FakePrayerTimetableRepository
     private lateinit var resolver: NextWorshipResolver
+
+    // Makkah — always yields sensible prayer/sunnah times.
+    private val makkah = prayerCalculationSettings(latitude = 21.4225, longitude = 39.8262, name = "Makkah")
 
     @Before
     fun setUp() {
         settings = mockk(relaxed = true)
-        // Makkah — always yields sensible prayer/sunnah times.
-        every { settings.latitude } returns flowOf(21.4225)
-        every { settings.longitude } returns flowOf(39.8262)
-        every { settings.calculationMethod } returns flowOf("MUSLIM_WORLD_LEAGUE")
-        every { settings.asrCalculation } returns flowOf("STANDARD")
-        every { settings.highLatitudeRule } returns flowOf("")
         every { settings.hijriDayOffset } returns flowOf(0)
-        every { settings.fajrAdjustment } returns flowOf(0)
-        every { settings.sunriseAdjustment } returns flowOf(0)
-        every { settings.dhuhrAdjustment } returns flowOf(0)
-        every { settings.asrAdjustment } returns flowOf(0)
-        every { settings.maghribAdjustment } returns flowOf(0)
-        every { settings.ishaAdjustment } returns flowOf(0)
         every { settings.worshipReminderEnabled(any()) } returns flowOf(false)
         every { settings.worshipReminderOffset(any(), any()) } answers { flowOf(secondArg()) }
         every { settings.worshipReminderMode(any(), any()) } answers { flowOf(secondArg()) }
-        resolver = NextWorshipResolver(PrayerTimeCalculator(), settings)
+        prayers = FakePrayerTimetableRepository(makkah)
+        resolver = NextWorshipResolver(prayers, settings)
     }
 
     @Test
@@ -51,8 +51,8 @@ class NextWorshipResolverTest {
 
     @Test
     fun `returns null when no location`() = runBlocking {
-        every { settings.latitude } returns flowOf(0.0)
-        every { settings.longitude } returns flowOf(0.0)
+        // What the repository hands back for an unset (0, 0): the fallback city, flagged.
+        prayers.setSettings(makkah.copy(location = resolveLocation(0.0, 0.0)))
         every { settings.worshipReminderEnabled(WorshipReminderType.TAHAJJUD.key) } returns flowOf(true)
         assertThat(resolver.nearest(LocalDate.of(2026, 3, 10).atTime(21, 0))).isNull()
     }
@@ -79,6 +79,28 @@ class NextWorshipResolverTest {
         assertThat(occ).isNotNull()
         assertThat(occ!!.type).isEqualTo(WorshipReminderType.ADHKAR_MORNING)
         assertThat(occ.isActiveAt(now)).isTrue()
+    }
+
+    @Test
+    fun `Tahajjud is timed from the adjusted night the repository computes`() = runBlocking {
+        // #717: this resolver used to ask the calculator for the night window without the
+        // adjustments, while Home showed the adjusted Maghrib. Now it reads the repository's
+        // settings and night, so a Maghrib adjustment reaches the Tahajjud time.
+        every { settings.worshipReminderEnabled(WorshipReminderType.TAHAJJUD.key) } returns flowOf(true)
+        val now = LocalDate.of(2026, 3, 10).atTime(22, 0)
+        val plain = resolver.nearest(now)!!
+
+        val adjusted = makkah.copy(adjustments = mapOf(PrayerType.MAGHRIB to 30, PrayerType.FAJR to 30))
+        prayers.setSettings(adjusted)
+        val moved = resolver.nearest(now)!!
+
+        val expected = prayers.getSunnahNightTimes(LocalDate.of(2026, 3, 10), adjusted)
+            .lastThirdOfTheNight.let {
+                java.time.Instant.ofEpochMilli(it.toEpochMilliseconds())
+                    .atZone(ZoneId.systemDefault()).toLocalDateTime()
+            }
+        assertThat(moved.eventAt).isEqualTo(expected)
+        assertThat(java.time.Duration.between(plain.eventAt, moved.eventAt).toMinutes()).isEqualTo(30)
     }
 
     // Note: the zone-independent "window closes → correct filtering / no inversion" trajectory is

@@ -1,14 +1,9 @@
 package com.arshadshah.nimaz.domain.worship
 
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
-import com.arshadshah.nimaz.domain.model.AsrCalculation
-import com.arshadshah.nimaz.domain.model.CalculationMethod
-import com.arshadshah.nimaz.domain.model.HighLatitudeRule
-import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.WorshipReminderOccurrence
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
-import com.arshadshah.nimaz.domain.model.isLocationSet
-import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
+import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import java.time.Duration
 import java.time.LocalDate
@@ -24,10 +19,15 @@ import kotlinx.coroutines.flow.first
  * occurrence via [WorshipReminderCalculator], and returns the earliest one whose event is within a
  * "near" window (so a Tahajjud 20 hours away doesn't sit on Home all day). Returns null when
  * nothing is enabled, no location is set, or nothing is near.
+ *
+ * Prayer times come through [PrayerRepository] under its resolved settings, via
+ * [dayWorshipTimesSource] — the same path the alarm scheduler arms Tahajjud from. This used to
+ * re-read the method, school, high-latitude rule and six adjustments itself and call the
+ * calculator directly, a third copy of `observeCalculationSettings` (#717).
  */
 @Singleton
 class NextWorshipResolver @Inject constructor(
-    private val prayerTimeCalculator: PrayerTimeCalculator,
+    private val prayerRepository: PrayerRepository,
     private val settingsRepository: SettingsRepository
 ) {
     private val calculator = WorshipReminderCalculator()
@@ -36,27 +36,18 @@ class NextWorshipResolver @Inject constructor(
     private val nearWindowHours = 14L
 
     suspend fun nearest(now: LocalDateTime = LocalDateTime.now()): WorshipReminderOccurrence? {
-        val latitude = settingsRepository.latitude.first()
-        val longitude = settingsRepository.longitude.first()
-        if (!isLocationSet(latitude, longitude)) return null
+        val calculation = prayerRepository.observeCalculationSettings().first()
+        // The repository resolves an unset location to a fallback city so a *screen* always has
+        // something to show; a reminder computed for a city the reader is not in is worse than
+        // none, so the fallback is treated as "no location", as it always was here.
+        if (calculation.location.isFallback) return null
 
         val enabledTypes = WorshipReminderType.entries.filter {
             settingsRepository.worshipReminderEnabled(it.key).first()
         }
         if (enabledTypes.isEmpty()) return null
 
-        val method = CalculationMethod.fromString(settingsRepository.calculationMethod.first())
-        val asr = AsrCalculation.fromString(settingsRepository.asrCalculation.first())
-        val highLat = HighLatitudeRule.fromString(settingsRepository.highLatitudeRule.first())
         val hijriOffset = settingsRepository.hijriDayOffset.first()
-        val adjustments = mapOf(
-            PrayerType.FAJR to settingsRepository.fajrAdjustment.first(),
-            PrayerType.SUNRISE to settingsRepository.sunriseAdjustment.first(),
-            PrayerType.DHUHR to settingsRepository.dhuhrAdjustment.first(),
-            PrayerType.ASR to settingsRepository.asrAdjustment.first(),
-            PrayerType.MAGHRIB to settingsRepository.maghribAdjustment.first(),
-            PrayerType.ISHA to settingsRepository.ishaAdjustment.first()
-        )
         val offsets = enabledTypes.associateWith {
             settingsRepository.worshipReminderOffset(it.key, it.defaultOffsetMinutes).first()
         }
@@ -64,29 +55,7 @@ class NextWorshipResolver @Inject constructor(
             WorshipReminderType.WITR.key, WorshipReminderCalculator.WITR_MODE_AFTER_ISHA
         ).first() == WorshipReminderCalculator.WITR_MODE_BEFORE_FAJR
 
-        val zone = ZoneId.systemDefault()
-        fun toLocal(instant: kotlin.time.Instant): LocalDateTime =
-            java.time.Instant.ofEpochMilli(instant.toEpochMilliseconds()).atZone(zone).toLocalDateTime()
-
-        // Memoised per call: each night-worship branch now asks for the *next* day's Fajr too
-        // (to close its window), so an un-memoised lambda would recompute a day's astronomical
-        // pass several times over a single `nearest()`. One map, one pass per date.
-        val timesCache = mutableMapOf<LocalDate, DayWorshipTimes?>()
-        val timesFor: (LocalDate) -> DayWorshipTimes? = { date ->
-            timesCache.getOrPut(date) {
-                val byType = prayerTimeCalculator.getPrayerTimes(
-                    latitude, longitude, date, method, asr, highLat, adjustments
-                ).associate { it.type to toLocal(it.time) }
-                val sunnah =
-                    prayerTimeCalculator.getSunnahTimes(latitude, longitude, date, method, asr, highLat)
-                val f = byType[PrayerType.FAJR]; val sr = byType[PrayerType.SUNRISE]
-                val d = byType[PrayerType.DHUHR]; val a = byType[PrayerType.ASR]
-                val m = byType[PrayerType.MAGHRIB]; val i = byType[PrayerType.ISHA]
-                if (f != null && sr != null && d != null && a != null && m != null && i != null) {
-                    DayWorshipTimes(f, sr, d, a, m, i, toLocal(sunnah.lastThirdOfTheNight))
-                } else null
-            }
-        }
+        val timesFor = dayWorshipTimesSource(prayerRepository, calculation, ZoneId.systemDefault())
         val hijriFor: (LocalDate) -> HijriDayInfo = { date ->
             val h = HijriDateCalculator.toHijri(date.plusDays(hijriOffset.toLong()))
             HijriDayInfo(h.month, h.day)

@@ -693,6 +693,18 @@ rg -n -U --multiline-dotall \
   # Nothing in widget/ should name the calculator at all.
   grep -rn "PrayerTimeCalculator" app/src/main/java/com/arshadshah/nimaz/widget/
   ```
+- [x] ~~**The alarm scheduler and `NextWorshipResolver` call the calculator with settings read
+  by hand.**~~ **Resolved (#717) — both compute through `PrayerRepository`.**
+  `RescheduleNotificationsUseCase` re-read the calculation preferences and passed six scalars to
+  `PrayerAlarmScheduler`; the implementation called `PrayerTimeCalculator` in three places, and
+  `NextWorshipResolver` repeated the whole read a third time. Both asked for the night window
+  without the adjustments. The port takes a `PrayerCalculationSettings` from
+  `observeCalculationSettings()`, and both compute through `getDaySchedule` / `getSunnahNightTimes`
+  via `dayWorshipTimesSource`. Outside `PrayerRepositoryImpl` (and the `WidgetsScreen` preview, through
+  `SettingsViewModel`, below) nothing in main code should import the calculator.
+  ```bash
+  grep -rln "import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator" --include=*.kt */src/main */*/src/main
+  ```
 - [x] **`WidgetsScreen` no longer constructs `PrayerTimeCalculator()`** — it uses the injected
   instance the ViewModel holds (`viewModel.prayerTimeCalculator`). What is left is narrower: the
   screen still *calls* the calculator itself rather than a `PrayerUseCases` member, so routing it

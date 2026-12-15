@@ -3,7 +3,9 @@ package com.arshadshah.nimaz.core.util
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
+import com.arshadshah.nimaz.domain.model.resolveLocation
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
 import com.arshadshah.nimaz.domain.usecase.notification.RescheduleNotificationsUseCase
 import com.google.common.truth.Truth.assertThat
@@ -26,8 +28,11 @@ import org.junit.Test
  * lines, a `BroadcastReceiver`, untestable) to somewhere it could have them.
  *
  * Verifications against [PrayerNotificationScheduler.scheduleTodaysPrayerNotifications] below are
- * named rather than positional: the scheduler takes eleven parameters, so a positional
- * `any()`-list is unreadable and easy to get wrong.
+ * named rather than positional, so a positional `any()`-list cannot silently shift.
+ *
+ * The calculation settings come from the **real** `PrayerRepositoryImpl` over the settings mock
+ * ([settingsBackedPrayerRepository]): since #717 that is where the alarm path reads them, the
+ * same snapshot Home and the widgets compute from.
  */
 class PrayerReschedulerTest {
 
@@ -38,13 +43,6 @@ class PrayerReschedulerTest {
     fun setUp() {
         scheduler = mockk(relaxed = true)
         settings = mockk(relaxed = true) {
-            every { userPreferences } returns flowOf(
-                mockk(relaxed = true) {
-                    every { latitude } returns 51.5
-                    every { longitude } returns -0.12
-                    every { prayerNotificationsEnabled } returns true
-                }
-            )
             // enabledPrayerTypes() reads these six flags one by one.
             every { fajrNotificationEnabled } returns flowOf(true)
             every { sunriseNotificationEnabled } returns flowOf(false)
@@ -59,6 +57,13 @@ class PrayerReschedulerTest {
             every { prayerReminderMinutes(any()) } returns flowOf(0)
             every { prayerNotificationsEnabled } returns flowOf(true)
             every { highLatitudeRule } returns flowOf("")
+            // What PrayerRepository.observeCalculationSettings() resolves the location and
+            // method from.
+            every { latitude } returns flowOf(51.5)
+            every { longitude } returns flowOf(-0.12)
+            every { locationName } returns flowOf("London")
+            every { calculationMethod } returns flowOf("MUSLIM_WORLD_LEAGUE")
+            every { asrCalculation } returns flowOf("STANDARD")
             every { fajrAdjustment } returns flowOf(0)
             every { sunriseAdjustment } returns flowOf(0)
             every { dhuhrAdjustment } returns flowOf(0)
@@ -71,7 +76,27 @@ class PrayerReschedulerTest {
     // The real use case over the fake settings: what is under test is that the reboot path
     // reaches the scheduler with every value the user set, and the use case is that path.
     private fun rescheduler() =
-        PrayerRescheduler(RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined))
+        PrayerRescheduler(
+            RescheduleNotificationsUseCase(
+                settings,
+                settingsBackedPrayerRepository(settings),
+                scheduler,
+                kotlinx.coroutines.Dispatchers.Unconfined,
+            ),
+        )
+
+    private fun london(
+        calculationMethod: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+        asrCalculation: AsrCalculation = AsrCalculation.STANDARD,
+        highLatitudeRule: HighLatitudeRule? = null,
+        adjustments: Map<PrayerType, Int> = PrayerType.entries.associateWith { 0 },
+    ) = PrayerCalculationSettings(
+        location = resolveLocation(51.5, -0.12, "London"),
+        calculationMethod = calculationMethod,
+        asrCalculation = asrCalculation,
+        highLatitudeRule = highLatitudeRule,
+        adjustments = adjustments,
+    )
 
     /**
      * S1: the reboot and midnight paths used to pass only seven of the eleven values, so the
@@ -80,15 +105,8 @@ class PrayerReschedulerTest {
      */
     @Test
     fun `a reboot reschedules with the user's method, Asr rule, high-latitude rule and adjustments`() = runTest {
-        every { settings.userPreferences } returns flowOf(
-            mockk(relaxed = true) {
-                every { latitude } returns 51.5
-                every { longitude } returns -0.12
-                every { prayerNotificationsEnabled } returns true
-                every { calculationMethod } returns "NORTH_AMERICA"
-                every { asrCalculation } returns "HANAFI"
-            }
-        )
+        every { settings.calculationMethod } returns flowOf("NORTH_AMERICA")
+        every { settings.asrCalculation } returns flowOf("HANAFI")
         every { settings.highLatitudeRule } returns flowOf("SEVENTH_OF_THE_NIGHT")
         every { settings.fajrAdjustment } returns flowOf(2)
         every { settings.ishaAdjustment } returns flowOf(-3)
@@ -98,22 +116,22 @@ class PrayerReschedulerTest {
         assertThat(ok).isTrue()
         coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5,
-                longitude = -0.12,
+                calculationSettings = london(
+                    calculationMethod = CalculationMethod.NORTH_AMERICA,
+                    asrCalculation = AsrCalculation.HANAFI,
+                    highLatitudeRule = HighLatitudeRule.SEVENTH_OF_THE_NIGHT,
+                    adjustments = mapOf(
+                        PrayerType.FAJR to 2,
+                        PrayerType.SUNRISE to 0,
+                        PrayerType.DHUHR to 0,
+                        PrayerType.ASR to 0,
+                        PrayerType.MAGHRIB to 0,
+                        PrayerType.ISHA to -3,
+                    ),
+                ),
                 notificationsEnabled = true,
                 enabledPrayers = setOf(PrayerType.FAJR, PrayerType.DHUHR, PrayerType.MAGHRIB),
                 preReminders = emptyMap(),
-                calculationMethod = CalculationMethod.NORTH_AMERICA,
-                asrCalculation = AsrCalculation.HANAFI,
-                highLatitudeRule = HighLatitudeRule.SEVENTH_OF_THE_NIGHT,
-                adjustments = mapOf(
-                    PrayerType.FAJR to 2,
-                    PrayerType.SUNRISE to 0,
-                    PrayerType.DHUHR to 0,
-                    PrayerType.ASR to 0,
-                    PrayerType.MAGHRIB to 0,
-                    PrayerType.ISHA to -3,
-                ),
                 fridayReminderEnabled = true,
                 fridayReminderMinutes = 30,
             )
@@ -127,15 +145,10 @@ class PrayerReschedulerTest {
         assertThat(ok).isTrue()
         coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = 51.5,
-                longitude = -0.12,
+                calculationSettings = london(),
                 notificationsEnabled = true,
                 enabledPrayers = setOf(PrayerType.FAJR, PrayerType.DHUHR, PrayerType.MAGHRIB),
                 preReminders = emptyMap(),
-                calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
-                asrCalculation = AsrCalculation.STANDARD,
-                highLatitudeRule = null,
-                adjustments = PrayerType.entries.associateWith { 0 },
                 fridayReminderEnabled = true,
                 fridayReminderMinutes = 30,
             )
@@ -145,28 +158,16 @@ class PrayerReschedulerTest {
     /** Notifications switched off must reach the scheduler as off, not as "skip the call". */
     @Test
     fun `notifications disabled still reschedules, with the flag off`() = runTest {
-        every { settings.userPreferences } returns flowOf(
-            mockk(relaxed = true) {
-                every { latitude } returns 51.5
-                every { longitude } returns -0.12
-                every { prayerNotificationsEnabled } returns false
-            }
-        )
         every { settings.prayerNotificationsEnabled } returns flowOf(false)
 
         rescheduler().rescheduleToday()
 
         coVerify(exactly = 1) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = any(),
-                longitude = any(),
+                calculationSettings = any(),
                 notificationsEnabled = false,
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )
@@ -182,15 +183,10 @@ class PrayerReschedulerTest {
         // `coEvery`: scheduleTodaysPrayerNotifications suspends (it reads settings itself).
         coEvery {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = any(),
-                longitude = any(),
+                calculationSettings = any(),
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )
@@ -203,22 +199,17 @@ class PrayerReschedulerTest {
 
     @Test
     fun `a preferences failure is reported, not thrown`() = runTest {
-        every { settings.userPreferences } throws IllegalStateException("datastore corrupt")
+        every { settings.latitude } throws IllegalStateException("datastore corrupt")
 
         val ok = rescheduler().rescheduleToday()
 
         assertThat(ok).isFalse()
         coVerify(exactly = 0) {
             scheduler.scheduleTodaysPrayerNotifications(
-                latitude = any(),
-                longitude = any(),
+                calculationSettings = any(),
                 notificationsEnabled = any(),
                 enabledPrayers = any(),
                 preReminders = any(),
-                calculationMethod = any(),
-                asrCalculation = any(),
-                highLatitudeRule = any(),
-                adjustments = any(),
                 fridayReminderEnabled = any(),
                 fridayReminderMinutes = any(),
             )
