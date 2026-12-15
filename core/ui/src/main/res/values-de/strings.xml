@@ -784,6 +784,7 @@
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Perlen</string>
     <string name="tasbih_mode_classic">Klassisch</string>
+    <string name="tasbih_counter_style">Zählerstil</string>
     <string name="tasbih_bead_design">Perlen-Design</string>
     <string name="tasbih_choose_dhikr">Dhikr wählen</string>
     <string name="tasbih_search_dhikr">Dhikr suchen…</string>

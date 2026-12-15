@@ -788,6 +788,7 @@
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Boncuk</string>
     <string name="tasbih_mode_classic">Klasik</string>
+    <string name="tasbih_counter_style">Sayaç stili</string>
     <string name="tasbih_bead_design">Boncuk tasarımı</string>
     <string name="tasbih_choose_dhikr">Zikir seç</string>
     <string name="tasbih_search_dhikr">Zikir ara…</string>

@@ -452,6 +452,17 @@ class MonthlyPrayerTimesScreenTest {
         assertThat(nextPrayerIndexOf(List(6) { null }, at(date, 12, 0))).isEqualTo(-1)
     }
 
+    /**
+     * Sunrise is not a prayer, and the row names the next *prayer* (owner decision, 2026-12-15):
+     * between Fajr and sunrise it is Dhuhr, not "Sunrise … next".
+     */
+    @Test
+    fun `between Fajr and sunrise the next prayer is Dhuhr, not Sunrise`() {
+        val date = month.atDay(1)
+        val times = listOf(at(date, 5, 45), at(date, 7, 12), at(date, 12, 30), at(date, 15, 30), at(date, 17, 48), at(date, 19, 18))
+        assertThat(nextPrayerIndexOf(times, at(date, 6, 30))).isEqualTo(2)
+    }
+
     @Test
     fun `back navigates back`() {
         loaded()

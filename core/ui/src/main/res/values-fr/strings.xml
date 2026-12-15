@@ -803,6 +803,7 @@
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Perles</string>
     <string name="tasbih_mode_classic">Classique</string>
+    <string name="tasbih_counter_style">Style du compteur</string>
     <string name="tasbih_bead_design">Style des perles</string>
     <string name="tasbih_choose_dhikr">Choisir le dhikr</string>
     <string name="tasbih_search_dhikr">Rechercher un dhikr…</string>

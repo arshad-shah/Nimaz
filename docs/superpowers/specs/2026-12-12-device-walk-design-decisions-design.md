@@ -29,9 +29,11 @@ Each issue makes a screen look unfinished rather than broken:
 - **Quran, More:** unchanged. They already use `NimazTopAppBar`.
 - **Home:** unchanged. It has its own hero, and its scroll-in bar (`HomeDynamicTopBar`) already
   turns into the glass pill.
-- **Tasbih:** `TasbihTopBar` becomes `NimazTopAppBar(title = "Tasbih")` with the History and
-  sound/vibration actions as `NimazIconButton`s. The Beads/Classic `NimazSegmentedControl`
-  moves out of the header into the top of the content.
+- **Tasbih:** `TasbihTopBar` becomes `NimazTopAppBar(title = "Tasbih")` with the bead-colours
+  (beads only) and History actions as `NimazIconButton`s. *Corrected when built:* sound and
+  vibration were never header actions — they stay in the bottom pill beside Reset (owner
+  decision, 2026-12-15). The Beads/Classic `NimazSegmentedControl` first moved into the content;
+  on review the owner made it a top-bar dropdown like the Quran reader's reading mode.
 - **Qibla:** `QiblaTopBar` becomes `NimazTopAppBar(title = "Qibla")` with the camera and
   recalibrate actions. The location and compass-accuracy line ("County Dublin · Compass: High")
   moves into the content, under the "Turn right 115°" instruction. The divider goes.

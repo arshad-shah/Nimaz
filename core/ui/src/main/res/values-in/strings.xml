@@ -768,6 +768,7 @@
     <!-- Tasbih redesign -->
     <string name="tasbih_mode_beads">Manik</string>
     <string name="tasbih_mode_classic">Klasik</string>
+    <string name="tasbih_counter_style">Gaya penghitung</string>
     <string name="tasbih_bead_design">Desain manik</string>
     <string name="tasbih_choose_dhikr">Pilih Zikir</string>
     <string name="tasbih_search_dhikr">Cari zikir…</string>
