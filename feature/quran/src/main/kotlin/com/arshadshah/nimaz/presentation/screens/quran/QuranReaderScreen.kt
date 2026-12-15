@@ -87,6 +87,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.rememberNimazPagerStat
 import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.AyahActionSheet
 import com.arshadshah.nimaz.presentation.components.molecules.AyahSheetActions
+import com.arshadshah.nimaz.presentation.components.molecules.ayahMarkersOf
 import com.arshadshah.nimaz.presentation.components.molecules.MushafPageBar
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
@@ -1345,7 +1346,9 @@ fun QuranReaderScreen(
             ),
             juzNumber = ayah.juz,
             pageNumber = ayah.page,
-            isBookmarked = ayah.isBookmarked,
+            // The live set, not the ayah's flag: in Mushaf view this verse comes from a cached
+            // page, whose `isBookmarked` was stamped when it was fetched (#718).
+            isBookmarked = ayah.id in state.bookmarkedAyahIds,
             isFavourite = ayah.id in state.favoriteAyahIds,
             isKhatamActive = state.activeKhatamId != null,
             onDismiss = close,
@@ -1468,6 +1471,11 @@ private fun ReaderMushafPage(
     modifier: Modifier = Modifier,
     followHighlight: Boolean = false,
 ) {
+    // The reader's marks, live: the bookmark stream, the favourites, the notes (#718). Not the
+    // page's ayah copies, whose `isBookmarked` is stamped when the page is fetched.
+    val ayahMarkers = remember(state.bookmarkedAyahIds, state.favoriteAyahIds, state.ayahNotes) {
+        ayahMarkersOf(state.bookmarkedAyahIds, state.favoriteAyahIds, state.ayahNotes)
+    }
     if (state.useLineAccurateLayout) {
         val layout = state.mushafPageLayoutCache[pageNumber]
         // Keyed on the script too: switching edition clears the cache, and without the key
@@ -1502,6 +1510,7 @@ private fun ReaderMushafPage(
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
                 onMoreClick = onMoreClick,
+                ayahMarkers = ayahMarkers,
                 modifier = modifier,
             )
         }
@@ -1542,6 +1551,7 @@ private fun ReaderMushafPage(
                     onNavigateToTafseer(ayah.surahNumber, ayah.numberInSurah)
                 },
                 onMoreClick = onMoreClick,
+                ayahMarkers = ayahMarkers,
                 modifier = modifier,
             )
         }

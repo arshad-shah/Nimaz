@@ -133,6 +133,11 @@ fun MushafLineLayout(
     // Resolved by the host, which already holds the page's ayahs — this renderer has no
     // database of its own, and must not acquire one to draw three signs.
     divisionMarks: (ayahId: Int) -> MushafDivisionMarks = { MushafDivisionMarks.NONE },
+    /**
+     * The reader's own marks — bookmark, favourite, note — by ayah id, drawn as small glyphs
+     * after the verse's end glyph (#718). A verse absent from the map carries none.
+     */
+    ayahMarkers: Map<Int, AyahMarkers> = emptyMap(),
 ) {
     // Last physical AYAH line on the page — never justified (it may be short).
     val lastAyahIndex = remember(lines) { lines.indexOfLast { it.type == MushafLineType.AYAH } }
@@ -277,6 +282,7 @@ fun MushafLineLayout(
                             bringIntoView = followHighlight && index == followLineIndex,
                             divisionMarks = divisionMarks,
                             divisionMarkerColor = divisionMarkerColor,
+                            ayahMarkers = ayahMarkers,
                             geometry = lineGeometry[index],
                             onAyahClick = { ayahId, tapWindowX, lineCentreWindowY ->
                                 val bounds = ayahBoundsInWindow(ayahId)
@@ -415,6 +421,7 @@ private fun MushafAyahLine(
     bringIntoView: Boolean,
     divisionMarks: (Int) -> MushafDivisionMarks,
     divisionMarkerColor: Color,
+    ayahMarkers: Map<Int, AyahMarkers>,
     geometry: MushafLineGeometry,
     onAyahClick: (ayahId: Int, tapWindowX: Float, lineCentreWindowY: Float) -> Unit,
 ) {
@@ -426,6 +433,9 @@ private fun MushafAyahLine(
     val lastDownX = remember { floatArrayOf(0f) }
     val bandPadding = with(LocalDensity.current) { 2.dp.toPx() }
     val bandCorner = with(LocalDensity.current) { 4.dp.toPx() }
+    // The reader's marks scale with the page's text: half its size, as the ayah list's 14dp
+    // glyphs are to its 28sp verse.
+    val markIconSize = with(LocalDensity.current) { (arabicFontSize * 0.5f).sp.toDp() }
 
     // Window Y of this line's centre, captured on layout, reported on tap for tooltip anchoring.
     var lineCenterWindowY by remember { mutableFloatStateOf(0f) }
@@ -538,6 +548,16 @@ private fun MushafAyahLine(
                             arabicFontSize = arabicFontSize,
                             arabicFontFamily = arabicFontFamily,
                             color = divisionMarkerColor,
+                        )
+                    }
+                    // The reader's own marks come last: after the verse and its structural
+                    // signs, so they never sit between scripture and its apparatus.
+                    ayahMarkers[word.ayahId]?.let { saved ->
+                        AyahSavedMarks(
+                            markers = saved,
+                            iconSize = markIconSize,
+                            spacing = 1.dp,
+                            modifier = Modifier.padding(horizontal = 2.dp),
                         )
                     }
                 }

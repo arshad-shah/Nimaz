@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
 import com.arshadshah.nimaz.presentation.components.molecules.AyahTooltip
 import com.arshadshah.nimaz.presentation.components.molecules.MushafContinuousText
 import com.arshadshah.nimaz.presentation.components.molecules.QuranFrame
@@ -65,6 +66,13 @@ fun MushafPage(
     onTafseerClick: (Ayah) -> Unit = {},
     /** The popup's More: open the full verse sheet for this verse. */
     onMoreClick: (Ayah) -> Unit = {},
+    /**
+     * The reader's marks by ayah id, drawn beside each verse's end marker (#718), and the
+     * popup's bookmark state. `null` when the host tracks none: no marks, and the popup falls
+     * back to the [Ayah]'s own flag — which is stamped when the page is fetched, so a host that
+     * can toggle bookmarks should pass this.
+     */
+    ayahMarkers: Map<Int, AyahMarkers>? = null,
 ) {
     // The popup and its actions — shared with MushafLinePage, which draws a different page and
     // means the same thing by a tap.
@@ -135,6 +143,7 @@ fun MushafPage(
                             // `paper` register now, and the app's text colour is mixed for a
                             // card.
                             textColor = QuranSurfaceColors.paperInk,
+                            ayahMarkers = ayahMarkers.orEmpty(),
                             modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
@@ -151,6 +160,7 @@ fun MushafPage(
             onShareClick = onShareClick,
             onTafseerClick = onTafseerClick,
             onMoreClick = onMoreClick,
+            isBookmarked = { ayah -> ayahMarkers.isBookmarked(ayah) },
         )
     }
 

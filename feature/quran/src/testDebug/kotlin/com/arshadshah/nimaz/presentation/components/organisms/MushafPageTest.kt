@@ -1,6 +1,13 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
 import com.arshadshah.nimaz.domain.model.Ayah
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
@@ -143,4 +150,46 @@ class MushafPageTest {
         // Header is skipped (surah == null) but the page frame still renders
         composeRule.onNodeWithText("3").assertExists()
     }
+
+    // ---- The reader's marks (#718) ----
+
+    @Test
+    fun `a marked verse draws its marks beside the end marker and an unmarked one draws none`() {
+        composeRule.setThemedContent {
+            MushafPage(
+                pageNumber = 2,
+                ayahs = listOf(
+                    ayah(id = 8, surahNumber = 2, ayahNumber = 1),
+                    ayah(id = 9, surahNumber = 2, ayahNumber = 2),
+                ),
+                surahMap = mapOf(2 to baqarah),
+                ayahMarkers = mapOf(9 to AyahMarkers(isFavourite = true, hasNote = true)),
+            )
+        }
+
+        composeRule.onNodeWithContentDescription(label(R.string.ayah_action_favourite)).assertExists()
+        composeRule.onNodeWithContentDescription(label(R.string.ayah_action_note)).assertExists()
+        // Verse 9 is not bookmarked and verse 8 carries nothing.
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_bookmark)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_favourite)).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a page with no marks draws none`() {
+        composeRule.setThemedContent {
+            MushafPage(
+                pageNumber = 2,
+                ayahs = listOf(ayah(id = 8, surahNumber = 2, ayahNumber = 1)),
+                surahMap = mapOf(2 to baqarah),
+                ayahMarkers = emptyMap(),
+            )
+        }
+
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_bookmark)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_favourite)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_note)).assertCountEquals(0)
+    }
+
+    private fun label(id: Int): String =
+        ApplicationProvider.getApplicationContext<Context>().getString(id)
 }

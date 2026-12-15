@@ -1,6 +1,9 @@
 package com.arshadshah.nimaz.presentation.components.organisms
 
+import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import com.arshadshah.nimaz.domain.model.MushafLine
@@ -9,9 +12,12 @@ import com.arshadshah.nimaz.domain.model.MushafPageLayout
 import com.arshadshah.nimaz.domain.model.MushafWord
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.presentation.components.molecules.AyahMarkers
 import com.arshadshah.nimaz.presentation.foundation.text.BISMILLAH_TEXT
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,4 +153,54 @@ class MushafLinePageTest {
         // The full centred basmalah line (BISMILLAH_TEXT) is not drawn as a standalone line.
         composeRule.onAllNodesWithText(BISMILLAH_TEXT).assertCountEquals(0)
     }
+
+    // ---- The reader's marks (#718) ----
+
+    /** Two verses on one line, each closed by the IndoPak end glyph the marks anchor to. */
+    private val twoVerseLayout = MushafPageLayout(
+        page = 595,
+        lines = listOf(
+            MushafLine(page = 595, lineNumber = 1, type = MushafLineType.AYAH, surahId = 1,
+                words = words("وَٱلضُّحَىٰ", "\u06df", ayahId = 6070, ayahNumber = 1) +
+                    words("وَٱلَّيْلِ", "\u06df", ayahId = 6071, ayahNumber = 2)),
+        ),
+    )
+
+    @Test
+    fun `a marked verse draws its marks beside the end glyph and an unmarked one draws none`() {
+        composeRule.setThemedContent {
+            MushafLinePage(
+                pageNumber = 595,
+                layout = twoVerseLayout,
+                surahMap = mapOf(1 to fatihah),
+                ayahMarkers = mapOf(6070 to AyahMarkers(isBookmarked = true, hasNote = true)),
+            )
+        }
+
+        composeRule.onNodeWithContentDescription(label(R.string.ayah_action_bookmark)).assertExists()
+        composeRule.onNodeWithContentDescription(label(R.string.ayah_action_note)).assertExists()
+        // 6070 is not a favourite, and 6071 carries nothing — so no heart anywhere, and exactly
+        // one of each mark the first verse does carry.
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_favourite)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_bookmark)).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a page with no marks draws none`() {
+        composeRule.setThemedContent {
+            MushafLinePage(
+                pageNumber = 595,
+                layout = twoVerseLayout,
+                surahMap = mapOf(1 to fatihah),
+                ayahMarkers = emptyMap(),
+            )
+        }
+
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_bookmark)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_favourite)).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(label(R.string.ayah_action_note)).assertCountEquals(0)
+    }
+
+    private fun label(id: Int): String =
+        ApplicationProvider.getApplicationContext<Context>().getString(id)
 }
