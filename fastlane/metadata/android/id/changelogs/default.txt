@@ -1,9 +1,8 @@
 Yang baru:
 
-• Satu tampilan jelas untuk setiap daftar pilihan.
-• Panduan baru: cara waktu salat dihitung, pengaturan Anda ditandai.
-• Pengaturan salat: pita siang hari dengan waktu hari ini. Pencarian lokasi menemukan kota secara offline.
-• Al-Qur'an: jelajah per juz, pemutar ringkas, sorotan ayat dan progres khatam lebih jelas.
-• Tasbih: untaian 33 butir. Qaida: pelajaran baru dengan bintang.
-• Zakat menyimpan mata uang tiap perhitungan, dengan Urungkan.
-• Banyak perbaikan dan aksesibilitas.
+• Pembaca Al-Qur'an baru: ayat lebih jelas, judul surah ala Mushaf, bilah halaman dan juz, dan Buka surah, halaman, atau juz.
+• Statistik: salat, puasa, Al-Qur'an, tasbih, dan lainnya, per minggu, bulan, tahun, atau total.
+• Pelacak salat dan puasa baru: geser per minggu, ketuk untuk melihat sebulan.
+• Bacaan Al-Qur'an Anda kini tercatat, juga di luar khatam.
+• Murotal mulai lebih cepat dengan sisa waktu akurat. Catatan tafsir lebih mudah.
+• Perbaikan azan, notifikasi, dan widget.

@@ -1,9 +1,8 @@
 Neu:
 
-• Ein klares Design für jede Auswahlliste.
-• Neue Anleitung: wie Gebetszeiten berechnet werden, deine Einstellungen markiert.
-• Gebetszeiten als Tageslicht-Leiste. Ortssuche findet Städte offline.
-• Qur'an: nach Dschuz blättern, schlanker Player, klarere Vers-Markierung und Khatam-Fortschritt.
-• Tasbih: echte 33-Perlen-Kette. Qaida: neue Lektionen mit Sternen.
-• Zakat behält die Währung jeder Berechnung, mit Rückgängig.
-• Viele Korrekturen und Barrierefreiheit.
+• Neuer Qur'an-Leser: klarere Verse, Sura-Köpfe wie im Mushaf, Seiten- und Juz-Leiste, „Gehe zu“ Sura, Seite oder Juz.
+• Statistik: Gebete, Fasten, Qur'an, Tasbih und mehr – nach Woche, Monat, Jahr oder gesamt.
+• Neue Gebets- und Fasten-Tracker: durch die Woche wischen, mit einem Tipp den Monat sehen.
+• Dein Qur'an-Lesen wird erfasst, auch ohne Khatam.
+• Rezitation startet schneller, mit genauer Restzeit. Einfachere Tafsir-Notizen.
+• Korrekturen bei Adhan, Benachrichtigungen und Widgets.
