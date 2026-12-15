@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -169,5 +170,54 @@ class NimazWeekStripTest {
         composeRule.onNodeWithText("August 2026").performClick()
 
         assertThat(opened).isTrue()
+    }
+
+    @Test
+    fun `without a month to open, the header is plain text`() {
+        composeRule.setThemedContent {
+            NimazWeekStrip(
+                anchor = today,
+                selectedDate = today,
+                onSelect = {},
+                item = { cell(it) },
+                subtitle = { null },
+            )
+        }
+
+        composeRule.onNodeWithText("August 2026").assertHasNoClickAction()
+    }
+
+    @Test
+    fun `a selection older than the strip reaches opens on its last page`() {
+        composeRule.setThemedContent {
+            NimazWeekStrip(
+                anchor = today,
+                selectedDate = today.minusDays(100),
+                onSelect = {},
+                item = { cell(it) },
+                pageCount = 2,
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("day ${today.minusDays(7)}").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.tracker_earlier_week))
+            .performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("day ${today.minusDays(7)}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `paging forward again comes back toward today`() {
+        var visible: List<LocalDate> = emptyList()
+        render(onVisible = { visible = it })
+        val earlier = context.getString(R.string.tracker_earlier_week)
+        val later = context.getString(R.string.tracker_later_week)
+
+        composeRule.onNodeWithContentDescription(earlier).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(later).performClick()
+        composeRule.waitForIdle()
+
+        assertThat(visible.last()).isEqualTo(today)
     }
 }

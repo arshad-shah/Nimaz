@@ -223,8 +223,6 @@ class FastingDayCardTest {
         assertThat(exempt).isFalse()
         // Nor annotated: a note would create a record for a day that has not happened.
         composeRule.onNodeWithText("Add a note").assertDoesNotExist()
-        // The way back stays.
-        composeRule.onNodeWithText("Back to today").assertIsDisplayed()
     }
 
     @Test

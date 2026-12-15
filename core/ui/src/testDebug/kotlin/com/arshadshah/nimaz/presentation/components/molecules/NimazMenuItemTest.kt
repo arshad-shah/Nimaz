@@ -80,6 +80,18 @@ class NimazMenuItemTest {
     }
 
     @Test
+    fun `a display row can still carry trailing content`() {
+        composeRule.setThemedContent {
+            NimazMenuItem(
+                title = "Thursday",
+                onClick = null,
+                trailing = { androidx.compose.material3.Text("Logged") },
+            )
+        }
+        composeRule.onNodeWithText("Logged").assertExists()
+    }
+
+    @Test
     fun `a row with no onClick is a display row, with no click action`() {
         composeRule.setThemedContent {
             NimazMenuItem(title = "Next Monday", subtitle = "Weekly sunnah", onClick = null)

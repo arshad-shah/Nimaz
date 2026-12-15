@@ -57,4 +57,9 @@ class WeekStripPageTest {
     fun `a date after the anchor belongs to page zero`() {
         assertThat(weekStripPageOf(today, today.plusDays(3))).isEqualTo(0)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `there is no page after today's`() {
+        weekStripPage(LocalDate.of(2026, 8, 13), -1)
+    }
 }
