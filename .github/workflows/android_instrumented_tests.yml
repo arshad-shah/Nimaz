@@ -99,7 +99,7 @@ jobs:
           echo "NIMAZ_DATA_TOKEN=$TOKEN" >> "$GITHUB_ENV"
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # The prepackaged Room DB (app/.../nimaz_prepopulated.db) and other *.db
           # assets are stored via Git LFS (.gitattributes: *.db filter=lfs). Without
@@ -108,13 +108,13 @@ jobs:
           lfs: true
 
       - name: Setup JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Setup Gradle (with cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Set execution flag for gradlew
         run: chmod +x gradlew
@@ -127,7 +127,7 @@ jobs:
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
       - name: Upload APK artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: instrumentation-apks
           path: |
@@ -170,7 +170,7 @@ jobs:
       # ── Route the built APKs to emulator.wtf and run the suite ───────────────
       - name: Run instrumentation tests on emulator.wtf
         if: steps.ew.outputs.enabled == 'true'
-        uses: emulator-wtf/actions/run-tests@v1.0.1
+        uses: emulator-wtf/actions/run-tests@v1.2.7
         with:
           api-token: ${{ secrets.EW_API_TOKEN }}
           app: app/build/outputs/apk/debug/app-debug.apk
@@ -198,7 +198,7 @@ jobs:
           check_name: emulator.wtf instrumentation results
 
       - name: Upload emulator.wtf outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && steps.ew.outputs.enabled == 'true'
         with:
           name: emulator-wtf-results
