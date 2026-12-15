@@ -273,12 +273,12 @@ class FastingViewModelTest {
     }
 
     @Test
-    fun `SelectDate loads the Monday-to-Sunday week around the selection`() = runTest {
-        // 2026-08-12 is a Wednesday, so its week runs Mon 10 Aug to Sun 16 Aug. The query is
-        // half-open, so it ends at Mon 17 Aug.
+    fun `SelectDate loads the seven days the rail shows around the selection`() = runTest {
+        // The rail is centred on the selection (dayRailWindow): three days either side of Wed
+        // 12 Aug is Sun 9 Aug to Sat 15 Aug. The query is half-open, so it ends at Sun 16 Aug.
         val wednesday = LocalDate.of(2026, 8, 12)
-        val weekStart = dateToEpoch(LocalDate.of(2026, 8, 10))
-        val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 8, 17))
+        val weekStart = dateToEpoch(LocalDate.of(2026, 8, 9))
+        val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 8, 16))
 
         viewModel = createViewModel()
         advanceUntilIdle()
@@ -290,12 +290,12 @@ class FastingViewModelTest {
     }
 
     @Test
-    fun `the week query spans two months when the week straddles a boundary`() = runTest {
-        // 2026-09-02 is a Wednesday; its week starts Mon 31 Aug — in the previous month, which
-        // is precisely what a single-month calendar query cannot cover.
+    fun `the week query spans two months when the window straddles a boundary`() = runTest {
+        // Three days before 2 Sep is 30 Aug — in the previous month, which is precisely what a
+        // single-month calendar query cannot cover.
         val wednesday = LocalDate.of(2026, 9, 2)
-        val weekStart = dateToEpoch(LocalDate.of(2026, 8, 31))
-        val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 9, 7))
+        val weekStart = dateToEpoch(LocalDate.of(2026, 8, 30))
+        val weekEndExclusive = dateToEpoch(LocalDate.of(2026, 9, 6))
 
         viewModel = createViewModel()
         advanceUntilIdle()
@@ -443,6 +443,68 @@ class FastingViewModelTest {
         advanceUntilIdle()
 
         coVerify { repository.insertMakeupFast(any()) }
+    }
+
+    @Test
+    fun `SetFastStatus on a day that has not happened writes nothing`() = runTest {
+        // The coming-up row used to log next Monday as fasted from a tap. The screen no longer
+        // offers that, and the ViewModel refuses it as well, so no caller can.
+        val tomorrow = LocalDate.now().plusDays(1)
+        coEvery { repository.getFastRecordForDate(any()) } returns null
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(FastingEvent.SetFastStatus(tomorrow, FastStatus.FASTED))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { repository.insertFastRecord(any()) }
+        coVerify(exactly = 0) { repository.updateFastRecord(any()) }
+        coVerify(exactly = 0) { repository.deleteFastRecordByDate(any()) }
+    }
+
+    @Test
+    fun `SetFastStatus on today still writes`() = runTest {
+        coEvery { repository.getFastRecordForDate(any()) } returns null
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(FastingEvent.SetFastStatus(LocalDate.now(), FastStatus.FASTED))
+        advanceUntilIdle()
+
+        coVerify { repository.insertFastRecord(match { it.status == FastStatus.FASTED }) }
+    }
+
+    @Test
+    fun `an exemption or a note on a future day writes nothing`() = runTest {
+        val nextWeek = LocalDate.now().plusDays(7)
+        coEvery { repository.getFastRecordForDate(any()) } returns null
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(FastingEvent.SaveExemption(nextWeek, ExemptionReason.TRAVEL))
+        viewModel.onEvent(FastingEvent.SaveNote(nextWeek, "Planned"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { repository.insertFastRecord(any()) }
+        coVerify(exactly = 0) { repository.updateFastRecord(any()) }
+    }
+
+    @Test
+    fun `selecting a future day marks it future, and today does not`() = runTest {
+        viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.trackerState.value.isSelectedFuture).isFalse()
+
+        viewModel.onEvent(FastingEvent.SelectDate(LocalDate.now().plusDays(2)))
+        advanceUntilIdle()
+        assertThat(viewModel.trackerState.value.isSelectedFuture).isTrue()
+
+        viewModel.onEvent(FastingEvent.SelectDate(LocalDate.now().minusDays(2)))
+        advanceUntilIdle()
+        assertThat(viewModel.trackerState.value.isSelectedFuture).isFalse()
     }
 
     // ── SaveExemption ───────────────────────────────────────────────

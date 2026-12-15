@@ -332,10 +332,14 @@ class FastingStatsAndDebtTest {
     }
 
     /** A real day of Ramadan, asked of the calculator rather than hardcoded. */
+    /**
+     * A day of the Ramadan **before** [today] — the previous Hijri year's, since [today] (Safar
+     * 1448) comes before this year's. A day that has not happened cannot be logged.
+     */
     private fun ramadanDay(): LocalDate =
         com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
             .getFirstDayOfRamadan(
-                com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.toHijri(today).year
+                com.arshadshah.nimaz.domain.calendar.HijriDateCalculator.toHijri(today).year - 1
             )
             .plusDays(2)
 }

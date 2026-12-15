@@ -31,9 +31,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
+import com.arshadshah.nimaz.presentation.foundation.calendar.dayRailWindow
 import javax.inject.Inject
 import com.arshadshah.nimaz.domain.time.SystemZoneClock
 import java.time.Clock
@@ -249,6 +248,7 @@ class FastingViewModel @Inject constructor(
             it.copy(
                 selectedDate = date,
                 isSelectedToday = date == todayProvider.today(),
+                isSelectedFuture = date.isAfter(todayProvider.today()),
                 isLoading = true
             )
         }
@@ -281,18 +281,19 @@ class FastingViewModel @Inject constructor(
     }
 
     /**
-     * The Monday–Sunday containing [date], for the week rail.
+     * The seven days the rail shows around [date] — [dayRailWindow], the same window the rail
+     * draws, so a cell can never be on screen without its record having been asked for.
      *
-     * A separate query from the calendar month's on purpose: a week that straddles a month
+     * A separate query from the calendar month's on purpose: a window that straddles a month
      * boundary is half missing from a single-month range, so the rail would silently drop the
      * markers on one side of the first of the month.
      */
     private fun loadWeekAround(date: LocalDate) {
         weekJob?.cancel()
 
-        val weekStart = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val startEpoch = weekStart.toUtcMidnightMillis()
-        val endEpoch = weekStart.plusDays(7).toUtcMidnightMillis()
+        val window = dayRailWindow(date)
+        val startEpoch = window.first().toUtcMidnightMillis()
+        val endEpoch = window.last().plusDays(1).toUtcMidnightMillis()
 
         weekJob = launchSafely(telemetry, DOMAIN, "load_week") {
             fastingUseCases.getFastRecordsInRange(startEpoch, endEpoch).collect { records ->
@@ -501,6 +502,9 @@ class FastingViewModel @Inject constructor(
      * "Fasted" would leave behind a claim the user never meant to make.
      */
     private fun setFastStatus(date: LocalDate, status: FastStatus) {
+        // A day that has not happened cannot be logged. The screen already disables every way to
+        // reach this for a future date; the guard is here too so no caller can write one.
+        if (date.isAfter(todayProvider.today())) return
         val dateEpoch = date.toUtcMidnightMillis()
 
         launchSafely(telemetry, DOMAIN, "set_fast_status") {
@@ -529,6 +533,9 @@ class FastingViewModel @Inject constructor(
     }
 
     private fun saveExemption(date: LocalDate, reason: ExemptionReason) {
+        // A day that has not happened cannot be logged. The screen already disables every way to
+        // reach this for a future date; the guard is here too so no caller can write one.
+        if (date.isAfter(todayProvider.today())) return
         val dateEpoch = date.toUtcMidnightMillis()
 
         launchSafely(telemetry, DOMAIN, "save_exemption") {
@@ -551,6 +558,9 @@ class FastingViewModel @Inject constructor(
      * fasted, and inventing one would put a fast on the calendar the user never logged.
      */
     private fun saveNote(date: LocalDate, note: String) {
+        // A day that has not happened cannot be logged. The screen already disables every way to
+        // reach this for a future date; the guard is here too so no caller can write one.
+        if (date.isAfter(todayProvider.today())) return
         val dateEpoch = date.toUtcMidnightMillis()
 
         launchSafely(telemetry, DOMAIN, "save_note") {
