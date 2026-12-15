@@ -3,6 +3,6 @@ Nouveautés :
 • Nouveau lecteur du Coran : versets plus clairs, en-têtes de sourate du Mushaf, barre page et juz, « Aller à » sourate, page ou juz.
 • Statistiques : prières, jeûnes, Coran, tasbih et plus, par semaine, mois, année ou total.
 • Nouveau suivi prière et jeûne : la semaine d'un geste, le mois d'un toucher.
-• Votre lecture du Coran est enregistrée, même hors khatm.
+• Votre lecture du Coran est notée, même hors khatm.
 • Récitation plus rapide, temps restant juste. Notes de tafsir plus simples.
 • Corrections : adhan, notifications, widgets.
