@@ -85,6 +85,7 @@ class SyncDataExporterTest {
             bookmarkDao, progressDao, readingProgressDao, duaDao, qaidaDao, locationDao,
             preferences,
             customPresetDao,
+            mockk(relaxed = true),
         )
     }
 

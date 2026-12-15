@@ -30,5 +30,7 @@ class UserDataRepositoryImpl @Inject constructor(
         userDatabase.readingProgressDao().clear()
         userDatabase.khatamDao().deleteAllUserData()
         userDatabase.customPresetDao().clear()
+        userDatabase.quranReadingDao().clearReadAyahs()
+        userDatabase.quranReadingDao().clearDays()
     }
 }
