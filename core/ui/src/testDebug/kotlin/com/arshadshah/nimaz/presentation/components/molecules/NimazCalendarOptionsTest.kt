@@ -123,4 +123,39 @@ class NimazCalendarOptionsTest {
 
         composeRule.onNodeWithText("Never shown").assertDoesNotExist()
     }
+    @Test
+    fun `a plain-text subtitle is drawn under the month title`() {
+        // The fasting tracker's month summary ("3 fasted") rides in the calendar's own header
+        // rather than a second section header stacked above it.
+        composeRule.setThemedContent {
+            NimazCalendar(
+                displayedMonth = month,
+                selectedDate = null,
+                onDateSelected = {},
+                onPreviousMonth = {},
+                onNextMonth = {},
+                headerSubtitleText = "3 fasted",
+            )
+        }
+
+        composeRule.onNodeWithText("3 fasted").assertExists()
+    }
+
+    @Test
+    fun `a subtitle slot wins over the plain-text subtitle`() {
+        composeRule.setThemedContent {
+            NimazCalendar(
+                displayedMonth = month,
+                selectedDate = null,
+                onDateSelected = {},
+                onPreviousMonth = {},
+                onNextMonth = {},
+                headerSubtitle = { Text("from the slot") },
+                headerSubtitleText = "from the text",
+            )
+        }
+
+        composeRule.onNodeWithText("from the slot").assertExists()
+        composeRule.onNodeWithText("from the text").assertDoesNotExist()
+    }
 }

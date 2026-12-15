@@ -59,7 +59,12 @@ class FastingCorrectnessTest {
     private val ramadanYear = HijriDateCalculator.toHijri(LocalDate.now()).year + 1
     private val tabularFirst: LocalDate = HijriDateCalculator.getFirstDayOfRamadan(ramadanYear)
     private val ramadanDay: LocalDate = tabularFirst.plusDays(9)
-    private val outsideToday: LocalDate = tabularFirst.minusMonths(2)
+    /**
+     * "Today" for most tests: two months **after** that Ramadan, so outside it, and late enough
+     * that every day of it can be logged — the ViewModel refuses to write a day that has not
+     * happened yet.
+     */
+    private val outsideToday: LocalDate = tabularFirst.plusMonths(2)
 
     private fun record(date: LocalDate, status: FastStatus, type: FastType = FastType.RAMADAN) =
         FastRecord(

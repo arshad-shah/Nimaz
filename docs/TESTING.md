@@ -1295,19 +1295,31 @@ list which is still **loading** is not called caught up.
 
 #### Fasting
 
-`FastTrackerScreenTest` (24) pins which Ramadan card shows — banner during, countdown within
-thirty days, neither outside, and the banner winning when both would qualify — the month-paging
-arithmetic across a year boundary in both directions, and that the exemption and note sheets
-write against the **selected** day rather than today. The exemption reasons are pick-one cards:
+`FastTrackerScreenTest` (31) pins which Ramadan card shows — banner during, countdown within
+thirty days and **below** the day card, neither outside, and the banner winning when both would
+qualify; "Ramadan – Day N" said once, with "Back to today" still offered inside Ramadan — the
+month-paging arithmetic across a year boundary in both directions, the month's count in the
+calendar header rather than a second heading, and that the exemption and note sheets write
+against the **selected** day rather than today. The coming-up cards: today's card selects and
+logs the day, a second tap on a logged card is the same toggle (which the ViewModel reads as
+"clear"), a **future** card raises nothing, and today's "Logged" comes from the day's own record
+whatever month the calendar has paged to. A saved note is shown, under "Edit note"; the make-up
+row says its count once. The exemption reasons are pick-one cards:
 seven radios in one selectable group that says it holds seven, only the reason on file selected,
 a tap moving the choice rather than adding one, and none selected on a blank sheet, whose Save
 still records `OTHER`. On a 411×891dp phone the sheet opens fully, with Cancel and Save on screen
 — half-open, seven cards pushed them below the edge. `FastingWindowTest` (7) supplies a fixed
 clock through `ProvideNimazClock`'s `timeSource` seam and walks the suhoor→iftar band through all
 four of its sentences, including the half-a-schedule case a location change can leave behind.
-`FastingComingUpTest` (11) pins the upcoming-fasts list: sorted by date (built unsorted it opened
+`FastingComingUpTest` (14) pins the upcoming-fasts list: sorted by date (built unsorted it opened
 with next Monday when today was a Thursday), deduplicated across the two Hijri years it is
-gathered from, and marking a day logged only for a `FASTED` record.
+gathered from, marking a day logged only for a `FASTED` record, and `canLog` only for a day that
+has arrived — a future card has no click action and says "Log it on the day". `FastingDayCardTest`
+(16) pins the rows under the status control: the exemption reason and "owed" as one tappable row
+that reopens the reason sheet, the note shown with "Edit note", a blank note read as none, and a
+future day that can be looked at but not logged or annotated. `FastingViewModelTest` refuses a
+status, exemption or note on a future day, and loads the rail's `dayRailWindow` rather than a
+Monday-to-Sunday week.
 
 `MakeupFastsScreenTest` (16) is the debt: both ways of settling a fast filed under *Settled* and
 neither under *Owed*, only pending rows offering a way to act, and — the one that matters most —
