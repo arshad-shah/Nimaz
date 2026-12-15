@@ -28,7 +28,7 @@
 | `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24599 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2412 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13280 | 0.80 | 0.80 | — |
-| `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2103 | 0.80 | 0.75 | — |
+| `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2090 | 0.80 | 0.75 | — |
 | `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10261 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 38 | 3783 | 0.80 | 0.80 | 7 |
 
