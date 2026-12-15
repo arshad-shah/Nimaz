@@ -2114,6 +2114,13 @@
     <string name="surah_info_sajdah">Sajdah</string>
     <string name="surah_info_pages_label">Pages</string>
     <string name="surah_info_rukus_label">Rukūʿ</string>
+    <!-- Spoken for each verse in the reader list; the verse number is otherwise only the Arabic-Indic numerals in the end-of-ayah ornament. -->
+    <string name="reader_verse_cd">Verse %1$d</string>
+    <!-- Part of the spoken label of a surah heading, after the name, the place of revelation and the verse count. -->
+    <plurals name="surah_heading_rukus_count">
+        <item quantity="one">%1$d rukūʿ</item>
+        <item quantity="other">%1$d rukūʿ</item>
+    </plurals>
     <string name="surah_info_number_range">%1$d–%2$d</string>
     <string name="surah_info_read_surah">Read surah</string>
 

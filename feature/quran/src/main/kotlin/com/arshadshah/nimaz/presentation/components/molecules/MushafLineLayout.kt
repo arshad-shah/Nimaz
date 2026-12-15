@@ -81,7 +81,7 @@ import kotlin.math.ceil
  * - [MushafLineType.AYAH] → words rendered right-to-left and **justified to full width**
  *   ([Arrangement.SpaceBetween]), except the last ayah line of the page and the last line of a
  *   surah (the line before a [MushafLineType.SURAH_HEADER]), which sit at natural width.
- * - [MushafLineType.SURAH_HEADER] → a centred [RuledSurahHeading] (bismillah suppressed;
+ * - [MushafLineType.SURAH_HEADER] → a centred [SurahHeading] (bismillah suppressed;
  *   the basmalah is its own line in the layout).
  * - [MushafLineType.BASMALAH] → the basmalah centred on its own line.
  *
@@ -275,13 +275,13 @@ fun MushafLineLayout(
                     MushafLineType.SURAH_HEADER -> {
                         val surah = surahMap[line.surahId]
                         if (surah != null) {
-                            // Ruled, not the cartouche: this page is paper. See
-                            // `RuledSurahHeading`.
-                            RuledSurahHeading(
+                            // The one heading both modes share, at the height the ruled heading
+                            // had, so the page keeps its line rhythm. See `SurahHeading`.
+                            SurahHeading(
                                 surah = surah,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                                 // Basmalah is a separate line in the 16-line layout.
-                                showBismillah = false,
+                                basmalah = SurahHeadingBasmalah.NONE,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             )
                         }
                     }
@@ -414,9 +414,8 @@ internal const val REFERENCE_FONT_SIZE = 28f
 /** Floor for [pageFitFontSize], so a very dense page stays legible on a narrow screen. */
 private const val MIN_FONT_SIZE = 10f
 
-/** The structural signs a printed Mushaf carries around the text. */
-private const val SAJDA_SIGN = "۩"
-private const val RUKU_SIGN = "ع"
+// The structural signs (SAJDA_SIGN, RUKU_SIGN) are shared with the verse list and the
+// continuous page: see AyahEndApparatus.kt.
 
 /** A sign's size relative to the verse's. */
 private const val SIGN_SCALE = 0.8f

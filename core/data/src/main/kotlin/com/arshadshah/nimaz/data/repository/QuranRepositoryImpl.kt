@@ -14,6 +14,7 @@ import com.arshadshah.nimaz.data.local.database.entity.QuranBookmarkEntity
 import com.arshadshah.nimaz.data.local.database.entity.QuranFavoriteEntity
 import com.arshadshah.nimaz.data.local.database.entity.QuranTopicEntity
 import com.arshadshah.nimaz.data.local.database.entity.ReadingProgressEntity
+import com.arshadshah.nimaz.data.local.database.dao.SurahRow
 import com.arshadshah.nimaz.data.local.database.entity.SurahEntity
 import com.arshadshah.nimaz.data.local.search.ContentSearchIndex
 import com.arshadshah.nimaz.data.local.search.SearchKind
@@ -130,8 +131,8 @@ class QuranRepositoryImpl @Inject constructor(
     override fun getAyahsBySurah(surahNumber: Int): Flow<List<Ayah>> {
         // Get surah by number first to get the id
         return quranDao.getAllSurahs().map { surahs ->
-            val surah = surahs.find { it.number == surahNumber }
-            surah?.id
+            val surah = surahs.find { it.surah.number == surahNumber }
+            surah?.surah?.id
         }.combine(quranDao.getAllSurahs()) { surahId, _ ->
             surahId
         }.map { surahId ->
@@ -265,14 +266,14 @@ class QuranRepositoryImpl @Inject constructor(
 
     override fun getSurahWithAyahs(surahNumber: Int, translatorId: String?): Flow<SurahWithAyahs?> {
         val surahFlow = quranDao.getAllSurahs().map { surahs ->
-            surahs.find { it.number == surahNumber }?.toDomain()
+            surahs.find { it.surah.number == surahNumber }?.toDomain()
         }
 
         return surahFlow.map { surah ->
             if (surah != null) {
                 val surahEntity = quranDao.getSurahByNumber(surahNumber)
                 val ayahEntities = surahEntity?.let {
-                    quranDao.getAyahsWithTextBySurah(it.id).first()
+                    quranDao.getAyahsWithTextBySurah(it.surah.id).first()
                 } ?: emptyList()
 
                 // Fetch translations if translatorId is provided
@@ -317,7 +318,7 @@ class QuranRepositoryImpl @Inject constructor(
         return flow {
             // Get all surahs for name lookup
             val surahs = quranDao.getAllSurahs().first()
-            val surahMap = surahs.associate { it.id to it.nameEnglish }
+            val surahMap = surahs.associate { it.surah.id to it.surah.nameEnglish }
 
             if (searchIndex.isAvailable()) {
                 emit(searchQuranByIndex(query, translatorId, surahMap, match))
@@ -678,7 +679,9 @@ class QuranRepositoryImpl @Inject constructor(
         relatedTopicIds = relatedTopicIds.split(',').mapNotNull { it.trim().toIntOrNull() },
     )
 
-    private fun SurahEntity.toDomain(): Surah {
+    private fun SurahRow.toDomain(): Surah = surah.toDomain(rukuCount)
+
+    private fun SurahEntity.toDomain(rukuCount: Int): Surah {
         return Surah(
             number = number,
             nameArabic = nameArabic,
@@ -687,7 +690,8 @@ class QuranRepositoryImpl @Inject constructor(
             revelationType = RevelationType.fromString(revelationType),
             ayahCount = versesCount,
             orderInMushaf = orderRevealed,
-            startPage = startPage
+            startPage = startPage,
+            rukuCount = rukuCount,
         )
     }
 

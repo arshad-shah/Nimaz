@@ -2127,14 +2127,24 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       horizontal swipe that is not a tray is Prayer Times' day-to-day paging, which is navigation.
     - the **Quran "manuscript" ornaments** share one geometry and one set of atoms so the surah
       header, surah list, Juz/Page grids and mushaf page frame read as a single system. The surah
-      header is `SurahHeaderCartouche(surah, showBismillah = …)`
-      (`components/molecules/SurahHeaderCartouche.kt`) — an ogee *unwan* panel with a 12-lobe shamsa
-      number medallion and a gold bud finial, with the Basmala rendered below as a gold line flanked
-      by diamond florets — and is the **single** surah header (the old `MushafSurahHeader` /
-      `MushafSurahSeparator` / `SurahBanner` were removed). Its number ornament is the reusable
-      `ShamsaMedallion(number, size = …)` atom and the finial/Basmala mark is `DiamondFloret(color)`;
-      both draw from the shared `internal` path builders in
-      `components/atoms/QuranOrnamentGeometry.kt` (`scallopPath` / `cartouchePath` / `diamondPath` /
+      header is `SurahHeading(surah, basmalah = SurahHeadingBasmalah.LIST | PAGE | NONE)`
+      (`components/molecules/SurahHeading.kt`) — **one heading for both reading modes**, so the
+      verse list and the Mushaf page cannot drift apart: a dark-green (`Primary800`→`Primary950`)
+      frame with a gold rule and a teal inner hairline, the Arabic name in gold between two gold
+      rules, and two inset end panels carrying what a printed Mushaf prints in the heading —
+      "مكية"/"مدنية" on the right, "آياتها ٦٠" over "ركوعاتها ٦" on the left, in Arabic-Indic
+      digits (the rukūʿ line is left out when `Surah.rukuCount` is 0). The frame reads right to left
+      in every app language and is spoken once, as a heading ("Ar-Rum, Revealed in Makkah,
+      60 Verses, 6 rukūʿ"). `basmalah` keeps each mode's Basmala exactly as it was: `LIST` is the
+      gold line between two `DiamondFloret`s, `PAGE` is the held-back `paperInk` line, `NONE` is
+      the 16-line layout (whose Basmala is a line of its own); none is drawn for surahs 1 and 9.
+      Its height is pinned to the 53.5dp of the ruled heading it replaced, so the 16-line page
+      keeps its line rhythm (`SurahHeadingSlotTest`). It replaced both `SurahHeaderCartouche` (the
+      list's ogee *unwan* panel) and `RuledSurahHeading` (the paper page's ruled box); the old
+      `MushafSurahHeader` / `MushafSurahSeparator` / `SurahBanner` went before them. The number
+      ornament elsewhere is the reusable `ShamsaMedallion(number, size = …)` atom and the
+      finial/Basmala mark is `DiamondFloret(color)`; both draw from the shared path builders in
+      `foundation/geometry/QuranOrnamentGeometry.kt` (`scallopPath` / `diamondPath` /
       `circlePath`) — **never** re-hand-roll these `Path`s in a component. The **single**
       illuminated frame for every Quran reading surface is
       `QuranFrame(variant = QuranFrameVariant.READER | STUDY)`
@@ -2508,14 +2518,21 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   and not for cream. Two ornamental registers in one app is a deliberate cost (spec §5.9's "noted
   tension"), taken because the mushaf's job is to disappear behind the text and Tafseer's is to
   frame it.
-- **`RuledSurahHeading`** (molecule, `components/molecules/RuledSurahHeading.kt`) opens a surah
-  **on the paper page**: a `paperLine`-bordered box washed with 7% `frameGold`, holding
-  hairline / Arabic surah name in gold / hairline, with the Basmala on its own line beneath in
-  `paperInk`. Both mushaf renderers (`MushafPage`, `MushafLineLayout`) use it. They used to render
-  `SurahHeaderCartouche`, which pins the brand ramps regardless of theme and so landed on a cream
-  page as a dark teal plaque carrying the surah's *English* name and a "Meccan" badge — card
-  furniture, in the middle of the text block. The cartouche is **not** retired: it still opens the
-  translation reader, where the surface genuinely is a card.
+- **`SurahHeading`** (molecule, `components/molecules/SurahHeading.kt`) opens a surah on the
+  paper page *and* in the verse list — the one heading of both modes, described with the Quran
+  ornaments above. It replaced `RuledSurahHeading`, the paper page's `paperLine` box washed with
+  7% gold, when the owner chose the framed dark-green heading with printed-Mushaf details for both
+  modes; the paper page keeps its own Basmala (`SurahHeadingBasmalah.PAGE`, in `paperInk`).
+- **The verse item (`AyahItem`, `components/organisms/QuranAyahItem.kt`) flows** (the owner's
+  Alt A): borderless, closed by a 70% hairline inset to its 15dp margins. The verse number lives
+  only in the gold end-of-ayah ornament, as Arabic-Indic numerals — there is no Latin number, even
+  with the translation hidden — and every verse is spoken as "Verse N" (`reader_verse_cd`). After
+  the ornament, on the same line and glued to it with no-break spaces, come ۩, ع and the reader's
+  bookmark / favourite / note as real icons. The Mushaf page and the verse item build that run
+  through one helper, `appendAyahEndApparatus` + `ayahMarksInlineContent`
+  (`components/molecules/AyahEndApparatus.kt`), so a marked verse reads the same in both modes —
+  never re-build it inline. The words for the signs (sajdah, hizb quarter, rukūʿ) and the khatam
+  tick sit in one row under the verse, drawn only when one applies.
 - `QuranSurfaceColors` (`presentation/theme/QuranSurfaceColors.kt`) now also carries a **`paper`**
   register — `paper` / `paperLine` / `paperInk` — used **only** by the mushaf and 16-line reading
   modes. It is held apart from `pageSurface` and the rest of the app's `surface` tokens because
@@ -3141,7 +3158,7 @@ convenience.** `internal` in a single-module app meant "not part of the app's pu
 which said nothing, because the app was the top. Splitting turns each such symbol into a compile
 error that names a coupling nobody had written down — 30 of them in PR 10 alone. Where the
 consumer legitimately lives in another module (`NimazToneColors` read by feature molecules, the
-`QuranOrnamentGeometry` path builders drawn with by `SurahHeaderCartouche`, `PageSurahSeparator`
+`QuranOrnamentGeometry` path builders drawn with by feature molecules, `PageSurahSeparator`
 rendered by `QuranReaderScreen`), the fix is to make the declaration public and say why at the
 declaration. Where the consumer is a **test**, the fix is to move the test to the module that owns
 its subject — never to widen production visibility so a test in the wrong module keeps compiling.
