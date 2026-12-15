@@ -17,7 +17,6 @@ import com.arshadshah.nimaz.domain.model.Surah
 import com.arshadshah.nimaz.domain.model.SurahWithAyahs
 import com.arshadshah.nimaz.domain.repository.QuranPlayback
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
-import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
 import com.arshadshah.nimaz.domain.usecase.QuranUseCases
 import com.google.common.truth.Truth.assertThat
@@ -38,10 +37,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 /**
- * `QuranViewModel`'s event table — the one place every reader action lands.
+ * `QuranReaderViewModel`'s event table — the one place every reader action lands.
  *
  * It is a single exhaustive `when` over twenty-odd events, and the class of bug it invites is
  * not a crash: it is a branch that dispatches to the wrong handler, or logs the wrong feature,
@@ -55,10 +53,10 @@ import java.time.LocalDate
  * `makeActive = false`: it fills the cache for the pager's neighbours without moving the reader,
  * and the difference between those two is a reader who is silently teleported one page on.
  *
- * `QuranViewModelPageLoadTest` covers the page cache and the job that fills it; this is the table.
+ * `QuranReaderViewModelPageLoadTest` covers the page cache and the job that fills it; this is the table.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuranViewModelEventsTest {
+class QuranReaderViewModelEventsTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val telemetry = RecordingTelemetry()
@@ -128,13 +126,12 @@ class QuranViewModelEventsTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = QuranViewModel(
+    private fun viewModel() = QuranReaderViewModel(
         useCases,
         audioManager,
         settings,
         khatamUseCases,
         telemetry,
-        FakeTodayProvider(LocalDate.now()),
         FakeStringProvider(),
     )
 
@@ -183,9 +180,9 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.LoadSurah(18))
-        vm.onEvent(QuranEvent.LoadJuz(15))
-        vm.onEvent(QuranEvent.LoadPage(293))
+        vm.onEvent(QuranReaderEvent.LoadSurah(18))
+        vm.onEvent(QuranReaderEvent.LoadJuz(15))
+        vm.onEvent(QuranReaderEvent.LoadPage(293))
         advanceUntilIdle()
 
         // Only `LoadSurah` used to be logged, so the reader's usage read as "everyone browses by
@@ -198,7 +195,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.LoadJuz(15))
+        vm.onEvent(QuranReaderEvent.LoadJuz(15))
         advanceUntilIdle()
 
         assertThat(vm.readerState.value.readingMode).isEqualTo(ReadingMode.JUZ)
@@ -209,7 +206,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.LoadPage(293))
+        vm.onEvent(QuranReaderEvent.LoadPage(293))
         advanceUntilIdle()
 
         assertThat(vm.readerState.value.readingMode).isEqualTo(ReadingMode.PAGE)
@@ -219,11 +216,11 @@ class QuranViewModelEventsTest {
     fun `prefetching a neighbour fills the cache without moving the reader`() = runTest {
         val vm = viewModel()
         advanceUntilIdle()
-        vm.onEvent(QuranEvent.LoadPage(293))
+        vm.onEvent(QuranReaderEvent.LoadPage(293))
         advanceUntilIdle()
         val modeBefore = vm.readerState.value.readingMode
 
-        vm.onEvent(QuranEvent.PrefetchPage(294))
+        vm.onEvent(QuranReaderEvent.PrefetchPage(294))
         advanceUntilIdle()
 
         // The pager keeps neighbours composed, so this runs for pages the reader is not on.
@@ -242,7 +239,7 @@ class QuranViewModelEventsTest {
         advanceUntilIdle()
         assertThat(vm.readerState.value.showTranslation).isTrue()
 
-        vm.onEvent(QuranEvent.ToggleTranslation)
+        vm.onEvent(QuranReaderEvent.ToggleTranslation)
         advanceUntilIdle()
 
         assertThat(vm.readerState.value.showTranslation).isFalse()
@@ -254,9 +251,9 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleTranslation)
+        vm.onEvent(QuranReaderEvent.ToggleTranslation)
         advanceUntilIdle()
-        vm.onEvent(QuranEvent.ToggleTranslation)
+        vm.onEvent(QuranReaderEvent.ToggleTranslation)
         advanceUntilIdle()
 
         // The flip happens inside the state update, so the settings coroutine writing the same
@@ -271,7 +268,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleBookmark(ayahId = 262, surahNumber = 2, ayahNumber = 255))
+        vm.onEvent(QuranReaderEvent.ToggleBookmark(ayahId = 262, surahNumber = 2, ayahNumber = 255))
         advanceUntilIdle()
 
         assertThat(telemetry.featureUsages.map { it.action }).contains("toggle_bookmark")
@@ -282,7 +279,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleFavorite(ayahId = 262, surahNumber = 2, ayahNumber = 255))
+        vm.onEvent(QuranReaderEvent.ToggleFavorite(ayahId = 262, surahNumber = 2, ayahNumber = 255))
         advanceUntilIdle()
 
         coVerify { useCases.toggleFavorite(262, 2, 255) }
@@ -293,7 +290,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.UpdateReadingPosition(surah = 18, ayah = 10, page = 293, juz = 15))
+        vm.onEvent(QuranReaderEvent.UpdateReadingPosition(surah = 18, ayah = 10, page = 293, juz = 15))
         advanceUntilIdle()
 
         coVerify { useCases.updateReadingPosition(18, 10, 293, 15) }
@@ -306,8 +303,8 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.PauseAudio)
-        vm.onEvent(QuranEvent.ResumeAudio)
+        vm.onEvent(QuranRecitationEvent.PauseAudio)
+        vm.onEvent(QuranRecitationEvent.ResumeAudio)
         advanceUntilIdle()
 
         verify(exactly = 2) { audioManager.togglePlayPause() }
@@ -318,7 +315,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.StopAudio)
+        vm.onEvent(QuranRecitationEvent.StopAudio)
         advanceUntilIdle()
 
         verify { audioManager.stop() }
@@ -329,8 +326,8 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.NextAyahAudio)
-        vm.onEvent(QuranEvent.PreviousAyahAudio)
+        vm.onEvent(QuranRecitationEvent.NextAyahAudio)
+        vm.onEvent(QuranRecitationEvent.PreviousAyahAudio)
         advanceUntilIdle()
 
         verify { audioManager.skipToNext() }
@@ -342,7 +339,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.SeekAudioTo(12_000))
+        vm.onEvent(QuranRecitationEvent.SeekAudioTo(12_000))
         advanceUntilIdle()
 
         verify { audioManager.seekToTotal(12_000) }
@@ -353,7 +350,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.SetRecitationRepeat(RecitationRepeat.Ayah(times = 3)))
+        vm.onEvent(QuranRecitationEvent.SetRecitationRepeat(RecitationRepeat.Ayah(times = 3)))
         advanceUntilIdle()
 
         // The invariants live on the type — a repeat of one is not a repeat — so the player can
@@ -366,8 +363,8 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.SetPlaybackSpeed(RecitationSpeed.FASTER))
-        vm.onEvent(QuranEvent.SetFollowAlong(false))
+        vm.onEvent(QuranRecitationEvent.SetPlaybackSpeed(RecitationSpeed.FASTER))
+        vm.onEvent(QuranRecitationEvent.SetFollowAlong(false))
         advanceUntilIdle()
 
         verify { audioManager.setSpeed(RecitationSpeed.FASTER) }
@@ -377,44 +374,13 @@ class QuranViewModelEventsTest {
     // ---- Starting a recitation ----
 
     @Test
-    fun `playing a surah from its card fetches the whole surah and plays it continuously`() =
-        runTest {
-            every { useCases.getSurahWithAyahs(any(), any()) } returns MutableStateFlow(
-                SurahWithAyahs(cave, listOf(ayah(1), ayah(2)))
-            )
-            val vm = viewModel()
-            advanceUntilIdle()
-
-            vm.onEvent(QuranEvent.PlaySurahFromInfo(18))
-            advanceUntilIdle()
-
-            // A playlist, not one file: the player needs every verse to be able to roll on.
-            verify { audioManager.setContinuousPlayback(true) }
-            verify { audioManager.playSurah(eq(18), eq("The Cave"), match { it.size == 2 }) }
-        }
-
-    @Test
-    fun `a surah the content database cannot answer for is not played`() = runTest {
-        every { useCases.getSurahWithAyahs(any(), any()) } returns MutableStateFlow(null)
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(QuranEvent.PlaySurahFromInfo(18))
-        advanceUntilIdle()
-
-        // An empty playlist starts a session that immediately ends, which on a device is a
-        // notification that appears and vanishes.
-        verify(exactly = 0) { audioManager.playSurah(any(), any(), any()) }
-    }
-
-    @Test
     fun `playing from a verse starts the playlist at it`() = runTest {
         val vm = viewModel()
         advanceUntilIdle()
-        vm.onEvent(QuranEvent.LoadPage(1))
+        vm.onEvent(QuranReaderEvent.LoadPage(1))
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.PlayAyahAudio(ayahGlobalId = 1, surahNumber = 1, ayahNumber = 1))
+        vm.onEvent(QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 1, surahNumber = 1, ayahNumber = 1))
         advanceUntilIdle()
 
         verify { audioManager.playFromAyah(eq(1), match { it.isNotEmpty() }, any()) }
@@ -425,10 +391,10 @@ class QuranViewModelEventsTest {
         runTest {
             val vm = viewModel()
             advanceUntilIdle()
-            vm.onEvent(QuranEvent.LoadPage(1))
+            vm.onEvent(QuranReaderEvent.LoadPage(1))
             advanceUntilIdle()
 
-            vm.onEvent(QuranEvent.PlayAyahAudio(1, 1, 1))
+            vm.onEvent(QuranReaderEvent.PlayAyahAudio(1, 1, 1))
             advanceUntilIdle()
 
             // Set first, so the session it starts already knows whether to roll on into the
@@ -444,7 +410,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.PreviewReciter("mishary"))
+        vm.onEvent(QuranReaderEvent.PreviewReciter("mishary"))
         advanceUntilIdle()
 
         verify { audioManager.setReciter("mishary", any()) }
@@ -458,7 +424,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleKhatamAyah(262))
+        vm.onEvent(QuranReaderEvent.ToggleKhatamAyah(262))
         advanceUntilIdle()
 
         coVerify(exactly = 0) { khatamUseCases.markAyahsRead(any(), any()) }
@@ -470,7 +436,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.ToggleKhatamAyah(262))
+        vm.onEvent(QuranReaderEvent.ToggleKhatamAyah(262))
         advanceUntilIdle()
 
         coVerify { khatamUseCases.markAyahsRead(7, listOf(262)) }
@@ -482,7 +448,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(1, 2, 3)))
+        vm.onEvent(QuranReaderEvent.TogglePageKhatam(listOf(1, 2, 3)))
         advanceUntilIdle()
 
         coVerify { khatamUseCases.markAyahsRead(7, listOf(1, 2, 3)) }
@@ -510,10 +476,10 @@ class QuranViewModelEventsTest {
             MutableStateFlow(SurahWithAyahs(baqarah, all))
         val vm = viewModel()
         advanceUntilIdle()
-        vm.onEvent(QuranEvent.LoadPage(2))
+        vm.onEvent(QuranReaderEvent.LoadPage(2))
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.PlayAyahAudio(ayahGlobalId = 1001, surahNumber = 2, ayahNumber = 1))
+        vm.onEvent(QuranReaderEvent.PlayAyahAudio(ayahGlobalId = 1001, surahNumber = 2, ayahNumber = 1))
         advanceUntilIdle()
 
         verify { audioManager.playFromAyah(eq(1001), match { it.size == 286 }, any()) }
@@ -527,7 +493,7 @@ class QuranViewModelEventsTest {
         advanceUntilIdle()
 
         repeat(50) { i ->
-            vm.onEvent(QuranEvent.UpdateReadingPosition(surah = 2, ayah = i + 1, page = 2, juz = 1))
+            vm.onEvent(QuranReaderEvent.UpdateReadingPosition(surah = 2, ayah = i + 1, page = 2, juz = 1))
         }
         advanceUntilIdle()
 
@@ -544,7 +510,7 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        vm.onEvent(QuranReaderEvent.TogglePageKhatam(listOf(10, 11, 12)))
         advanceUntilIdle()
 
         coVerify { khatamUseCases.unmarkAyahRead(7, 10) }
@@ -560,49 +526,30 @@ class QuranViewModelEventsTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.TogglePageKhatam(listOf(10, 11, 12)))
+        vm.onEvent(QuranReaderEvent.TogglePageKhatam(listOf(10, 11, 12)))
         advanceUntilIdle()
 
         coVerify { khatamUseCases.markAyahsRead(7, listOf(11, 12)) }
         coVerify(exactly = 0) { khatamUseCases.unmarkAyahRead(any(), any()) }
     }
 
-    // ---- Surah info, Option B ----
+    // ---- What the reader does not start (#722) ----
 
     @Test
-    fun `opening surah info loads the rukus and the surahs with a prostration, once`() = runTest {
-        every { useCases.getSurahRukuCounts() } returns MutableStateFlow(mapOf(2 to 40, 96 to 1))
-        every { useCases.getSajdaAyahs() } returns MutableStateFlow(
-            listOf(ayah(6098).copy(surahNumber = 96, ayahNumber = 19))
-        )
+    fun `opening the reader starts none of the Quran home's collectors`() = runTest {
         val vm = viewModel()
+        vm.onEvent(QuranReaderEvent.LoadSurah(18))
         advanceUntilIdle()
 
-        vm.onEvent(QuranEvent.LoadSurahInfo(2))
-        vm.onEvent(QuranEvent.LoadSurahInfo(96))
-        advanceUntilIdle()
-
-        assertThat(vm.homeState.value.rukuCounts).containsExactly(2, 40, 96, 1)
-        assertThat(vm.homeState.value.sajdahSurahs).containsExactly(96)
-        verify(exactly = 1) { useCases.getSurahRukuCounts() }
-    }
-
-    @Test
-    fun `a slow surah info read cannot overwrite the surah opened after it`() = runTest {
-        val baqarah = com.arshadshah.nimaz.domain.model.SurahInfo("Al-Baqarah", listOf("law"))
-        val imran = com.arshadshah.nimaz.domain.model.SurahInfo("Al-Imran", listOf("family"))
-        coEvery { useCases.getSurahInfo.invoke(2) } coAnswers {
-            kotlinx.coroutines.delay(5_000)
-            baqarah
-        }
-        coEvery { useCases.getSurahInfo.invoke(3) } returns imran
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.onEvent(QuranEvent.LoadSurahInfo(2))
-        vm.onEvent(QuranEvent.LoadSurahInfo(3))
-        advanceUntilIdle()
-
-        assertThat(vm.surahInfo.value).isEqualTo(imran)
+        // The verse of the day, the khatam card's completed count, the reading-progress row and
+        // the thematic probe are the Quran tab's. Before the split every reader push started
+        // them; `QuranHomeViewModelTest` pins that the home still does.
+        coVerify(exactly = 0) { useCases.getVerseOfTheDay(any(), any()) }
+        verify(exactly = 0) { useCases.getReadingProgress() }
+        coVerify(exactly = 0) { useCases.hasThematicContent() }
+        verify(exactly = 0) { khatamUseCases.observeCompletedKhatams() }
+        // Nor surah info's structure tiles, which are `SurahInfoViewModel`'s.
+        verify(exactly = 0) { useCases.getSurahRukuCounts() }
+        verify(exactly = 0) { useCases.getSajdaAyahs() }
     }
 }

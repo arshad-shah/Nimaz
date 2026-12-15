@@ -1,7 +1,5 @@
 package com.arshadshah.nimaz.presentation.viewmodel.quran
 
-import java.time.LocalDate
-import com.arshadshah.nimaz.domain.time.FakeTodayProvider
 import com.arshadshah.nimaz.core.text.FakeStringProvider
 import android.content.Context
 import com.arshadshah.nimaz.core.monitoring.RecordingTelemetry
@@ -31,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Page-mode loading in [QuranViewModel].
+ * Page-mode loading in [QuranReaderViewModel].
  *
  * The reader's pager keeps the settled page *and* its neighbours composed, so several pages
  * ask for their content in the same frame. These loads used to share the one `contentJob`
@@ -42,7 +40,7 @@ import org.junit.Test
  * loaded through a shared job.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuranViewModelPageLoadTest {
+class QuranReaderViewModelPageLoadTest {
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -119,7 +117,7 @@ class QuranViewModelPageLoadTest {
     }
 
     private fun viewModel() =
-        QuranViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeTodayProvider(LocalDate.now()), FakeStringProvider())
+        QuranReaderViewModel(useCases, audioManager, settingsRepository, khatamUseCases, RecordingTelemetry(), FakeStringProvider())
 
     private fun ayahOnPage(page: Int) = Ayah(
         id = page,
@@ -141,9 +139,9 @@ class QuranViewModelPageLoadTest {
 
         // What one settled frame of the pager issues: the current page, then the neighbours
         // it keeps composed on either side.
-        viewModel.onEvent(QuranEvent.LoadPage(2))
-        viewModel.onEvent(QuranEvent.PrefetchPage(1))
-        viewModel.onEvent(QuranEvent.PrefetchPage(3))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(2))
+        viewModel.onEvent(QuranReaderEvent.PrefetchPage(1))
+        viewModel.onEvent(QuranReaderEvent.PrefetchPage(3))
         advanceUntilIdle()
 
         assertThat(viewModel.readerState.value.pageCache.keys).containsExactly(1, 2, 3)
@@ -154,8 +152,8 @@ class QuranViewModelPageLoadTest {
         runTest(dispatcher) {
             val viewModel = viewModel()
 
-            viewModel.onEvent(QuranEvent.LoadPage(2))
-            viewModel.onEvent(QuranEvent.PrefetchPage(3))
+            viewModel.onEvent(QuranReaderEvent.LoadPage(2))
+            viewModel.onEvent(QuranReaderEvent.PrefetchPage(3))
             advanceUntilIdle()
 
             // `ayahs` drives the saved reading position and the audio bar, so a page the user
@@ -169,9 +167,9 @@ class QuranViewModelPageLoadTest {
 
         // The pager re-issues a page's prefetch whenever it re-enters composition; the
         // in-flight collector is enough, and re-launching would drop its emissions.
-        viewModel.onEvent(QuranEvent.PrefetchPage(7))
-        viewModel.onEvent(QuranEvent.PrefetchPage(7))
-        viewModel.onEvent(QuranEvent.LoadPage(7))
+        viewModel.onEvent(QuranReaderEvent.PrefetchPage(7))
+        viewModel.onEvent(QuranReaderEvent.PrefetchPage(7))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(7))
         advanceUntilIdle()
 
         assertThat(viewModel.readerState.value.pageCache[7]?.map { it.id }).containsExactly(7)
@@ -187,7 +185,7 @@ class QuranViewModelPageLoadTest {
             // drop the ones left far behind — while keeping what they already fetched, so
             // swiping back stays instant.
             for (page in 1..20) {
-                viewModel.onEvent(QuranEvent.LoadPage(page))
+                viewModel.onEvent(QuranReaderEvent.LoadPage(page))
                 advanceUntilIdle()
             }
 
@@ -207,8 +205,8 @@ class QuranViewModelPageLoadTest {
         runTest(dispatcher) {
             val viewModel = viewModel()
 
-            viewModel.onEvent(QuranEvent.LoadPage(4))
-            viewModel.onEvent(QuranEvent.PrefetchPage(5))
+            viewModel.onEvent(QuranReaderEvent.LoadPage(4))
+            viewModel.onEvent(QuranReaderEvent.PrefetchPage(5))
             advanceUntilIdle()
             assertThat(viewModel.readerState.value.pageCache.keys).containsExactly(4, 5)
 
@@ -249,12 +247,12 @@ class QuranViewModelPageLoadTest {
     fun `a repeated LoadSurah for the surah already loaded does not reload it`() = runTest(dispatcher) {
         countLoads()
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
 
         // The reader coming back from Tafseer, or rotating, dispatches this again. Was: the
         // loaded surah was thrown away, the spinner replaced the list, and it loaded afresh.
-        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(2))
 
         assertThat(viewModel.readerState.value.isLoading).isFalse()
         assertThat(viewModel.readerState.value.surahWithAyahs).isNotNull()
@@ -266,10 +264,10 @@ class QuranViewModelPageLoadTest {
     fun `a repeated LoadJuz for the juz already loaded does not reload it`() = runTest(dispatcher) {
         countLoads()
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadJuz(3))
+        viewModel.onEvent(QuranReaderEvent.LoadJuz(3))
         advanceUntilIdle()
 
-        viewModel.onEvent(QuranEvent.LoadJuz(3))
+        viewModel.onEvent(QuranReaderEvent.LoadJuz(3))
         advanceUntilIdle()
 
         assertThat(juzLoads).isEqualTo(1)
@@ -279,14 +277,14 @@ class QuranViewModelPageLoadTest {
     fun `LoadSurah after Mushaf pages took over the reader loads the surah again`() = runTest(dispatcher) {
         countLoads()
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
 
         // Page view makes a page the reader's target and stops the surah's collector, so
         // leaving it needs the reload this guard must not swallow.
-        viewModel.onEvent(QuranEvent.LoadPage(4))
+        viewModel.onEvent(QuranReaderEvent.LoadPage(4))
         advanceUntilIdle()
-        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
 
         assertThat(surahLoads).isEqualTo(2)
@@ -297,10 +295,10 @@ class QuranViewModelPageLoadTest {
     fun `a different surah still loads`() = runTest(dispatcher) {
         countLoads()
         val viewModel = viewModel()
-        viewModel.onEvent(QuranEvent.LoadSurah(2))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(2))
         advanceUntilIdle()
 
-        viewModel.onEvent(QuranEvent.LoadSurah(3))
+        viewModel.onEvent(QuranReaderEvent.LoadSurah(3))
         advanceUntilIdle()
 
         assertThat(surahLoads).isEqualTo(2)

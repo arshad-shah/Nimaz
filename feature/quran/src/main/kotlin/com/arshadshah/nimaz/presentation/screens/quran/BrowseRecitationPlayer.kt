@@ -13,8 +13,8 @@ import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationNowPlaying
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationSheet
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranEvent
-import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranRecitationViewModel
 
 /**
  * The recitation player for Browse — the one screen besides the reader that can *start* a
@@ -32,7 +32,7 @@ import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranViewModel
  */
 @Composable
 internal fun BrowseRecitationPlayer(
-    quranViewModel: QuranViewModel,
+    quranViewModel: QuranRecitationViewModel,
     onNavigateToReciters: () -> Unit,
 ) {
     val audioState by quranViewModel.audioState.collectAsStateWithLifecycle()
@@ -42,9 +42,9 @@ internal fun BrowseRecitationPlayer(
     // this button can mean here are pause and resume.
     val onPlayClick: () -> Unit = {
         if (audioState.isPlaying) {
-            quranViewModel.onEvent(QuranEvent.PauseAudio)
+            quranViewModel.onEvent(QuranRecitationEvent.PauseAudio)
         } else if (audioState.isActive && !audioState.isPreparing) {
-            quranViewModel.onEvent(QuranEvent.ResumeAudio)
+            quranViewModel.onEvent(QuranRecitationEvent.ResumeAudio)
         }
     }
     val ayahInSurah = audioState.currentAyahIndex + 1
@@ -94,9 +94,9 @@ internal fun BrowseRecitationPlayer(
 
             else -> null
         },
-        onSeek = { quranViewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
-        onNextAyah = { quranViewModel.onEvent(QuranEvent.NextAyahAudio) },
-        onPreviousAyah = { quranViewModel.onEvent(QuranEvent.PreviousAyahAudio) },
+        onSeek = { quranViewModel.onEvent(QuranRecitationEvent.SeekAudioTo(it)) },
+        onNextAyah = { quranViewModel.onEvent(QuranRecitationEvent.NextAyahAudio) },
+        onPreviousAyah = { quranViewModel.onEvent(QuranRecitationEvent.PreviousAyahAudio) },
         onExpand = { showRecitationSheet = true },
     )
 
@@ -113,11 +113,11 @@ internal fun BrowseRecitationPlayer(
                 showRecitationSheet = false
                 onNavigateToReciters()
             },
-            onRepeatChange = { quranViewModel.onEvent(QuranEvent.SetRecitationRepeat(it)) },
-            onSpeedChange = { quranViewModel.onEvent(QuranEvent.SetPlaybackSpeed(it)) },
-            onFollowAlongChange = { quranViewModel.onEvent(QuranEvent.SetFollowAlong(it)) },
+            onRepeatChange = { quranViewModel.onEvent(QuranRecitationEvent.SetRecitationRepeat(it)) },
+            onSpeedChange = { quranViewModel.onEvent(QuranRecitationEvent.SetPlaybackSpeed(it)) },
+            onFollowAlongChange = { quranViewModel.onEvent(QuranRecitationEvent.SetFollowAlong(it)) },
             onStop = {
-                quranViewModel.onEvent(QuranEvent.StopAudio)
+                quranViewModel.onEvent(QuranRecitationEvent.StopAudio)
                 showRecitationSheet = false
             },
             onDismiss = { showRecitationSheet = false },
@@ -133,9 +133,9 @@ internal fun BrowseRecitationPlayer(
                 positionMs = audioState.position,
                 durationMs = audioState.duration,
                 onPlayPause = onPlayClick,
-                onPrevious = { quranViewModel.onEvent(QuranEvent.PreviousAyahAudio) },
-                onNext = { quranViewModel.onEvent(QuranEvent.NextAyahAudio) },
-                onSeek = { quranViewModel.onEvent(QuranEvent.SeekAudioTo(it)) },
+                onPrevious = { quranViewModel.onEvent(QuranRecitationEvent.PreviousAyahAudio) },
+                onNext = { quranViewModel.onEvent(QuranRecitationEvent.NextAyahAudio) },
+                onSeek = { quranViewModel.onEvent(QuranRecitationEvent.SeekAudioTo(it)) },
             ).takeIf { audioState.isActive || audioState.isPreparing },
         )
     }
