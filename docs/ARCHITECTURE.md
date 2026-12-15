@@ -2340,7 +2340,7 @@ card there, including Verse-of-the-Day and the Khatam row, uses the normal `Nima
 treatment. Verse-of-the-Day and continue-reading previously both carried
 `QuranColors.BannerGradient` and consumed the whole first screenful between them.
 
-### 8.3a The reader's ayah surfaces (`AyahActionSheet`, the verse popup, `ReaderAnchorBar`)
+### 8.3a The reader's ayah surfaces (`AyahActionSheet`, the verse popup, `NimazReaderPositionRow`)
 
 - **`AyahActionSheet`** (molecule, `components/molecules/AyahActionSheet.kt`) is where every
   per-verse action lives. It replaces the permanent five-icon `NimazActionPill` that used to sit
@@ -2349,8 +2349,8 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   had no home in the verse list at all, and costs nothing until it is asked for. `AyahSheetActions`
   bundles the callbacks so a host wires them once. Bookmark and favourite are **toggles** whose
   labels state which way they go, so a reader can undo from where they did it. "Mark read for
-  khatam" renders **only while a khatam is active**, matching the gate `QuranMushafPageBar`
-  already applies to the page-level mark: most reading is not part of a plan and should carry no
+  khatam" renders **only while a khatam is active**, matching the gate the Mushaf's page-level
+  khatam button already applies: most reading is not part of a plan and should carry no
   tracking chrome.
 - **The verse popup** (`AyahTooltip`, molecule, `components/molecules/Ayahtooltip.kt`) is what a
   **tap** on a verse opens, in Mushaf view and in the verse list alike: the improved
@@ -2372,19 +2372,46 @@ treatment. Verse-of-the-Day and continue-reading previously both carried
   (`dismissAyahPopupOnTouch`, watched on the way in and not consumed, so the same swipe still
   scrolls the page — a scrim would have swallowed it), on a scroll, and on a page turn.
   `MushafAyahActions` hosts it for both Mushaf renderers and for the list.
-- **`ReaderAnchorBar`** (molecule, `components/molecules/ReaderAnchorBar.kt`) says where you are
-  **once**. `Juz 15 · Page 293` used to be a badge on every ayah — the same sentence repeated six
-  times a screen about a fact that changes about once a page — and it is one bar under the app bar
-  now, where it is true of everything below it. It renders the **coordinate only**: the surah's
-  name is already in the app bar one line above, and printing it twice is the repetition the bar
-  exists to end. It carries the "Go to…" affordance too, so the place you are is also the control
-  for changing it.
-- **`ReaderGoToSheet`** (molecule, `components/molecules/ReaderGoToSheet.kt`) is what "Go to…"
-  opens: a `NimazSegmentedControl` over Verse / Juz / Page, a bounded numeric field, and a jump.
-  The affordance used to open the *passage outline*, which answers "what is this surah about" — a
-  good question, and not the one a control called "Go to" is asking. The host scrolls when the
-  target is already loaded and re-targets the reader (`LoadJuz` / `LoadPage`) when it is not, so
-  "page 300" works from anywhere. Verse is offered only in surah mode; juz and page span several.
+- **`NimazReaderPositionRow`** (molecule, `:core:ui`, `components/molecules/NimazReaderPositionRow.kt`)
+  says where you are **once**, in both the verse list and the Mushaf: a 44dp row of ‹ previous
+  page, a label (`Juz 15 • Page 293`, or `Juz 1 • Pages 2–3` for a two-page spread) with a
+  trailing `NimazIcons.Expand` that opens Go to, a THIN `NimazProgressTrack` through the current
+  surah, and › next page. The arrows are `NimazNavArrowButton`s, ‹ is always the previous page in
+  both modes, and they disable at pages 1 and 604. The label is one button whose content
+  description is "Go to, Juz 15, Page 293". It replaced two bars — the list's `ReaderAnchorBar`
+  and the Mushaf's `MushafPageBar` — and `Juz 15 · Page 293` used to be a badge on every ayah
+  before either. It renders the **coordinate only**: the surah's name is in the app bar.
+  Reading on **folds it to a 3dp `NimazProgressLine`**, scrolling back unfolds it, and in the
+  Mushaf a tap on the page that nothing else took (a margin, a heading — a verse still opens its
+  popup) toggles it. The row sits **above** the content in a `Column`, never over it, so folding it
+  gives the text the height. Folding is `rememberNimazCollapseOnScroll()` /
+  `NimazCollapseOnScrollState` (`foundation/reader/NimazCollapseOnScroll.kt`): a
+  `NestedScrollConnection` that counts the travel the content *consumed* in one direction against
+  a 12dp threshold, so a resting finger's jitter does not flicker it; `Modifier.onUnconsumedTap`
+  beside it reports a tap on the Final pass only if no child consumed it and it did not move past
+  touch slop. Height and opacity animate on `MaterialTheme.motionScheme`.
+- In the Mushaf the **khatam page tick is a `NimazFab`** (filled `CheckCircle` in
+  `NimazColors.Success` when read), the same FAB the list uses — the toggle and the Undo on
+  unmark are unchanged; it left the page bar when the bar did. In the verse list a new Mushaf
+  page is marked where it starts by **`QuranOrnamentalDivider(label = "Page 4 · Juz 1")`**,
+  whose optional `label` replaces the floret with small capitals.
+- **`ReaderGoToSheet`** (molecule, `components/molecules/ReaderGoToSheet.kt`) is what the label
+  opens: one `NimazBottomSheet` of **linked boxes** that all name one verse — a Surah
+  `NimazTextField` that searches by name or number (accents, spacing and the article ignored:
+  `QuranSurahSearch` in `:core:domain`) with suggestions, then Verse, Page, Juz and Hizb as
+  `NimazNumberStepper(size = COMPACT)`, two to a row at 360dp, each with "of N". Changing any box
+  moves the target and the others follow; a `NimazSheetPreviewCard` shows the verse Go will land
+  on, a "Where I was · 2:5" `NimazChip` puts every box back, and the footer button says
+  "Go to 2:255". The mapping is the pure `QuranCoordinates` (`:core:domain`, from surah verse
+  counts and the edition's `MushafPagination`; hizb starts are a constant) and the state is the
+  view model's: `ReaderGoToState` on `QuranReaderUiState.goTo`, moved by `ReaderGoToEvent` through
+  the pure reducer `ReaderGoTo.reduce`, with the preview text fetched best-effort. The screen does
+  the going: it scrolls when the verse is loaded, loads the juz in juz mode, and otherwise opens
+  `Route.QuranReader(surah, ayah)` in place of the current reader.
+- **`NimazButton(trailingIcon = …)`** draws an icon after the label (hidden while loading), and
+  **`NimazNumberStepperSize.COMPACT`** is the 40dp-button size for two steppers side by side in a
+  sheet — the buttons keep their 48dp touch target, and the pill's inset drops to 2dp
+  (`NimazNumberStepperDefaults.pillPadding(size)`).
 - The ayah sheet is **actions only**, laid out as a `NimazSheetActionGrid` — two columns of wide
   pills, icon beside label. It used to reprint the verse and its translation above the actions;
   the reader tapped that verse to open the sheet and it is still on the screen behind it, so the

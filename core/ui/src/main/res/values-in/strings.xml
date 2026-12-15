@@ -1058,9 +1058,7 @@
     </plurals>
     <string name="quran_juz_label">Juz</string>
     <string name="juz_page_dot_format">Juz %1$d • Halaman %2$d</string>
-    <string name="page_range_format">Halaman %1$d–%2$d</string>
     <string name="page_single_format">Halaman %1$d</string>
-    <string name="mushaf_page_progress_description">Halaman %1$d dari %2$d dalam mushaf</string>
     <string name="previous">Sebelumnya</string>
     <string name="next">Berikutnya</string>
     <string name="unknown_date">Tanggal tidak diketahui</string>
@@ -1886,8 +1884,6 @@
     <string name="ayah_action_share">Bagikan</string>
     <string name="ayah_action_mark_read">Tandai dibaca</string>
     <string name="reader_go_to">Buka…</string>
-    <string name="reader_go_to_action">Buka</string>
-    <string name="reader_go_to_range">%1$d–%2$d</string>
     <string name="reader_go_to_verse">Ayat</string>
     <string name="reader_mode">Mode baca</string>
     <string name="reader_mode_translation">Terjemahan</string>
@@ -2220,4 +2216,19 @@
     <string name="tracker_earlier_week">Minggu sebelumnya</string>
     <string name="tracker_later_week">Minggu berikutnya</string>
     <string name="fasting_islamic_calendar_row">Semua hari utama dan peristiwa</string>
+    <!-- Reader position row and the Go to sheet (#reader-nav) -->
+    <string name="reader_position_go_to_cd">Buka, Juz %1$d, Halaman %2$d</string>
+    <string name="reader_position_go_to_spread_cd">Buka, Juz %1$d, Halaman %2$d sampai %3$d</string>
+    <string name="reader_position_label_spread">Juz %1$d • Halaman %2$d–%3$d</string>
+    <string name="reader_position_surah_progress">Kemajuan dalam surah ini</string>
+    <string name="reader_page_divider">Halaman %1$d · Juz %2$d</string>
+    <string name="reader_go_to_surah">Surah</string>
+    <string name="reader_go_to_surah_hint">Nama atau nomor</string>
+    <string name="reader_go_to_hizb">Hizb</string>
+    <string name="reader_go_to_of">dari %1$d</string>
+    <string name="reader_go_to_landing">Anda akan menuju</string>
+    <string name="reader_go_to_where_i_was">Posisi terakhir · %1$d:%2$d</string>
+    <string name="reader_go_to_target">Buka %1$d:%2$d</string>
+    <string name="reader_go_to_place">%1$s %2$d:%3$d · Halaman %4$d · Juz %5$d</string>
+    <string name="reader_go_to_no_surah">Tidak ada surah yang cocok</string>
 </resources>

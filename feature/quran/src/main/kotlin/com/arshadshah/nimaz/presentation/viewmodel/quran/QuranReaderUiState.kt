@@ -77,6 +77,8 @@ data class QuranReaderUiState(
      * surface the reader still collects.
      */
     val surahs: List<Surah> = emptyList(),
+    /** The Go to sheet, while it is open; see [ReaderGoTo]. */
+    val goTo: ReaderGoToState? = null,
 ) {
     /** Whether to render stored line-accurate pages instead of flowing ayahs into a page. */
     val useLineAccurateLayout: Boolean get() = mushafScript.isLineAccurate

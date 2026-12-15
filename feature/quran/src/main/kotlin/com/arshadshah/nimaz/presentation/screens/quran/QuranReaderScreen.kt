@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -95,13 +96,12 @@ import com.arshadshah.nimaz.presentation.components.molecules.AudioBottomBar
 import com.arshadshah.nimaz.presentation.components.molecules.AyahActionSheet
 import com.arshadshah.nimaz.presentation.components.molecules.AyahSheetActions
 import com.arshadshah.nimaz.presentation.components.molecules.ayahMarkersOf
-import com.arshadshah.nimaz.presentation.components.molecules.MushafPageBar
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceList
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownChoiceRow
 import com.arshadshah.nimaz.presentation.components.molecules.NimazDropdownMenu
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
 import com.arshadshah.nimaz.presentation.components.molecules.NoteEditorSheet
-import com.arshadshah.nimaz.presentation.components.molecules.ReaderAnchorBar
+import com.arshadshah.nimaz.presentation.components.molecules.NimazReaderPositionRow
 import com.arshadshah.nimaz.presentation.components.molecules.ReaderGoToSheet
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationNowPlaying
 import com.arshadshah.nimaz.presentation.components.molecules.RecitationSheet
@@ -125,6 +125,18 @@ import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderUiState
 import com.arshadshah.nimaz.presentation.viewmodel.quran.QuranReaderViewModel
 import com.arshadshah.nimaz.presentation.viewmodel.quran.ReadingMode
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.arshadshah.nimaz.domain.model.KhatamConstants
+import com.arshadshah.nimaz.domain.model.QuranCoordinates
+import com.arshadshah.nimaz.presentation.components.atoms.QuranOrnamentalDivider
+import com.arshadshah.nimaz.presentation.foundation.reader.onUnconsumedTap
+import com.arshadshah.nimaz.presentation.foundation.reader.rememberNimazCollapseOnScroll
+import com.arshadshah.nimaz.presentation.theme.NimazColors
+import com.arshadshah.nimaz.presentation.viewmodel.quran.ReaderGoToEvent
 import com.arshadshah.nimaz.presentation.components.molecules.NimazScrollbarBox
 import com.arshadshah.nimaz.presentation.components.atoms.NimazVerticalDivider
 
@@ -146,6 +158,11 @@ fun QuranReaderScreen(
      */
     onNavigateToSubjects: (surahNumber: Int?) -> Unit = {},
     onNavigateToNextSurah: (Int) -> Unit = {},
+    /**
+     * Open the surah reader at a verse — where Go to, or a page arrow, lands in a surah other
+     * than the one on screen. Surah mode only; juz mode loads the juz instead.
+     */
+    onNavigateToAyah: (surahNumber: Int, ayahNumber: Int) -> Unit = { _, _ -> },
     onNavigateToReciters: () -> Unit = {},
     /** The active khatam, opened from the top bar's progress pill. */
     onNavigateToKhatam: (khatamId: Long) -> Unit = {},
@@ -177,7 +194,10 @@ fun QuranReaderScreen(
     // The verse whose note is being written, or null when the editor is closed.
     var noteAyahId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showRecitationSheet by remember { mutableStateOf(false) }
-    var showGoToSheet by remember { mutableStateOf(false) }
+    // The position row folds to a line while the reader reads on, and comes back on the way up.
+    val positionRow = rememberNimazCollapseOnScroll()
+    // A Go to target in a juz that is still loading: scrolled to once its verses arrive.
+    var pendingGoToAyahId by rememberSaveable { mutableStateOf<Int?>(null) }
     val copiedMessage = stringResource(R.string.ayah_copied_to_clipboard)
     val snackbarHostState = remember { SnackbarHostState() }
     val pageUnmarkedMessage = stringResource(R.string.quran_page_marked_unread)
@@ -686,6 +706,122 @@ fun QuranReaderScreen(
     val translationModeLabel = stringResource(R.string.reader_mode_translation)
     val mushafModeLabel = stringResource(R.string.reader_mode_mushaf)
 
+    // ---- Where the reader is: the position row, its arrows, and Go to ----
+
+    val coordinates = remember(state.surahs, state.pagination) {
+        QuranCoordinates(state.surahs.sortedBy { it.number }.map { it.ayahCount }, state.pagination)
+    }
+    val inMushaf = pagerState != null && isInPageMode
+    // The page(s) the pager has settled on, 1-based: the right-hand page of a spread first.
+    val mushafRightPage = pagerState?.let {
+        if (isDualPageMode) it.settledPage * 2 + 1 else it.settledPage + 1
+    } ?: 1
+    val mushafLeftPage = if (isDualPageMode) (mushafRightPage + 1).coerceAtMost(totalPages) else mushafRightPage
+    // The verses on the settled page(s), for the khatam action.
+    val mushafPageAyahs: List<Ayah> = when {
+        !inMushaf -> emptyList()
+        isDualPageMode -> state.pageCache[mushafRightPage].orEmpty() +
+            state.pageCache[mushafLeftPage].orEmpty().takeIf { mushafLeftPage != mushafRightPage }.orEmpty()
+        else -> state.pageCache[mushafRightPage] ?: displayAyahs.takeIf {
+            displayAyahs.firstOrNull()?.page == mushafRightPage
+        } ?: emptyList()
+    }
+    val listAnchorAyah = displayAyahs.getOrNull(
+        ayahIndexForListItem(
+            itemIndex = currentAyahIndex,
+            readingMode = state.readingMode,
+            hasBanner = state.surahWithAyahs != null,
+            ayahCount = displayAyahs.size,
+        )
+    )
+    val rowPosition: ReaderRowPosition? = if (inMushaf) {
+        val first = state.pagination.rangeFor(mushafRightPage)?.minAyahId
+        val last = state.pagination.rangeFor(mushafLeftPage)?.maxAyahId
+        ReaderRowPosition(
+            page = mushafRightPage,
+            lastPage = mushafLeftPage,
+            juz = first?.let(KhatamConstants::juzForAyahId) ?: state.pagination.juzForPage(mushafRightPage),
+            // The surah the page ends in: the one a reader turning pages is reading on into.
+            progress = last?.let { coordinates.locate(it) }
+                ?.let { surahProgress(it.verse, it.verseCount) } ?: 0f,
+            ayahId = first ?: 1,
+        )
+    } else {
+        listAnchorAyah?.let { ayah ->
+            ReaderRowPosition(
+                page = state.pagination.pageForAyah(ayah.id) ?: ayah.page,
+                lastPage = null,
+                juz = ayah.juz,
+                progress = surahProgress(
+                    ayah.numberInSurah,
+                    surahByNumber[ayah.surahNumber]?.ayahCount ?: ayah.numberInSurah,
+                ),
+                ayahId = ayah.id,
+            )
+        }
+    }
+    // The banner is item 0 in surah mode only, so a verse's row index shifts by one there.
+    val listBannerOffset =
+        if (state.readingMode == ReadingMode.SURAH && state.surahWithAyahs != null) 1 else 0
+    // Move the reader to a verse: turn the Mushaf to its page, scroll the list to it when it is
+    // loaded, and otherwise open what holds it — its juz in juz mode, its surah in surah mode.
+    val goToAyah: (Int) -> Unit = { ayahId ->
+        positionRow.expand()
+        if (inMushaf && pagerState != null) {
+            state.pagination.pageForAyah(ayahId)?.let { page ->
+                val index = if (isDualPageMode) (page - 1) / 2 else page - 1
+                coroutineScope.launch { pagerState.scrollToPage(index) }
+            }
+        } else {
+            val index = displayAyahs.indexOfFirst { it.id == ayahId }
+            when {
+                index >= 0 -> coroutineScope.launch { listState.animateScrollToItem(index + listBannerOffset) }
+                state.readingMode == ReadingMode.JUZ -> {
+                    pendingGoToAyahId = ayahId
+                    viewModel.onEvent(QuranReaderEvent.LoadJuz(KhatamConstants.juzForAyahId(ayahId) ?: 1))
+                }
+                else -> coordinates.locate(ayahId).let { onNavigateToAyah(it.surah, it.verse) }
+            }
+        }
+    }
+    LaunchedEffect(pendingGoToAyahId, displayAyahs) {
+        val ayahId = pendingGoToAyahId ?: return@LaunchedEffect
+        val index = displayAyahs.indexOfFirst { it.id == ayahId }
+        if (index >= 0) {
+            listState.scrollToItem(index + listBannerOffset)
+            pendingGoToAyahId = null
+        }
+    }
+    val stepPage: (Int) -> Unit = { delta ->
+        if (inMushaf && pagerState != null) {
+            coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + delta) }
+        } else {
+            rowPosition?.let { goToAyah(coordinates.firstAyahOfPage(it.page + delta)) }
+        }
+    }
+    // Switching between the list and the Mushaf shows the row again.
+    LaunchedEffect(isInPageMode) { positionRow.expand() }
+
+    // Mark the page(s) on screen read for the khatam — or unread, with Undo, since unticking is
+    // the one that loses something; the same event again marks it read.
+    val toggleMushafPageKhatam: (List<Ayah>) -> Unit = { pageAyahs ->
+        val ids = pageAyahs.map { it.id }
+        val wasRead = ids.all { it in state.khatamReadAyahIds }
+        viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
+        if (wasRead) {
+            coroutineScope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = pageUnmarkedMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
+                }
+            }
+        }
+    }
+
     NimazScreenScaffold(
         topBar = {
           BoxWithConstraints {
@@ -703,7 +839,7 @@ fun QuranReaderScreen(
             val modeInOverflow = canToggleView && fit != ReaderTopBarFit.Full
             NimazBackTopAppBar(
                 title = headerTitle,
-                // Where you are is said once, in the anchor bar below, which is also the control
+                // Where you are is said once, in the position row below, which is also the control
                 // for changing it — so no subtitle here.
                 titleLoading = headerLoading,
                 onBackClick = onNavigateBack,
@@ -892,9 +1028,26 @@ fun QuranReaderScreen(
             // the top of the list) so it stays reachable on long surahs without
             // scrolling back up — issue #260. Icon-only so it stays compact and never
             // spans the content the way the old extended (labelled) FAB did — the label
-            // is carried by the icon's contentDescription instead. Only meaningful in the
-            // surah list view; page view drives khatam per page from MushafPageBar.
+            // is carried by the icon's contentDescription instead. The surah list marks the
+            // surah; the Mushaf marks the page(s) on screen, below.
             val khatamSurah = state.surahWithAyahs
+            if (state.activeKhatamId != null && inMushaf && mushafPageAyahs.isNotEmpty()) {
+                val pageRead = mushafPageAyahs.all { it.id in state.khatamReadAyahIds }
+                val pageReadState = stringResource(R.string.cd_page_read)
+                val pageUnreadState = stringResource(R.string.cd_page_unread)
+                // Always a button: a page ticked by mistake can be unticked, with Undo.
+                NimazFab(
+                    onClick = { toggleMushafPageKhatam(mushafPageAyahs) },
+                    icon = if (pageRead) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                    iconTint = NimazColors.Success.takeIf { pageRead },
+                    contentDescription = stringResource(
+                        if (pageRead) R.string.cd_mark_page_unread else R.string.cd_mark_page_as_read
+                    ),
+                    modifier = Modifier.semantics {
+                        stateDescription = if (pageRead) pageReadState else pageUnreadState
+                    },
+                )
+            }
             if (
                 state.activeKhatamId != null &&
                 state.readingMode == ReadingMode.SURAH &&
@@ -937,10 +1090,41 @@ fun QuranReaderScreen(
         // Opts out of the app ornament: long-form Arabic needs a plain backdrop.
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
+      Column(
+          modifier = Modifier
+              .fillMaxSize()
+              .padding(paddingValues)
+      ) {
+        // Where you are, said once, in both modes — and the control for changing it. Laid out
+        // above the content rather than over it, so folding it gives the text the room.
+        if (rowPosition != null && (inMushaf || !state.isLoading)) {
+            val label = if (rowPosition.lastPage != null && rowPosition.lastPage != rowPosition.page) {
+                stringResource(R.string.reader_position_label_spread, rowPosition.juz, rowPosition.page, rowPosition.lastPage)
+            } else {
+                stringResource(R.string.juz_page_dot_format, rowPosition.juz, rowPosition.page)
+            }
+            val goToDescription = if (rowPosition.lastPage != null && rowPosition.lastPage != rowPosition.page) {
+                stringResource(R.string.reader_position_go_to_spread_cd, rowPosition.juz, rowPosition.page, rowPosition.lastPage)
+            } else {
+                stringResource(R.string.reader_position_go_to_cd, rowPosition.juz, rowPosition.page)
+            }
+            NimazReaderPositionRow(
+                label = label,
+                progress = rowPosition.progress,
+                onLabelClick = { viewModel.onEvent(ReaderGoToEvent.Open(rowPosition.ayahId)) },
+                onPrevious = { stepPage(-1) },
+                onNext = { stepPage(1) },
+                goToContentDescription = goToDescription,
+                previousEnabled = rowPosition.page > 1,
+                nextEnabled = (rowPosition.lastPage ?: rowPosition.page) < totalPages,
+                collapsed = positionRow.collapsed,
+            )
+        }
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+                .weight(1f)
+                .fillMaxWidth()
+                .nestedScroll(positionRow.nestedScrollConnection)
         ) {
             if (state.isLoading && state.readingMode != ReadingMode.PAGE && !usePageView) {
                 NimazLoadingState()
@@ -948,74 +1132,16 @@ fun QuranReaderScreen(
                 // Page mode with HorizontalPager (RTL so swipe-left = next page)
                 val surahMap = surahByNumber
 
-                // Current Quran page numbers (1-based)
-                val currentRightPage = if (isDualPageMode) {
-                    pagerState.settledPage * 2 + 1
-                } else {
-                    pagerState.settledPage + 1
-                }
-                val currentLeftPage = if (isDualPageMode) {
-                    (pagerState.settledPage * 2 + 2).coerceAtMost(totalPages)
-                } else {
-                    currentRightPage
-                }
-
-                // Ayahs for the current page(s) (used for khatam & info bar)
-                val currentPageAyahs = if (isDualPageMode) {
-                    val rightAyahs = state.pageCache[currentRightPage] ?: emptyList()
-                    val leftAyahs = state.pageCache[currentLeftPage] ?: emptyList()
-                    rightAyahs + leftAyahs
-                } else {
-                    state.pageCache[currentRightPage] ?: displayAyahs.takeIf {
-                        displayAyahs.firstOrNull()?.page == currentRightPage
-                    } ?: emptyList()
-                }
-
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Compact info/nav bar (fixed, above pager)
-                    MushafPageBar(
-                        pageNumber = currentRightPage,
-                        secondPageNumber = if (isDualPageMode && currentLeftPage != currentRightPage) currentLeftPage else null,
-                        totalPages = totalPages,
-                        ayahs = currentPageAyahs,
-                        isKhatamActive = state.activeKhatamId != null,
-                        khatamReadAyahIds = state.khatamReadAyahIds,
-                        onKhatamTogglePage = { pageAyahs ->
-                            val ids = pageAyahs.map { it.id }
-                            val wasRead = ids.all { it in state.khatamReadAyahIds }
-                            viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
-                            // Unticking a page is the one that loses something, so it is the
-                            // one that can be undone — the same event again marks it read.
-                            if (wasRead) {
-                                coroutineScope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = pageUnmarkedMessage,
-                                        actionLabel = undoLabel,
-                                        duration = SnackbarDuration.Short,
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        viewModel.onEvent(QuranReaderEvent.TogglePageKhatam(ids))
-                                    }
-                                }
-                            }
-                        },
-                        onNavigatePrevious = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                            }
-                        },
-                        onNavigateNext = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        }
-                    )
-
                     // RTL HorizontalPager — page 1 on the right, swipe left for next
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         NimazPager(
                             state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
+                            // A tap the page does not use — its margin, a heading — folds or
+                            // unfolds the position row; a verse still opens its popup.
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onUnconsumedTap(positionRow::toggle),
                             beyondViewportPageCount = 1,
                             key = { it }
                         ) { pageIndex ->
@@ -1119,14 +1245,6 @@ fun QuranReaderScreen(
                 }
             } else {
                 // Surah/Juz mode: standard LazyColumn
-                val anchorAyah = displayAyahs.getOrNull(
-                    ayahIndexForListItem(
-                        itemIndex = currentAyahIndex,
-                        readingMode = state.readingMode,
-                        hasBanner = state.surahWithAyahs != null,
-                        ayahCount = displayAyahs.size,
-                    )
-                ) ?: displayAyahs.firstOrNull()
                 val surahStartIds = remember(displayAyahs) {
                     if (displayAyahs.isEmpty()) emptySet()
                     else {
@@ -1152,16 +1270,6 @@ fun QuranReaderScreen(
                     }
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Where you are, said once — the juz and page that used to be stamped on every
-                    // verse. "Go to…" takes a number and moves the reader to it; it used to open the
-                    // passage outline, which answers a different question entirely.
-                    ReaderAnchorBar(
-                        subtitle = anchorAyah?.let {
-                            stringResource(R.string.juz_page_dot_format, it.juz, it.page)
-                        } ?: headerSubtitle,
-                        onGoTo = { showGoToSheet = true },
-                        goToContentDescription = stringResource(R.string.reader_go_to),
-                    )
                     // Scrolling the list moves the verse out from under its popup.
                     LaunchedEffect(listState) {
                         snapshotFlow { listState.isScrollInProgress }
@@ -1198,10 +1306,23 @@ fun QuranReaderScreen(
                             }
 
                             // Ayahs
-                            items(
+                            itemsIndexed(
                                 items = displayAyahs,
-                                key = { it.id }
-                            ) { ayah ->
+                                key = { _, ayah -> ayah.id }
+                            ) { index, ayah ->
+                                // A new Mushaf page starts here: say so, with its juz, so the
+                                // list keeps the printed page's landmarks.
+                                val previous = displayAyahs.getOrNull(index - 1)
+                                if (previous != null) {
+                                    val page = state.pagination.pageForAyah(ayah.id) ?: ayah.page
+                                    val previousPage = state.pagination.pageForAyah(previous.id) ?: previous.page
+                                    if (page != previousPage) {
+                                        QuranOrnamentalDivider(
+                                            label = stringResource(R.string.reader_page_divider, page, ayah.juz),
+                                            verticalPadding = 10.dp,
+                                        )
+                                    }
+                                }
                                 // The mushaf's own outline starts a new subject here (schemaVersion 24).
                                 // Printed above the verse it opens on, so reading down the list reads as
                                 // passages rather than as 286 undifferentiated verses.
@@ -1283,41 +1404,23 @@ fun QuranReaderScreen(
                 }
             }
         }
+      }
     }
 
-    // Jump to a verse, a juz or a page. Scrolls when the target is already loaded — a verse in
-    // this surah, a page inside this juz — and retargets the reader when it is not, so "page
-    // 300" works from anywhere without the caller needing to know which is which.
-    if (showGoToSheet) {
-        // The banner is item 0 in surah mode only, so the row index shifts by one there.
-        val bannerOffset =
-            if (state.readingMode == ReadingMode.SURAH && state.surahWithAyahs != null) 1 else 0
-        val scrollTo: (Int) -> Unit = { index ->
-            coroutineScope.launch { listState.animateScrollToItem(index + bannerOffset) }
-        }
+    // Go to: linked surah, verse, page, juz and hizb boxes, all naming one verse. The state is
+    // the view model's; going there is the screen's, since it owns the list and the pager.
+    state.goTo?.let { goTo ->
+        val close = { viewModel.onEvent(ReaderGoToEvent.Close) }
         ReaderGoToSheet(
-            // Verse numbers only mean something when one surah is on screen; juz and page mode
-            // span several, and "verse 5" of an unnamed surah is not a destination.
-            maxVerse = if (state.readingMode == ReadingMode.SURAH) {
-                state.surahWithAyahs?.ayahs?.size ?: 0
-            } else {
-                0
+            state = goTo,
+            surahs = surahByNumber,
+            translationLanguage = state.translationLanguage,
+            onEvent = viewModel::onEvent,
+            onGo = { target ->
+                close()
+                goToAyah(target.ayahId)
             },
-            maxPage = totalPages,
-            onGoToVerse = { verse ->
-                displayAyahs.indexOfFirst { it.numberInSurah == verse }
-                    .takeIf { it >= 0 }
-                    ?.let(scrollTo)
-            },
-            onGoToJuz = { juz ->
-                val idx = displayAyahs.indexOfFirst { it.juz == juz }
-                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranReaderEvent.LoadJuz(juz))
-            },
-            onGoToPage = { page ->
-                val idx = displayAyahs.indexOfFirst { it.page == page }
-                if (idx >= 0) scrollTo(idx) else viewModel.onEvent(QuranReaderEvent.LoadPage(page))
-            },
-            onDismiss = { showGoToSheet = false },
+            onDismiss = close,
         )
     }
 
@@ -1650,6 +1753,22 @@ private fun khatamPillLabel(readAyahs: Int): String =
     } else {
         stringResource(R.string.quran_khatam_progress_percent, khatamPercent(readAyahs))
     }
+
+/**
+ * What the position row says: the page (and, for a two-page spread, its second page), the juz,
+ * how far through the surah, and the verse "Where I was" goes back to.
+ */
+internal data class ReaderRowPosition(
+    val page: Int,
+    val lastPage: Int?,
+    val juz: Int,
+    val progress: Float,
+    val ayahId: Int,
+)
+
+/** How far [verse] is through a surah of [verseCount] verses: 0 on the first, 1 on the last. */
+internal fun surahProgress(verse: Int, verseCount: Int): Float =
+    if (verseCount <= 1) 1f else ((verse - 1).toFloat() / (verseCount - 1)).coerceIn(0f, 1f)
 
 /** The khatam's progress as a fraction of the Quran's verses. */
 private fun khatamFraction(readAyahs: Int): Float =

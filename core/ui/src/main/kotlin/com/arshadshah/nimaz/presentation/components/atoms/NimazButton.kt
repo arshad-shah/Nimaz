@@ -126,6 +126,8 @@ enum class NimazButtonType { STANDARD, PILL }
  *   a colour that no variant provides (e.g. a per-variant banner CTA). Variant colours are used
  *   when null.
  * @param leadingIcon optional icon shown before the label.
+ * @param trailingIcon optional icon shown after the label — a [NimazIcons.Expand] chevron on a
+ *   button that opens a sheet or menu, say. Hidden while [loading], like the leading icon.
  * @param loading shows a spinner next to the label; implies [enabled] = false.
  * @param fullWidth stretches to the available width.
  * @param inline a [NimazButtonVariant.TEXT] link that sits in a run of text — a "Still to make up: 5"
@@ -149,6 +151,7 @@ fun NimazButton(
     loading: Boolean = false,
     fullWidth: Boolean = false,
     inline: Boolean = false,
+    trailingIcon: ImageVector? = null,
 ) {
     require(!inline || variant == NimazButtonVariant.TEXT) { "inline is for TEXT buttons only, not $variant" }
     val shape = RoundedCornerShape(size.corner)
@@ -159,7 +162,14 @@ fun NimazButton(
     val isEnabled = enabled && !loading
 
     val content: @Composable RowScope.() -> Unit = {
-        ButtonContent(text = text, size = size, loading = loading, leadingIcon = leadingIcon, inline = inline)
+        ButtonContent(
+            text = text,
+            size = size,
+            loading = loading,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            inline = inline,
+        )
     }
 
     // Normalise deprecated aliases to their replacements.
@@ -243,6 +253,7 @@ private fun RowScope.ButtonContent(
     size: NimazButtonSize,
     loading: Boolean,
     leadingIcon: ImageVector?,
+    trailingIcon: ImageVector?,
     inline: Boolean,
 ) {
     if (loading) {
@@ -269,6 +280,11 @@ private fun RowScope.ButtonContent(
         textAlign = if (inline) TextAlign.Start else null,
         modifier = if (inline) Modifier.widthIn(min = ButtonDefaults.MinWidth) else Modifier,
     )
+    if (trailingIcon != null && !loading) {
+        // Half the leading gap: a trailing chevron belongs to the label it follows.
+        Spacer(Modifier.width(size.gap / 2))
+        NimazIcon(imageVector = trailingIcon, contentDescription = null, iconSize = size.iconSize)
+    }
 }
 
 @Composable
@@ -327,6 +343,7 @@ private fun NimazButtonStatesLightPreview() {
             NimazButton("Full width", onClick = {}, fullWidth = true)
             NimazButton("Delete account", onClick = {}, variant = NimazButtonVariant.DESTRUCTIVE, leadingIcon = Icons.Default.Delete, fullWidth = true)
             NimazButton("Mark read", onClick = {}, variant = NimazButtonVariant.PRIMARY, leadingIcon = Icons.Default.Check)
+            NimazButton("Juz 1 · Page 4", onClick = {}, variant = NimazButtonVariant.TEXT, size = NimazButtonSize.SMALL, trailingIcon = NimazIcons.Expand)
         }
     }
 }

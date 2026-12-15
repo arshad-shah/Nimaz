@@ -99,14 +99,22 @@ enum class NimazNumberStepperVariant {
  * Size preset for a [NimazNumberStepper]: the filled +/- [button], the value field's width
  * bounds, and the value typography (resolved against [MaterialTheme.typography]).
  *
- * Every size's buttons are at least 48dp — the stepper's buttons *are* its touch targets, so
- * they are never drawn smaller than a thumb can hit.
+ * Every size's buttons take taps over at least 48dp — the stepper's buttons *are* its touch
+ * targets. All but [COMPACT] also *draw* them at 48dp or more.
  */
 enum class NimazNumberStepperSize(
     val button: NimazIconButtonSize,
     val minFieldWidth: Dp,
     val maxFieldWidth: Dp,
 ) {
+    /**
+     * Two steppers side by side on a 360dp phone — the reader's Go to sheet sets Verse beside
+     * Page and Juz beside Hizb, which gives each about 156dp. The buttons draw at 40dp inside
+     * their 48dp targets, and the pill's own inset shrinks to the 4dp those targets already
+     * leave, so a three-digit value still fits: 2 + 48 + about 48 for "604" + 48 + 2 ≈ 148dp.
+     */
+    COMPACT(NimazIconButtonSize.MEDIUM, 40.dp, 72.dp),
+
     // 56dp floor: on the prayer offsets sheet "0" and "-30" sit in rows one above the other, and
     // a floor narrower than three digits gave every row a different pill and a ragged minus column.
     SMALL(NimazIconButtonSize.LARGE, 56.dp, 112.dp),
@@ -133,6 +141,16 @@ enum class NimazNumberStepperType {
 object NimazNumberStepperDefaults {
     /** The even inset between the pill's edge and its two buttons. */
     val PillPadding: Dp = 6.dp
+
+    /**
+     * A [NimazNumberStepperSize.COMPACT] pill's inset: its 40dp buttons already sit 4dp inside
+     * their 48dp touch targets, so 2dp more draws the same 6dp gap as the other sizes.
+     */
+    val CompactPillPadding: Dp = 2.dp
+
+    /** The pill's inset for [size]. */
+    fun pillPadding(size: NimazNumberStepperSize): Dp =
+        if (size == NimazNumberStepperSize.COMPACT) CompactPillPadding else PillPadding
 
     /** Space between the pill and the row of preset chips under it. */
     val PresetsGap: Dp = 10.dp
@@ -233,7 +251,7 @@ fun NimazNumberStepper(
 ) {
     val valueColor = NimazNumberStepperDefaults.valueColor(type)
     val valueStyle = when (size) {
-        NimazNumberStepperSize.SMALL -> MaterialTheme.typography.titleMedium
+        NimazNumberStepperSize.COMPACT, NimazNumberStepperSize.SMALL -> MaterialTheme.typography.titleMedium
         NimazNumberStepperSize.MEDIUM -> MaterialTheme.typography.titleLarge
         NimazNumberStepperSize.LARGE -> MaterialTheme.typography.headlineSmall
     }
@@ -273,7 +291,7 @@ fun NimazNumberStepper(
             modifier = pillModifier
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(NimazNumberStepperDefaults.PillPadding),
+                .padding(NimazNumberStepperDefaults.pillPadding(size)),
             verticalAlignment = Alignment.CenterVertically,
             // SPREAD pushes the buttons to the ends; INLINE keeps a hair of air between a
             // button and a focused value's outline.

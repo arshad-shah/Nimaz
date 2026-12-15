@@ -1097,9 +1097,7 @@
     </plurals>
     <string name="quran_juz_label">Juz</string>
     <string name="juz_page_dot_format">Juz %1$d • Page %2$d</string>
-    <string name="page_range_format">Pages %1$d–%2$d</string>
     <string name="page_single_format">Page %1$d</string>
-    <string name="mushaf_page_progress_description">Page %1$d sur %2$d du mushaf</string>
     <string name="previous">Précédent</string>
     <string name="next">Suivant</string>
     <string name="unknown_date">Date inconnue</string>
@@ -1959,8 +1957,6 @@
     <string name="ayah_action_share">Partager</string>
     <string name="ayah_action_mark_read">Marquer lu</string>
     <string name="reader_go_to">Aller à…</string>
-    <string name="reader_go_to_action">Aller</string>
-    <string name="reader_go_to_range">%1$d–%2$d</string>
     <string name="reader_go_to_verse">Verset</string>
     <string name="reader_mode">Mode de lecture</string>
     <string name="reader_mode_translation">Traduction</string>
@@ -2315,4 +2311,19 @@
     <string name="tracker_earlier_week">Semaine précédente</string>
     <string name="tracker_later_week">Semaine suivante</string>
     <string name="fasting_islamic_calendar_row">Tous les jours méritoires et les événements</string>
+    <!-- Reader position row and the Go to sheet (#reader-nav) -->
+    <string name="reader_position_go_to_cd">Aller à, juz %1$d, page %2$d</string>
+    <string name="reader_position_go_to_spread_cd">Aller à, juz %1$d, pages %2$d à %3$d</string>
+    <string name="reader_position_label_spread">Juz %1$d • Pages %2$d–%3$d</string>
+    <string name="reader_position_surah_progress">Progression dans cette sourate</string>
+    <string name="reader_page_divider">Page %1$d · Juz %2$d</string>
+    <string name="reader_go_to_surah">Sourate</string>
+    <string name="reader_go_to_surah_hint">Nom ou numéro</string>
+    <string name="reader_go_to_hizb">Hizb</string>
+    <string name="reader_go_to_of">sur %1$d</string>
+    <string name="reader_go_to_landing">Vous arriverez à</string>
+    <string name="reader_go_to_where_i_was">Où j\'en étais · %1$d:%2$d</string>
+    <string name="reader_go_to_target">Aller à %1$d:%2$d</string>
+    <string name="reader_go_to_place">%1$s %2$d:%3$d · Page %4$d · Juz %5$d</string>
+    <string name="reader_go_to_no_surah">Aucune sourate ne correspond</string>
 </resources>

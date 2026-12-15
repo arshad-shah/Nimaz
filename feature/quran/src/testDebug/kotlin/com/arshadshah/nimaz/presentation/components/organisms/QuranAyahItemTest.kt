@@ -76,7 +76,7 @@ class QuranAyahItemTest {
         // The Arabic line ends in the ornament, ﴿٥﴾.
         composeRule.onNode(hasText("\u06F5", substring = true).or(hasText("\u0665", substring = true)))
             .assertExists()
-        // Said once in the reader's anchor bar now, not stamped on every verse.
+        // Said once in the reader's position row now, not stamped on every verse.
         composeRule.onNodeWithText("Juz 1 • Page 3").assertDoesNotExist()
     }
 

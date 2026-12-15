@@ -2,13 +2,18 @@ package com.arshadshah.nimaz.presentation.components.molecules
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.arshadshah.nimaz.core.ui.R
+import com.arshadshah.nimaz.domain.model.QuranPosition
 import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import com.arshadshah.nimaz.domain.model.RevelationType
 import com.arshadshah.nimaz.domain.model.Surah
+import com.arshadshah.nimaz.domain.model.TranslationLanguage
+import com.arshadshah.nimaz.presentation.viewmodel.quran.ReaderGoToEvent
+import com.arshadshah.nimaz.presentation.viewmodel.quran.ReaderGoToState
 import com.arshadshah.nimaz.presentation.screens.str
 import com.arshadshah.nimaz.testing.compose.createComponentComposeRule
 import com.arshadshah.nimaz.testing.compose.setThemedContent
@@ -240,38 +245,98 @@ class ReaderSheetsTest {
 
     // ---- Go to ----
 
-    private var wentToVerse: Int? = null
-    private var wentToJuz: Int? = null
-    private var wentToPage: Int? = null
+    private val goToEvents = mutableListOf<ReaderGoToEvent>()
+    private var wentTo: QuranPosition? = null
 
-    private fun renderGoTo(maxVerse: Int = 110, maxPage: Int = 604) {
+    private val throne = QuranPosition(ayahId = 262, surah = 2, verse = 255, verseCount = 286, page = 42, juz = 3, hizb = 5)
+    private val start = QuranPosition(ayahId = 8, surah = 2, verse = 1, verseCount = 286, page = 2, juz = 1, hizb = 1)
+
+    private val baqara = Surah(
+        number = 2, nameArabic = "البقرة", nameEnglish = "Al-Baqara", nameTransliteration = "Al-Baqara",
+        revelationType = RevelationType.MEDINAN, ayahCount = 286, orderInMushaf = 2,
+    )
+
+    private fun renderGoTo(state: ReaderGoToState) {
         composeRule.setThemedContent {
             ReaderGoToSheet(
-                maxVerse = maxVerse,
-                maxPage = maxPage,
-                onGoToVerse = { wentToVerse = it },
-                onGoToJuz = { wentToJuz = it },
-                onGoToPage = { wentToPage = it },
+                state = state,
+                surahs = mapOf(2 to baqara),
+                translationLanguage = TranslationLanguage.ENGLISH,
+                onEvent = { goToEvents += it },
+                onGo = { wentTo = it },
                 onDismiss = {},
             )
         }
     }
 
     @Test
-    fun `the sheet says what range the number may be in`() {
-        renderGoTo(maxVerse = 110)
+    fun `the sheet previews where Go will land, and Go goes there`() {
+        renderGoTo(
+            ReaderGoToState(
+                target = throne, readingPosition = start, totalPages = 604,
+                previewArabic = "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ", previewTranslation = "Allah - there is no deity except Him",
+            )
+        )
 
-        // Otherwise "Go" on 300 in a 110-verse surah is a button that does nothing and says
-        // nothing about why.
-        composeRule.onNodeWithText(str(R.string.reader_go_to_range, 1, 110)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.reader_go_to_place, "Al-Baqara", 2, 255, 42, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText("Allah - there is no deity except Him").assertIsDisplayed()
+        // Every box says what it can hold.
+        composeRule.onNodeWithText(str(R.string.reader_go_to_of, 286)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.reader_go_to_of, 604)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.reader_go_to_of, 30)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.reader_go_to_of, 60)).assertIsDisplayed()
+
+        composeRule.onNodeWithText(str(R.string.reader_go_to_target, 2, 255)).performClick()
+
+        assertThat(wentTo).isEqualTo(throne)
     }
 
     @Test
-    fun `going nowhere is not offered before a number is typed`() {
-        renderGoTo()
+    fun `stepping a box asks the reader to move the target`() {
+        renderGoTo(ReaderGoToState(target = throne, readingPosition = start, totalPages = 604))
 
-        composeRule.onNodeWithText(str(R.string.reader_go_to_action)).performClick()
+        composeRule.onNodeWithContentDescription(
+            str(R.string.cd_increase_named, str(R.string.quran_home_tab_page))
+        ).performClick()
+        composeRule.onNodeWithContentDescription(
+            str(R.string.cd_decrease_named, str(R.string.reader_go_to_hizb))
+        ).performClick()
 
-        assertThat(listOf(wentToVerse, wentToJuz, wentToPage)).containsExactly(null, null, null)
+        assertThat(goToEvents).containsExactly(
+            ReaderGoToEvent.PageChanged(43),
+            ReaderGoToEvent.HizbChanged(4),
+        ).inOrder()
+    }
+
+    @Test
+    fun `where I was names the reading position and goes back to it`() {
+        renderGoTo(ReaderGoToState(target = throne, readingPosition = start, totalPages = 604))
+
+        composeRule.onNodeWithText(str(R.string.reader_go_to_where_i_was, 2, 1)).performClick()
+
+        assertThat(goToEvents).containsExactly(ReaderGoToEvent.BackToReadingPosition)
+    }
+
+    @Test
+    fun `a surah search lists its matches, and picking one reports it`() {
+        renderGoTo(
+            ReaderGoToState(
+                target = throne, readingPosition = start, totalPages = 604,
+                surahQuery = "baq", suggestions = listOf(baqara),
+            )
+        )
+
+        composeRule.onNodeWithText("2 · Al-Baqara").performClick()
+
+        assertThat(goToEvents).contains(ReaderGoToEvent.SurahPicked(2))
+    }
+
+    @Test
+    fun `a search that matches nothing says so`() {
+        renderGoTo(
+            ReaderGoToState(target = throne, readingPosition = start, totalPages = 604, surahQuery = "zzz")
+        )
+
+        composeRule.onNodeWithText(str(R.string.reader_go_to_no_surah)).assertIsDisplayed()
     }
 }

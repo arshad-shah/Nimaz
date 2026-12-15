@@ -15,6 +15,7 @@ import com.arshadshah.nimaz.domain.model.AudioState
 import com.arshadshah.nimaz.domain.repository.QuranPlayback
 import com.arshadshah.nimaz.domain.model.KhatamDetailSnapshot
 import com.arshadshah.nimaz.domain.model.MushafScript
+import com.arshadshah.nimaz.domain.model.QuranCoordinates
 import com.arshadshah.nimaz.domain.model.QuranBookmark
 import com.arshadshah.nimaz.domain.repository.settings.QuranPreferences
 import com.arshadshah.nimaz.domain.usecase.KhatamUseCases
@@ -285,6 +286,8 @@ class QuranReaderViewModel @Inject constructor(
             // The transport controls, shared with the Browse recitation bar.
             is QuranRecitationEvent -> audioManager.handle(event, telemetry)
 
+            is ReaderGoToEvent -> onGoTo(event)
+
             // Khatam marking is the app's core engagement loop — a reader working through a
             // whole Qur'an — and not one of its events was recorded, so the loop the feature
             // exists for was invisible while `toggle_bookmark` was counted.
@@ -313,6 +316,45 @@ class QuranReaderViewModel @Inject constructor(
             is QuranReaderEvent.TogglePageKhatam -> {
                 telemetry.featureUsed(AppAnalytics.Feature.QURAN, "khatam_toggle_page")
                 togglePageKhatam(event.ayahIds)
+            }
+        }
+    }
+
+    /**
+     * The Go to sheet: [ReaderGoTo] moves its target, and the target's text is fetched for the
+     * preview card once it has moved. The mapping is rebuilt from the state each time, so it is
+     * always over the surah list and edition the reader has now.
+     */
+    private fun onGoTo(event: ReaderGoToEvent) {
+        if (event is ReaderGoToEvent.Open) telemetry.featureUsed(AppAnalytics.Feature.QURAN, "open_go_to")
+        _readerState.update { state ->
+            val coordinates = QuranCoordinates(
+                surahAyahCounts = state.surahs.sortedBy { it.number }.map { it.ayahCount },
+                pagination = state.pagination,
+            )
+            state.copy(goTo = ReaderGoTo.reduce(state.goTo, event, coordinates, state.surahs))
+        }
+        val goTo = _readerState.value.goTo ?: return
+        if (goTo.previewArabic == null) loadGoToPreview(goTo.target.ayahId)
+    }
+
+    private var goToPreviewJob: Job? = null
+
+    private fun loadGoToPreview(ayahId: Int) {
+        goToPreviewJob?.cancel()
+        // Best effort: the card is a preview, and the Go button works without it.
+        goToPreviewJob = launchBestEffort(telemetry, AppAnalytics.Feature.QURAN, "load_go_to_preview") {
+            val arabic = quranUseCases.getAyahById(ayahId)?.textArabic ?: return@launchBestEffort
+            val translation = if (_readerState.value.showTranslation) {
+                quranUseCases.getAyahTranslation(ayahId, translatorId())
+            } else {
+                null
+            }
+            _readerState.update { state ->
+                val goTo = state.goTo
+                // The target may have moved on while this verse loaded.
+                if (goTo == null || goTo.target.ayahId != ayahId) state
+                else state.copy(goTo = goTo.copy(previewArabic = arabic, previewTranslation = translation))
             }
         }
     }
