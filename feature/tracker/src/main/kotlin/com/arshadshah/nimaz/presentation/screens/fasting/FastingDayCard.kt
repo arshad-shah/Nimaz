@@ -44,8 +44,8 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazCard
 import com.arshadshah.nimaz.presentation.components.atoms.NimazCardStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconSize
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedOption
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOption
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroup
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotSpec
 import com.arshadshah.nimaz.presentation.components.atoms.NimazStatusDotStyle
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
@@ -138,19 +138,19 @@ fun FastingDayCard(
                 )
                 Spacer(modifier = Modifier.height(9.dp))
 
-                NimazSegmentedControl(
+                NimazOptionGroup(
                     options = listOf(
-                        NimazSegmentedOption(
+                        NimazOption(
                             label = stringResource(R.string.fasting_seg_fasted),
                             icon = Icons.Default.Check,
                             selectedTone = NimazTone.SUCCESS,
                         ),
-                        NimazSegmentedOption(
+                        NimazOption(
                             label = stringResource(R.string.fasting_seg_not_fasting),
                             icon = Icons.Default.Clear,
                             selectedTone = NimazTone.NEUTRAL,
                         ),
-                        NimazSegmentedOption(
+                        NimazOption(
                             label = stringResource(R.string.fasting_seg_exempt),
                             icon = Icons.Default.Shield,
                             selectedTone = NimazTone.WARNING,

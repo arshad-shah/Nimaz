@@ -973,7 +973,8 @@ rg -n 'Card\(|Surface\(|Box\(.*\.background\(' app/src/main/java/com/arshadshah/
 - [x] ~~**`PrayerCheckItem`'s hand-rolled `Box` checkbox circle.**~~ **Resolved.** The prayer
   tracker's row drew its own 24dp `Box` with `.background()` / `.border()` and a raw `Check` icon.
   Replaced by `NimazAccordion(style = FLAT)` with a `NimazBadge` status and a
-  `NimazSegmentedControl` picker, so the row's tap target and ripple come from the design system.
+  `NimazSegmentedControl` picker (since #830 a `NimazOptionGroup`, the value picker), so the row's
+  tap target and ripple come from the design system.
 - [x] ~~**`PrayerTimesScreen`'s `DayNavBar` wrapped a `.clickable` around a card's contents.**~~
   **Resolved.** The date row inside the nav card was a `Row` with `.clip().clickable()`, which
   paints a sharp-cornered ripple ignoring the card radius (CLAUDE.md rule 8). The whole nav bar is
