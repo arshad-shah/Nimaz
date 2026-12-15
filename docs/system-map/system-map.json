@@ -10843,8 +10843,8 @@
    },
    "dir": "feature/quran",
    "kind": "feature",
-   "ktFiles": 85,
-   "lines": 23897,
+   "ktFiles": 86,
+   "lines": 24096,
    "manifest": {
     "components": 0,
     "present": false
