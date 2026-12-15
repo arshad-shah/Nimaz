@@ -64,6 +64,7 @@ class QuranNextSurahPlaylistSource @Inject constructor(
                     ayahGlobalId = ayah.id,
                     surahNumber = ayah.surahNumber,
                     ayahNumber = ayah.ayahNumber,
+                    textLength = ayah.textArabic.length,
                 )
             },
         )

@@ -5,11 +5,18 @@ import com.arshadshah.nimaz.domain.model.RecitationRepeat
 import com.arshadshah.nimaz.domain.model.RecitationSpeed
 import kotlinx.coroutines.flow.StateFlow
 
-/** One ayah in a recitation playlist. */
+/**
+ * One ayah in a recitation playlist.
+ *
+ * @param textLength the length of the verse's Arabic text, or 0 when not known. The player uses
+ *   it to estimate how long a verse it has not loaded yet will take, so "time left" holds steady
+ *   while streaming (#714). Callers pass `ayah.textArabic.length`.
+ */
 data class AyahAudioItem(
     val ayahGlobalId: Int,
     val surahNumber: Int,
     val ayahNumber: Int,
+    val textLength: Int = 0,
 )
 
 /**

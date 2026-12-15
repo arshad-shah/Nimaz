@@ -23,6 +23,7 @@ import com.arshadshah.nimaz.core.ui.R
 import com.arshadshah.nimaz.domain.model.AyahTheme
 import com.arshadshah.nimaz.presentation.components.atoms.NimazScreenScaffold
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazErrorState
 import com.arshadshah.nimaz.presentation.components.molecules.NimazLoadingState
@@ -126,15 +127,16 @@ fun SurahPassagesScreen(
             if (passages.isEmpty()) {
                 // Names the total, because an empty result is an invitation to act and the
                 // useful next act is "clear this and see all 282", not "try harder".
-                NimazEmptyState(
-                    title = stringResource(R.string.surah_passages_none_title),
-                    message = stringResource(
-                        R.string.surah_passages_none,
-                        state.passages.size,
-                    ),
-                    icon = Icons.Default.SearchOff,
-                    modifier = Modifier.padding(20.dp),
-                )
+                NimazEmptyStateContainer(modifier = Modifier.padding(20.dp)) {
+                    NimazEmptyState(
+                        title = stringResource(R.string.surah_passages_none_title),
+                        message = stringResource(
+                            R.string.surah_passages_none,
+                            state.passages.size,
+                        ),
+                        icon = Icons.Default.SearchOff,
+                    )
+                }
                 return@Column
             }
 

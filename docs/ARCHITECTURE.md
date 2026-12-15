@@ -1394,6 +1394,26 @@ with no label and a touch target under 48dp fail the lane we already run. It can
       content someone is reading — that case is a `SECTION`/`INLINE` error or a `NimazBanner`;
       and **all three take the scaffold's `paddingValues`**, because they fill and centre, so
       omitting it centres them against the window and tucks them under the top bar.
+    - **a screen-level empty state is centred in the space the list would have filled — never
+      left at the top.** `NimazEmptyState` is a card that wraps its content, so on its own it
+      sits wherever its parent puts the first child, which was right under the top bar on every
+      screen that had one. Two helpers in `components/molecules/NimazEmptyStatePlacement.kt`
+      own the placement:
+      `NimazEmptyStateContainer(modifier) { NimazEmptyState(…) }` anywhere that is not a lazy
+      list — the scaffold content (pass `paddingValues`), or a `Column` below a search field or
+      tabs, where it takes the *remaining* height — and scrolls rather than clips when that is
+      shorter than the card (landscape, the keyboard up); and
+      `nimazEmptyStateItem(listState) { NimazEmptyState(…) }` in place of
+      `item { NimazEmptyState(…) }` in a `LazyColumn`. A lazy item has no height constraint to
+      centre in, so the helper reads its own offset from `listState.layoutInfo` and fills the
+      viewport *below* the items before it: a search field, tabs or a summary card above stay at
+      the top and the empty list does not become scrollable; when they leave less room than the
+      card needs, it keeps its natural height. Lazy **grids** render the container *instead of*
+      the grid when empty (`CatalogList`, `FavouritesScreen`). The card's own design does not
+      change — only where it sits. The exception is a small empty state that belongs to one
+      section of a screen (inside a card, under one heading among several): that stays a bare
+      `NimazEmptyState`, and inside a lazy item it carries an `// empty-state: inline` comment.
+      `LazyColumnEmptyStateGuardTest` fails on a bare `NimazEmptyState` in a lazy `item {}`.
       A failing `UiState` carries `error: UiError?`
       (`presentation/viewmodel/UiError.kt`) and never a raw `String`: the copy is a `@StringRes`
       so it is translated, and the exception's text goes in `details`, which the component hides

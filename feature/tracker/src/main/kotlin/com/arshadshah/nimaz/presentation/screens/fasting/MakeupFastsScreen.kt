@@ -58,6 +58,7 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBanner
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBannerVariant
 import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyState
+import com.arshadshah.nimaz.presentation.components.molecules.NimazEmptyStateContainer
 import com.arshadshah.nimaz.presentation.components.organisms.NimazBackTopAppBar
 import com.arshadshah.nimaz.presentation.components.organisms.NimazStatData
 import com.arshadshah.nimaz.presentation.components.organisms.NimazStatsGrid
@@ -97,6 +98,22 @@ fun MakeupFastsScreen(
             )
         }
     ) { paddingValues ->
+        // Nothing owed and nothing settled: the empty state alone, centred in the body. It used
+        // to be the first row of the list's single item, so it sat under the top bar.
+        if (makeupState.allMakeupFasts.isEmpty()) {
+            NimazEmptyStateContainer(
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .padding(horizontal = NimazLayout.ScreenGutter, vertical = 20.dp),
+            ) {
+                NimazEmptyState(
+                    title = stringResource(R.string.fasting_no_makeup),
+                    message = stringResource(R.string.fasting_all_up_to_date),
+                    iconTint = GreenAccent
+                )
+            }
+            return@NimazScreenScaffold
+        }
         val scrollbarState = rememberLazyListState()
         NimazScrollbarBox(
             state = scrollbarState,
@@ -163,13 +180,9 @@ internal fun MakeupFastsContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (makeupState.allMakeupFasts.isEmpty()) {
-            NimazEmptyState(
-                title = stringResource(R.string.fasting_no_makeup),
-                message = stringResource(R.string.fasting_all_up_to_date),
-                iconTint = GreenAccent
-            )
-        } else {
+        // The empty case is the screen's, not this list's: [MakeupFastsScreen] centres it in the
+        // body rather than composing it here, at the top of a lazy item.
+        if (makeupState.allMakeupFasts.isNotEmpty()) {
             val settledFasts = makeupState.allMakeupFasts.filter {
                 it.status == MakeupFastStatus.COMPLETED || it.status == MakeupFastStatus.FIDYA_PAID
             }
