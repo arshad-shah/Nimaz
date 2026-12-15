@@ -15,17 +15,17 @@
 | `:core:data` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 48 | 9023 | 0.80 | 0.80 | 0 |
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 51 | 7031 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
-| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 148 | 14031 | 0.80 | 0.80 | — |
+| `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 149 | 14212 | 0.80 | 0.80 | — |
 | `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1071 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
-| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 169 | 34284 | 0.80 | 0.80 | — |
+| `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 171 | 34717 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4379 | 0.80 | 0.80 | — |
 | `:feature:calendar` | feature | `nimaz.android.feature`, `jacoco` | 6 | 808 | 0.80 | 0.80 | — |
 | `:feature:content` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 74 | 11017 | 0.80 | 0.79 | — |
 | `:feature:home` | feature | `nimaz.android.feature`, `jacoco` | 16 | 3365 | 0.80 | 0.80 | — |
 | `:feature:onboarding` | feature | `nimaz.android.feature`, `jacoco` | 6 | 755 | 0.80 | 0.80 | — |
 | `:feature:prayer` | feature | `nimaz.android.feature`, `jacoco` | 28 | 5660 | 0.80 | 0.60 | — |
-| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 94 | 24617 | 0.80 | 0.60 | — |
+| `:feature:quran` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 93 | 24747 | 0.80 | 0.60 | — |
 | `:feature:search` | feature | `nimaz.android.feature`, `jacoco` | 9 | 2413 | 0.80 | 0.80 | — |
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13285 | 0.80 | 0.80 | — |
 | `:feature:stats` | feature | `nimaz.android.feature`, `jacoco` | 4 | 921 | 0.80 | 0.60 | — |
