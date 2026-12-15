@@ -8,7 +8,6 @@ import androidx.navigation.toRoute
 import com.arshadshah.nimaz.core.navigation.Route
 import com.arshadshah.nimaz.core.navigation.ScreenTags
 import com.arshadshah.nimaz.core.navigation.taggedComposable
-import com.arshadshah.nimaz.presentation.screens.prayer.PrayerStatsScreen
 import com.arshadshah.nimaz.presentation.screens.prayer.PrayerTrackerScreen
 import com.arshadshah.nimaz.presentation.screens.prayer.QadaPrayersScreen
 import com.arshadshah.nimaz.presentation.screens.fasting.FastTrackerScreen
@@ -45,14 +44,9 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     taggedComposable<Route.PrayerTracker>(ScreenTags.PrayerTracker) { backStackEntry ->
         PrayerTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToStats = { navController.navigateFrom(backStackEntry, Route.PrayerStats) },
             onNavigateToQada = { navController.navigateFrom(backStackEntry, Route.QadaPrayers) },
             onNavigateToLocation = { navController.navigateFrom(backStackEntry, Route.SettingsLocation) },
         )
-    }
-
-    taggedComposable<Route.PrayerStats>(ScreenTags.PrayerStats) { backStackEntry ->
-        PrayerStatsScreen(onNavigateBack = { navController.popBackStackFrom(backStackEntry) })
     }
 
     taggedComposable<Route.QadaPrayers>(ScreenTags.QadaPrayers) { backStackEntry ->
@@ -80,16 +74,6 @@ fun NavGraphBuilder.trackerGraph(navController: NavController) {
     }
 
     taggedComposable<Route.FastingTracker>(ScreenTags.FastingTracker) { backStackEntry ->
-        FastTrackerScreen(
-            onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
-            onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },
-            onNavigateToIslamicCalendar = {
-                navController.navigateFrom(backStackEntry, Route.IslamicCalendar)
-            },
-        )
-    }
-
-    taggedComposable<Route.FastingStats>(ScreenTags.FastingStats) { backStackEntry ->
         FastTrackerScreen(
             onNavigateBack = { navController.popBackStackFrom(backStackEntry) },
             onNavigateToMakeup = { navController.navigateFrom(backStackEntry, Route.MakeupFasts) },

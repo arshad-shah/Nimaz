@@ -138,9 +138,6 @@ sealed interface Route {
     data object PrayerTracker : Route
 
     @Serializable
-    data object PrayerStats : Route
-
-    @Serializable
     data object QadaPrayers : Route
 
     @Serializable
@@ -152,9 +149,6 @@ sealed interface Route {
 
     @Serializable
     data object FastingTracker : Route
-
-    @Serializable
-    data object FastingStats : Route
 
     /**
      * Make-up fasts — what is owed, and what has been settled by fasting or fidya.

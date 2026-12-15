@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,7 +74,6 @@ private const val REVIEW_WINDOW_DAYS = 7L
 @Composable
 fun PrayerTrackerScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToStats: () -> Unit,
     onNavigateToQada: () -> Unit,
     onNavigateToLocation: () -> Unit,
     viewModel: PrayerTrackerViewModel = hiltViewModel(),
@@ -171,11 +169,6 @@ fun PrayerTrackerScreen(
                         onClick = { monthSheetOpen = true },
                         icon = Icons.Default.CalendarMonth,
                         contentDescription = stringResource(R.string.tracker_open_month),
-                    )
-                    NimazIconButton(
-                        onClick = onNavigateToStats,
-                        icon = Icons.Default.BarChart,
-                        contentDescription = stringResource(R.string.view_statistics),
                     )
                 },
             )

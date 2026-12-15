@@ -16,7 +16,7 @@
 | `:core:database` | core | `nimaz.android.library`, `nimaz.android.hilt`, `jacoco` | 51 | 7013 | 0.80 | 0.80 | — |
 | `:core:datastore` | core | `nimaz.android.library`, `nimaz.android.hilt`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 7 | 1618 | 0.80 | 0.80 | — |
 | `:core:domain` | core | `nimaz.jvm.library`, `com.google.devtools.ksp`, `java-test-fixtures`, `jacoco` | 148 | 14048 | 0.80 | 0.80 | — |
-| `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1078 | 0.80 | 0.80 | — |
+| `:core:navigation` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 9 | 1071 | 0.80 | 0.80 | — |
 | `:core:rail` | core | `nimaz.android.library`, `nimaz.android.compose` | 7 | 1139 | — | — | 0 |
 | `:core:ui` | core | `nimaz.android.library`, `nimaz.android.compose`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 168 | 33953 | 0.80 | 0.80 | — |
 | `:feature:about` | feature | `nimaz.android.feature`, `jacoco` | 27 | 4379 | 0.80 | 0.80 | — |
@@ -30,7 +30,7 @@
 | `:feature:settings` | feature | `nimaz.android.feature`, `kotlin-parcelize`, `jacoco` | 43 | 13285 | 0.80 | 0.80 | — |
 | `:feature:stats` | feature | `nimaz.android.feature`, `jacoco` | 4 | 919 | 0.80 | 0.60 | — |
 | `:feature:tools` | feature | `nimaz.android.feature`, `jacoco` | 6 | 2090 | 0.80 | 0.75 | — |
-| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 35 | 10260 | 0.80 | 0.80 | — |
+| `:feature:tracker` | feature | `nimaz.android.feature`, `jacoco` | 33 | 9173 | 0.80 | 0.80 | — |
 | `:feature:widget` | feature | `nimaz.android.feature`, `org.jetbrains.kotlin.plugin.serialization`, `jacoco` | 38 | 3783 | 0.80 | 0.80 | 7 |
 
 ## Module dependencies
@@ -123,7 +123,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 
 ## Navigation
 
-97 `Route` declarations in `core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt`; 97 `taggedComposable` registrations:
+95 `Route` declarations in `core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt`; 95 `taggedComposable` registrations:
 
 - `:feature:about` · `aboutGraph` — 7
 - `:feature:calendar` · `calendarGraph` — 2
@@ -136,7 +136,7 @@ An edge with no import evidence is not proof the edge is unneeded — a module c
 - `:feature:settings` · `settingsGraph` — 21
 - `:feature:stats` · `statsGraph` — 1
 - `:feature:tools` · `toolsGraph` — 2
-- `:feature:tracker` · `trackerGraph` — 14
+- `:feature:tracker` · `trackerGraph` — 12
 
 ## Storage
 
@@ -1032,7 +1032,7 @@ Per `@HiltViewModel`: the screens that name it, then its constructor dependencie
   - `TodayProvider` [port · :core:domain] ↑
   - `ZakatSettings` [port · :core:domain]
     - `PreferencesDataStore` [datastore · :core:datastore] ↑
-- **`PrayerTrackerViewModel`** — screens: `PrayerStatsScreen`, `PrayerTrackerScreen`, `QadaPrayersScreen`
+- **`PrayerTrackerViewModel`** — screens: `PrayerTrackerScreen`, `QadaPrayersScreen`
   - `PrayerUseCases` [usecase · :core:domain]
     - `PrayerRepository` [port · :core:domain]
       - `PrayerRepositoryImpl` [impl · :core:data]

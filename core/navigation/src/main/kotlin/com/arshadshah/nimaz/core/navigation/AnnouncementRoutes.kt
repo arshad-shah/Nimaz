@@ -29,7 +29,8 @@ private fun staticAnnouncementRoute(key: String): Route? = when (key) {
     "qibla" -> Route.Qibla
     "prayer/times" -> Route.PrayerTimes
     "prayer/tracker" -> Route.PrayerTracker
-    "prayer/stats" -> Route.PrayerStats
+    // Both stats keys predate the central page and now open it on their area (#845).
+    "prayer/stats" -> Route.Statistics(area = "prayer")
     "prayer/qada" -> Route.QadaPrayers
     "fasting" -> Route.FastingHome
     "zakat" -> Route.ZakatCalculator
@@ -60,7 +61,7 @@ private fun staticAnnouncementRoute(key: String): Route? = when (key) {
     "settings/help" -> Route.SettingsHelp
     "bookmarks" -> Route.AllBookmarks
     "fasting/tracker" -> Route.FastingTracker
-    "fasting/stats" -> Route.FastingStats
+    "fasting/stats" -> Route.Statistics(area = "fasting")
     "prayer/monthly" -> Route.MonthlyPrayerTimes
     "zakat/history" -> Route.ZakatHistory
     "tasbih/presets" -> Route.TasbihPresets
