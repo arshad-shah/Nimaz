@@ -75,11 +75,10 @@ import com.arshadshah.nimaz.presentation.components.atoms.NimazChipVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIcon
 import com.arshadshah.nimaz.presentation.components.atoms.NimazIconVariant
 import com.arshadshah.nimaz.presentation.components.atoms.NimazPillActionButton
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedControl
-import com.arshadshah.nimaz.presentation.components.atoms.NimazSegmentedPurpose
+import com.arshadshah.nimaz.presentation.components.atoms.NimazOptionGroup
 import com.arshadshah.nimaz.presentation.components.atoms.NimazTone
 import com.arshadshah.nimaz.presentation.components.atoms.QuranOrnamentalDivider
-import com.arshadshah.nimaz.presentation.components.atoms.asSegments
+import com.arshadshah.nimaz.presentation.components.atoms.asOptions
 import com.arshadshah.nimaz.presentation.components.molecules.NimazBottomSheet
 import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceDefaults
 import com.arshadshah.nimaz.presentation.components.molecules.NimazChoiceTile
@@ -223,13 +222,12 @@ fun TafseerPageContent(
     val sources = TafseerSource.entries
 
     Column(modifier = modifier.fillMaxSize()) {
-        // ── Source switcher (top) — the house segmented control ──
+        // ── Source switcher (top) — which tafseer is a value you choose, not a tab ──
         if (sources.size > 1) {
-            NimazSegmentedControl(
-                options = sources.map { it.displayName }.asSegments(),
+            NimazOptionGroup(
+                options = sources.map { it.displayName }.asOptions(),
                 selectedIndex = sources.indexOf(selectedSource).coerceAtLeast(0),
                 onSelect = { onSourceSwitch(sources[it]) },
-                purpose = NimazSegmentedPurpose.VIEW,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp)

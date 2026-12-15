@@ -22,8 +22,11 @@ import org.robolectric.annotation.Config
 
 /**
  * P15 on the narrowest phone at the largest text the app supports. Four options in one row
- * left each about 75dp, and "Made up" was cut to "Made u…". On a narrow phone or with large
- * text the options go two by two, so every label is shown whole.
+ * left each about 75dp, and "Made up" was cut to "Made u…"; the hand-rolled chips here then went
+ * two by two. Since #830 the picker is `NimazOptionGroup`, the tracker's own, whose labels wrap to
+ * a second line and then shrink instead of being cut — so the four stay one row, each a full
+ * touch target that grows to fit its label. Truncation itself is checked by the renders that
+ * shipped with the change; this pins the layout that makes room for it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h1400dp", fontScale = 1.3f)
@@ -36,7 +39,7 @@ class HomePrayerCardLargeTextTest {
         ApplicationProvider.getApplicationContext<Application>().getString(id)
 
     @Test
-    fun `at large text the four statuses wrap into two rows`() {
+    fun `at large text the four statuses stay one row of full-size buttons`() {
         val now = Clock.System.now()
         val prayers = PrayerType.entries.mapIndexed { index, type ->
             PrayerTimeDisplay(
@@ -57,11 +60,12 @@ class HomePrayerCardLargeTextTest {
         }
         composeRule.onNodeWithText(PrayerType.DHUHR.displayName).performClick()
 
-        val onTime = composeRule.onNodeWithText(string(R.string.on_time)).getUnclippedBoundsInRoot()
-        val madeUp = composeRule.onNodeWithText(string(R.string.made_up)).getUnclippedBoundsInRoot()
-        // Two rows: the second pair sits wholly below the first.
-        assertThat(madeUp.top.value).isAtLeast(onTime.bottom.value)
-        // And a cell is wide enough for "Made up" at 1.3×: well over the ~75dp a row of four left.
-        assertThat((madeUp.right - madeUp.left).value).isAtLeast(120f)
+        val bounds = listOf(R.string.prayer_picker_on_time, R.string.late, R.string.missed, R.string.made_up)
+            .map { composeRule.onNodeWithText(string(it)).getUnclippedBoundsInRoot() }
+        // One row: every button starts on the same line, left to right.
+        bounds.forEach { assertThat(it.top.value).isWithin(0.5f).of(bounds.first().top.value) }
+        bounds.zipWithNext { a, b -> assertThat(b.left.value).isAtLeast(a.right.value) }
+        // And every one is a full touch target, taller still where its label wraps.
+        bounds.forEach { assertThat((it.bottom - it.top).value).isAtLeast(48f) }
     }
 }
