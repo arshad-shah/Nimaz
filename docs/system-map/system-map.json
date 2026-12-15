@@ -11352,7 +11352,6 @@
      }
     ],
     "screens": [
-     "PrayerStatsScreen",
      "PrayerTrackerScreen",
      "QadaPrayersScreen"
     ],
@@ -11719,7 +11718,7 @@
    "dir": "core/navigation",
    "kind": "core",
    "ktFiles": 9,
-   "lines": 1078,
+   "lines": 1071,
    "manifest": {
     "components": 0,
     "present": false
@@ -12020,8 +12019,8 @@
    },
    "dir": "feature/tracker",
    "kind": "feature",
-   "ktFiles": 35,
-   "lines": 10260,
+   "ktFiles": 33,
+   "lines": 9173,
    "manifest": {
     "components": 0,
     "present": false
@@ -12140,11 +12139,11 @@
     "file": "feature/tracker/src/main/kotlin/com/arshadshah/nimaz/presentation/screens/tracker/TrackerGraph.kt",
     "function": "trackerGraph",
     "module": ":feature:tracker",
-    "registrations": 14
+    "registrations": 12
    }
   ],
-  "registrations": 97,
-  "routes": 97,
+  "registrations": 95,
+  "routes": 95,
   "routesFile": "core/navigation/src/main/kotlin/com/arshadshah/nimaz/core/navigation/Routes.kt"
  },
  "schemaVersion": 1,

@@ -341,7 +341,6 @@
     <string name="prayer_day_upcoming">Yaklaşan gün</string>
     <string name="prayer_day_no_schedule">Namaz vakitleri kullanılamıyor</string>
     <string name="prayer_tracker_title">Namaz Takibi</string>
-    <string name="view_statistics">İstatistikleri Görüntüle</string>
     <string name="all_caught_up">Tamamı Kılındı!</string>
     <string name="all_caught_up_message">Kaza etmeniz gereken namaz yok. Böyle devam edin!</string>
     <string name="prayers_to_make_up">Kaza Namazları</string>
@@ -1023,9 +1022,6 @@
     <string name="prayer_maghrib">Akşam</string>
     <string name="prayer_isha">Yatsı</string>
     <string name="statistics">İstatistikler</string>
-    <string name="stats_period_week">Hafta</string>
-    <string name="stats_period_month">Ay</string>
-    <string name="stats_period_year">Yıl</string>
     <string name="prayer_completion">Namaz Tamamlama</string>
     <string name="prayer_breakdown">Namaz Dökümü</string>
     <string name="insights">İçgörüler</string>

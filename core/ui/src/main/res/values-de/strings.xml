@@ -339,7 +339,6 @@
     <string name="prayer_day_upcoming">Bevorstehender Tag</string>
     <string name="prayer_day_no_schedule">Gebetszeiten nicht verfügbar</string>
     <string name="prayer_tracker_title">Gebets-Tracker</string>
-    <string name="view_statistics">Statistiken anzeigen</string>
     <string name="all_caught_up">Alles erledigt!</string>
     <string name="all_caught_up_message">Sie haben keine versäumten Gebete nachzuholen. Weiter so!</string>
     <string name="prayers_to_make_up">Nachzuholende Gebete</string>
@@ -1017,9 +1016,6 @@
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
     <string name="statistics">Statistiken</string>
-    <string name="stats_period_week">Woche</string>
-    <string name="stats_period_month">Monat</string>
-    <string name="stats_period_year">Jahr</string>
     <string name="prayer_completion">Gebetsabschluss</string>
     <string name="prayer_breakdown">Gebetsaufschlüsselung</string>
     <string name="insights">Einblicke</string>

@@ -145,7 +145,6 @@ class PrayerTrackerScreenTest {
         composeRule.setThemedContent {
             PrayerTrackerScreen(
                 onNavigateBack = { navigations += "back" },
-                onNavigateToStats = { navigations += "stats" },
                 onNavigateToQada = { navigations += "qada" },
                 onNavigateToLocation = { navigations += "location" },
                 viewModel = viewModel,
@@ -708,15 +707,6 @@ class PrayerTrackerScreenTest {
         composeRule.onNodeWithText(string(R.string.qada_prayers)).performClick()
 
         assertThat(navigations).containsExactly("qada")
-    }
-
-    @Test
-    fun `the statistics action navigates`() {
-        setContent()
-
-        composeRule.onNodeWithContentDescription(string(R.string.view_statistics)).performClick()
-
-        assertThat(navigations).containsExactly("stats")
     }
 
     @Test

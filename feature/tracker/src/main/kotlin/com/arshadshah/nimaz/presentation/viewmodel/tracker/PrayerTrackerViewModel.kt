@@ -93,7 +93,7 @@ class PrayerTrackerViewModel @Inject constructor(
 
     // The same hazard twice more, both missed when the two above were fixed — because neither
     // takes a parameter, so the sweep that found those read them as one-shot observers.
-    // `loadStats` is re-entered from `init`, `SetStatsPeriod` and `LoadStats` (it takes its
+    // `loadStats` is re-entered from `init` and `LoadStats` (it takes its
     // period from `_statsState`), and `loadQadaPrayers` from `init` and `LoadQadaPrayers`.
     // Un-handled, `loadQadaPrayers` left a collector per call and `loadStats` a read in
     // flight per call, the slowest of which won.
@@ -126,11 +126,6 @@ class PrayerTrackerViewModel @Inject constructor(
             is PrayerTrackerEvent.MarkQadaCompleted -> {
                 telemetry.featureUsed(DOMAIN, "qada_completed")
                 markQadaCompleted(event.record)
-            }
-
-            is PrayerTrackerEvent.SetStatsPeriod -> {
-                telemetry.featureUsed(DOMAIN, "set_stats_period")
-                setStatsPeriod(event.period)
             }
 
             is PrayerTrackerEvent.LoadHistory -> {
@@ -255,11 +250,6 @@ class PrayerTrackerViewModel @Inject constructor(
             // the write re-emits to both. Re-calling the loaders here is what left three
             // live collectors on the missed-prayer list after two completions.
         }
-    }
-
-    private fun setStatsPeriod(period: StatsPeriod) {
-        _statsState.update { it.copy(period = period, isLoading = true) }
-        loadStats()
     }
 
     private fun loadStats() {

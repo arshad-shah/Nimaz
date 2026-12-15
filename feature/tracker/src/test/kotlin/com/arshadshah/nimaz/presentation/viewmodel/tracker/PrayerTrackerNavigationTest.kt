@@ -196,22 +196,4 @@ class PrayerTrackerNavigationTest {
         assertThat(vm.qadaState.value.missedPrayers).isEmpty()
         assertThat(vm.qadaState.value.isLoading).isFalse()
     }
-
-    @Test
-    fun `each stats period asks for its own window`() = runTest {
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        StatsPeriod.entries.forEach { period ->
-            vm.onEvent(PrayerTrackerEvent.SetStatsPeriod(period))
-            advanceUntilIdle()
-            assertThat(vm.statsState.value.period).isEqualTo(period)
-        }
-
-        // All four are distinct spans; a `when` missing an arm would silently reuse the previous
-        // period's numbers under the new chip's label.
-        vm.onEvent(PrayerTrackerEvent.LoadStats)
-        advanceUntilIdle()
-        assertThat(vm.statsState.value.period).isEqualTo(StatsPeriod.ALL_TIME)
-    }
 }

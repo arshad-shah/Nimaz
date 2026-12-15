@@ -1277,7 +1277,7 @@ changed beyond one stale doc comment (`trackerGraph` said it held 11 destination
 
 **Nine files were at 0%** — every screen the module owns and both of its drawn surfaces:
 `TasbihScreen` (463 lines), `FastTrackerScreen` (281), `MakeupFastsScreen` (247),
-`ChooseDhikrScreen` (218), `PrayerStatsScreen` (218), `PrayerTrackerDayCard` (202),
+`ChooseDhikrScreen` (218), `PrayerStatsScreen` (218, since deleted), `PrayerTrackerDayCard` (202),
 `TasbihHistoryScreen` (193), `FastingComingUp` (189), `RamadanCards` (161), `AddPresetScreen`
 (149), `TasbihBeads` (163 across four classes), `FastDaySheets` (104),
 `MakeupFastEditBottomSheet` (92), `TrackerGraph` (89) and `QadaPrayerContent` (79).
@@ -1311,17 +1311,7 @@ top bar whose day selects that day and whose header carries the complete-days co
 only with all five recorded — it said it under "1 of 5 recorded" (#767). `PrayerTrackerNavigationTest` (9) takes the day stepper: back one day at a
 time, forward only as far as today.
 
-`PrayerStatsScreenTest` (14) takes the donut's subtitle, its "of recorded" caption (a ratio over
-recorded prayers read "100% Completed" over one logged prayer, #768), the week of records a prayer
-needs before an insight calls it the best or the weakest (#769), and the subtitle — the **days counted** ("Nov 13 – Dec 12,
-2026" for the rolling month, from UTC-midnight bounds with an exclusive end), and "All time" rather
-than the ten-year floor ("December 2016") the old start-month label printed — and the three
-insights, which are derived in the screen and nowhere else: the weakest prayer is named only below 90%, a prayer with **no** record counts as
-100% rather than 0% (or it would be reported as the user's weakest every time), and a fresh
-install with everything at zero is offered no insight at all instead of opening on "Overall
-completion: 0%". `PrayerRadialChartTest` (4) draws the radar chart into a software canvas and
-asserts the polygon's *size follows the record* — three charts side by side in one composition,
-each measured by the pixels in which it differs from an empty one. `QadaPrayersScreenTest` (6)
+`PrayerStatsScreenTest`, `PrayerStatsChartTest` and `PrayerRadialChartTest` went with the screen and chart they tested, when prayer statistics moved to the central page in `:feature:stats` (see [the Statistics page](#the-statistics-page-featurestatssrctest-and-srctestdebug)). `QadaPrayersScreenTest` (6)
 pins that an empty list says prayers land there only when the user says so, and that an empty
 list which is still **loading** is not called caught up.
 
@@ -1432,7 +1422,7 @@ silently dropping an active filter); the `PENDING`/`NOT_PRAYED` arms of the day 
 mappings (3 — `PICKER_STATUSES` holds only the four assertions a user can make, and the `when`
 must still be exhaustive over six); and `PrayerStatsScreen`'s date-parse fallback (4 — neither
 `Long.MIN_VALUE` nor `Long.MAX_VALUE` actually throws on the way to a `LocalDate`, so no stored
-value a test can supply reaches the `catch`). `FastingComingUp`'s Hijri event arms (17) are the
+value a test can supply reaches the `catch`; the screen has since been deleted). `FastingComingUp`'s Hijri event arms (17) are the
 one date-dependent pocket: which of Ashura, Arafah, Shawwal and mid-Sha'ban fall ahead of "today"
 changes with the day the suite runs.
 **No `COVERAGE_EXCLUSIONS` entry was added or widened** — the list is shared with every locked

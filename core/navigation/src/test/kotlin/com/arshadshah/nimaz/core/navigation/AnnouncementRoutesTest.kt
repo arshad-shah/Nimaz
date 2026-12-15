@@ -98,7 +98,9 @@ class AnnouncementRoutesTest {
     fun `new static object keys resolve`() {
         assertThat(announcementRoute("bookmarks")).isEqualTo(Route.AllBookmarks)
         assertThat(announcementRoute("fasting/tracker")).isEqualTo(Route.FastingTracker)
-        assertThat(announcementRoute("fasting/stats")).isEqualTo(Route.FastingStats)
+        assertThat(announcementRoute("fasting/stats")).isEqualTo(Route.Statistics(area = "fasting"))
+        // The old per-tracker stats screens are gone; both keys open the central page on their area.
+        assertThat(announcementRoute("prayer/stats")).isEqualTo(Route.Statistics(area = "prayer"))
         assertThat(announcementRoute("prayer/monthly")).isEqualTo(Route.MonthlyPrayerTimes)
         assertThat(announcementRoute("zakat/history")).isEqualTo(Route.ZakatHistory)
         assertThat(announcementRoute("tasbih/presets")).isEqualTo(Route.TasbihPresets)
