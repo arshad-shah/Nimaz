@@ -96,7 +96,7 @@ class AdhanPlaybackServiceTest {
     private fun channelsAsOnADevice() {
         PrayerNotificationScheduler(
             context,
-            com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator(),
+            com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository(),
             mockk(relaxed = true),
         )
     }

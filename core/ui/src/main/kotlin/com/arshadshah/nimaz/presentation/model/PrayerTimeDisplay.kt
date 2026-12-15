@@ -1,6 +1,8 @@
 package com.arshadshah.nimaz.presentation.model
 
 import com.arshadshah.nimaz.core.common.currentPrayerIndexAt
+import com.arshadshah.nimaz.core.common.NextPrayerRules
+import com.arshadshah.nimaz.core.common.PrayerSlot
 import com.arshadshah.nimaz.core.common.nextPrayerIndexAt
 import com.arshadshah.nimaz.domain.model.PrayerStatus
 import com.arshadshah.nimaz.domain.model.PrayerType
@@ -59,7 +61,11 @@ fun List<PrayerTimeDisplay>.withClockState(now: Instant): List<PrayerTimeDisplay
     if (isEmpty()) return this
     val sorted = sortedBy { it.timeAt }
     val instants = sorted.map { it.timeAt }
-    val nextIndex = nextPrayerIndexAt(instants, now)
+    val nextIndex = nextPrayerIndexAt(
+        sorted.map { PrayerSlot(at = it.timeAt, type = it.type) },
+        now,
+        NextPrayerRules.Timetable,
+    )
     val currentIndex = currentPrayerIndexAt(instants, now)
     return sorted.mapIndexed { index, display ->
         display.copy(

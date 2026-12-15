@@ -3,10 +3,13 @@ package com.arshadshah.nimaz.domain.usecase.notification
 import com.arshadshah.nimaz.domain.model.AsrCalculation
 import com.arshadshah.nimaz.domain.model.CalculationMethod
 import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.UserPreferences
 import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
+import com.arshadshah.nimaz.domain.usecase.FakePrayerTimetableRepository
+import com.arshadshah.nimaz.domain.usecase.prayerCalculationSettings
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.coEvery
@@ -36,6 +39,12 @@ import org.junit.Test
  * The scheduler is mocked as the domain port [PrayerAlarmScheduler], not the Android
  * `PrayerNotificationScheduler` it used to name: the use case no longer knows the concrete
  * class exists, which is what lets the domain layer compile without Android on its classpath.
+ *
+ * The calculation settings come from [FakePrayerTimetableRepository], and the [SettingsRepository]
+ * mock deliberately holds **different** ones (Umm al-Qura, Hanafi, Dublin): the use case used to
+ * rebuild the settings from those raw preferences itself (#717), a second copy of
+ * `observeCalculationSettings` that Home and the widgets never saw. The test that tells the two
+ * sources apart is the one that proves the alarm path has only one.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RescheduleNotificationsUseCaseTest {
@@ -43,9 +52,20 @@ class RescheduleNotificationsUseCaseTest {
     private lateinit var settings: SettingsRepository
     private lateinit var scheduler: PrayerAlarmScheduler
 
+    /** What Home and the widgets compute from — the snapshot the alarms must use too. */
+    private val repositorySettings = prayerCalculationSettings(
+        latitude = 21.4225,
+        longitude = 39.8262,
+        name = "Makkah",
+        calculationMethod = CalculationMethod.NORTH_AMERICA,
+        asrCalculation = AsrCalculation.STANDARD,
+        highLatitudeRule = HighLatitudeRule.SEVENTH_OF_THE_NIGHT,
+        adjustments = mapOf(PrayerType.FAJR to -5, PrayerType.ISHA to 7),
+    )
+    private val prayers = FakePrayerTimetableRepository(repositorySettings)
+
     private val ishaEnabled = MutableStateFlow(true)
     private val notificationsEnabled = MutableStateFlow(true)
-    private val highLatitudeRule = MutableStateFlow("MIDDLE_OF_NIGHT")
 
     @Before
     fun setUp() {
@@ -60,8 +80,9 @@ class RescheduleNotificationsUseCaseTest {
         every { settings.asrNotificationEnabled } returns flowOf(true)
         every { settings.maghribNotificationEnabled } returns flowOf(true)
         every { settings.ishaNotificationEnabled } returns ishaEnabled
-        every { settings.highLatitudeRule } returns highLatitudeRule
-        every { settings.fajrAdjustment } returns flowOf(-5)
+        // Raw preferences that disagree with the repository's resolved snapshot on purpose.
+        every { settings.highLatitudeRule } returns flowOf("MIDDLE_OF_NIGHT")
+        every { settings.fajrAdjustment } returns flowOf(20)
         every { settings.sunriseAdjustment } returns flowOf(0)
         every { settings.dhuhrAdjustment } returns flowOf(0)
         every { settings.asrAdjustment } returns flowOf(0)
@@ -76,7 +97,7 @@ class RescheduleNotificationsUseCaseTest {
     }
 
     private fun useCase() =
-        RescheduleNotificationsUseCase(settings, scheduler, kotlinx.coroutines.Dispatchers.Unconfined)
+        RescheduleNotificationsUseCase(settings, prayers, scheduler, kotlinx.coroutines.Dispatchers.Unconfined)
 
     @Test
     fun `a prayer switched off is not re-armed`() = runTest {
@@ -113,35 +134,42 @@ class RescheduleNotificationsUseCaseTest {
         val enabled = slot<Boolean>()
         coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
-                any(), any(), capture(enabled), any(), any(), any(), any(), any(), any(),
-                any(), any(),
+                any(), capture(enabled), any(), any(), any(), any(),
             )
         }
         assertThat(enabled.captured).isFalse()
     }
 
     @Test
-    fun `the persisted high-latitude rule survives its older spelling`() = runTest {
-        // The old code remapped these by hand inside `catch (_: Exception) { null }`, so a
-        // value it did not cover silently dropped the correction — hours of error at 60°N.
-        useCase().invoke()
+    fun `the alarms get the repository's calculation settings, not a re-read of preferences`() =
+        runTest {
+            // #717. Before, the method, school, rule, adjustments and coordinates were rebuilt
+            // here from `userPreferences` and six adjustment flows; a parse or default that
+            // changed in `observeCalculationSettings` (where Home and the widgets read it) would
+            // not reach the adhan. Every field differs between the two sources in this test.
+            useCase().invoke()
 
-        assertThat(capturedRule()).isEqualTo(HighLatitudeRule.MIDDLE_OF_THE_NIGHT)
-    }
+            assertThat(capturedCalculationSettings()).isEqualTo(repositorySettings)
+        }
 
     @Test
-    fun `the newer spelling is accepted too`() = runTest {
-        highLatitudeRule.value = "SEVENTH_OF_THE_NIGHT"
+    fun `a settings change the repository reports reaches the next re-arm`() = runTest {
+        useCase().invoke()
+        val changed = repositorySettings.copy(
+            calculationMethod = CalculationMethod.EGYPTIAN,
+            adjustments = mapOf(PrayerType.MAGHRIB to 3),
+        )
+        prayers.setSettings(changed)
 
         useCase().invoke()
 
-        assertThat(capturedRule()).isEqualTo(HighLatitudeRule.SEVENTH_OF_THE_NIGHT)
+        assertThat(capturedCalculationSettings()).isEqualTo(changed)
     }
 
     @Test
     fun `every persisted value reaches the port, none dropped by the inversion`() = runTest {
-        // The scheduler moved behind a domain port with an eleven-argument method. Getting one
-        // argument wrong in that translation is invisible: nothing crashes, nothing logs, the
+        // The scheduler sits behind a domain port. Getting one argument wrong in that
+        // translation is invisible: nothing crashes, nothing logs, the
         // alarm simply fires at the wrong minute or not at all, and a user finds out by missing
         // a prayer. So every argument is pinned, not just the prayer set.
         every { settings.prayerReminderEnabled("fajr") } returns flowOf(true)
@@ -151,32 +179,23 @@ class RescheduleNotificationsUseCaseTest {
 
         useCase().invoke()
 
-        val latitude = slot<Double>()
-        val longitude = slot<Double>()
+        val calculation = slot<PrayerCalculationSettings>()
         val enabled = slot<Boolean>()
-        val prayers = slot<Set<PrayerType>>()
+        val enabledPrayers = slot<Set<PrayerType>>()
         val preReminders = slot<Map<PrayerType, Int>>()
-        val method = slot<CalculationMethod>()
-        val asr = slot<AsrCalculation>()
-        val adjustments = slot<Map<PrayerType, Int>>()
         val fridayOn = slot<Boolean>()
         val fridayMinutes = slot<Int>()
         coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
-                capture(latitude), capture(longitude), capture(enabled), capture(prayers),
-                capture(preReminders), capture(method), capture(asr), any(),
-                capture(adjustments), capture(fridayOn), capture(fridayMinutes),
+                capture(calculation), capture(enabled), capture(enabledPrayers),
+                capture(preReminders), capture(fridayOn), capture(fridayMinutes),
             )
         }
 
-        assertThat(latitude.captured).isEqualTo(53.35)
-        assertThat(longitude.captured).isEqualTo(-6.26)
+        assertThat(calculation.captured).isEqualTo(repositorySettings)
         assertThat(enabled.captured).isTrue()
-        assertThat(prayers.captured).contains(PrayerType.FAJR)
+        assertThat(enabledPrayers.captured).contains(PrayerType.FAJR)
         assertThat(preReminders.captured).containsExactly(PrayerType.FAJR, 15)
-        assertThat(method.captured).isEqualTo(CalculationMethod.UMM_AL_QURA)
-        assertThat(asr.captured).isEqualTo(AsrCalculation.HANAFI)
-        assertThat(adjustments.captured[PrayerType.FAJR]).isEqualTo(-5)
         assertThat(fridayOn.captured).isTrue()
         assertThat(fridayMinutes.captured).isEqualTo(45)
     }
@@ -189,12 +208,12 @@ class RescheduleNotificationsUseCaseTest {
         var thread: String? = null
         coEvery {
             scheduler.scheduleTodaysPrayerNotifications(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(),
             )
         } answers { thread = Thread.currentThread().name }
 
         try {
-            RescheduleNotificationsUseCase(settings, scheduler, dispatcher).invoke()
+            RescheduleNotificationsUseCase(settings, prayers, scheduler, dispatcher).invoke()
         } finally {
             executor.shutdown()
         }
@@ -206,19 +225,17 @@ class RescheduleNotificationsUseCaseTest {
         val captured = slot<Set<PrayerType>>()
         coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
-                any(), any(), any(), capture(captured), any(), any(), any(), any(), any(),
-                any(), any(),
+                any(), any(), capture(captured), any(), any(), any(),
             )
         }
         return captured.captured
     }
 
-    private fun capturedRule(): HighLatitudeRule? {
-        val captured = mutableListOf<HighLatitudeRule?>()
+    private fun capturedCalculationSettings(): PrayerCalculationSettings {
+        val captured = mutableListOf<PrayerCalculationSettings>()
         coVerify {
             scheduler.scheduleTodaysPrayerNotifications(
-                any(), any(), any(), any(), any(), any(), any(), captureNullable(captured), any(),
-                any(), any(),
+                capture(captured), any(), any(), any(), any(), any(),
             )
         }
         return captured.last()

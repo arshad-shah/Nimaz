@@ -12,19 +12,16 @@ import com.arshadshah.nimaz.R as AppR
 import com.arshadshah.nimaz.core.monitoring.AppAnalytics
 import com.arshadshah.nimaz.core.monitoring.PerfMonitor
 import com.arshadshah.nimaz.domain.calendar.HijriDateCalculator
-import com.arshadshah.nimaz.domain.model.AsrCalculation
-import com.arshadshah.nimaz.domain.model.CalculationMethod
-import com.arshadshah.nimaz.domain.model.HighLatitudeRule
+import com.arshadshah.nimaz.domain.model.PrayerCalculationSettings
 import com.arshadshah.nimaz.domain.model.PrayerType
 import com.arshadshah.nimaz.domain.model.WorshipReminderType
-import com.arshadshah.nimaz.domain.model.isLocationSet
-import com.arshadshah.nimaz.domain.prayer.PrayerTimeCalculator
 import com.arshadshah.nimaz.domain.repository.PrayerAlarmScheduler
 import com.arshadshah.nimaz.domain.repository.PrayerNotificationTester
+import com.arshadshah.nimaz.domain.repository.PrayerRepository
 import com.arshadshah.nimaz.domain.repository.SettingsRepository
-import com.arshadshah.nimaz.domain.worship.DayWorshipTimes
 import com.arshadshah.nimaz.domain.worship.HijriDayInfo
 import com.arshadshah.nimaz.domain.worship.WorshipReminderCalculator
+import com.arshadshah.nimaz.domain.worship.dayWorshipTimesSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.DayOfWeek
@@ -39,11 +36,18 @@ import kotlinx.coroutines.flow.first
 /**
  * Scheduler for prayer time notifications.
  * Handles scheduling, rescheduling, and cancellation of prayer notification alarms.
+ *
+ * **Every time it arms is computed through [PrayerRepository]** — `getDaySchedule` for the prayers,
+ * the daily summary and the Friday reminder, `getSunnahNightTimes` (via
+ * [dayWorshipTimesSource]) for the worship reminders — under the one [PrayerCalculationSettings]
+ * snapshot it is handed. That is the entry point Home and the widgets compute through. It used to
+ * call `PrayerTimeCalculator` directly in three places from loose scalars, and asked for the night
+ * window without the adjustments, so an adjusted reader's Tahajjud alarm and Home disagreed (#717).
  */
 @Singleton
 class PrayerNotificationScheduler internal constructor(
     private val context: Context,
-    private val prayerTimeCalculator: PrayerTimeCalculator,
+    private val prayerRepository: PrayerRepository,
     private val settingsRepository: SettingsRepository,
     /**
      * Where "now" comes from. Every alarm here is "the next one after now", so a test that
@@ -61,9 +65,9 @@ class PrayerNotificationScheduler internal constructor(
     @Inject
     constructor(
         @ApplicationContext context: Context,
-        prayerTimeCalculator: PrayerTimeCalculator,
+        prayerRepository: PrayerRepository,
         settingsRepository: SettingsRepository,
-    ) : this(context, prayerTimeCalculator, settingsRepository, { Clock.systemDefaultZone() })
+    ) : this(context, prayerRepository, settingsRepository, { Clock.systemDefaultZone() })
 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val notificationManager =
@@ -286,20 +290,17 @@ class PrayerNotificationScheduler internal constructor(
      * Schedule notifications for today's prayers.
      * This should be called after boot, when settings change, or at midnight.
      *
+     * @param calculationSettings The reader's resolved settings, from
+     *   `PrayerRepository.observeCalculationSettings()`. A fallback location means none was set.
      * @param enabledPrayers If provided, only schedule for these prayer types. If null, schedule all non-sunrise prayers.
      * @param preReminders Lead time in minutes per prayer. A prayer absent from the map gets
      *   no pre-reminder — that is how "off" is expressed, rather than a zero lead time.
      */
     override suspend fun scheduleTodaysPrayerNotifications(
-        latitude: Double,
-        longitude: Double,
+        calculationSettings: PrayerCalculationSettings,
         notificationsEnabled: Boolean,
         enabledPrayers: Set<PrayerType>?,
         preReminders: Map<PrayerType, Int>,
-        calculationMethod: CalculationMethod,
-        asrCalculation: AsrCalculation,
-        highLatitudeRule: HighLatitudeRule?,
-        adjustments: Map<PrayerType, Int>,
         fridayReminderEnabled: Boolean,
         fridayReminderMinutes: Int
     ) {
@@ -310,7 +311,9 @@ class PrayerNotificationScheduler internal constructor(
             return
         }
 
-        if (!isLocationSet(latitude, longitude)) {
+        // The repository resolves an unset location to a fallback city so a screen always has
+        // something to show. An alarm for a city the reader is not in is worse than none.
+        if (calculationSettings.location.isFallback) {
             AppAnalytics.logNotificationsCancelled(reason = "no_location")
             armRemindersWithoutPrayers()
             return // No location set
@@ -329,15 +332,7 @@ class PrayerNotificationScheduler internal constructor(
         val perfTrace = PerfMonitor.newTrace(PerfMonitor.Traces.NOTIFICATION_SCHEDULE)
 
         val today = LocalDate.now(clock())
-        fun timesFor(date: LocalDate) = prayerTimeCalculator.getPrayerTimes(
-            latitude = latitude,
-            longitude = longitude,
-            date = date,
-            calculationMethod = calculationMethod,
-            asrCalculation = asrCalculation,
-            highLatitudeRule = highLatitudeRule,
-            adjustments = adjustments
-        )
+        fun timesFor(date: LocalDate) = prayerRepository.getDaySchedule(date, calculationSettings)
         val prayerTimes = timesFor(today)
         val now = LocalDateTime.now(clock())
         // Yesterday's prayers that are still ahead. Under the middle-of-the-night and
@@ -390,14 +385,9 @@ class PrayerNotificationScheduler internal constructor(
 
         // Schedule (or cancel) the weekly Friday (Jummah) reminder
         scheduleFridayReminder(
-            latitude = latitude,
-            longitude = longitude,
             enabled = fridayReminderEnabled,
             minutesBefore = fridayReminderMinutes,
-            calculationMethod = calculationMethod,
-            asrCalculation = asrCalculation,
-            highLatitudeRule = highLatitudeRule,
-            adjustments = adjustments
+            calculationSettings = calculationSettings,
         )
 
         // Schedule (or cancel) the daily khatam reading reminder. Must live here so the
@@ -406,14 +396,7 @@ class PrayerNotificationScheduler internal constructor(
 
         // Schedule (or cancel) the extended worship reminders. Same rationale — armed here so
         // the midnight chain + boot path re-arm each one-shot daily. See spec §2 (epic #300).
-        scheduleWorshipReminders(
-            latitude = latitude,
-            longitude = longitude,
-            calculationMethod = calculationMethod,
-            asrCalculation = asrCalculation,
-            highLatitudeRule = highLatitudeRule,
-            adjustments = adjustments
-        )
+        scheduleWorshipReminders(calculationSettings)
 
         PerfMonitor.stop(
             perfTrace,
@@ -468,18 +451,13 @@ class PrayerNotificationScheduler internal constructor(
      * next Friday. Cancels when [enabled] is false.
      */
     private fun scheduleFridayReminder(
-        latitude: Double,
-        longitude: Double,
         enabled: Boolean,
         minutesBefore: Int,
-        calculationMethod: CalculationMethod,
-        asrCalculation: AsrCalculation,
-        highLatitudeRule: HighLatitudeRule?,
-        adjustments: Map<PrayerType, Int>
+        calculationSettings: PrayerCalculationSettings,
     ) {
         cancelFridayReminder()
         if (!enabled) return
-        if (!isLocationSet(latitude, longitude)) return
+        if (calculationSettings.location.isFallback) return
 
         val now = LocalDateTime.now(clock())
         val today = LocalDate.now(clock())
@@ -487,15 +465,7 @@ class PrayerNotificationScheduler internal constructor(
         // Find the reminder time for the upcoming Friday; if this week's has already
         // passed, roll to next Friday.
         fun reminderFor(friday: LocalDate): LocalDateTime? {
-            val times = prayerTimeCalculator.getPrayerTimes(
-                latitude = latitude,
-                longitude = longitude,
-                date = friday,
-                calculationMethod = calculationMethod,
-                asrCalculation = asrCalculation,
-                highLatitudeRule = highLatitudeRule,
-                adjustments = adjustments
-            )
+            val times = prayerRepository.getDaySchedule(friday, calculationSettings)
             val dhuhr = times.firstOrNull { it.type == PrayerType.DHUHR } ?: return null
             return dhuhr.time.toLocalDateTime().minusMinutes(minutesBefore.toLong())
         }
@@ -603,16 +573,9 @@ class PrayerNotificationScheduler internal constructor(
      * are read here (blocking, off-main-thread) so callers of [scheduleTodaysPrayerNotifications]
      * don't need to know about worship reminders — mirrors [scheduleKhatamReminder].
      */
-    private suspend fun scheduleWorshipReminders(
-        latitude: Double,
-        longitude: Double,
-        calculationMethod: CalculationMethod,
-        asrCalculation: AsrCalculation,
-        highLatitudeRule: HighLatitudeRule?,
-        adjustments: Map<PrayerType, Int>
-    ) {
+    private suspend fun scheduleWorshipReminders(calculationSettings: PrayerCalculationSettings) {
         WorshipReminderType.entries.forEach { cancelWorshipReminder(it) }
-        if (!isLocationSet(latitude, longitude)) return
+        if (calculationSettings.location.isFallback) return
 
         // Every worship pref + the Hijri offset, read suspending (was `runBlocking`).
         val hijriOffset = settingsRepository.hijriDayOffset.first()
@@ -627,31 +590,9 @@ class PrayerNotificationScheduler internal constructor(
         ).first() == WorshipReminderCalculator.WITR_MODE_BEFORE_FAJR
         if (enabledMap.values.none { it }) return
 
-        val zone = ZoneId.systemDefault()
-        fun instantToLocal(instant: kotlin.time.Instant): LocalDateTime =
-            java.time.Instant.ofEpochMilli(instant.toEpochMilliseconds()).atZone(zone).toLocalDateTime()
-
-        val timesFor: (LocalDate) -> DayWorshipTimes? = { date ->
-            val byType = prayerTimeCalculator.getPrayerTimes(
-                latitude, longitude, date, calculationMethod, asrCalculation, highLatitudeRule, adjustments
-            ).associate { it.type to instantToLocal(it.time) }
-            val sunnah = prayerTimeCalculator.getSunnahTimes(
-                latitude, longitude, date, calculationMethod, asrCalculation, highLatitudeRule
-            )
-            val fajr = byType[PrayerType.FAJR]
-            val sunrise = byType[PrayerType.SUNRISE]
-            val dhuhr = byType[PrayerType.DHUHR]
-            val asr = byType[PrayerType.ASR]
-            val maghrib = byType[PrayerType.MAGHRIB]
-            val isha = byType[PrayerType.ISHA]
-            if (fajr != null && sunrise != null && dhuhr != null && asr != null && maghrib != null && isha != null) {
-                DayWorshipTimes(
-                    fajr = fajr, sunrise = sunrise, dhuhr = dhuhr, asr = asr, maghrib = maghrib,
-                    isha = isha, lastThirdOfNight = instantToLocal(sunnah.lastThirdOfTheNight)
-                )
-            } else null
-        }
-
+        // The same day-times builder `NextWorshipResolver` uses for the Home card, through the
+        // repository: the night window now carries the Maghrib/Fajr adjustments Home shows.
+        val timesFor = dayWorshipTimesSource(prayerRepository, calculationSettings, ZoneId.systemDefault())
         val hijriFor: (LocalDate) -> HijriDayInfo = { date ->
             val h = HijriDateCalculator.toHijri(date.plusDays(hijriOffset.toLong()))
             HijriDayInfo(month = h.month, day = h.day)

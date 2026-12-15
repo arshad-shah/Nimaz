@@ -142,6 +142,24 @@ class PrayerRepositoryImplSettingsTest {
         assertThat(resolved.highLatitudeRule).isEqualTo(HighLatitudeRule.TWILIGHT_ANGLE)
     }
 
+    /**
+     * Moved here from `RescheduleNotificationsUseCaseTest` when the alarm path stopped parsing
+     * the rule itself (#717). The alarm scheduler used a hand-rolled remap inside
+     * `catch (_: Exception) { null }`, so a spelling it did not cover silently dropped the
+     * correction — hours of error at 60°N. Both spellings resolve here, the one parse every
+     * consumer now shares.
+     */
+    @Test
+    fun `the high-latitude rule survives both of its persisted spellings`() = runTest {
+        stubSettings(highLat = "MIDDLE_OF_NIGHT")
+        assertThat(repository.observeCalculationSettings().first().highLatitudeRule)
+            .isEqualTo(HighLatitudeRule.MIDDLE_OF_THE_NIGHT)
+
+        stubSettings(highLat = "SEVENTH_OF_THE_NIGHT")
+        assertThat(repository.observeCalculationSettings().first().highLatitudeRule)
+            .isEqualTo(HighLatitudeRule.SEVENTH_OF_THE_NIGHT)
+    }
+
     @Test
     fun `MAKKAH is Umm al-Qura, not the Muslim World League default`() = runTest {
         stubSettings(method = "MAKKAH")

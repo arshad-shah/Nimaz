@@ -122,6 +122,7 @@ class PrayerRepositoryImpl @Inject constructor(
             calculationMethod = settings.calculationMethod,
             asrCalculation = settings.asrCalculation,
             highLatitudeRule = settings.highLatitudeRule,
+            adjustments = settings.adjustments,
         )
         return SunnahNightTimes(
             middleOfTheNight = sunnah.middleOfTheNight,

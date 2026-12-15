@@ -109,6 +109,80 @@ class PrayerTimeCalculatorSunnahTest {
         }
     }
 
+    // ---- The night window follows the adjusted times (#717) ----
+
+    @Test
+    fun `with no adjustment the night window is exactly adhan2's own`() {
+        // The window is computed here now, from the adjusted Maghrib and Fajr, rather than by
+        // adhan2's SunnahTimes. With nothing adjusted the two must agree to the second, across
+        // latitudes, seasons and every high-latitude rule — otherwise the rewrite moved every
+        // Tahajjud reminder for everyone, not just for readers with an adjustment.
+        val places = listOf(makkahLat to makkahLng, dublinLat to dublinLng, 59.9139 to 10.7522)
+        val dates = listOf(summer, LocalDate.of(2025, 12, 21), LocalDate.of(2026, 3, 29))
+        val rules = listOf<HighLatitudeRule?>(null) + HighLatitudeRule.entries
+        for ((lat, lng) in places) for (date in dates) for (rule in rules) {
+            val ours = calculator.getSunnahTimes(lat, lng, date, highLatitudeRule = rule)
+            val parameters = com.batoulapps.adhan2.CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
+                .copy(madhab = com.batoulapps.adhan2.Madhab.SHAFI)
+                .let { p -> rule?.let { p.copy(highLatitudeRule = it.toAdhan()) } ?: p }
+            val library = com.batoulapps.adhan2.SunnahTimes(
+                com.batoulapps.adhan2.PrayerTimes(
+                    com.batoulapps.adhan2.Coordinates(lat, lng),
+                    com.batoulapps.adhan2.data.DateComponents(
+                        date.year, date.monthValue, date.dayOfMonth,
+                    ),
+                    parameters,
+                ),
+            )
+            assertThat(ours.middleOfTheNight).isEqualTo(library.middleOfTheNight)
+            assertThat(ours.lastThirdOfTheNight).isEqualTo(library.lastThirdOfTheNight)
+        }
+    }
+
+    @Test
+    fun `a Maghrib adjustment moves the night window by its share of the night`() {
+        val plain = calculator.getSunnahTimes(makkahLat, makkahLng, summer)
+        val later = calculator.getSunnahTimes(
+            makkahLat, makkahLng, summer, adjustments = mapOf(PrayerType.MAGHRIB to 30),
+        )
+
+        // The night is thirty minutes shorter and starts thirty later: the middle moves by 15,
+        // the start of the last third by 10 — each to within adhan2's rounding to the minute.
+        val middleShift = later.middleOfTheNight - plain.middleOfTheNight
+        val thirdShift = later.lastThirdOfTheNight - plain.lastThirdOfTheNight
+        assertWithin(middleShift.inWholeMinutes, 14L, 16L)
+        assertWithin(thirdShift.inWholeMinutes, 9L, 11L)
+    }
+
+    @Test
+    fun `a Fajr adjustment applies to the next morning's Fajr`() {
+        val plain = calculator.getSunnahTimes(makkahLat, makkahLng, summer)
+        val earlier = calculator.getSunnahTimes(
+            makkahLat, makkahLng, summer, adjustments = mapOf(PrayerType.FAJR to -30),
+        )
+
+        assertWithin((plain.lastThirdOfTheNight - earlier.lastThirdOfTheNight).inWholeMinutes, 19L, 21L)
+    }
+
+    @Test
+    fun `adjustments to the other prayers leave the night alone`() {
+        val plain = calculator.getSunnahTimes(makkahLat, makkahLng, summer)
+        val others = calculator.getSunnahTimes(
+            makkahLat, makkahLng, summer,
+            adjustments = mapOf(
+                PrayerType.SUNRISE to 5, PrayerType.DHUHR to 5,
+                PrayerType.ASR to 5, PrayerType.ISHA to 5,
+            ),
+        )
+
+        assertThat(others).isEqualTo(plain)
+    }
+
+    private fun assertWithin(actual: Long, low: Long, high: Long) {
+        assertThat(actual).isAtLeast(low)
+        assertThat(actual).isAtMost(high)
+    }
+
     // ---- Every parameter reaches the times ----
 
     @Test
