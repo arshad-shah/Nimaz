@@ -185,6 +185,10 @@ def lam_of_name_rule(text, i):
     return None
 
 
+# Quranic annotations, including the low meem in 106:4, are not consonants.
+_LIN_MARKS = SHORT_VOWELS | {SHADDA, SUPERSCRIPT_ALEF} | set(map(chr, range(0x06D6, 0x06EE)))
+
+
 def is_madd_lin(text, i):
     """
     True if the layn letter (و/ي sakin after fatha) at ``i`` is a Madd Lin — i.e.
@@ -201,13 +205,13 @@ def is_madd_lin(text, i):
         return False
     # a following base consonant that ends the word (next is space / end)
     nxt = i + 1
-    while nxt < len(text) and text[nxt] in SHORT_VOWELS | {SHADDA, SUPERSCRIPT_ALEF}:
+    while nxt < len(text) and text[nxt] in _LIN_MARKS:
         nxt += 1
     if nxt >= len(text):
         return True
     # one consonant then a word boundary
     after = nxt + 1
-    while after < len(text) and text[after] in SHORT_VOWELS | {SHADDA, SUPERSCRIPT_ALEF}:
+    while after < len(text) and text[after] in _LIN_MARKS:
         after += 1
     return after >= len(text) or text[after] == ' '
 

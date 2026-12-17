@@ -109,6 +109,10 @@ class TestMaddLin(unittest.TestCase):
         self.assertTrue(self._lin("خَوْف"))
         self.assertTrue(self._lin("رَيْب"))
 
+    def test_low_meem_at_stop(self):
+        self.assertTrue(self._lin("خَوْفٍۭ"))
+        self.assertFalse(self._lin("خَوْفٍۭه"))
+
     def test_kasra_ya_is_not_lin(self):
         # يٓ / regular madd, not a layn letter
         t = normalise_uthmani("ٱلرَّحِيم")
