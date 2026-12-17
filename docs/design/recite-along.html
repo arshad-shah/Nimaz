@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8"><title>Nimaz · Recite along | Design study</title>
+<style>
+@font-face{font-family:Outfit;src:url(../../core/ui/src/main/res/font/outfit_variable.ttf)}
+@font-face{font-family:Arabic;src:url(../../core/ui/src/main/res/font/amiri_regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#dfe9e7;display:flex;gap:20px;flex-wrap:wrap;font:16px Outfit;color:#172e2e}
+section{width:360px;position:relative;height:660px;border-radius:26px;overflow:hidden;background:var(--paper);--paper:#fff;--ink:#172e2e;--accent:#00786f;--wash:#edf7f5;--active:#9de4d9;color:var(--ink)}
+.dark{--paper:#132424;--ink:#eff9f7;--accent:#80ded1;--wash:#203938;--active:#246c63}
+header,footer,aside{display:flex;align-items:center;gap:14px;padding:16px}
+footer, .controls, b{font-family:Outfit,"DejaVu Sans",sans-serif;font-variant-emoji:text}strong{flex:1;font-weight:600}
+small{display:block;font:13px Outfit;opacity:.76}
+i{font:23px Arial;font-style:normal}
+article{padding:18px;border-bottom:1px solid #80808030}
+header span{background:var(--wash);padding:8px 14px;border-radius:20px}
+em{color:var(--accent);font-style:normal;font-size:23px}
+.settings{display:flex;justify-content:space-between;margin:10px 0;font-size:14px}
+.settings span{color:var(--accent)}
+p{font:30px/1.95 Arabic;direction:rtl;margin:6px 0}
+.active{background:var(--wash)}
+mark{background:var(--active);color:inherit;border-radius:7px}
+u{text-decoration:underline 2px #df992d;text-underline-offset:16px}
+footer,aside,main{background:var(--paper);position:absolute;box-shadow:0 3px 20px #001c2130}
+footer{bottom:14px;left:12px;right:12px;border-radius:22px;padding:10px 16px 10px 10px}
+b,button{background:var(--accent);color:var(--paper);border-radius:30px;padding:13px;text-align:center;border:none;font:600 16px Outfit}
+b{width:46px}
+aside{left:28px;top:var(--top);border-radius:18px;display:block;width:272px;font-size:15px;line-height:2;color:var(--accent)}
+aside:before{content:'';position:absolute;top:-8px;left:var(--pointer);width:18px;height:18px;background:var(--paper);transform:rotate(45deg)}
+aside p{font-size:25px;float:right;margin:0;color:var(--ink)}
+main{bottom:0;width:100%;padding:0 22px 24px;border-radius:26px 26px 0 0;line-height:1.45}
+main:before{content:'';display:block;width:38px;height:4px;background:#899c9c;border-radius:5px;margin:12px auto 22px}
+h2{margin:0 0 10px}button{width:100%;margin-top:16px}
+main small{margin-top:14px}
+.dim{position:absolute;inset:0;background:#061b214a}
+
+nav{position:absolute;right:12px;top:54px;padding:8px 18px;background:var(--paper);box-shadow:0 4px 20px #001c2130;border-radius:16px;line-height:46px}
+nav strong{display:block;color:var(--accent)}
+.controls{display:flex;align-items:center;justify-content:space-around;margin:16px auto}
+.pulse{box-shadow:0 0 0 5px #00978932}
+.paused mark{background:color-mix(in srgb,var(--active) 50%,transparent)}
+</style>
+<script type="module">
+for(const state of ['setup','following','hint','summary']){
+ const listening=['following','hint'].includes(state)
+ document.body.insertAdjacentHTML('beforeend',`<section class="${state==='hint'?'dark':''}">
+ <header><i>←</i><strong><span>Al-Fatihah ⌄</span></strong><i>☷　⋮</i></header>
+ <article><p>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ <em>﴿١﴾</em></p>In the name of Allah, the Most Compassionate, the Most Merciful.</article>
+ <article class="${listening?'active':''}"><p>ٱلْحَمْدُ لِلَّهِ ${listening?'<u>رَبِّ</u> <mark>ٱلْعَٰلَمِينَ</mark>':'رَبِّ ٱلْعَٰلَمِينَ'} <em>﴿٢﴾</em></p>All praise is for Allah, Lord of all worlds,</article>
+ <article><p>ٱلرَّحْمَٰنِ ٱلرَّحِيمِ <em>﴿٣﴾</em></p>the Most Compassionate, the Most Merciful,</article>
+ ${listening?'<footer><b>■</b><strong>Al-Fatihah<small>Listening · 1:2</small></strong></footer>':'<div class="dim"></div>'}
+ ${state==='setup'?'<main><h2>Recite along</h2>Follow each word as you recite and get gentle hints. Your audio stays on this phone.<small>Use Wi-Fi for the one-time download.</small><button>Download · 25 MB</button></main>':''}
+ ${state==='hint'?'<aside><p>رَبِّ</p><small>Correct word</small>▶　Play word<br>▶　Play verse<br>↻　Start from this verse</aside>':''}
+ ${state==='summary'?'<main><h2>Recitation summary</h2>2 verses recited　·　1 hint<p>رَبِّ</p><small>Al-Fatihah · 1:2</small><button>Practise these verses again</button></main>':''}
+ </section>`)
+}
+
+const reader=document.querySelectorAll('section')[1]
+for(const state of ['Menu','Controls','Finding your place…','Paused · 1:2','Finding your place again…','Listening · 1:2']){
+ const page=reader.cloneNode(true)
+ const bar=page.querySelector('footer')
+ const entry=['Menu','Controls'].includes(state)
+ if(entry || state.startsWith('Finding')){
+   page.querySelector('.active').classList.remove('active')
+   page.querySelectorAll('mark,u').forEach(el=>el.replaceWith(el.textContent))
+ }
+ if(entry){
+   bar.innerHTML='<b>►</b><strong>Al-Fatihah<small>Ayah 1 of 7</small></strong>◀　▶　⌃'
+   if(state==='Menu'){ bar.remove(); page.insertAdjacentHTML('beforeend','<nav>Subjects in this surah<strong>Recite along</strong>Settings</nav>') }
+   else bar.outerHTML=`<main><strong>Al-Fatihah</strong><small>Ayah 1 of 7 · Juz 1 · Page 1</small><div class="controls">|◄<b>►</b>►|</div><div class="settings">Reciter <span>Alafasy ›</span></div>
+ <button>Recite along</button>
+ <div class="settings">Repeat <span>Off　 Ayah　 Range　 Surah</span></div>
+ <div class="settings">Speed <span>1×</span></div>
+ <div class="settings">Follow along <span>On</span></div>
+ <div class="settings">Stop <span>Done</span></div></main>`
+ }else{
+   bar.querySelector('small').textContent=state
+   if(state.startsWith('Finding')) bar.querySelector('b').className='pulse'
+   if(state.startsWith('Paused')) page.classList.add('paused')
+ }
+ document.body.append(page)
+}
+document.body.offsetHeight
+await document.fonts.ready
+const popup=document.querySelector('aside')
+const word=popup.parentElement.querySelector('u')
+popup.style.setProperty('--top',word.offsetTop+word.offsetHeight+12+'px')
+popup.style.setProperty('--pointer',word.offsetLeft+word.offsetWidth/2-36+'px')
+</script>
