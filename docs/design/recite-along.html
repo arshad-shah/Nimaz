@@ -7,7 +7,7 @@ body{margin:0;padding:24px;background:#dfe9e7;display:flex;gap:20px;flex-wrap:wr
 section{width:360px;position:relative;height:660px;border-radius:26px;overflow:hidden;background:var(--paper);--paper:#fff;--ink:#172e2e;--accent:#00786f;--wash:#edf7f5;--active:#9de4d9;color:var(--ink)}
 .dark{--paper:#132424;--ink:#eff9f7;--accent:#80ded1;--wash:#203938;--active:#246c63}
 header,footer,aside{display:flex;align-items:center;gap:14px;padding:16px}
-strong{flex:1;font-weight:600}
+footer, .controls, b{font-family:Outfit,"DejaVu Sans",sans-serif;font-variant-emoji:text}strong{flex:1;font-weight:600}
 small{display:block;font:13px Outfit;opacity:.76}
 i{font:23px Arial;font-style:normal}
 article{padding:18px;border-bottom:1px solid #80808030}
@@ -60,9 +60,9 @@ for(const state of ['Menu','Controls','Finding your place…','Paused · 1:2','F
    page.querySelectorAll('mark,u').forEach(el=>el.replaceWith(el.textContent))
  }
  if(entry){
-   bar.innerHTML='<b>▶︎</b><strong>Al-Fatihah<small>Ayah 1 of 7</small></strong>◀　▶　⌃'
+   bar.innerHTML='<b>►</b><strong>Al-Fatihah<small>Ayah 1 of 7</small></strong>◀　▶　⌃'
    if(state==='Menu') page.insertAdjacentHTML('beforeend','<nav>Reading mode<strong>Recite along</strong>Settings</nav>')
-   else bar.outerHTML='<main><strong>Al-Fatihah</strong><small>Ayah 1 of 7 · Juz 1 · Page 1</small><div class="controls">|◀︎<b>▶︎</b>▶︎|</div><button>Recite along</button></main>'
+   else bar.outerHTML='<main><strong>Al-Fatihah</strong><small>Ayah 1 of 7 · Juz 1 · Page 1</small><div class="controls">|◄<b>►</b>►|</div><button>Recite along</button></main>'
  }else{
    bar.querySelector('small').textContent=state
    if(state.startsWith('Finding')) bar.querySelector('b').className='pulse'
