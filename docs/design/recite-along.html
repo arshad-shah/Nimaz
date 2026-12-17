@@ -28,6 +28,12 @@ main:before{content:'';display:block;width:38px;height:4px;background:#899c9c;bo
 h2{margin:0 0 10px}button{width:100%;margin-top:16px}
 main small{margin-top:14px}
 .dim{position:absolute;inset:0;background:#061b214a}
+
+nav{position:absolute;right:12px;top:54px;padding:8px 18px;background:var(--paper);box-shadow:0 4px 20px #001c2130;border-radius:16px;line-height:46px}
+nav strong{display:block;color:var(--accent)}
+.controls{display:flex;align-items:center;justify-content:space-around;margin:16px auto}
+.pulse{box-shadow:0 0 0 5px #00978932}
+.paused mark{background:color-mix(in srgb,var(--active) 50%,transparent)}
 </style>
 <script type="module">
 for(const state of ['setup','following','hint','summary']){
@@ -42,5 +48,26 @@ for(const state of ['setup','following','hint','summary']){
  ${state==='hint'?'<aside><p>رَبِّ</p><small>Correct word</small>▶　Play word<br>▶　Play verse<br>↻　Start from this verse</aside>':''}
  ${state==='summary'?'<main><h2>Recitation summary</h2>2 verses recited　·　1 hint<p>رَبِّ</p><small>Al-Fatihah · 1:2</small><button>Practise these verses again</button></main>':''}
  </section>`)
+}
+
+const reader=document.querySelectorAll('section')[1]
+for(const state of ['Menu','Controls','Finding your place…','Paused · 1:2','Finding your place again…','Listening · 1:2']){
+ const page=reader.cloneNode(true)
+ const bar=page.querySelector('footer')
+ const entry=['Menu','Controls'].includes(state)
+ if(entry || state.startsWith('Finding')){
+   page.querySelector('.active').classList.remove('active')
+   page.querySelectorAll('mark,u').forEach(el=>el.replaceWith(el.textContent))
+ }
+ if(entry){
+   bar.innerHTML='<b>▶︎</b><strong>Al-Fatihah<small>Ayah 1 of 7</small></strong>◀　▶　⌃'
+   if(state==='Menu') page.insertAdjacentHTML('beforeend','<nav>Reading mode<strong>Recite along</strong>Settings</nav>')
+   else bar.outerHTML='<main><strong>Al-Fatihah</strong><small>Ayah 1 of 7 · Juz 1 · Page 1</small><div class="controls">|◀︎<b>▶︎</b>▶︎|</div><button>Recite along</button></main>'
+ }else{
+   bar.querySelector('small').textContent=state
+   if(state.startsWith('Finding')) bar.querySelector('b').className='pulse'
+   if(state.startsWith('Paused')) page.classList.add('paused')
+ }
+ document.body.append(page)
 }
 </script>
