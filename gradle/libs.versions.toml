@@ -20,7 +20,7 @@ robolectric = "4.18.1"
 # A real org.json on the unit-test classpath. The stubbed android.jar ships one whose every
 # method returns a default, so a test that parses JSON silently sees empty results instead of
 # failing — see the comment at its use site in core/data/build.gradle.kts.
-json = "20260814"
+json = "20261213"
 lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
 composeBom = "2026.12.00"
