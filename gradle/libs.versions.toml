@@ -4,7 +4,7 @@ agp = "9.5.3"
 # metadata up to 2.4.0 only, so :app:hiltJavaCompileDebug fails with "Provided Metadata instance
 # has version 2.5.0, while maximum supported version is 2.4.0". Raise it with a Hilt release that
 # supports the new metadata, and keep the classpath pin in the root build.gradle.kts in step.
-kotlin = "2.3.21"
+kotlin = "2.5.0"
 ksp = "2.3.15"
 coreKtx = "1.19.1"
 junit = "4.13.2"
@@ -31,7 +31,7 @@ hilt = "2.61"
 # AdaptiveSettingsScreenTest and the content suites at once. `hilt` itself is fine (2.61 too);
 # bisecting the two showed the navigation artifact is the one that breaks. Raise it again with a
 # test-harness change, not on its own. Re-checked in #837: still breaks AdaptiveMoreScreenTest.
-hiltNavigationCompose = "1.3.0"
+hiltNavigationCompose = "1.4.0"
 room = "2.8.5"
 navigationCompose = "2.10.2"
 datastore = "1.3.0"
