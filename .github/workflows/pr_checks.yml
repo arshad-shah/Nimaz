@@ -111,10 +111,10 @@ jobs:
           # absent and fails with a message naming how to supply one.
           echo "NIMAZ_DATA_TOKEN=$TOKEN" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -125,7 +125,7 @@ jobs:
       # dependency graph and rebuilt from zero. android_instrumented_tests.yml has always done
       # this correctly; this is the same step.
       - name: Setup Gradle (with cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Set up ruby env
         uses: ruby/setup-ruby@v1
@@ -177,19 +177,19 @@ jobs:
 
       - name: Comment coverage on the PR
         if: ${{ !cancelled() }}
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: coverage
           path: coverage.md
 
       - name: Upload Test Results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: app/build/reports/tests/
 
       - name: Upload Lint Results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lint-results
           path: app/build/reports/lint-results-debug.html
