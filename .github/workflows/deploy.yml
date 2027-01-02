@@ -95,7 +95,7 @@ jobs:
           app-id: ${{ secrets.BUMP_APP_ID }}
           private-key: ${{ secrets.BUMP_APP_PRIVATE_KEY }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           # Build the PR's source branch on pull_request events, and the pushed
@@ -126,7 +126,7 @@ jobs:
           fi
 
       - name: Setup JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -141,7 +141,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Decode Firebase Config
-        uses: timheuer/base64-to-file@v1
+        uses: timheuer/base64-to-file@v2
         id: firebase_config
         with:
           fileName: "google-services.json"
@@ -152,14 +152,14 @@ jobs:
           mv ${{ steps.firebase_config.outputs.filePath }} app/google-services.json
 
       - name: Decode Service Account Key JSON File
-        uses: timheuer/base64-to-file@v1
+        uses: timheuer/base64-to-file@v2
         id: service_account_json_file
         with:
           fileName: "serviceAccount.json"
           encodedString: ${{ secrets.PLAY_STORE_CONFIG_JSON }}
 
       - name: Decode Keystore File
-        uses: timheuer/base64-to-file@v1
+        uses: timheuer/base64-to-file@v2
         id: android_keystore
         with:
           fileName: "android_keystore.keystore"
@@ -175,7 +175,7 @@ jobs:
           ANDROID_JSON_KEY_FILE: ${{ steps.service_account_json_file.outputs.filePath }}
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4.6.0
+        uses: actions/upload-artifact@v7
         with:
           name: assets
           path: |
@@ -275,7 +275,7 @@ jobs:
       # (sideloadable) attached.
       - name: Create GitHub release
         if: steps.tag.outputs.created == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Nimaz ${{ steps.version.outputs.tag }}
